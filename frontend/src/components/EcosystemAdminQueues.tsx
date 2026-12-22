@@ -5,7 +5,7 @@ import StatusText from "./StatusText";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { authHeaders, readApiJson } from "@/lib/api";
 import { useLang } from "@/lib/lang";
-import { supportTicketsFrom } from "@/lib/support-tickets";
+import { isPublicComplaint, supportTicketsFrom, ticketAckOverdue, ticketAgeHours } from "@/lib/support-tickets";
 
 function validParity(value: any) {
   return value?.success !== false && typeof value?.parity_ok === "boolean" &&
@@ -412,7 +412,7 @@ export default function EcosystemAdminQueues() {
       {/* 3. Support Tickets Queue */}
       <div>
         <h3 className="text-xs font-extrabold uppercase tracking-wide text-[#7A0C2E]">
-          <StatusText text="🎫" /> {te ? "సభ్యుల సపోర్ట్ టికెట్లు" : "Open Member Support Tickets"} ({ticketRead === "ready" ? tickets.length : "—"})
+          <StatusText text="🎫" /> {te ? "సపోర్ట్ టికెట్లు (సభ్యులు మరియు లాగిన్ లేని ఫిర్యాదులు)" : "Open Support Tickets (members and public complaints)"} ({ticketRead === "ready" ? tickets.length : "—"})
         </h3>
         {ticketRead === "loading" ? (
           <p role="status" className="mt-1 text-xs text-gray-500">{te ? "సపోర్ట్ టికెట్లు లోడ్ అవుతున్నాయి…" : "Loading support tickets…"}</p>
@@ -427,7 +427,20 @@ export default function EcosystemAdminQueues() {
           <div className="mt-2 space-y-2">
             {tickets.map((t) => (
               <div key={t.ticket_id} className="rounded-xl border p-3 text-xs space-y-1.5">
-                <div className="font-bold">{t.ticket_id} • {t.tsap_id} • [{t.category}] {t.subject}</div>
+                <div className="font-bold">{t.ticket_id} • {isPublicComplaint(t) ? (te ? "లాగిన్ లేని ఫిర్యాదు" : "Public complaint") : t.tsap_id} • [{t.category}] {t.subject}</div>
+                {isPublicComplaint(t) && (
+                  <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                    <span className="rounded-full bg-stone-100 px-2 py-0.5 font-bold text-stone-700">
+                      {t.contact ? `${t.contact_kind === "phone" ? (te ? "ఫోన్" : "phone") : te ? "ఇమెయిల్" : "email"}: ${t.contact}` : te ? "reply మార్గం లేదు" : "no way to reply"}
+                    </span>
+                    {ticketAgeHours(t.created_at) !== null && (
+                      <span className={ticketAckOverdue(t) ? "font-bold text-rose-700" : "text-stone-600"}>
+                        {te ? "వయస్సు" : "age"}: {ticketAgeHours(t.created_at)}h
+                        {ticketAckOverdue(t) ? (te ? " — 24 గంటల గడువు దాటింది" : " — past the 24-hour clock") : ""}
+                      </span>
+                    )}
+                  </div>
+                )}
                 <div className="text-gray-700">{t.messages?.[0]?.text}</div>
                 <div className="flex flex-wrap gap-1.5">
                   <input

@@ -49,6 +49,10 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     te: { title: "సంప్రదింపు", description: "సహాయం, ఫిర్యాదులు మరియు రీఫండ్ కోసం ఎలా సంప్రదించాలి." },
     en: { title: "Contact", description: "How to reach support for help, complaints and refunds." },
   },
+  "/complaint": {
+    te: { title: "ఫిర్యాదు చేయండి", description: "Login లేకుండా ఫిర్యాదు పెట్టండి, reference number పొందండి. 24 గంటల్లో అందినట్టు తెలియజేసి, 7 రోజుల్లో పరిష్కరిస్తాం." },
+    en: { title: "Raise a complaint", description: "Raise a complaint without logging in and get a reference number. We acknowledge within 24 hours and resolve within 7 days." },
+  },
   "/contact/resolve": {
     te: { title: "సంప్రదింపు లింక్", description: "సభ్యుడు పంచుకున్న సంప్రదింపు QR లింక్. ఫోన్ నంబర్ ఇక్కడ చూపబడదు." },
     en: { title: "Contact Link", description: "A contact QR link shared by a member. The phone number is never shown on this page." },

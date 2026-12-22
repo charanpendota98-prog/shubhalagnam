@@ -1586,7 +1586,204 @@ def family_hub_snapshot(owner_tsap_id: str) -> Dict[str, Any]:
 # ============================================================================
 # 7. SUPPORT TICKETS & VERIFIED VENDOR QUOTES / REVIEWS
 # ============================================================================
-TICKET_CATEGORIES = {"billing", "verification", "privacy_dpdp", "safety_appeal", "technical", "general"}
+TICKET_CATEGORIES = {"billing", "verification", "privacy_dpdp", "safety_appeal", "technical", "general", "account_access"}
+
+# ----------------------------------------------------------------------------
+# The public complaint route: no account, no login, no member record.
+#
+# Every other support surface on this site needs a session. That is right for a
+# member asking about their own profile and useless for the people who most need
+# a route: a member who is banned or locked out, someone whose registration never
+# completed, a vendor, a relative writing on someone's behalf, and anyone with a
+# legal complaint. The site publishes a 24-hour acknowledgement and a 7-day
+# resolution on six pages, so a complaint that cannot be received also cannot be
+# answered inside its own published clock.
+#
+# A public complaint is an ordinary ticket in the same store the staff queue
+# reads, marked source="public", so one queue answers both and no second inbox
+# has to be watched. What is different is that there is no member row behind it:
+# the address or phone the person typed is the only route back, and a reply that
+# cannot be delivered says so on the ticket instead of looking answered.
+PUBLIC_COMPLAINT_ACK_HOURS = 24
+PUBLIC_COMPLAINT_RESOLVE_DAYS = 7
+PUBLIC_COMPLAINT_MIN_SUBJECT = 4
+PUBLIC_COMPLAINT_MIN_MESSAGE = 10
+PUBLIC_COMPLAINT_MAX_SUBJECT = 120
+PUBLIC_COMPLAINT_MAX_MESSAGE = 2000
+PUBLIC_COMPLAINT_DEDUPE_SECONDS = 3600
+_CONTACT_EMAIL_RE = re.compile(r"^[^@\s<>]{1,64}@[^@\s<>]+\.[^@\s<>]{2,}$")
+
+
+def normalize_complaint_contact(raw: Any) -> Tuple[str, str]:
+    """The reply route a person typed, as ("email" | "phone" | "", value).
+
+    Blank is allowed on purpose: a person with a legal complaint may not want to
+    give a phone number, and a recorded complaint with no route back still beats a
+    complaint that could not be made at all. A typo is refused rather than stored,
+    because staff cannot answer an address that does not parse, and a ticket that
+    looks reachable while being a dead end is worse than one that says it is not.
+    """
+    value = str(raw or "").strip()[:120]
+    if not value:
+        return "", ""
+    if _CONTACT_EMAIL_RE.match(value):
+        return "email", value.lower()
+    plus = value.startswith("+")
+    digits = re.sub(r"[\s\-().]", "", value.lstrip("+"))
+    # A bare number is an Indian mobile (10 digits). With a country code the local
+    # part can be shorter, but not so short that "+91 98765" passes as reachable.
+    if digits.isdigit() and (8 if plus else 10) <= len(digits) <= 15:
+        return "phone", digits
+    raise ValueError("contact")
+
+
+def complaint_ip_key(ip: str) -> str:
+    """A stable, non-reversible label for the sender's network.
+
+    Kept so staff can see that twenty complaints came from one place, without the
+    ticket holding an address. Peppered with a fixed string so a stored key cannot
+    be turned back into an address by hashing the whole IPv4 space.
+    """
+    return hashlib.sha256(("mv-complaint:" + str(ip or "")).encode("utf-8")).hexdigest()[:16]
+
+
+def create_public_complaint(
+    subject: str, message: str, category: str = "general", contact: str = "",
+    profile_reference: str = "", ip_key: str = "",
+) -> Tuple[bool, str, Dict[str, Any]]:
+    """Record a complaint from someone with no account. Returns (ok, reason, ticket).
+
+    reason is "created", "duplicate" (the same words from the same sender inside an
+    hour - a double submit, answered with the first reference), "too_short" or
+    "could not be saved". A ValueError from the contact check is the caller's to
+    turn into a 400 with a sentence a person can act on.
+    """
+    cat = str(category or "general").strip().lower()
+    if cat not in TICKET_CATEGORIES:
+        cat = "general"
+    subj = clean(subject, PUBLIC_COMPLAINT_MAX_SUBJECT, "subject")
+    msg = clean(message, PUBLIC_COMPLAINT_MAX_MESSAGE, "message", allow_newlines=True)
+    if len(subj) < PUBLIC_COMPLAINT_MIN_SUBJECT or len(msg) < PUBLIC_COMPLAINT_MIN_MESSAGE:
+        return False, "too_short", {}
+    ref = clean(profile_reference, 40, "profile_reference")
+    kind, value = normalize_complaint_contact(contact)
+    now_dt = datetime.utcnow()
+    now = _utc_iso(now_dt)
+    fingerprint = hashlib.sha256(f"{cat}|{subj}|{msg}".encode("utf-8")).hexdigest()[:16]
+    with _LOCK:
+        state = _ensure_loaded()
+        tickets = state["support_tickets"]
+        cutoff = now_dt - timedelta(seconds=PUBLIC_COMPLAINT_DEDUPE_SECONDS)
+        for existing in reversed(tickets):
+            if existing.get("source") != "public" or existing.get("fingerprint") != fingerprint:
+                continue
+            seen_at = _parse_iso(existing.get("created_at"))
+            if seen_at is None or seen_at < cutoff:
+                continue
+            same_sender = (
+                (bool(value) and existing.get("contact") == value)
+                or (not value and bool(ip_key) and existing.get("ip_key") == ip_key)
+            )
+            if same_sender:
+                return True, "duplicate", dict(existing)
+        rec = {
+            "ticket_id": f"CMP-{now_dt.strftime('%y%m%d')}-{secrets.token_hex(3).upper()}",
+            "source": "public",
+            "tsap_id": "",
+            "member_name": "",
+            "category": cat,
+            "subject": subj,
+            "status": "open",
+            "created_at": now,
+            "updated_at": now,
+            # The clocks the site publishes, stamped on the record so the staff view
+            # can say how old a complaint is against the promise instead of staff
+            # holding the policy in their heads.
+            "ack_due_at": _utc_iso(now_dt + timedelta(hours=PUBLIC_COMPLAINT_ACK_HOURS)),
+            "resolve_due_at": _utc_iso(now_dt + timedelta(days=PUBLIC_COMPLAINT_RESOLVE_DAYS)),
+            "contact": value,
+            "contact_kind": kind,
+            "reachable": bool(value),
+            "profile_reference": ref,
+            "ip_key": str(ip_key or "")[:32],
+            "fingerprint": fingerprint,
+            "messages": [{"sender": "public", "author": "public", "text": msg, "at": now}],
+            "complaint_copy": {"status": "pending" if kind == "email" else "shown_on_screen", "at": now},
+            "reply_delivery": {},
+        }
+        tickets.append(rec)
+        try:
+            saved = save_state()
+        except Exception:
+            saved = False
+        if not saved:
+            tickets.remove(rec)
+            return False, "could not be saved", {}
+        created = dict(rec)
+
+    # Outside the lock: a copy of the complaint as recorded (rule 4(5), Consumer
+    # Protection (E-Commerce) Rules, 2020). It only goes to an address the person
+    # typed, and a copy that cannot be sent never fails the complaint.
+    if kind == "email":
+        copy_state = send_complaint_copy_email(created, value)
+        with _LOCK:
+            state = _ensure_loaded()
+            for t in state["support_tickets"]:
+                if t.get("ticket_id") == created.get("ticket_id"):
+                    t["complaint_copy"] = copy_state
+                    created["complaint_copy"] = copy_state
+                    break
+            try:
+                save_state()
+            except Exception:
+                pass
+    return True, "created", created
+
+
+def _public_reply_body(rec: Dict[str, Any], reply_text: str) -> str:
+    first = ""
+    msgs = rec.get("messages") or []
+    if msgs:
+        first = str(msgs[0].get("text") or "")
+    return (
+        f"This is a reply to the complaint you sent to Mana Vivaha.\n\n"
+        f"Reference: {rec.get('ticket_id')}\n"
+        f"Subject: {rec.get('subject')}\n\n"
+        "Your complaint, as we recorded it:\n"
+        f"{first}\n\n"
+        "Our reply:\n"
+        f"{reply_text}\n\n"
+        "If this reply does not answer your complaint, reply to this email quoting the reference "
+        "and we will look again.\n\n"
+        "- Mana Vivaha\n"
+    )
+
+
+def deliver_public_reply(rec: Dict[str, Any], reply_text: str) -> Dict[str, Any]:
+    """Send a staff reply to the person who complained, and say what happened.
+
+    A public complaint has no account to read a reply in, so a reply that never
+    leaves the building is not a reply. Never raises: the outcome is written on the
+    ticket so staff can see whether the person actually has it, and a phone-only
+    contact is recorded as a call to make rather than counted as answered.
+    """
+    kind = str(rec.get("contact_kind") or "")
+    contact = str(rec.get("contact") or "")
+    at = _utc_iso()
+    if kind == "email" and contact:
+        try:
+            from email_channel import send_email
+            res = send_email(contact, f"Reply to your complaint {rec.get('ticket_id')}",
+                             _public_reply_body(rec, reply_text))
+        except Exception as exc:  # noqa: BLE001 - a send failure must not undo the reply
+            return {"status": "failed", "channel": "email", "at": at, "detail": str(exc)[:120]}
+        out = {"status": "sent" if (res or {}).get("ok") else "failed", "channel": "email", "at": at}
+        if out["status"] != "sent":
+            out["detail"] = str((res or {}).get("detail") or "")[:120]
+        return out
+    if kind == "phone" and contact:
+        return {"status": "call_required", "channel": "phone", "at": at}
+    return {"status": "no_route", "channel": "", "at": at}
 
 
 
@@ -1621,7 +1818,16 @@ def send_complaint_copy(rec: Dict[str, Any], member: Dict[str, Any]) -> Dict[str
     not emailed is still recorded, and the outcome is stored on the ticket so the
     operator can see whether the member holds the copy.
     """
-    addr = str((member or {}).get("email") or "").strip()
+    return send_complaint_copy_email(rec, str((member or {}).get("email") or "").strip())
+
+
+def send_complaint_copy_email(rec: Dict[str, Any], addr: str) -> Dict[str, Any]:
+    """The same copy, to an address given on the form rather than on a profile.
+
+    Used by the public complaint form: a person who is not signed in has no member
+    row to read an address from, so the address they typed is the only route back.
+    """
+    addr = str(addr or "").strip()
     tid = str(rec.get("ticket_id") or "")
     if not addr or "@" not in addr:
         return {"status": "skipped_no_email", "at": _utc_iso()}
@@ -1653,6 +1859,7 @@ def create_support_ticket(
         tickets = state["support_tickets"]
         rec = {
             "ticket_id": f"TKT-{datetime.utcnow().strftime('%y%m%d')}-{len(tickets) + 1:04d}",
+            "source": "member",
             "tsap_id": tid,
             "member_name": clean((user or {}).get("full_name", ""), 80, "member_name"),
             "category": cat,
@@ -1706,7 +1913,11 @@ def list_member_tickets(tsap_id: str) -> List[Dict[str, Any]]:
     tid = str(tsap_id or "").strip().upper()
     with _LOCK:
         state = _ensure_loaded()
-        rows = [dict(t) for t in state["support_tickets"] if t.get("tsap_id") == tid]
+        # A public complaint has no member behind it. It is filtered out here rather
+        # than only at the route, so no member list, export or future caller can pick
+        # one up by passing an empty id.
+        rows = [dict(t) for t in state["support_tickets"]
+                if t.get("tsap_id") == tid and t.get("source") != "public"]
     rows.sort(key=lambda t: str(t.get("updated_at", "")), reverse=True)
     return rows
 
@@ -1750,7 +1961,25 @@ def reply_support_ticket(ticket_id: str, reply_text: str, responder: str, status
             rec.clear()
             rec.update(previous)
             return False, "Support reply could not be saved. Please retry.", {}
-        return True, st, dict(rec)
+        saved_rec = dict(rec)
+        is_public = saved_rec.get("source") == "public"
+    # Outside the lock: a public complaint has no account to read a reply in, so the
+    # reply has to leave the building. A delivery that fails never un-saves the reply;
+    # it is recorded on the ticket so the operator can see the person does not have it.
+    if is_public:
+        delivery = deliver_public_reply(saved_rec, txt)
+        with _LOCK:
+            state = _ensure_loaded()
+            for t in state["support_tickets"]:
+                if t.get("ticket_id") == ticket_id:
+                    t["reply_delivery"] = delivery
+                    saved_rec["reply_delivery"] = delivery
+                    break
+            try:
+                save_state()
+            except Exception:
+                pass
+    return True, st, saved_rec
 
 
 def submit_vendor_quote_request(
