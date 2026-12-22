@@ -1831,7 +1831,7 @@ def control_matchmaker(
     filtered = []
     for c in kept:
         try:
-            _age = int(c.get("age", 0) or 0)
+            _age = int(interest_rules.member_age(c) or 0)
         except Exception:
             _age = 0
         if age_min and _age and _age < age_min:
@@ -5321,6 +5321,20 @@ def _current_age(user: dict) -> int:
     return _age_on(user.get("dob")) or int(user.get("age") or 0)
 
 
+def _member_age_num(user: dict) -> int:
+    """A member's age TODAY as a filter number, or 0 when it is unknown.
+
+    The stored ``age`` is written at registration and on an explicit DOB edit and is
+    never recomputed, so a member who registered at 24 still filters as 24 years
+    later while ``dob`` says otherwise. Filters read this instead. A record with no
+    usable dob returns its stored value, and 0 means unknown rather than young.
+    """
+    try:
+        return int(interest_rules.member_age(user) or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
 def _matching_preferences(user: dict) -> dict:
     """The member's saved preferences with the age band brought up to date.
 
@@ -7667,7 +7681,7 @@ def _daily_row(u: dict) -> dict:
     now_iso = datetime.utcnow().isoformat()
     return {"tsap_id": sanitize_public_text(u.get("tsap_id", "")),
             "full_name": sanitize_public_text(u.get("full_name", "")),
-            "gender": sanitize_public_text(u.get("gender", "")), "age": u.get("age"),
+            "gender": sanitize_public_text(u.get("gender", "")), "age": interest_rules.member_age(u),
             "caste": sanitize_public_text(u.get("caste", "")),
             "district": sanitize_public_text(u.get("district", "")),
             "state": sanitize_public_text(u.get("state", "")),
@@ -11761,7 +11775,7 @@ def advanced_search(
                  and any(spotlight._profile_photo_url(value) for value in (
                      (u.get("photo_urls") if isinstance(u.get("photo_urls"), list) else []) + [u.get("photo_url")]
                  ))]
-    items = [u for u in items if age_min <= int(u.get("age", 0) or 0) <= age_max]
+    items = [u for u in items if age_min <= _member_age_num(u) <= age_max]
     if salary_max:
         def _sal_within_max(u):
             lo_inr, hi_inr = ECOSYSTEM3.parse_salary_bounds_inr(u.get("salary", ""))
@@ -11832,7 +11846,7 @@ def advanced_search(
         score_by_id = {str(candidate.get("tsap_id") or "").upper(): pair_score
                        for pair_score, candidate in scored_items}
     elif sort == "age":
-        items.sort(key=lambda u: int(u.get("age", 99) or 99))
+        items.sort(key=lambda u: _member_age_num(u) or 99)
     elif sort == "boosted":
         items.sort(key=lambda u: str(u.get("created_at", "")), reverse=True)
         items.sort(key=lambda u: not A11.is_boosted(u))
@@ -12482,7 +12496,7 @@ def api_top_matches(tsap_id: str, limit: int = 10, min_score: int = 65, include_
         prof = r.pop("profile")
         r["tsap_id"] = prof.get("tsap_id")
         r["full_name"] = prof.get("full_name")
-        r["age"] = prof.get("age")
+        r["age"] = interest_rules.member_age(prof)
         r["caste"] = prof.get("caste")
         r["district"] = prof.get("district")
         r["state"] = prof.get("state")
@@ -14468,7 +14482,7 @@ def api_match_send(buyer_id: str, request: Request, limit: int = 20, min_score: 
 
     def _f19_ok(c):
         try:
-            _age = int(c.get("age", 0) or 0)
+            _age = int(interest_rules.member_age(c) or 0)
         except Exception:
             _age = 0
         if age_min and _age and _age < age_min:
@@ -14517,7 +14531,7 @@ def api_match_send(buyer_id: str, request: Request, limit: int = 20, min_score: 
         r.update({"tsap_id": prof.get("tsap_id"),
                   "full_name": prof.get("full_name"),
                   "contact_access": "owner_acceptance_required",
-                  "age": prof.get("age"), "gender": prof.get("gender"), "caste": prof.get("caste"),
+                  "age": interest_rules.member_age(prof), "gender": prof.get("gender"), "caste": prof.get("caste"),
                   "sub_caste": prof.get("sub_caste", ""), "district": prof.get("district"),
                   "state": prof.get("state"), "education": prof.get("education"),
                   "job": prof.get("job"), "salary": prof.get("salary", ""),
@@ -16376,7 +16390,8 @@ def api_bot_matches(tsap_id: str, limit: int = 3, request: Request = None):
         name_parts = full_name.split()
         nm = name_parts[0] if name_parts else str(prof.get("tsap_id") or "Profile")
         job = _prof_label(prof)
-        details = [f"{prof['age']}y" for _ in [0] if prof.get("age")]
+        _bot_age = interest_rules.member_age(prof)
+        details = [f"{_bot_age}y" for _ in [0] if _bot_age]
         details.extend(str(prof[key]) for key in ("caste", "district") if prof.get(key))
         if _is_nri(prof):
             details.append("NRI (from listed location)")
@@ -16386,7 +16401,7 @@ def api_bot_matches(tsap_id: str, limit: int = 3, request: Request = None):
         if r.get("observations"):
             lines.append("   Shared listed details: " + "; ".join(r["observations"][:2]))
         lines.append(f"   /view {prof.get('tsap_id', '')}")
-        cards.append({"tsap_id": prof.get("tsap_id"), "name": nm, "age": prof.get("age"),
+        cards.append({"tsap_id": prof.get("tsap_id"), "name": nm, "age": _bot_age,
                       "caste": prof.get("caste"), "district": prof.get("district"),
                       "profession": job, "is_nri": _is_nri(prof),
                       "observations": r.get("observations", []), "phone_hidden": True})
