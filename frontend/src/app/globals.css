@@ -3858,6 +3858,13 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
 .wedding-editorial__search{border-radius:22px;border-color:#e0cfb6;padding:26px 30px;box-shadow:0 24px 64px #26121b1a;}
 .wedding-editorial__search-number,.wedding-editorial__search>div:not(.home-search-card__heading){display:none;}
 .wedding-editorial__search>.home-search-card{display:block;width:100%;max-width:none;padding:0;background:transparent;}
+/* The search card holds its settled desktop height from first paint. Its markup arrives in the
+   document stream after the hero has painted, and without a reserved height the section grows when
+   it lands (card 187 -> 455, section 922 -> 1190 at 1280), which moves the hero image and scores
+   ~0.94 CLS on a slow connection. 455 is the rendered height at every width from 1024 up; below
+   768 the card is taller (501 at 768, 790 at 767, 853 at 480-600, 914 at 390), so this reserves
+   nothing that is not already there. */
+.home-search-card{min-height:455px;}
 .wedding-editorial__search>.home-search-card>div:first-child{display:flex;}
 .home-search-card__heading{display:flex;gap:12px;align-items:center;}
 .home-search-card__heading>span{display:grid;place-items:center;width:42px;height:42px;border:1px solid #d8c39f;border-radius:14px;background:#f5ecd9;color:#6d1631;flex-shrink:0;}
