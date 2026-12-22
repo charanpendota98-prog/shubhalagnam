@@ -251,6 +251,14 @@ jobs:
             # the artefact was front-only, and the box's repo was 19 commits behind main, so the
             # first attempt to ship from an artefact stopped at "no backend/ and no such commit".
             cp -a backend "$STAGE/backend"
+            # A published archive must contain only what the tree contains. The runner has
+            # already installed requirements, run py_compile and started uvicorn inside
+            # backend/, so the checkout carries __pycache__ that no commit ever held, and the
+            # wholesale copy above shipped compiled bytecode of a source file inside the
+            # release. A .pyc in an archive is also a thing the tree cannot explain, which is
+            # how a finding gets misread as a second credential.
+            find "$STAGE/backend" -type d -name __pycache__ -prune -exec rm -rf {} +
+            find "$STAGE/backend" -type f -name '*.pyc' -delete
             printf '%s\n' "$SHA" > "$STAGE/BUILD_SHA"
             # The commit's own time, not the wall clock. Two builds of one commit have to
             # produce the same bytes, and a timestamp taken at build time makes that
