@@ -3708,6 +3708,29 @@ html[data-lang="te"] .wedding-note h2{font-family:inherit;line-height:1.55;font-
 @media(max-width:767px){.wedding-editorial__search form{grid-template-columns:1fr;gap:16px}.wedding-editorial__search>section>div:last-child p{font-size:11px}.wedding-editorial__search>div>p{font-size:20px}}
 
 /* Original wedding imagery: cinematic review direction, not a live release. */
+/* ---------- Home hero: the section reserves its settled height ----------
+ * The home section is content-sized, so on a cold load it grows while the parser is
+ * still adding children: measured at 1280 it is 36, 596 or 655px tall at the first
+ * painted frame and 1190px once the search card and the intro column exist. Every
+ * element the layout-shift entries name is a passenger of that growth - .hero-bd is
+ * 80% of the section and IMG.hero-bd__media is 108% of .hero-bd - so the reserve goes
+ * on this container. Reserving the media reserves nothing (it is absolutely
+ * positioned and sized from its parent) and reserving the card covers only 455px of
+ * a growth that runs to 1154px.
+ *
+ * 1220 is the largest settled height measured, not the 1190 seen at 1280: the English
+ * copy is taller (1197 at 1280, 1202 at 1322, 1215 at 1440) and the Telugu page is
+ * 1195 from 1322 up. Rounding up is the safe direction - 5 to 30px of extra space
+ * under the section is invisible, while under-reserving puts the shift straight back.
+ * Scoped to 1280 and up because the defect is a 1280-and-wider race and the narrower
+ * layouts are content-height by design; a global min-height would leave a gap on
+ * phones. The static guard scripts/home-hero-reserve.test.mjs pins this number, and
+ * tests/home-hero-reserve.spec.ts measures the settled height in a browser, so a copy
+ * edit that outgrows the reserve fails a test instead of silently shifting the page.
+ */
+@media (min-width: 1280px) {
+  section.wedding-editorial { min-height: 1220px; }
+}
 .wedding-editorial{position:relative;isolation:isolate;max-width:1440px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;padding:0 40px 36px;background:linear-gradient(180deg,#24171d 0%,#24171d 79%,#fbf8f2 79%);}
 .wedding-editorial__intro{position:relative;z-index:2;align-self:stretch;padding:36px 30px 56px 20px;display:flex;flex-direction:column;justify-content:center;min-height:670px;}
 .wedding-editorial__edition{display:flex;gap:18px;align-items:center;color:#d9c3a1;font-size:10px;letter-spacing:.22em;margin-bottom:42px;}
