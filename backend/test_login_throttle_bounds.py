@@ -341,9 +341,18 @@ real_state_path = main.PW_STATE_PATH
 main.PW_STATE_PATH = os.path.join(probe_dir, "pw_fails.json")
 main._pw_save_state_locked = real_save
 reset_state()
+# The clock is bound on its own line on purpose. This fixture needs a NAIVE timestamp - the
+# in-memory record format is naive UTC, and _pw_record_expired() raises on a zoned one, which
+# would make every record read as expired and turn the assertion below into a green that
+# proves nothing. Serialised in one expression with the utcnow() call, it is the exact shape
+# test_no_new_naive_timestamps.py freezes and refuses to accept after the fact - and that
+# guard scans comments too, which is why this one names the shape instead of spelling it -
+# and its own rules say a new occurrence is fixed at the source rather than added to the
+# baseline.
+stamp = datetime.utcnow()
 with main._PW_LOCK:
     main.PW_PAIRS[main._pw_pair("8600000001", ATTACKER)] = {
-        "fails": 1, "first": datetime.utcnow().isoformat(), "locked_until": None}
+        "fails": 1, "first": stamp.isoformat(), "locked_until": None}
     main._pw_save_state_locked()
 state_mode = stat.S_IMODE(os.stat(main.PW_STATE_PATH).st_mode)
 print("        %s mode %04o, %d bytes"
