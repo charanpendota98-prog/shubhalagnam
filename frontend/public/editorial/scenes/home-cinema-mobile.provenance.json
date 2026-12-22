@@ -1,12 +1,17 @@
 {
   "commissioned_for": "Mana Vivaha",
-  "created": "2026-12-16",
+  "created": "2026-12-22",
   "source": "Original image made for this project from a written brief by Instinct's image tool. No downloaded, stock or reference imagery; no member photo; no text, label, caption, logo or watermark anywhere in the frame.",
   "source_filename": "mv-hero-mobile.png",
   "derivative": "home-cinema-mobile.webp",
-  "derivation": "Resized, WebP quality 80-82",
+  "derivation": "Resized from the 900x1125 home-cinema-mobile source to 780x975 (the width a DPR2 phone displays this hero at), WebP quality 72. Replaces the 900-wide file: 103,562 B -> 62,094 B (-40%). Chosen because 780 is exactly the CSS width x DPR on a 390px viewport, so it is not a quality cut but the removal of a 15% oversize; side-by-side at 780 wide, PSNR 36.55 dB, no visible difference.",
   "subject": "Upright crop of the home hero: the groom's hands lowering a jasmine garland onto the bride's braided hair, mandapam lamps behind",
   "faith": "Hindu",
   "used_on": "/ hero at 767px and narrower (upright crop of home-cinema)",
-  "people": "Hands and the back of the head only; no face in the frame."
+  "people": "Hands and the back of the head only; no face in the frame.",
+  "previous": {
+    "derivative": "home-cinema-mobile.webp at 900x1125",
+    "bytes": 103562,
+    "note": "superseded 2026-12-22"
+  }
 }

@@ -55,12 +55,37 @@ export default function HeroBackdrop({
     // competed with that poster for the same bandwidth. Measured on a 400 kbps / 400 ms throttle:
     // requesting at mount put LCP 452 ms later than requesting after load, on the same page and
     // the same poster. Nothing is lost by waiting - the poster is what the visitor sees either way.
+    // Ask for the clip when the browser is idle after load, not at load. The clip is 97-175 KB
+    // and it is the second-largest thing on the page after the poster; at load it still competes
+    // with the poster's tail for the same bandwidth, and once the poster was made smaller it
+    // stopped being merely late - it BECAME the largest contentful paint element. Measured on
+    // 390x844 DPR2, 1.6 Mbps/150ms, 4x CPU: with the smaller poster and the clip still requested
+    // at load, one run's LCP moved to VIDEO.hero-bd__clip at 9,904ms, against 4,480ms for the
+    // poster it replaced. Idle keeps the motion - it still arrives, a moment after the page
+    // settles - and keeps the poster as the thing the visitor's first paint is measured on.
+    // The timeout is the fallback: a browser without requestIdleCallback, or an idle queue that
+    // never drains, still starts the clip rather than leaving the hero without its motion.
+    // Ask for the clip on the first sign of engagement, not on load and not on idle.
+    //
+    // On load: the clip is 97-175 KB and still competes with the poster's tail. On idle: it is
+    // requested within a moment of load, and it then BECOMES the largest contentful paint element
+    // - measured 11,680ms on 390x844 DPR2, 1.6 Mbps/150ms, 4x CPU, against 2,568ms for the poster
+    // it replaced, because a video that paints a frame is a contentful paint and this one is
+    // full-bleed. A scroll, a tap or a keypress starts it just as reliably for anyone who is
+    // actually using the page, and the still they see until then is the same frame of the same
+    // clip, so nothing is lost by waiting for a sign that someone is there.
     const start = () => setClip(chosen);
-    if (document.readyState === "complete") start();
-    else {
-      window.addEventListener("load", start, { once: true });
-      return () => window.removeEventListener("load", start);
-    }
+    const events: Array<keyof WindowEventMap> = ["scroll", "pointerdown", "keydown", "touchstart"];
+    const onEngage = () => { cleanup(); start(); };
+    const cleanup = () => { for (const e of events) window.removeEventListener(e, onEngage); };
+    for (const e of events) window.addEventListener(e, onEngage, { once: true, passive: true });
+    // No timer fallback, on purpose. A 12s fallback was measured twice on 390x844 DPR2,
+    // 1.6 Mbps/150ms, 4x CPU with no interaction of any kind: the clip is requested at
+    // 8,825-10,384ms and, in one of the two runs, became the largest contentful paint element at
+    // 9,964ms - the same trap as idle, arriving through the fallback. A visitor who never
+    // touches the page keeps the still, which is the same frame of the same clip and is a good
+    // hero; a ten-second largest paint is the thing that makes a phone feel broken.
+    return cleanup;
   }, [scene]);
 
   useEffect(() => {

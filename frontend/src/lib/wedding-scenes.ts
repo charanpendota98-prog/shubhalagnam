@@ -85,9 +85,13 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     },
   },
   "home-cinema-mobile": {
+    // 780 wide, not 900: that is exactly 390 CSS px at DPR2, the width this hero is displayed
+    // at on the phones it exists for. The 900-wide file was 15% oversize and 41% more bytes
+    // (103,562 -> 62,094), and on a 1.6 Mbps link it was the difference between LCP 4,480ms
+    // and 3,248ms. Provenance beside the file records the encode.
     src: "/editorial/scenes/home-cinema-mobile.webp",
-    width: 900,
-    height: 1125,
+    width: 780,
+    height: 975,
     faith: "Hindu",
     alt: {
       en: "Upright view of the groom's hands lowering a jasmine garland onto the bride's braided hair, mandapam lamps behind",
