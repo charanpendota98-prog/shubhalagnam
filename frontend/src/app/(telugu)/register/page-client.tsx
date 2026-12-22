@@ -2891,7 +2891,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                   onChange={(v) => set("email", v.trim().toLowerCase())}
                   type="email"
                   placeholder="your.email@example.com"
-                  hint={te ? "ఇది ఐచ్ఛికం. వెరిఫై చేస్తేనే పాస్‌వర్డ్ రికవరీ పనిచేస్తుంది. ఈమెయిల్ ఇవ్వకపోతే, పాస్‌వర్డ్ మర్చిపోతే ఆటోమేటిక్ రికవరీ ఉండదు." : "Optional. Verify it for recovery. Without verified email, a forgotten password has no automatic recovery while phone OTP is unavailable."}
+                  hint={te ? "ఇది ఐచ్ఛికం. వెరిఫై చేస్తేనే పాస్‌వర్డ్ రికవరీ పనిచేస్తుంది. ఈమెయిల్ ఇవ్వకపోతే, పాస్‌వర్డ్ మర్చిపోతే ఆటోమేటిక్ రికవరీ ఉండదు." : "Optional. Verify it for recovery. If you do not give one, a forgotten password cannot be recovered automatically."}
                 />
                 <TextField
                   label={te ? "ఫోన్ నంబర్ (10 అంకెలు)" : "Mobile number (10 digits)"}
