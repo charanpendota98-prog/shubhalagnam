@@ -95,6 +95,27 @@ export default function VerifyPage() {
     setBusy(false);
   };
 
+  // A link from a rejection email arrives with #verify-selfie. This card is rendered on
+  // the client, so the browser looks for the fragment before the card exists, finds
+  // nothing, and leaves the member at the top of the page. Land it once the card is up.
+  useEffect(() => {
+    if (!status) return;
+    if ((window.location.hash || "").replace(/^#/, "") !== "verify-selfie") return;
+    let frames = 0;
+    let raf = 0;
+    const land = () => {
+      const target = document.getElementById("verify-selfie");
+      if (target) {
+        target.scrollIntoView({ block: "center", behavior: "instant" });
+        target.focus?.({ preventScroll: true });
+        return;
+      }
+      if (++frames < 40) raf = window.requestAnimationFrame(land);
+    };
+    raf = window.requestAnimationFrame(land);
+    return () => window.cancelAnimationFrame(raf);
+  }, [status]);
+
   const upload = async (f: File | undefined) => {
     if (!sessionReady || !f || !tsapId) return;
     setBusy(true); setMsg("");
@@ -189,7 +210,10 @@ export default function VerifyPage() {
         </p>
       </section>
 
-      <section className="mt-4 rounded-2xl border border-gold/30 card-shadow bg-gradient-to-br from-emerald-50 to-white p-6">
+      {/* The selfie card is the control a rejection email has to reach. It carries an id
+          so a link can land on it, and the id is on the element that holds both the
+          reason and the upload button, not on the page. */}
+      <section id="verify-selfie" tabIndex={-1} className="mt-4 scroll-mt-24 rounded-2xl border border-gold/30 card-shadow bg-gradient-to-br from-emerald-50 to-white p-6 focus:outline-none focus:ring-2 focus:ring-maroon">
         <div className="flex flex-col sm:flex-row items-center gap-6">
           <div className="relative shrink-0">
             <div className="w-28 h-28 rounded-full bg-white border-4 border-maroon/20 flex items-center justify-center text-5xl"><UserRound className="h-14 w-14 text-maroon" aria-hidden="true" focusable="false" /></div>
