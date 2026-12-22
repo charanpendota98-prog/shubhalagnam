@@ -10692,8 +10692,13 @@ PW_STATE_PATH = os.path.abspath(
 )
 PW_STATE_MAX_BYTES = 4 * 1024 * 1024
 PW_PHONE_FAIL_ALERT = 25                   # phone-wide failures that raise an abuse event
+# How often the expiry sweep in _pw_prune_locked() may walk the whole table. Not a throttle
+# limit: it decides how stale a record may be before it is dropped, and one minute is far
+# inside the 15-minute window it enforces. See the sweep for why it is not every attempt.
+PW_EXPIRY_SWEEP_INTERVAL = timedelta(seconds=60)
 PW_PAIRS: Dict[str, Dict[str, Any]] = {}        # "phone|client" → {fails, locked_until}
 PW_PHONE_FAILS: Dict[str, Dict[str, Any]] = {}  # phone → {fails, first} — detection only
+_PW_SWEEP_AT: Optional[datetime] = None         # next time a full expiry sweep is due
 _PW_LOCK = threading.RLock()
 
 
@@ -10910,29 +10915,67 @@ def _pw_prune_locked(now: datetime) -> None:
     counts the attempt against the client instead (see PW_FLOOD_PHONE), so a flood of
     new numbers still runs into a limit.
     """
-    if len(PW_PAIRS) <= PW_FAIL_MAX_PAIRS:
-        return
-    for key in [k for k, rec in PW_PAIRS.items() if _pw_record_expired(rec, now)]:
-        PW_PAIRS.pop(key, None)
+    if len(PW_PAIRS) > PW_FAIL_MAX_PAIRS:
+        for key in [k for k, rec in PW_PAIRS.items() if _pw_record_expired(rec, now)]:
+            PW_PAIRS.pop(key, None)
+    # The detection-only tally is trimmed on EVERY failure, never from inside the pair-table
+    # branch above. It used to sit below a `return` taken whenever the pair table was within
+    # its cap, and within its cap is where that table normally sits: _pw_fail() sends a new
+    # pair to the overflow key at PW_FAIL_MAX_PAIRS, so the table reaches the cap and stops,
+    # and the trim therefore ran only while an overflow record was holding the table one over
+    # it. Once an expiry sweep emptied the table the guard took over again and this map grew
+    # unchecked until the next overflow record. Measured with the failure window shortened so
+    # the table empties between rounds, it settled at 2x the cap - 40,000 entries, ~15 MB of
+    # phone numbers held on the login route - and stayed there. That is a bound, but it is not
+    # the bound this cap states, and nothing here enforced it on purpose. Keep this trim
+    # outside the branch above.
     if len(PW_PHONE_FAILS) > PW_FAIL_MAX_PAIRS:
         # Detection-only tally: dropping the oldest entries loses alerting history,
         # never a refusal, so this one may be trimmed rather than frozen.
         for key in list(PW_PHONE_FAILS)[: len(PW_PHONE_FAILS) - PW_FAIL_MAX_PAIRS]:
             PW_PHONE_FAILS.pop(key, None)
+    # A record also expires with the WINDOW, not only with the cap. Both maps below sit below
+    # their cap for as long as ordinary traffic keeps them there, and a record whose counting
+    # window closed and whose lock has run out cannot change any decision - it is only a
+    # member's phone number, and the address that tried it, still being held. In memory that
+    # is retention; the pair table is also the thing _pw_save_state_locked() writes to disk,
+    # so an entry that is never dropped is a phone number that stays in the state file too.
+    #
+    # This is the only O(n) walk here, so it is time-throttled rather than run per attempt: at
+    # the cap that walk is ~20,000 records, which is fine once a minute and not fine on every
+    # wrong password during the flood that created them. The cap trims above are the hard bound
+    # in between, and they are unaffected. A stale record therefore outlives its window by at
+    # most PW_EXPIRY_SWEEP_INTERVAL, and only until the next failed login asks for a sweep.
+    global _PW_SWEEP_AT
+    if _PW_SWEEP_AT is None or now >= _PW_SWEEP_AT:
+        _PW_SWEEP_AT = now + PW_EXPIRY_SWEEP_INTERVAL
+        for store in (PW_PAIRS, PW_PHONE_FAILS):
+            for key in [k for k, rec in store.items() if _pw_record_expired(rec, now)]:
+                store.pop(key, None)
 
 
 def _pw_locked(phone: str, client: str = "") -> str:
-    """The ISO lock expiry when THIS (phone, client) pair is throttled, else "".
+    """The ISO lock expiry when this client is throttled for this phone, else "".
 
-    Deliberately pair-scoped: another address's failed logins never refuse this one.
+    Deliberately client-scoped: another address's failed logins never refuse this one.
+
+    The client's OVERFLOW bucket is consulted as well as the (phone, client) pair, because
+    _pw_fail() sends a new pair there once the pair table is full, and the attempts that
+    bucket holds are this client's across many phones. It used to be written and never read
+    here: the bucket counted, reached its limit and refused nobody, so the client-wide limit
+    the throttle documents did not exist - a client walking distinct numbers with wrong
+    passwords was refused only by the pair table filling up, never by its own budget. Both
+    keys are keyed on the same client, so this still refuses no address but the one that
+    spent the budget.
     """
     with _PW_LOCK:
-        rec = PW_PAIRS.get(_pw_pair(phone, client)) or {}
-        try:
-            if rec.get("locked_until") and datetime.fromisoformat(rec["locked_until"]) > datetime.utcnow():
-                return rec["locked_until"]
-        except Exception:
-            pass
+        for key in (_pw_pair(phone, client), _pw_pair(PW_FLOOD_PHONE, client)):
+            rec = PW_PAIRS.get(key) or {}
+            try:
+                if rec.get("locked_until") and datetime.fromisoformat(rec["locked_until"]) > datetime.utcnow():
+                    return rec["locked_until"]
+            except Exception:
+                pass
         return ""
 
 
@@ -11091,8 +11134,6 @@ def _pw_fail(phone: str, client: str = "") -> int:
             rec["first"] = now.isoformat()
             abuse_log("pw_locked", phone[-4:], {"client": client or "unknown"})
         PW_PAIRS[key] = rec
-        _pw_prune_locked(now)
-        _pw_save_state_locked()
         wide = PW_PHONE_FAILS.get(phone)
         try:
             fresh = bool(wide) and datetime.fromisoformat(wide.get("first", "")) > now - PW_FAIL_WINDOW
@@ -11105,6 +11146,13 @@ def _pw_fail(phone: str, client: str = "") -> int:
         if wide["fails"] % PW_PHONE_FAIL_ALERT == 0:
             # Many addresses failing on one number is worth seeing; it blocks nobody.
             abuse_log("pw_phone_burst", phone[-4:], {"fails": wide["fails"]})
+        # Prune once BOTH maps have taken this attempt, not between them. The trim used to
+        # run before the phone tally was written, so every call put one entry back after the
+        # trim had finished: the detection map sat at cap+1 and the cap it states was never
+        # the cap it held. The pair table is untouched by the move - its record went in
+        # above - and the save now writes the pruned table rather than one about to shrink.
+        _pw_prune_locked(now)
+        _pw_save_state_locked()
         # Return the count INCLUDING this failure, not the post-reset one: on the fifth
         # wrong password the reset above would otherwise report a fresh budget to the
         # member who has just used their last attempt.
