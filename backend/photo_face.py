@@ -134,3 +134,42 @@ def _worker():
  print(json.dumps(out))
 
 if __name__=='__main__' and sys.argv[1:]==['--worker']:_worker()
+
+# ---- Boot probe -----------------------------------------------------------------
+# Whether the face check can RUN is a different question from whether it ran. Without
+# this, a missing opencv or a wrong model file is discovered per request: every
+# registration returns 503 FACE_CHECK_UNAVAILABLE, the message tells the member to try
+# again later, and nothing anywhere says the site cannot accept a new member at all.
+# Measured 2026-12-22: with the model file moved away the app booted and /api/health
+# answered "ok".
+_HEALTH_CACHE = None
+_HEALTH_LOCK = threading.Lock()
+
+
+def face_check_health() -> dict:
+    """Can the face check run? Cached, because the answer cannot change without a restart.
+
+    Returns {"status": "ok"} or {"status": "unavailable", "reason": "..."} - a status an
+    operator and a monitor can read, never a stack trace.
+    """
+    global _HEALTH_CACHE
+    with _HEALTH_LOCK:
+        if _HEALTH_CACHE is not None:
+            return dict(_HEALTH_CACHE)
+        reason = ""
+        try:
+            import cv2  # noqa: F401  the same import the worker does per check
+        except Exception as exc:
+            reason = "opencv could not be imported (%s)" % (exc,)
+        if not reason:
+            try:
+                data = _MODEL.read_bytes()
+            except Exception as exc:
+                reason = "the face model is missing at %s (%s)" % (_MODEL, exc)
+                data = b""
+            if not reason:
+                digest = hashlib.sha256(data).hexdigest()
+                if digest != _MODEL_SHA:
+                    reason = "the face model does not match its pinned sha256 (found %s)" % digest[:12]
+        _HEALTH_CACHE = {"status": "unavailable", "reason": reason} if reason else {"status": "ok"}
+        return dict(_HEALTH_CACHE)

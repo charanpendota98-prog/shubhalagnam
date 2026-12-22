@@ -60,7 +60,21 @@ if seen=$(wait_bid "$NF_PORT" "$EXPECT"); then
     result "did_not_flip" "new colour served the build but a backend-reading route failed ($route_ok/2); old colour untouched, Caddy untouched" "$seen"
     exit 1
   fi
-  say "new colour: build $seen, backend on $NB_PORT, caste hub 200 twice"
+  # The face check must be able to RUN on the new colour. Without opencv, or with a
+  # model file that is missing or the wrong version, every registration returns 503
+  # while the site still serves pages - so a flip would go green and the site would be
+  # unable to accept a new member, with the only signal a per-request line in a log
+  # nobody reads. Measured 2026-12-22: with the model moved away the app booted and
+  # /api/health still answered "ok".
+  photo=$(curl -s -m 8 "http://127.0.0.1:${NB_PORT}/api/health" 2>/dev/null | grep -o '"photo_check":"[^"]*"' | cut -d'"' -f4)
+  if [ "$photo" != "ok" ]; then
+    say "the new colour reports photo_check='${photo:-no answer}' -> refusing to flip: registrations would fail 503"
+    pm2 delete "$NF_APP" >/dev/null 2>&1
+    pm2 delete "$NB_APP" >/dev/null 2>&1
+    result "did_not_flip" "new colour serves the build but its photo check is '${photo:-no answer}', so registration would fail 503; old colour untouched, Caddy untouched" "$seen"
+    exit 1
+  fi
+  say "new colour: build $seen, backend on $NB_PORT, caste hub 200 twice, photo_check ok"
 else
   say "new colour FAILED on $NF_PORT (saw '$seen' expected '$EXPECT') -> nothing flipped, old colour untouched"
   pm2 delete "$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['apps'][0]['name'])" "$NF_ECO")" >/dev/null 2>&1

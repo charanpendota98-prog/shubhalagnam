@@ -778,6 +778,12 @@ jobs:
           node-version: "22"
       - name: The refusals are tested, not just written
         run: node --test scripts/gate-record.test.mjs
+      - name: The nightly's photo-check probe is tested where it runs
+        # The probe turns "registration is failing for everyone" into a red nightly. Its
+        # test lives in scripts/, and a test in scripts/ that no job runs is the exact
+        # class this repository keeps finding, so it is wired here rather than left as a
+        # file that looks like a guard.
+        run: node --test scripts/check-photo-check-health.test.mjs
       - name: A backend test file that runs nothing when executed is caught here
         # The matrix runs every backend/test_*.py as a SCRIPT. A pytest-style file
         # defines its tests and calls none of them, so it passes under pytest and

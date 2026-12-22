@@ -22,7 +22,7 @@ if _backend_dir not in sys.path:
 
 from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form, Body
 from starlette.concurrency import run_in_threadpool
-from photo_face import check_photo_face
+from photo_face import check_photo_face, face_check_health
 import queue_age
 import review_gate
 import photo_dup
@@ -481,6 +481,21 @@ async def _app_lifespan(_application):
                  "covered" if _pair_store["covered_by_backup"] else "NOT COVERED - " + _pair_store["note"]))
     except Exception:
         pass
+    # Can the face check RUN? A missing opencv or a wrong model file is otherwise
+    # discovered per request: every registration returns 503 FACE_CHECK_UNAVAILABLE, the
+    # member is told to try again later, and nothing says no new member can join at all.
+    # This does NOT gate readiness: a site that still serves profiles is worth serving
+    # while registration is broken, and readiness that goes false takes the whole site
+    # down. It is made loud here and monitorable on /api/health instead.
+    try:
+        _face_health = face_check_health()
+    except Exception as _exc:  # a probe must never stop a boot
+        _face_health = {"status": "unavailable", "reason": "the probe itself raised %r" % (_exc,)}
+    _application.state.photo_check = _face_health
+    if _face_health.get("status") != "ok":
+        print("[photo_face] FACE CHECK UNAVAILABLE: %s - registrations will fail with 503 until this is fixed"
+              % _face_health.get("reason", "unknown"), flush=True)
+
     _application.state.ready = False
     OBS.set_ready(False)
     await _startup_publisher()
@@ -15188,6 +15203,8 @@ def _operational_health_payload() -> dict:
         # per-viewer photos. An operator has to be able to see that without opening a
         # member's grants page, so it sits here with the rest of the health view.
         "profile_grants": PROFILE_GRANTS.audit_health(),
+        # Same value as /api/health, with the reason attached for an operator.
+        "photo_check": face_check_health(),
         "message_telugu": "✅ Server బాగానే ఉంది",
     }
 
@@ -15267,7 +15284,7 @@ def api_health(request: Request):
     """
     if dev_mode() or is_admin(request):
         return _operational_health_payload()
-    return {
+    payload = {
         "success": True,
         "service": "manavivaha-api",
         "version": "2.2-hardened",
@@ -15278,6 +15295,14 @@ def api_health(request: Request):
         "status": "ok",
         "message_telugu": "✅ Server బాగానే ఉంది",
     }
+    # The field is published only when the answer is "ok"; ABSENCE is the failure signal.
+    # Publishing "unavailable" would announce to anyone watching that photos are not being
+    # screened right now, which is exactly when a fake photo is worth trying. Absence is
+    # just as strong a signal - the deploy gate, the nightly and a monitor all read a
+    # missing field as failure - and it tells nobody anything they can use.
+    if (getattr(request.app.state, "photo_check", None) or {}).get("status") == "ok":
+        payload["photo_check"] = "ok"
+    return payload
 
 
 @app.get("/api/admin/health")

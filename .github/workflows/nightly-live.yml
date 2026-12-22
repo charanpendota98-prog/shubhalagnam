@@ -41,6 +41,13 @@ jobs:
       - name: Banned copy on the served pages
         run: node scripts/check-served-copy.mjs https://manavivaha.in
 
+      # Registration needs the face check to run. When it cannot, every registration is a
+      # 503 whose message reads as transient, the site serves every page, and the only
+      # signal is a line in a log nobody reads. This turns that into a red nightly, and
+      # the alert job below already turns a red nightly into an issue.
+      - name: The site can run its photo face check
+        run: node scripts/check-photo-check-health.mjs https://manavivaha.in
+
   repo:
     name: Repository (sitemap dates against full history)
     runs-on: ubuntu-latest
