@@ -68,7 +68,11 @@ export default function SafetyPage({ initialTips = [], initialCategories = [] }:
   const load = useCallback(async () => {
     try {
       const s = await fetch("/api/safety/tips").then((r) => r.json());
-      if (Array.isArray(s.tips) && s.tips.length) setTips(s.tips); setCats(s.report_categories || []); setLevels(s.verify_levels || []);
+      if (Array.isArray(s.tips) && s.tips.length) setTips(s.tips);
+      // Never replace a rendered chooser with an empty list: a failed or empty read is not an
+      // answer, and the fixed list already on the page is the better one.
+      if (Array.isArray(s.report_categories) && s.report_categories.length) setCats(s.report_categories);
+      setLevels(s.verify_levels || []);
     } catch { /* ignore */ }
   }, []);
 

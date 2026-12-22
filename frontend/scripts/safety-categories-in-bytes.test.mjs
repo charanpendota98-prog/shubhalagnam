@@ -10,6 +10,14 @@
  *
  * The page already server-rendered the safety tips from the same payload; the categories ride
  * on that payload and are now passed down too. One read serves both.
+ *
+ * CONTRACT CHANGED 22 Dec, deliberately. This guard used to require that an unreadable payload
+ * yield an EMPTY list "rather than a guess", and the served bytes of live dd05420d then contained
+ * the chooser with 0 <option> elements: the read had failed at build time, so the guard was
+ * pinning the defect it was written to prevent. The fixed list in src/lib/safety-categories.mjs is
+ * not a guess - it is the same seven keys backend/safety.py validates against, and a separate test
+ * fails if the two drift. So the requirement is now: prefer the payload, fall back to the fixed
+ * list, never render empty.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -23,8 +31,10 @@ test('the report chooser is server-rendered: 7 categories on the payload, both l
   for (const rel of ['src/app/(telugu)/safety/page.tsx', 'src/app/(english)/en/safety/page.tsx']) {
     const src = read(rel);
     assert.match(src, /report_categories/, `${rel} must read the categories from the same payload as the tips`);
-    assert.match(src, /categories: Array\.isArray\(payload\?\.report_categories\) \? payload\.report_categories : \[\]/,
-      `${rel} must pass them on, and an unreadable payload must yield an empty list rather than a guess`);
+    assert.match(src, /categories: reportCategoriesOrFallback\(payload\?\.report_categories\)/,
+      `${rel} must prefer the payload's categories when it carries them`);
+    assert.match(src, /categories: SAFETY_REPORT_CATEGORIES/,
+      `${rel} must still render the fixed list when the read itself fails`);
     assert.match(src, /initialCategories=\{categories\}/, `${rel} must pass them to the client`);
   }
 });

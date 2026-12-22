@@ -1,6 +1,7 @@
 import Safety from "./page-client";
 import { localeMetadata } from "@/lib/locale-metadata";
 import { serverRead } from "@/lib/server-read.mjs";
+import { SAFETY_REPORT_CATEGORIES, reportCategoriesOrFallback } from "@/lib/safety-categories.mjs";
 
 /**
  * The six safety tips are static strings the backend already holds, so they belong in the
@@ -31,14 +32,14 @@ async function loadSafetyContent() {
     const response = await serverRead(`${BACKEND}/api/safety/tips`, {
       headers: { accept: "application/json" },
     });
-    if (!response.ok) return { tips: [], categories: [] };
+    if (!response.ok) return { tips: [], categories: SAFETY_REPORT_CATEGORIES };
     const payload = await response.json();
     return {
       tips: Array.isArray(payload?.tips) ? payload.tips : [],
-      categories: Array.isArray(payload?.report_categories) ? payload.report_categories : [],
+      categories: reportCategoriesOrFallback(payload?.report_categories),
     };
   } catch {
-    return { tips: [], categories: [] };
+    return { tips: [], categories: SAFETY_REPORT_CATEGORIES };
   }
 }
 
