@@ -36,7 +36,10 @@ for (const [w, h] of [[390, 844], [1280, 800]] as const) {
     // The failure is stated where the member is looking, not by an empty panel.
     const status = panel.getByTestId("support-bot-status");
     await expect(status).toBeVisible();
-    await expect(status).toContainText("@");
+    // No address is promised here: the site has no logged-out route that accepts a
+    // message and the one address it prints is unproven, so the panel offers a retry.
+    await expect(status).not.toContainText("@");
+    await expect(panel.getByTestId("support-retry")).toBeVisible();
   });
 
   test(`the panel still works when the config answers (${w})`, async ({ page }) => {
@@ -56,5 +59,32 @@ for (const [w, h] of [[390, 844], [1280, 800]] as const) {
     await expect(panel.getByTestId("support-bot-status")).toHaveCount(0);
     // The starter chips are buttons inside the panel, so more than just the close button.
     expect(await panel.locator("button").count()).toBeGreaterThan(2);
+  });
+}
+
+// The retry path: a member whose config read failed gets a control that re-reads it,
+// rather than being handed off to an address nobody has proved receives mail.
+for (const [w, h] of [[390, 844], [1280, 800]] as const) {
+  test(`retry re-reads the config and opens the chat when it succeeds (${w})`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    let calls = 0;
+    await page.route(CONFIG, (route) => {
+      calls += 1;
+      if (calls === 1) return route.abort();
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ success: true, enabled: true, support_email: "x@example.invalid", chips: [] }),
+      });
+    });
+    await page.goto("/help");
+
+    await page.getByTestId("support-launcher").click();
+    await expect(page.getByTestId("support-bot-status")).toBeVisible();
+
+    await page.getByTestId("support-retry").click();
+    await expect(page.getByTestId("support-bot-status")).toHaveCount(0);
+    expect(await page.getByTestId("support-panel").locator("button").count()).toBeGreaterThan(2);
+    expect(calls).toBe(2);
   });
 }

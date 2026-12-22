@@ -95,16 +95,20 @@ export default function SupportBot() {
     wasOpen.current = open;
   }, [open]);
 
-  const openPanel = useCallback(() => {
-    setOpen(true);
-    if (configLoaded.current) return;
-    configLoaded.current = true;
+  const loadConfig = useCallback(() => {
     setConfigState("loading");
     fetch("/api/support-bot/config")
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((j) => setConfigState(j && j.enabled ? "ready" : "unavailable"))
       .catch(() => setConfigState("unavailable"));
   }, []);
+
+  const openPanel = useCallback(() => {
+    setOpen(true);
+    if (configLoaded.current) return;
+    configLoaded.current = true;
+    loadConfig();
+  }, [loadConfig]);
 
   const send = useCallback(
     async (text: string) => {
@@ -253,9 +257,19 @@ export default function SupportBot() {
                 {configState === "loading"
                   ? te ? "సహాయం లోడ్ అవుతోంది…" : "Loading help…"
                   : te
-                    ? "Help chat ఇప్పుడు అందుబాటులో లేదు. దయచేసి manavivaha@gmail.com కి రాయండి."
-                    : "Help chat is not available right now. Please email manavivaha@gmail.com."}
+                    ? "Help chat లోడ్ కాలేదు. కనెక్షన్ చూసి మళ్లీ ప్రయత్నించండి."
+                    : "Help chat could not load. Check your connection and try again."}
               </p>
+            )}
+            {configState === "unavailable" && (
+              <button
+                type="button"
+                onClick={loadConfig}
+                data-testid="support-retry"
+                className="focus-brand min-h-11 rounded-full bg-[#7a1f3d] px-4 py-2 text-sm font-bold text-white"
+              >
+                {te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}
+              </button>
             )}
             {configState === "ready" && msgs.length === 0 && (
               <div>
