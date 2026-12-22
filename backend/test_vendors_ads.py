@@ -534,22 +534,31 @@ check("Owner control panel lo live vendor queue + approve/reject/revenue",
       "/api/control/vendors?status=" in control_dashboard and "handleVendorAction" in control_dashboard
       and "vendorRevenue" in control_dashboard and "X-Control-CSRF" in control_dashboard)
 check("Header lo Vendors link", "/vendors" in header)
-# The footer used to read the share-kit price in a browser fetch, so the served HTML carried the
-# label without a price and the price appeared after hydration: two labels for one product, and a
-# price that no-JS visitors and crawlers never saw. The price is resolved on the server in the
-# layout and passed down as a prop now, so this check pins the mechanism that replaced the fetch:
-# the prop is accepted, it is rendered when present, the honest-empty label is rendered when it is
-# null, and the footer itself neither looks the package up nor fetches it.
-check("Footer lo vendors + advertise links read the share-kit price from the server, not a client fetch",
-      "/vendors/register" in footer and "Vendor one-day promo kit" in footer
-      and "shareKitPrice" in footer
-      and "shareKitPrice ?" in footer
+# THE CONTRACT CHANGED, AND THIS IS WHAT CHANGED. This check used to require that the footer
+# RECEIVED the price as a prop - "shareKitPrice" in the footer, "shareKitPrice ?" in its label,
+# no "useEffect", no "fetch(" - because the layout resolved it on the server so the number sat
+# in the served bytes. That made the footer of every prerendered route depend on one catalogue
+# read at build time: a read that timed out changed the footer of a whole locale at once, and
+# two builds of one commit could differ by the price. The property is now the SPLIT rather than
+# the mechanism: the LABEL is static and in the bytes whatever the catalogue says, and the
+# mutable NUMBER is resolved in the browser. Asserted as the split, so the next contract change
+# fails here once and loudly instead of being found by grep three cycles later.
+check("Footer lo vendors + advertise links carry the static label in the bytes and resolve the price in the browser",
+      "/vendors/register" in footer
+      and "Vendor one-day promo kit" in footer
       and '"Vendor promo kits"' in footer
       and "వ్యాపారులకు ప్రచార కిట్" in footer
-      and "V_SINGLE_POST" not in footer
-      and "useEffect" not in footer
-      and "fetch(" not in footer
+      and 'fetch("/api/vendors/packages")' in footer
+      and "V_SINGLE_POST" in footer
+      and "shareKitPrice" not in footer
       and "₹149" not in footer)
+# The layout is prerendered for every route in the locale, so it must await nothing at all:
+# one read here is baked into every page. Asserted on the whole file, not on a named symbol.
+check("Neither layout resolves the footer price on the server",
+      all("loadShareKitPrice" not in read(rel)
+          and "shareKitPrice" not in read(rel)
+          and "await " not in read(rel)
+          for rel in ("frontend/src/app/(telugu)/layout.tsx", "frontend/src/app/(english)/layout.tsx")))
 check("Sitemap lo /vendors + /vendors/register", '"/vendors"' in sitemap and '"/vendors/register"' in sitemap)
 
 print("\n=== RESULT: %d pass / %d fail ===" % (len(PASS), len(FAIL)))
