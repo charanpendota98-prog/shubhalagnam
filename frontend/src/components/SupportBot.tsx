@@ -215,8 +215,8 @@ export default function SupportBot() {
         ref={launcherRef}
         onClick={() => setOpen(true)}
         aria-label={te ? "హెల్ప్ chat తెరవండి" : "Open help chat"}
-        style={{backgroundColor:"#7a1f3d",color:"#fff",bottom:"calc(var(--bottom-nav-h, 0px) + 1rem)",right:"1rem"}}
-        className="focus-brand fixed z-[65] inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2 text-sm font-bold shadow-sm"
+        style={{backgroundColor:"#7a1f3d",color:"#fff"}}
+        className="focus-brand inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2 text-sm font-bold shadow-sm"
       >
         <span aria-hidden="true">?</span>
         {title}
