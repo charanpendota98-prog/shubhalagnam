@@ -23,7 +23,7 @@ import sys
 import tempfile
 import secrets
 from contextlib import contextmanager
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from test_storage import isolate_test_stores  # noqa: E402
@@ -286,6 +286,22 @@ for _key in ("BOT_TOKEN", "TELEGRAM_BOT_TOKEN", "TSAP_API_KEY", "WHATSAPP_TOKEN"
     os.environ.pop(_key, None)
 import main  # noqa: E402
 
+
+def _instant(value):
+    """Parse an ISO timestamp as an instant, treating a naive value as UTC.
+
+    The API sends every timestamp-named key with an offset (see
+    timestamp_boundary.py) and the store keeps naive UTC. Comparing the two as
+    raw strings would pin the wire format, which is not what this assertion is
+    about: it says the API returns the store's expiry, and the client parses it
+    with new Date(), so the instant is the meaning. A naive string used to be
+    read as local time by that client, which showed a one-day kit ending 5h30m
+    early in IST; the offset is what fixes it.
+    """
+    parsed = datetime.fromisoformat(str(value))
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
 @contextmanager
 def client_without_startup(app):  # a @contextmanager helper, not a test: pytest collects any test_ name
     """Avoid workers, restore jobs, and repository backups in a route-only test."""
@@ -386,7 +402,7 @@ with client_without_startup(main.app) as c:
     check("Approved one-day share kit requires owner token and exposes its expiry",
           api_kit_activation.get("kit_ready") and kit_api_response.status_code == 200
           and kit_api_response.json().get("kit_ready")
-          and kit_api_response.json().get("expires_at") == api_kit_activation.get("expires_at")
+          and _instant(kit_api_response.json().get("expires_at")) == _instant(api_kit_activation.get("expires_at"))
           and "No public directory listing" in kit_api_response.json().get("telegram_post", ""))
     api_kit_vendor = next(v for v in V.VENDORS if v["id"] == kit_vid_api)
     valid_api_kit_expiry = api_kit_vendor["expires_at"]

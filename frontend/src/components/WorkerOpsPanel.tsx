@@ -18,7 +18,9 @@ type Row = Record<string, any>;
 function heartbeatLabel(worker: Row, te: boolean): { label: string; className: string } {
   if (!worker?.running) return { label: te ? "⏸️ Worker ఆగి ఉంది" : "⏸️ Worker stopped", className: "bg-rose-100 text-rose-800" };
   const raw = String(worker.heartbeat_at || "");
-  const at = Date.parse(raw ? `${raw}${raw.endsWith("Z") ? "" : "Z"}` : "");
+  // Any zone counts, not just "Z": the API now sends "+00:00", and appending a
+  // Z to that produced an Invalid Date and a blank panel.
+  const at = Date.parse(raw ? (/[zZ]|[+-]\d{2}:?\d{2}$/.test(raw) ? raw : `${raw}Z`) : "");
   if (!at || Date.now() - at > 120000) return { label: te ? "⚠️ Heartbeat పాతది" : "⚠️ Heartbeat stale", className: "bg-amber-100 text-amber-900" };
   return { label: te ? "🟢 Worker heartbeat healthy" : "🟢 Worker heartbeat healthy", className: "bg-emerald-100 text-emerald-800" };
 }
