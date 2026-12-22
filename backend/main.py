@@ -479,6 +479,7 @@ import photo_reject_mail  # 📷 tells a member their photo was rejected (one de
 import selfie_reject_mail  # 🤳 the same for a rejected selfie, pointing at /verify
 import photo_reject_log  # 📉 one row per refused upload (no image, no filename)
 import photo_approve_mail  # ✅ tells a member their photo was approved (one email per approval)
+import portrait_derivative  # 📐 a 4:5 teaser derivative, capped so it never upscales
 import selfie_approve_mail  # ✅ the same for a verified selfie
 from channels_config import post_targets, caste_channel_links, channel_links, WA_OFFICIAL_LINK
 # 🎁 WAVE 10 — register avvagane "3 profiles + caste channel links" WhatsApp ki
@@ -1994,6 +1995,9 @@ def control_matchmaker(
             "salary": p.get("salary", ""),
             "marital_status": p.get("marital_status"),
             "photo_url": p.get("photo_url") or (p.get("photo_urls", [None])[0] if isinstance(p.get("photo_urls"), list) and p.get("photo_urls") else None),
+            # The 4:5 teaser derivative, when one exists; the teaser falls back to
+            # photo_url. Absent rather than empty so a client cannot render a "".
+            **({"photo_portrait_url": p["photo_portrait_url"]} if p.get("photo_portrait_url") else {}),
             "is_verified": safety.has_verification_evidence(p),
             "verification": safety.verification_badge(p)["level"],
             "ashtakoota_total_36": None,
@@ -2751,6 +2755,42 @@ def _media_file(directory: str, filename: str) -> str:
     if os.path.dirname(path) != root or not os.path.isfile(path):
         raise HTTPException(404, "Media not found")
     return path
+
+
+def _portrait_derivative_name(photo_name: str) -> str:
+    return os.path.splitext(os.path.basename(photo_name))[0] + "-4x5.jpg"
+
+
+def _write_portrait_derivative(photo_data: bytes, photo_name: str, face_box=None) -> str:
+    """Write the 4:5 teaser derivative beside the photo; "" when it cannot be made.
+
+    Best effort by design: the upload has already succeeded and must not be undone
+    because a teaser file could not be produced. Callers keep photo_url either way.
+    """
+    try:
+        derived = portrait_derivative.derive_portrait(photo_data, face_box)
+        if not derived:
+            return ""
+        name = _portrait_derivative_name(photo_name)
+        os.makedirs(PHOTO_MEDIA_DIR, exist_ok=True)
+        atomic_write_bytes(os.path.join(PHOTO_MEDIA_DIR, name), derived)
+        return f"/photos/{name}"
+    except Exception:
+        return ""
+
+
+def _drop_portrait_derivative(url: str) -> None:
+    """Remove a superseded derivative. A stale portrait of a changed face is worse than none."""
+    try:
+        if not url or not str(url).startswith("/photos/"):
+            return
+        name = os.path.basename(str(url))
+        root = os.path.realpath(PHOTO_MEDIA_DIR)
+        path = os.path.realpath(os.path.join(root, name))
+        if os.path.dirname(path) == root and os.path.isfile(path):
+            os.remove(path)
+    except Exception:
+        pass
 
 
 _CARD_LOCK = threading.RLock()
@@ -4969,6 +5009,9 @@ async def register(
             except Exception as exc:
                 raise HTTPException(500, "The photo could not be saved. Please try again.") from exc
             photo_url = f"/photos/{photo_name}"
+            # The teaser frame is 4:5; give it a portrait file so the crop is decided
+            # here, on the face, instead of in CSS on the frame.
+            photo_portrait_url = _write_portrait_derivative(photo_data, photo_name, _face_box)
             photo_uploaded_at = datetime.utcnow().isoformat()
 
             # referral code — TSAP ID nunchi derive (unique, deterministic) [FIX: mundu undefined `seq` tho crash avutundi]
@@ -5057,6 +5100,7 @@ async def register(
                 "device_hash": device_hash_from_headers(request.headers) if request else "",
                 "photo_url": photo_url,
                 "photo_urls": [photo_url] if photo_url else [],
+                **({"photo_portrait_url": photo_portrait_url} if photo_portrait_url else {}),
                 "photo_status": "pending",
                 "photo_checks": photo_verdict["checks"],
                 **({"photo_staff_hints": _staff_hints} if _staff_hints else {}),
@@ -11189,8 +11233,17 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
     if _tid:
         with _PHOTO_REVIEW_LOCK:
             owner_before = copy.deepcopy(_owner)
+            _previous_portrait = str(_owner.get("photo_portrait_url") or "")
+            _portrait_url = _write_portrait_derivative(
+                data, name, (face_verdict.get("checks") or {}).get("face_box"))
             _owner["photo_url"] = f"/photos/{name}"
             _owner["photo_urls"] = [f"/photos/{name}"]
+            # The replacement rewrites the portrait in the same act, so the teaser can
+            # never keep painting a face the member has already changed.
+            if _portrait_url:
+                _owner["photo_portrait_url"] = _portrait_url
+            else:
+                _owner.pop("photo_portrait_url", None)
             _owner["photo_status"] = "pending"  # A human review is still required.
             _owner["photo_checks"] = verdict["checks"]
             if _staff_hints:
@@ -11209,7 +11262,12 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
                     os.remove(path)
                 except OSError:
                     pass
+                _drop_portrait_derivative(_portrait_url)
                 raise HTTPException(503, "Photo could not be saved safely. Please try again.")
+            # Only after the new record is durable: a stale portrait of the old face
+            # must not survive, and must not be deleted before the new one is saved.
+            if _previous_portrait and _previous_portrait != _portrait_url:
+                _drop_portrait_derivative(_previous_portrait)
     return {"success": True, "url": f"/photos/{name}", "bytes": len(data),
             "kb": round(len(data) / 1024, 1),
             "status": "pending", "checks": verdict["checks"],
