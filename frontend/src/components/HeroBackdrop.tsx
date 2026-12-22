@@ -110,7 +110,7 @@ export default function HeroBackdrop({
   return (
     <div className="hero-bd" ref={root} aria-hidden="true">
       <picture>
-        <source media="(max-width: 767px)" srcSet={posterPhone} />
+        <source media="(max-width: 767px)" srcSet={scene.srcPhoneSet ?? posterPhone} sizes="100vw" />
         <img className="hero-bd__media" src={poster} alt="" />
       </picture>
       {clip ? (

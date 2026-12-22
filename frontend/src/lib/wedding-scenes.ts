@@ -61,6 +61,9 @@ export type WeddingScene = {
    * subject in a narrow viewport.
    */
   srcPhone?: string;
+  /** Phone candidates as a srcset: a 780-wide file serves a 390 CSS phone while a tablet still
+   *  gets the full-width file. Falls back to srcPhone when absent. */
+  srcPhoneSet?: string;
   /**
    * A silent camera-move loop cut from this scene, for the one page that wants motion. The
    * still above stays the poster, so nothing flashes and the page is complete without the clip.
@@ -72,6 +75,8 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
   "home-cinema": {
     src: "/editorial/scenes/home-cinema.webp",
     srcPhone: "/editorial/scenes/home-cinema-mobile.webp",
+    srcPhoneSet:
+      "/editorial/scenes/home-cinema-mobile-780.webp 780w, /editorial/scenes/home-cinema-mobile.webp 900w",
     width: 1800,
     height: 771,
     faith: "Hindu",
