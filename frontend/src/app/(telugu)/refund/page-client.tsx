@@ -6,13 +6,25 @@ import Link from "@/components/LocaleLink";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
 import { useLang } from "@/lib/lang";
-import LegalSectionIndex from "@/components/LegalSectionIndex";
+import LegalSectionIndex, { legalIndexItems, legalSectionId } from "@/components/LegalSectionIndex";
 
 const LAST_UPDATED = "17 Nov 2026";
+
+// Section titles live here, in page order, so the section index can be
+// rendered in the first paint from the same list the sections use.
+const SECTIONS: ReadonlyArray<{ te: string; en: string }> = [
+  { te: "1. ఏమి refund అవుతుంది", en: "1. What gets refunded" },
+  { te: "2. ఏమి refund అవ్వదు", en: "2. What is NOT refunded" },
+  { te: "3. Refund ఎలా అడగాలి", en: "3. How to ask for a refund (process)" },
+  { te: "4. రద్దు (Cancellation)", en: "4. Cancellation" },
+  { te: "5. GST, ఇన్వాయిస్‌లు & రసీదులు", en: "5. GST, invoices & receipts" },
+  { te: "6. చార్జ్‌బ్యాక్‌లు / వివాదాలు", en: "6. Chargebacks / disputes" },
+];
 
 export default function RefundPage() {
   const { lang } = useLang();
   const te = lang === "te";
+  const titles = SECTIONS.map((s) => (te ? s.te : s.en));
   return (
     <div className="mv-trust-workspace max-w-3xl mx-auto px-4 py-8 pb-36">
       <h1 className="text-2xl md:text-3xl font-extrabold text-[#7A0C2E] telugu">
@@ -34,9 +46,9 @@ export default function RefundPage() {
 
       <p data-testid="policy-payment-fact" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{te ? "పెయిడ్ చెల్లింపు (checkout) ఇంకా తెరవలేదు — ఈరోజు ఇక్కడ ఏదీ కొనలేరు, అది తెరిచే వరకు మన వివాహ క్రెడిట్‌ల కోసం ఎవరికీ డబ్బు పంపవద్దు. ప్లాన్లు, ధరలు సమాచారం కోసం మాత్రమే చూపిస్తున్నాం. మీరు ఇప్పటికే క్రెడిట్‌లకు డబ్బు చెల్లించి ఉంటే, మీ రీఫండ్ మరియు క్రెడిట్ హక్కులకు ఏ మార్పూ లేదు." : "Paid checkout has not opened yet, so there is nothing to buy today, and you should not send money to anyone for Mana Vivaha credits until it does. Plans and prices are shown for information only. If you have already paid for credits, your refund and credit rights are unchanged."}</p>
 
-      <LegalSectionIndex te={te} />
+      <LegalSectionIndex te={te} items={legalIndexItems(titles)} />
 
-      <Section title={te ? "1. ఏమి refund అవుతుంది" : "1. What gets refunded"}>
+      <Section title={titles[0]}>
         <ul>
           {te ? (
             <>
@@ -62,7 +74,7 @@ export default function RefundPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "2. ఏమి refund అవ్వదు" : "2. What is NOT refunded"}>
+      <Section title={titles[1]}>
         <ul>
           {te ? (
             <>
@@ -86,7 +98,7 @@ export default function RefundPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "3. Refund ఎలా అడగాలి" : "3. How to ask for a refund (process)"}>
+      <Section title={titles[2]}>
         <ol>
           {te ? (
             <>
@@ -110,7 +122,7 @@ export default function RefundPage() {
         </ol>
       </Section>
 
-      <Section title={te ? "4. రద్దు (Cancellation)" : "4. Cancellation"}>
+      <Section title={titles[3]}>
         <ul>
           {te ? (
             <>
@@ -128,7 +140,7 @@ export default function RefundPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "5. GST, ఇన్వాయిస్‌లు & రసీదులు" : "5. GST, invoices & receipts"}>
+      <Section title={titles[4]}>
         <ul>
           {te ? (
             <>
@@ -146,7 +158,7 @@ export default function RefundPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "6. చార్జ్‌బ్యాక్‌లు / వివాదాలు" : "6. Chargebacks / disputes"}>
+      <Section title={titles[5]}>
         <ul>
           {te ? (
             <>
@@ -186,16 +198,10 @@ export default function RefundPage() {
   );
 }
 
-function sectionId(title: string): string {
-  const numbered = title.match(/^\s*(\d+)/);
-  if (numbered) return `sec-${numbered[1]}`;
-  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  return slug ? `sec-${slug}` : "";
-}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section id={sectionId(title)} data-legal-section className="mt-6 scroll-mt-24">
+    <section id={legalSectionId(title)} data-legal-section className="mt-6 scroll-mt-24">
       <h2 className="font-bold text-[#7A0C2E] telugu">{title}</h2>
       <div className="mt-2 text-sm text-gray-700 telugu leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-1.5">
         {children}

@@ -1,39 +1,46 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
-type Item = { id: string; label: string; number: string };
+export type LegalSectionItem = { id: string; label: string; number: string };
 
 /**
- * A jump list for the long legal pages. The sections are the page's own
- * <section data-legal-section> elements, so the index can never drift from the
- * copy: it is built from what rendered, not from a second hand-kept list.
- * Renders nothing until it has something to link to, and never on a page with
- * fewer than two sections.
+ * The anchor id for a legal section, derived from its own title: "3. Fees &
+ * payments" becomes sec-3, and a title with no leading number becomes a slug.
  */
-export default function LegalSectionIndex({ te }: { te: boolean }) {
-  const [items, setItems] = useState<Item[]>([]);
+export function legalSectionId(title: string): string {
+  const numbered = title.match(/^\s*(\d+)/);
+  if (numbered) return `sec-${numbered[1]}`;
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return slug ? `sec-${slug}` : "";
+}
 
-  useEffect(() => {
-    const nodes = Array.from(document.querySelectorAll<HTMLElement>("[data-legal-section]"));
-    const next = nodes
-      .map((node, index) => {
-        const raw = (node.querySelector("h2")?.textContent || "").trim();
-        // The heading carries its own "1." prefix. The badge shows that same
-        // number - not the list position - so the index can never disagree with
-        // the heading it points at; a heading with no number falls back to its
-        // position in the page.
-        const own = raw.match(/^(\d+)[.)]\s*/);
-        return {
-          id: node.id,
-          label: raw.replace(/^\d+[.)]\s*/, ""),
-          number: own ? own[1] : String(index + 1),
-        };
-      })
-      .filter((item) => item.id && item.label);
-    setItems(next);
-  }, [te]);
+/**
+ * The jump list for a legal page, built from the page's own title list so the
+ * index and the sections can never disagree: both take their strings from the
+ * same array, and the badge shows the heading's own number rather than the list
+ * position.
+ *
+ * This is computed at render time rather than read out of the DOM after paint.
+ * It used to query [data-legal-section] in an effect, which meant the page
+ * painted without the index and then inserted it, pushing every section down by
+ * its own height on every load: 0.31 of the viewport on /terms at 390. The
+ * titles now live in a per-page array, so the index is in the first paint.
+ */
+export function legalIndexItems(titles: string[]): LegalSectionItem[] {
+  return titles
+    .map((title, index) => {
+      const raw = title.trim();
+      const own = raw.match(/^(\d+)[.)]\s*/);
+      return {
+        id: legalSectionId(title),
+        label: raw.replace(/^\d+[.)]\s*/, ""),
+        number: own ? own[1] : String(index + 1),
+      };
+    })
+    .filter((item) => item.id && item.label);
+}
 
+/** Renders nothing on a page with fewer than two sections. */
+export default function LegalSectionIndex({ te, items }: { te: boolean; items: LegalSectionItem[] }) {
   if (items.length < 2) return null;
 
   return (

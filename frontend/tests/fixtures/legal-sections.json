@@ -1,0 +1,522 @@
+{
+ "captured_on": "f2683b59",
+ "note": "Golden snapshot of the rendered legal section list and section index, captured from the build of f2683b59 BEFORE the index was moved to a render-time list. The refactor must not change a single id, heading or index label.",
+ "pages": {
+  "/terms": {
+   "te": {
+    "sections": [
+     {
+      "id": "sec-1",
+      "h2": "1. ఈ సేవ ఏంటి"
+     },
+     {
+      "id": "sec-2",
+      "h2": "2. ఎవరు join అవ్వచ్చు (Eligibility)"
+     },
+     {
+      "id": "sec-3",
+      "h2": "3. మీ బాధ్యత (profile & content)"
+     },
+     {
+      "id": "sec-4",
+      "h2": "4. అధికారిక సంప్రదింపుల పాలసీ (Consent-Driven Requests Policy)"
+     },
+     {
+      "id": "sec-5",
+      "h2": "5. వీటిని చేస్తే ban అవుతారు (Prohibited conduct)"
+     },
+     {
+      "id": "sec-6",
+      "h2": "6. ఫీజులు & చెల్లింపులు"
+     },
+     {
+      "id": "sec-7",
+      "h2": "7. మా పరిమితులు (liability)"
+     },
+     {
+      "id": "sec-8",
+      "h2": "8. ఖాతా నిలిపివేత / రద్దు"
+     },
+     {
+      "id": "sec-9",
+      "h2": "9. వర్తించే చట్టం & మార్పులు"
+     },
+     {
+      "id": "sec-10",
+      "h2": "10. రెఫరల్ ప్రోగ్రామ్ (Referral programme)"
+     },
+     {
+      "id": "sec-11",
+      "h2": "11. ఫిర్యాదులు (Grievances)"
+     }
+    ],
+    "indexLinks": [
+     {
+      "href": "#sec-1",
+      "number": "1",
+      "label": "ఈ సేవ ఏంటి"
+     },
+     {
+      "href": "#sec-2",
+      "number": "2",
+      "label": "ఎవరు join అవ్వచ్చు (Eligibility)"
+     },
+     {
+      "href": "#sec-3",
+      "number": "3",
+      "label": "మీ బాధ్యత (profile & content)"
+     },
+     {
+      "href": "#sec-4",
+      "number": "4",
+      "label": "అధికారిక సంప్రదింపుల పాలసీ (Consent-Driven Requests Policy)"
+     },
+     {
+      "href": "#sec-5",
+      "number": "5",
+      "label": "వీటిని చేస్తే ban అవుతారు (Prohibited conduct)"
+     },
+     {
+      "href": "#sec-6",
+      "number": "6",
+      "label": "ఫీజులు & చెల్లింపులు"
+     },
+     {
+      "href": "#sec-7",
+      "number": "7",
+      "label": "మా పరిమితులు (liability)"
+     },
+     {
+      "href": "#sec-8",
+      "number": "8",
+      "label": "ఖాతా నిలిపివేత / రద్దు"
+     },
+     {
+      "href": "#sec-9",
+      "number": "9",
+      "label": "వర్తించే చట్టం & మార్పులు"
+     },
+     {
+      "href": "#sec-10",
+      "number": "10",
+      "label": "రెఫరల్ ప్రోగ్రామ్ (Referral programme)"
+     },
+     {
+      "href": "#sec-11",
+      "number": "11",
+      "label": "ఫిర్యాదులు (Grievances)"
+     }
+    ],
+    "indexPresent": true
+   },
+   "en": {
+    "sections": [
+     {
+      "id": "sec-1",
+      "h2": "1. What this service is"
+     },
+     {
+      "id": "sec-2",
+      "h2": "2. Eligibility (who can join)"
+     },
+     {
+      "id": "sec-3",
+      "h2": "3. Your responsibility (profile & content)"
+     },
+     {
+      "id": "sec-4",
+      "h2": "4. Official Consent-Driven Requests Policy"
+     },
+     {
+      "id": "sec-5",
+      "h2": "5. Prohibited conduct (these get you banned)"
+     },
+     {
+      "id": "sec-6",
+      "h2": "6. Fees & payments"
+     },
+     {
+      "id": "sec-7",
+      "h2": "7. Our limits (liability)"
+     },
+     {
+      "id": "sec-8",
+      "h2": "8. Account suspend / terminate"
+     },
+     {
+      "id": "sec-9",
+      "h2": "9. Governing law & changes"
+     },
+     {
+      "id": "sec-10",
+      "h2": "10. Referral programme"
+     },
+     {
+      "id": "sec-11",
+      "h2": "11. Grievances"
+     }
+    ],
+    "indexLinks": [
+     {
+      "href": "#sec-1",
+      "number": "1",
+      "label": "What this service is"
+     },
+     {
+      "href": "#sec-2",
+      "number": "2",
+      "label": "Eligibility (who can join)"
+     },
+     {
+      "href": "#sec-3",
+      "number": "3",
+      "label": "Your responsibility (profile & content)"
+     },
+     {
+      "href": "#sec-4",
+      "number": "4",
+      "label": "Official Consent-Driven Requests Policy"
+     },
+     {
+      "href": "#sec-5",
+      "number": "5",
+      "label": "Prohibited conduct (these get you banned)"
+     },
+     {
+      "href": "#sec-6",
+      "number": "6",
+      "label": "Fees & payments"
+     },
+     {
+      "href": "#sec-7",
+      "number": "7",
+      "label": "Our limits (liability)"
+     },
+     {
+      "href": "#sec-8",
+      "number": "8",
+      "label": "Account suspend / terminate"
+     },
+     {
+      "href": "#sec-9",
+      "number": "9",
+      "label": "Governing law & changes"
+     },
+     {
+      "href": "#sec-10",
+      "number": "10",
+      "label": "Referral programme"
+     },
+     {
+      "href": "#sec-11",
+      "number": "11",
+      "label": "Grievances"
+     }
+    ],
+    "indexPresent": true
+   }
+  },
+  "/privacy": {
+   "te": {
+    "sections": [
+     {
+      "id": "sec-1",
+      "h2": "1. ఏమి డేటా సేకరిస్తాం"
+     },
+     {
+      "id": "sec-2",
+      "h2": "2. ఎందుకు వాడుతాం"
+     },
+     {
+      "id": "sec-3",
+      "h2": "3. ఎవరితో పంచుకుంటాం"
+     },
+     {
+      "id": "sec-4",
+      "h2": "4. ఫోటో & నంబర్ గోప్యత (వివాహ సేవకు ప్రత్యేకం)"
+     },
+     {
+      "id": "sec-5",
+      "h2": "5. కుకీలు & అనలిటిక్స్"
+     },
+     {
+      "id": "sec-6",
+      "h2": "6. డేటా భద్రత"
+     },
+     {
+      "id": "sec-7",
+      "h2": "7. ఎంత కాలం store చేస్తాం"
+     },
+     {
+      "id": "sec-8",
+      "h2": "8. మీ హక్కులు"
+     },
+     {
+      "id": "sec-9",
+      "h2": "9. పిల్లలు & ఇతర సంస్థల (3rd party) లింకులు"
+     }
+    ],
+    "indexLinks": [
+     {
+      "href": "#sec-1",
+      "number": "1",
+      "label": "ఏమి డేటా సేకరిస్తాం"
+     },
+     {
+      "href": "#sec-2",
+      "number": "2",
+      "label": "ఎందుకు వాడుతాం"
+     },
+     {
+      "href": "#sec-3",
+      "number": "3",
+      "label": "ఎవరితో పంచుకుంటాం"
+     },
+     {
+      "href": "#sec-4",
+      "number": "4",
+      "label": "ఫోటో & నంబర్ గోప్యత (వివాహ సేవకు ప్రత్యేకం)"
+     },
+     {
+      "href": "#sec-5",
+      "number": "5",
+      "label": "కుకీలు & అనలిటిక్స్"
+     },
+     {
+      "href": "#sec-6",
+      "number": "6",
+      "label": "డేటా భద్రత"
+     },
+     {
+      "href": "#sec-7",
+      "number": "7",
+      "label": "ఎంత కాలం store చేస్తాం"
+     },
+     {
+      "href": "#sec-8",
+      "number": "8",
+      "label": "మీ హక్కులు"
+     },
+     {
+      "href": "#sec-9",
+      "number": "9",
+      "label": "పిల్లలు & ఇతర సంస్థల (3rd party) లింకులు"
+     }
+    ],
+    "indexPresent": true
+   },
+   "en": {
+    "sections": [
+     {
+      "id": "sec-1",
+      "h2": "1. What data we collect"
+     },
+     {
+      "id": "sec-2",
+      "h2": "2. Why we use it (purpose)"
+     },
+     {
+      "id": "sec-3",
+      "h2": "3. Who we share with"
+     },
+     {
+      "id": "sec-4",
+      "h2": "4. Photo & number privacy (matrimony special)"
+     },
+     {
+      "id": "sec-5",
+      "h2": "5. Cookies & analytics"
+     },
+     {
+      "id": "sec-6",
+      "h2": "6. Data security"
+     },
+     {
+      "id": "sec-7",
+      "h2": "7. How long we store (retention)"
+     },
+     {
+      "id": "sec-8",
+      "h2": "8. Your rights"
+     },
+     {
+      "id": "sec-9",
+      "h2": "9. Children & 3rd party links"
+     }
+    ],
+    "indexLinks": [
+     {
+      "href": "#sec-1",
+      "number": "1",
+      "label": "What data we collect"
+     },
+     {
+      "href": "#sec-2",
+      "number": "2",
+      "label": "Why we use it (purpose)"
+     },
+     {
+      "href": "#sec-3",
+      "number": "3",
+      "label": "Who we share with"
+     },
+     {
+      "href": "#sec-4",
+      "number": "4",
+      "label": "Photo & number privacy (matrimony special)"
+     },
+     {
+      "href": "#sec-5",
+      "number": "5",
+      "label": "Cookies & analytics"
+     },
+     {
+      "href": "#sec-6",
+      "number": "6",
+      "label": "Data security"
+     },
+     {
+      "href": "#sec-7",
+      "number": "7",
+      "label": "How long we store (retention)"
+     },
+     {
+      "href": "#sec-8",
+      "number": "8",
+      "label": "Your rights"
+     },
+     {
+      "href": "#sec-9",
+      "number": "9",
+      "label": "Children & 3rd party links"
+     }
+    ],
+    "indexPresent": true
+   }
+  },
+  "/refund": {
+   "te": {
+    "sections": [
+     {
+      "id": "sec-1",
+      "h2": "1. ఏమి refund అవుతుంది"
+     },
+     {
+      "id": "sec-2",
+      "h2": "2. ఏమి refund అవ్వదు"
+     },
+     {
+      "id": "sec-3",
+      "h2": "3. Refund ఎలా అడగాలి"
+     },
+     {
+      "id": "sec-4",
+      "h2": "4. రద్దు (Cancellation)"
+     },
+     {
+      "id": "sec-5",
+      "h2": "5. GST, ఇన్వాయిస్‌లు & రసీదులు"
+     },
+     {
+      "id": "sec-6",
+      "h2": "6. చార్జ్‌బ్యాక్‌లు / వివాదాలు"
+     }
+    ],
+    "indexLinks": [
+     {
+      "href": "#sec-1",
+      "number": "1",
+      "label": "ఏమి refund అవుతుంది"
+     },
+     {
+      "href": "#sec-2",
+      "number": "2",
+      "label": "ఏమి refund అవ్వదు"
+     },
+     {
+      "href": "#sec-3",
+      "number": "3",
+      "label": "Refund ఎలా అడగాలి"
+     },
+     {
+      "href": "#sec-4",
+      "number": "4",
+      "label": "రద్దు (Cancellation)"
+     },
+     {
+      "href": "#sec-5",
+      "number": "5",
+      "label": "GST, ఇన్వాయిస్‌లు & రసీదులు"
+     },
+     {
+      "href": "#sec-6",
+      "number": "6",
+      "label": "చార్జ్‌బ్యాక్‌లు / వివాదాలు"
+     }
+    ],
+    "indexPresent": true
+   },
+   "en": {
+    "sections": [
+     {
+      "id": "sec-1",
+      "h2": "1. What gets refunded"
+     },
+     {
+      "id": "sec-2",
+      "h2": "2. What is NOT refunded"
+     },
+     {
+      "id": "sec-3",
+      "h2": "3. How to ask for a refund (process)"
+     },
+     {
+      "id": "sec-4",
+      "h2": "4. Cancellation"
+     },
+     {
+      "id": "sec-5",
+      "h2": "5. GST, invoices & receipts"
+     },
+     {
+      "id": "sec-6",
+      "h2": "6. Chargebacks / disputes"
+     }
+    ],
+    "indexLinks": [
+     {
+      "href": "#sec-1",
+      "number": "1",
+      "label": "What gets refunded"
+     },
+     {
+      "href": "#sec-2",
+      "number": "2",
+      "label": "What is NOT refunded"
+     },
+     {
+      "href": "#sec-3",
+      "number": "3",
+      "label": "How to ask for a refund (process)"
+     },
+     {
+      "href": "#sec-4",
+      "number": "4",
+      "label": "Cancellation"
+     },
+     {
+      "href": "#sec-5",
+      "number": "5",
+      "label": "GST, invoices & receipts"
+     },
+     {
+      "href": "#sec-6",
+      "number": "6",
+      "label": "Chargebacks / disputes"
+     }
+    ],
+    "indexPresent": true
+   }
+  }
+ }
+}
