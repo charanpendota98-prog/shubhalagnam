@@ -38,7 +38,7 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
   },
   "Balija": {
     "Gajula Balija": "గాజుల బలిజ",
-    "Lingadhari Balija": "Lingadhari Balija",
+    "Lingadhari Balija": "లింగ బలిజ",
     "Raju Balija": "Raju Balija",
     "Sadhu Balija": "Sadhu Balija",
     "Setti Balija": "శెట్టిబలిజ",
@@ -93,7 +93,7 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
     "Gavara Komati": "గవర కోమటి",
   },
   "Gond": {
-    "Muria": "Muria",
+    "Muria": "మురియా",
     "Naikpod": "నాయకపోడు",
     "Rajgond": "రాజ్ గోండ్",
   },
@@ -137,7 +137,7 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
   },
   "Koya": {
     "Gutti Koya": "గుత్తికోయ",
-    "Koitur": "Koitur",
+    "Koitur": "కోయ్తూర్",
     "Raja Koya": "రాచకోయ",
   },
   "Kummara": {
