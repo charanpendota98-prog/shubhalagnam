@@ -37,6 +37,11 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 BACKUP_DIR = os.environ.get("MANA_VIVAHA_BACKUP_DIR", os.path.join(BASE, "backups"))
 CANONICAL_DB = "data_db.json"   # zip lo core DB eppudu ee peru tho untundi
 
+# Login-throttle state, deliberately kept OUT of every bundle. See state_files():
+# it maps failed passwords to "<phone>|<client ip>", so it is members' phone
+# numbers in clear next to the address that tried them, and it is ephemeral.
+PW_FAILS_STORE = "pw_fails.json"
+
 
 def _live_db_file() -> str:
     """🛡️ The ACTUAL core DB path the running app writes to (db_store.DB_FILE).
@@ -511,6 +516,17 @@ def state_files() -> list:
         for fp in glob.glob(os.path.join(root, pat)):
             bn = os.path.basename(fp)
             if bn.endswith(".tmp") or ".tmp" in bn:
+                continue
+            # EXCLUDED ON PURPOSE: the login throttle's state. Each entry is
+            # "<10-digit phone>|<client ip>" with a failure count, so a bundle
+            # carries members' phone numbers in clear next to the addresses that
+            # tried them, at up to PW_STATE_MAX_BYTES (4 MB) of them. 0600 on the
+            # box does not follow a file into a backup bundle, and nothing of value
+            # is lost by dropping it: every lock simply resets on restore, and a
+            # restored box with no lockouts is the correct starting state. Named
+            # explicitly rather than by narrowing the glob, so the next reader sees
+            # it was considered instead of widening the glob and bringing it back.
+            if bn == PW_FAILS_STORE:
                 continue
             out.append(fp)
     # Creator campaigns follow the explicitly configured referral store, which
