@@ -161,7 +161,7 @@ def profile_is_nri(profile: Dict) -> bool:
 HINDU_CASTES = [
     "Adi Andhra", "Agnikula Kshatriya", "Are Katika", "Arya Vysya", "Balija", "Bengali", "Bestha",
     "Bhatraju", "Bondili", "Boya", "Brahmin", "Dasari", "Devanga", "Gandla", "Gavara", "Gond",
-    "Goud", "Gujarati", "Intercaste", "Jalari", "Jangam", "Jogi", "Kalinga", "Kamma", "Kapu",
+    "Goud", "Gujarati", "Jalari", "Jangam", "Jogi", "Kalinga", "Kamma", "Kapu",
     "Koppula Velama", "Koya", "Kshatriya", "Kummara", "Kuruba", "Lambada", "Lingayat", "Madiga",
     "Mala", "Mangali", "Marathi", "Marwari", "Medari", "Meru", "Mudiraj", "Munnuru Kapu", "Nadar",
     "Nair", "Nayee Brahmin", "Odia", "Other / self-described", "Padmashali", "Perika", "Punjabi",
