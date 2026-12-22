@@ -118,6 +118,21 @@ jobs:
         run: python -m pip install -r backend/requirements-test.txt
       - name: Compile application and tests
         run: python -m py_compile backend/main.py backend/*.py
+      # The report says which member-scoped routes are guarded and how. It drifted from
+      # the code once (149 routes listed against 154 in the code, five of them claimed
+      # public to a stranger when they are refused) because nothing compared the two:
+      # tests/test_member_endpoint_guards.py checks the code side and cannot see the
+      # doc. This compares the route set, the scope and the guard column, and
+      # deliberately ignores the two probe columns and the verdict - those are
+      # observations from a dated run, and a check that goes red when the probe's
+      # synthetic members change is a check somebody disables within a week.
+      - name: Member-endpoint guards doc matches the code
+        env:
+          MANA_VIVAHA_STATE_DIR: /tmp/mv-guard-doc-state
+        run: |
+          set -euo pipefail
+          mkdir -p "$MANA_VIVAHA_STATE_DIR"
+          python backend/scripts/member_endpoint_inventory.py --check docs/MEMBER-ENDPOINT-GUARDS.md
       - name: Run every backend test script in an isolated process
         working-directory: backend
         shell: bash
