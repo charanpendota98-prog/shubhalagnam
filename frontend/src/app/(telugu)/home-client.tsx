@@ -2,7 +2,7 @@
 
 import "./home-workspace.css";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "@/components/LocaleLink";
 import Reveal from "@/components/Reveal";
 import { Badge, Button, Card, CardBody } from "@/components/ui";
@@ -14,6 +14,7 @@ import WeddingEditorialNote from "@/components/WeddingEditorialNote";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { serializeJsonLd } from "@/lib/safe-json-ld";
 import { apiGet } from "@/lib/api";
+import { useHomeStats } from "@/lib/live-stats";
 import { useLang, type Lang } from "@/lib/lang";
 import { ArrowRight, Clock, EyeOff, MapPin, MessageCircle, PenLine, Phone, Search, Send, ShieldCheck, UserRound } from "lucide-react";
 import WeddingStorySection from "@/components/WeddingStorySection";
@@ -147,35 +148,33 @@ export default function Home({ initialVendorsEmpty = true }: { initialVendorsEmp
   const { lang } = useLang();
   const L = TEXT[lang as Lang];
   const te = lang === "te";
-  const [stats, setStats] = useState<HomeStats>(FALLBACK);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-
-  useEffect(() => {
-    let mounted = true;
-    void apiGet<{ free_first?: unknown; plans?: unknown }>("/api/meta/home-stats").then(({ ok, data }) => {
-      if (!mounted || !ok || !data || !Array.isArray(data.plans)) return;
-      const incoming = new Map<string, PlanStat>();
-      for (const raw of data.plans) {
-        if (!raw || typeof raw !== "object") continue;
-        const candidate = raw as Record<string, unknown>;
-        const code = String(candidate.code ?? "");
-        const price = Number(candidate.price);
-        const profiles = Number(candidate.profiles ?? candidate.credits);
-        if (PLAN_CODES.includes(code as (typeof PLAN_CODES)[number])
-          && Number.isFinite(price) && price >= 0
-          && Number.isFinite(profiles) && profiles >= 0) {
-          incoming.set(code, { code, price, profiles });
-        }
+  /* One fetch of /api/meta/home-stats for the whole page: useHomeStats owns it,
+     and this component only validates what came back. A plan whose code, price
+     or credit count is unusable falls back to the listed price rather than
+     rendering a number the backend did not send. */
+  const { freeFirst: freeFirstRaw, plans: plansRaw } = useHomeStats();
+  const stats = useMemo<HomeStats>(() => {
+    const incoming = new Map<string, PlanStat>();
+    for (const raw of plansRaw) {
+      if (!raw || typeof raw !== "object") continue;
+      const candidate = raw as Record<string, unknown>;
+      const code = String(candidate.code ?? "");
+      const price = Number(candidate.price);
+      const profiles = Number(candidate.profiles ?? candidate.credits);
+      if (PLAN_CODES.includes(code as (typeof PLAN_CODES)[number])
+        && Number.isFinite(price) && price >= 0
+        && Number.isFinite(profiles) && profiles >= 0) {
+        incoming.set(code, { code, price, profiles });
       }
-      const plans = FALLBACK.plans.map((fallback) => incoming.get(fallback.code) ?? fallback);
-      const freeFirstRaw = Number(data.free_first);
-      const free_first = Number.isInteger(freeFirstRaw) && freeFirstRaw >= 0 && freeFirstRaw <= 50
-        ? freeFirstRaw
-        : FALLBACK.free_first;
-      setStats({ free_first, plans });
-    });
-    return () => { mounted = false; };
-  }, []);
+    }
+    const plans = FALLBACK.plans.map((fallback) => incoming.get(fallback.code) ?? fallback);
+    const freeFirstNumber = Number(freeFirstRaw);
+    const free_first = Number.isInteger(freeFirstNumber) && freeFirstNumber >= 0 && freeFirstNumber <= 50
+      ? freeFirstNumber
+      : FALLBACK.free_first;
+    return { free_first, plans };
+  }, [freeFirstRaw, plansRaw]);
 
   const p99 = planOf(stats, "S_99");
   const p199 = planOf(stats, "S_199");

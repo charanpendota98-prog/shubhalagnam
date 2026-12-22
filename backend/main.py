@@ -15522,7 +15522,8 @@ def api_meta_home_stats():
             "channels_by_tier": by_tier,
             "castes_covered": len(MP.castes_for("Hindu").get("castes", [])),
             # 🛡️ HONEST live numbers — homepage/hero/trust-band ee values chupistundi
-            # (10,000+ constant kaadu). Frontend `useLiveStats()` idi consume chestundi.
+            # (10,000+ constant kaadu). Frontend `useHomeStats()` (src/lib/live-stats.ts)
+            # idi consume chestundi; hero lo count COUNT_VISIBLE_FROM dataka render avvadu.
             "profiles_count": _stats.get("profiles_count", 0),
             "brides_count": _stats.get("brides_count", 0),
             "grooms_count": _stats.get("grooms_count", 0),
