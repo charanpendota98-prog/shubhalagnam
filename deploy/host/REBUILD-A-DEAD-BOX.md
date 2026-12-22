@@ -1,0 +1,264 @@
+# Rebuilding the box after a total loss
+
+This is the runbook for the machine that actually runs Manavivaha: pm2, a shared virtualenv
+under `/home/ubuntu`, and the data under `/home/ubuntu/manavivaha-data`. It assumes the old box
+is gone: no release tree, no env file, no venv, no store, no Caddy config. Everything below is
+either an artefact you can download or something this document tells you to create.
+
+Measured end to end on 2026-12-22 against release `dd05420d`: **10 minutes 17 seconds** from an
+empty directory to a site with a working member session, on the live box, using only the public
+release asset, the encrypted archive in Drive, the repository and the backup key.
+
+## BEFORE YOU START: how old is the newest backup?
+
+**A rebuild restores to the age of the newest archive that is off the box.** Check it first and
+write the answer down, because everything the site had after that moment is gone and the person
+who owns the product needs that number before you start, not after.
+
+1. Open the owner's Google Drive (the account the courier uploads to) and find the encrypted
+   archives. On 2026-12-22 they sat in the Drive root of `charan.pendota98@gmail.com`, not in a
+   subfolder: the folder named `Manavivaha Backups` existed and was empty. The backup-key item is
+   in the vault, named `Manavivaha backup encryption key (openssl AES-256, do not delete)`.
+2. Take the newest filename of the form `data-YYYYMMDDTHHMMSSZ.tar.gz.enc`. The stamp inside the
+   name is UTC and is the moment the snapshot was taken.
+3. Subtract it from now. That difference is the data you are about to lose.
+
+On 2026-12-22 06:33Z the newest archive was `data-20261221T121820Z`, which was **18 hours 15
+minutes old**. Archives are made hourly on the box and uploaded only when the courier is
+allowed to run, so a gap of this size is normal and is the number that matters to the owner.
+Say it out loud before you rebuild anything.
+
+### The one file in that folder you must not use
+
+**Take only a file whose name ends `.tar.gz.enc` and that has a matching `.sha256` beside it.
+Nothing else in that folder is a backup you may restore, whatever its name says.**
+
+A plain `.tar.gz` sits there too. One is on record: `manavivaha-full-private-20261119T141208Z.tar.gz`,
+1,136,887 bytes, created 19 November 2026, and it opens with no key at all. It holds member
+records including password hashes, media, and an environment file whose credentials are still
+live on the box. Restoring it would bring back unencrypted member data and live secrets into a
+machine you are rebuilding under pressure, and nothing about the result would announce that it
+was wrong. That is worse than restoring nothing.
+
+Do not delete it and do not move it. It is the owner's decision, not yours. If you cannot find a
+`.tar.gz.enc` with a sidecar, stop and ask; do not fall back to the file that opens without a key.
+
+## The shape you are rebuilding
+
+```
+/home/ubuntu/manavivaha-front-<sha8>/   built front: server.js, .next, node_modules, public, BUILD_ID
+/home/ubuntu/manavivaha-back-<sha8>/    backend source, plus run-api.sh and run-api.env (mode 600)
+/home/ubuntu/manavivaha-data/           state/ media/ backups/ stores/ posters/
+/home/ubuntu/releases/manavivaha-venv-py311-*/   the shared venv every backend runs from
+/home/ubuntu/bin/                       the deploy and backup scripts
+```
+
+The front and the API listen on loopback only; Caddy is the only thing on a public interface.
+Check the live pair before you start, because the numbers change per release:
+`ss -ltnH | grep -E ':(30[0-9][0-9]|80[0-9][0-9]) '`.
+
+## 1. Choose a durable root, never /tmp
+
+The backend refuses to start on ephemeral storage, correctly:
+
+```
+RuntimeError: Production persistence cannot use the container root or ephemeral /tmp
+```
+
+Use `/home/<user>/...`. A rebuild done under `/tmp` cannot start, and the refusal used to name
+the rule without naming the fix; it now names the fix.
+
+```sh
+R=/home/ubuntu/rebuild-$(date -u +%Y%m%dT%H%M%SZ)
+mkdir -p "$R" && cd "$R"
+umask 077
+```
+
+## 2. The release artefact: no token needed
+
+Release assets on this repository are **public**. Download them anonymously:
+
+```sh
+SHA=<full 40-character sha>          # the release you are rebuilding
+S8=${SHA:0:8}
+BASE="https://github.com/charanpendota98-prog/shubhalagnam/releases/download/artifact-$S8"
+curl -fsSL -o "release-$SHA.tar.gz"        "$BASE/release-$SHA.tar.gz"
+curl -fsSL -o "release-$SHA.tar.gz.sha256" "$BASE/release-$SHA.tar.gz.sha256"
+sha256sum -c "release-$SHA.tar.gz.sha256"
+tar -xzf "release-$SHA.tar.gz"
+cat "release-$S8/BUILD_ID"           # must be the build id you expect
+```
+
+`deploy/build/build-release.sh` also does this, and it now tries the anonymous download before
+it looks for `GH_TOKEN` in `/home/ubuntu/deploy.env`. On a new box that file does not exist, and
+the old script stopped there even though the download would have worked.
+
+If a release has no asset, the artefact does not exist and you cannot rebuild from it. Do not
+improvise a build on this box: a front build needs about 750MB that does not fit beside the
+live site (2026-12-19: load 13.05, swap 2,412MB, `/en/pricing` served "no plans" for 20s).
+
+## 3. Restore the data
+
+```sh
+# the key comes from the vault item named above, written to a mode-0600 file, never typed
+./ops/restore/mv-restore.sh \
+  --archive "$R/data-<stamp>.tar.gz.enc" \
+  --key     "$R/backup-key" \
+  --dest    "$R/restored"
+```
+
+Success looks like this and nothing less:
+
+```
+ok: sidecar verified before decrypt
+  members: restored 21, manifest 21
+  media_files: restored 43, manifest 43
+  media_bytes: restored 6728114, manifest 6728114
+  photos: 21
+  store files: 12
+RESTORE PASSED
+```
+
+The restored tree is `restored/data/{state,media,stores,posters}` plus `restored/env/`, which
+matters in the next two steps.
+
+## 4. The Python environment
+
+Nothing else in this repository tells you this, and it is the longest step: about six minutes
+and 376MB.
+
+```sh
+python3.11 -m venv venv
+./venv/bin/pip install -q --upgrade pip
+./venv/bin/pip install -q -r release-$S8/backend/requirements.txt
+```
+
+**The archived env names a venv that does not exist on a new box** (`pm_exec_path`, e.g.
+`/home/ubuntu/releases/manavivaha-venv-py311-1755f9e/bin/python`). Copying that field makes the
+rebuild look configured and fail. Use the venv you just made.
+
+## 5. The backend environment is in the archive
+
+`restored/env/run-api.env` holds 96 variables, including `ADMIN_KEY`, `RESEND_API_KEY` and
+`TSAP_AUTH_SECRET`, so the secrets survive a dead box. It is a pm2 process dump, not a
+hand-written file, so it also carries pm2 internals and paths from the release that was running
+when the backup was taken.
+
+```sh
+cp restored/env/run-api.env run-api.env && chmod 600 run-api.env
+```
+
+Rewrite these for the new box, every one of them. In the 2026-12-22 rebuild, 37 lines pointed at
+the old root:
+
+- every value under `/home/ubuntu/manavivaha-data` → `$R/restored/data`
+- `MANA_VIVAHA_RELEASE_DIR` → `$R/release-$S8/backend`
+- `MANA_VIVAHA_STANDALONE_DIR` → `$R/release-$S8`
+- leave the `pm_*` variables alone; nothing reads them when you start the app directly
+
+Then check you got them all:
+
+```sh
+grep -c "manavivaha-data" run-api.env     # must be 0
+```
+
+## 6. The Caddy config is in the archive too
+
+`restored/env/Caddyfile` is the config that was serving when the backup was taken. Copy it, then
+change the upstream ports to the pair you are about to start. Validate before reloading:
+
+```sh
+caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+```
+
+Do not hand-write one from `Caddyfile.example`: the live config has separate handlers for
+`/api/*`, `/photos`, `/cards`, `/voice`, `/docs`, `/metrics` and `/openapi.json` pointing at the
+backend, and a catch-all to the front. Getting that wrong makes `/api/health` answer 500 from
+the front while the backend is healthy.
+
+## 7. Start it and prove it
+
+```sh
+cd "$R/release-$S8"
+set -a; . "$R/run-api.env"; set +a
+"$R/venv/bin/python" -m uvicorn backend.main:app \
+  --app-dir "$R/release-$S8/backend" --host 127.0.0.1 --port 8401 --no-access-log
+```
+
+A good boot prints `[REFERRAL] N users ki unique codes ready`, the `[QUEUE]` line, and
+`Application startup complete`. Then:
+
+```sh
+PORT=3401 BACKEND_URL=http://127.0.0.1:8401 NODE_ENV=production HOSTNAME=127.0.0.1 \
+  node "$R/release-$S8/server.js"
+```
+
+Prove all five. A page that renders is not proof.
+
+| check | command | expected |
+| --- | --- | --- |
+| front alive | `curl -s localhost:3401/healthz` | `buildId` equals the release |
+| home page | `curl -s -o /dev/null -w '%{http_code}' localhost:3401/` | 200, about 200KB |
+| front reaches the backend | `curl -s -o /dev/null -w '%{http_code}' localhost:3401/castes/kapu-bride` | 200, about 130KB |
+| backend alive | `curl -s localhost:8401/api/health` | `"service":"manavivaha-api"` |
+| member session | login with a member phone and password | `success:true` and `mv_member_session` set |
+
+**You cannot log in as an existing member.** Passwords are PBKDF2 hashes and are not recoverable,
+which is correct, but it means "log in and check" is not a check a restorer can perform. To prove
+the session path, add a fixture member to the restored store while the backend is stopped, then
+start it and log in as that member:
+
+```sh
+# stop the backend first: it holds the store in memory and flushes on shutdown
+python3 - <<'PY'
+import json, hashlib
+p = "restored/data/state/data_db.json"
+d = json.load(open(p))
+salt, it = "00112233445566778899aabbccddeeff", 600000
+h = hashlib.pbkdf2_hmac("sha256", b"ColdTest123!", bytes.fromhex(salt), it).hex()
+d["users"].append({"tsap_id": "TSAP90001", "full_name": "Rebuild Test", "gender": "Male",
+  "phone": "9000000123", "password_hash": "pbkdf2$%d$%s$%s" % (it, salt, h),
+  "status": "active", "is_active": True, "is_approved": True, "caste": "Kapu",
+  "education": "B.Tech", "job": "Engineer", "salary": "5L", "height": "5.4", "age": 29,
+  "marital_status": "Never Married", "created_at": "2026-12-22T06:45:00",
+  "dob": "1997-05-05", "district": "Hyderabad", "state": "Telangana"})
+json.dump(d, open(p, "w"), ensure_ascii=False)
+PY
+```
+
+Then `POST /api/auth/login-password` with that phone and `ColdTest123!`, and run one search with
+the session (`GET /api/search`) to prove the database is being read, not just served.
+
+## 8. The counts will look wrong and are not
+
+`/api/stats` reports only approved profiles. On 2026-12-22 the archive held 21 members, of which
+**2 were approved and 19 sat in the review queue**, so the public stats said `profiles_count: 2`
+and a search returned 2 results. That is the real state of the data, not a failed restore.
+
+Confirm the real count from the store itself, not from the public pages:
+
+```sh
+python3 -c "import json;d=json.load(open('restored/data/state/data_db.json'));print(len(d['users']),'members')"
+```
+
+and compare it with the `members:` line the restore printed.
+
+## What this runbook has NOT proved
+
+- **A bare operating system.** The 2026-12-22 rebuild borrowed node 22.24.0, python3.11, caddy
+  and ffmpeg from the box. `deploy/oci/cloud-init.yaml` is supposed to install host dependencies
+  on a fresh instance, and it has not been run for a rebuild. Treat the OS layer as unmeasured.
+- **Caddy in front, and TLS.** The rebuild served the front and backend directly on scratch
+  ports. The real routing and the certificate were not part of it.
+- **Provisioning time for the instance itself.** The 10m17s starts with a directory on a working
+  machine. A cold OCI instance adds its own boot, DNS and certificate time on top.
+
+## If it does not work
+
+| symptom | cause | fix |
+| --- | --- | --- |
+| `Production persistence cannot use ... /tmp` | root under `/tmp` | use `/home/<user>/...` |
+| `Token-version state cannot be read` | `TSAP_TOKEN_VERSIONS_FILE` points at the old box | point it inside the new state dir |
+| backend exits with no message | a path in the env still names the old box | `grep manavivaha-data run-api.env` must return nothing |
+| `/api/health` 500 through the front | Caddy or the front is answering, not the backend | route `/api/*` to the backend |
+| public stats show 2 of 21 | 19 members are pending review | not a fault; see step 8 |

@@ -1,5 +1,9 @@
 # OCI Always Free pilot runbook
 
+> This provisions a Docker Compose host on an encrypted block volume. The live box is not
+> that shape: it is pm2 with a shared venv under `/home/ubuntu`. For rebuilding the machine
+> that actually runs, see [`../host/REBUILD-A-DEAD-BOX.md`](../host/REBUILD-A-DEAD-BOX.md).
+
 This folder is a reviewable deployment artifact, not an unattended provisioner. OCI quotas, shape availability, regional capacity, domain ownership, secrets, and provider accounts must be confirmed by the owner.
 
 ## Exact pilot shape
