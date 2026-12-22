@@ -434,6 +434,7 @@ import cms as CMS            # 📝 WAVE 15: pages + stories + banners
 import chanmap as CHAN         # 📡 WAVE 15: channel links + import + coverage
 from interest import ADDONS, RENEWALS, is_addon, get_addon, get_renewal, plan_list_with_free, addon_list, renewal_offer, bureau_list
 from photo_validate import validate_photo, sanitize_photo  # 🌊 WAVE 17 — photo validation pipeline
+import photo_reject_log  # every refusal leaves a record; see the module docstring
 from otp_channels import send_otp as otp_channel_send, CHANNEL_TELUGU  # 🌊 WAVE 18 — free OTP
 
 from webauthn import (
@@ -4169,6 +4170,8 @@ async def register(
         photo_data = await photo_file.read(5 * 1024 * 1024 + 1)
         photo_verdict = validate_photo(photo_data, photo_file.filename or "")
         if not photo_verdict["ok"]:
+            photo_reject_log.record(photo_verdict["reason"], photo_verdict["checks"],
+                                    surface="register", photo_bytes=photo_data)
             raise HTTPException(422, {
                 "reason": photo_verdict["reason"],
                 "message_en": photo_verdict["en"],
@@ -4179,6 +4182,8 @@ async def register(
             })
         text_verdict = await run_in_threadpool(check_photo_text, photo_data)
         if not text_verdict["ok"]:
+            photo_reject_log.record(text_verdict["reason"], {**photo_verdict["checks"], **text_verdict["checks"]},
+                                    surface="register", photo_bytes=photo_data)
             raise HTTPException(422, {
                 "reason": text_verdict["reason"],
                 "message_en": text_verdict["en"],
@@ -4190,6 +4195,8 @@ async def register(
         photo_verdict["checks"].update(text_verdict["checks"])
         face_verdict = await run_in_threadpool(check_photo_face, photo_data)
         if not face_verdict["ok"]:
+            photo_reject_log.record(face_verdict["reason"], photo_verdict["checks"],
+                                    surface="register", photo_bytes=photo_data)
             raise HTTPException(503 if face_verdict["reason"] == "FACE_CHECK_UNAVAILABLE" else 422, {
                 "reason": face_verdict["reason"], "message_en": face_verdict["en"],
                 "message_telugu": face_verdict["te"], "en": face_verdict["en"], "te": face_verdict["te"],
@@ -4216,6 +4223,9 @@ async def register(
                 "te": "ఫోటోను సురక్షితంగా సిద్ధం చేయలేకపోయాం — మరో అసలు ఫోటోను ఎంచుకోండి.",
                 "checks": photo_verdict["checks"],
             })
+        # The denominator: an accepted photo is what makes a refusal count into a rate.
+        photo_reject_log.record(photo_verdict["reason"], photo_verdict["checks"], surface="register",
+                                outcome="accepted", photo_bytes=photo_data)
 
         # The retry key is only an opaque client capability, not member data; it is
         # bound to the durable profile below and cannot attest phone verification or identity.
@@ -10354,6 +10364,9 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
     # 🌊 WAVE 17 — Layer-1 automatic validation (thappu photo iste asalu thisukovaddu)
     verdict = validate_photo(data, file.filename or "")
     if not verdict["ok"]:
+        photo_reject_log.record(verdict["reason"], verdict["checks"], surface="replace",
+                                member_id=u.get("tsap_id") if isinstance(u, dict) else None,
+                                photo_bytes=data)
         raise HTTPException(422, {"reason": verdict["reason"], "en": verdict["en"],
                                   "te": verdict["te"],
                                   "message_telugu": f"📸 {verdict['te']}",
@@ -10362,6 +10375,9 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
     if _tid:
         text_verdict = await run_in_threadpool(check_photo_text, data)
         if not text_verdict["ok"]:
+            photo_reject_log.record(text_verdict["reason"], {**verdict["checks"], **text_verdict["checks"]},
+                                    surface="replace",
+                                    member_id=_tid, photo_bytes=data)
             raise HTTPException(422, {
                 "reason": text_verdict["reason"], "en": text_verdict["en"], "te": text_verdict["te"],
                 "message_en": text_verdict["en"],
@@ -10371,6 +10387,8 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
         verdict["checks"].update(text_verdict["checks"])
         face_verdict = await run_in_threadpool(check_photo_face, data)
         if not face_verdict["ok"]:
+            photo_reject_log.record(face_verdict["reason"], verdict["checks"], surface="replace",
+                                    member_id=_tid, photo_bytes=data)
             raise HTTPException(503 if face_verdict["reason"] == "FACE_CHECK_UNAVAILABLE" else 422, {
                 "reason": face_verdict["reason"], "en": face_verdict["en"], "te": face_verdict["te"],
                 "message_en": face_verdict["en"], "message_telugu": face_verdict["te"],
@@ -10394,6 +10412,8 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
             "message_telugu": "ఫోటోను సురక్షితంగా సిద్ధం చేయలేకపోయాం — మరో అసలు ఫోటోను ఎంచుకోండి.",
             "checks": verdict["checks"],
         })
+    photo_reject_log.record(verdict["reason"], verdict["checks"], surface="replace",
+                            member_id=_tid, outcome="accepted", photo_bytes=data)
     # Use the decoded image format, never the user-controlled filename extension.
     ext = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}[verdict["checks"]["format"]]
     os.makedirs(PHOTO_MEDIA_DIR, exist_ok=True)
@@ -10462,6 +10482,9 @@ async def verify_selfie(file: UploadFile = File(...), tsap_id: str = Form(""), r
     data = await file.read(5 * 1024 * 1024 + 1)
     verdict = validate_photo(data, file.filename or "", selfie=True)
     if not verdict["ok"]:
+        photo_reject_log.record(verdict["reason"], verdict["checks"], surface="selfie",
+                                member_id=u.get("tsap_id") if isinstance(u, dict) else None,
+                                photo_bytes=data)
         raise HTTPException(422, {"reason": verdict["reason"], "en": verdict["en"],
                                   "te": verdict["te"],
                                   "message_telugu": f"🤳 {verdict['te']}",
@@ -10477,6 +10500,8 @@ async def verify_selfie(file: UploadFile = File(...), tsap_id: str = Form(""), r
             "message_telugu": "సెల్ఫీని సురక్షితంగా సిద్ధం చేయలేకపోయాం — మరో ఫోటోను ఎంచుకోండి.",
             "checks": verdict["checks"],
         })
+    photo_reject_log.record(verdict["reason"], verdict["checks"], surface="selfie",
+                            member_id=u.get("tsap_id"), outcome="accepted", photo_bytes=data)
     os.makedirs(PHOTO_MEDIA_DIR, exist_ok=True)
     name = f"{u['tsap_id']}-selfie-" + datetime.utcnow().strftime("%y%m%d%H%M%S") + "-" + secrets.token_hex(6) + ".jpg"
     selfie_path = os.path.join(PHOTO_MEDIA_DIR, name)
