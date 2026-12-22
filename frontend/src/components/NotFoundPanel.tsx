@@ -11,6 +11,7 @@
  * The language is a prop now, so each locale group's not-found.tsx can be a server
  * component and the title line and the <h1> are in the first byte of HTML.
  */
+import "@/components/private-fallback.css";
 import Link from "@/components/LocaleLink";
 import { FileQuestion, Heart, Home, Megaphone, UserPlus } from "lucide-react";
 
