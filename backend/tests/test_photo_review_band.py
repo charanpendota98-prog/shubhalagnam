@@ -166,6 +166,12 @@ def test_a_portrait_in_the_band_registers_and_goes_to_review(monkeypatch):
 
 def test_a_photo_under_the_review_floor_is_still_refused(monkeypatch):
     _passes_other_gates(monkeypatch)
+    # The refusal arm of the variance decision now applies only where edge width cannot
+    # judge - a frame with too few measurable edges. Everywhere else the edge-width cut
+    # decides, and a photograph whose edges are narrow is not refused however low the
+    # variance metric scores it. So the fallback is what this exercises.
+    monkeypatch.setattr(PV, "measure_edge_width",
+                        lambda gray: {"width": None, "edges": 0, "reason": "TOO_FEW_EDGES"})
     # A real JPEG or PNG almost never scores below 100: the metric's 3x3 kernel is
     # applied before the border is excluded, and that border term alone holds the
     # variance at roughly 160 whatever the picture contains. So the low arm is
