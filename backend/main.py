@@ -11269,7 +11269,15 @@ def _otp_digest(code: str) -> str:
 @app.post("/api/otp/send")
 def otp_send(payload: dict):
     if _is_production_environment() and not AUTH_POLICY.capabilities(os.environ)["phone_otp"]:
-        raise HTTPException(503, "Phone OTP is unavailable. Use your phone number and password, or recover with a previously verified email.")
+        # Both languages, because this is the door a member meets when the
+        # feature is off: an English-only sentence here left a Telugu member
+        # reading the client's generic "problem in the service" fallback at the
+        # one place the product most needs to explain itself.
+        raise HTTPException(503, {
+            "success": False,
+            "message_telugu": "ఫోన్ OTP ఇప్పుడు అందుబాటులో లేదు. ఫోన్ నంబర్ మరియు పాస్‌వర్డ్‌తో లాగిన్ అవ్వండి, లేదా గతంలో వెరిఫై చేసిన ఈమెయిల్‌తో రికవరీ చేయండి.",
+            "message_en": "Phone OTP is unavailable. Use your phone number and password, or recover with a previously verified email.",
+        })
     # Serialize the cooldown/history reservation and delivery result per phone;
     # two concurrent resends must not both pass the same 60-second check.
     with _OTP_SEND_LOCK:
