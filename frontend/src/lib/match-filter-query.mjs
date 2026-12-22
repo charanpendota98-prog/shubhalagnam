@@ -38,10 +38,11 @@ export const DEFAULT_MATCH_FILTERS = {
   exclude_viewed: false,
   exclude_interested: false,
   skip_same_gothram: false,
+  include_outside_prefs: false,
 };
 
 const NUMERIC_FIELDS = new Set(["age_min", "age_max", "salary_min", "salary_max", "min_completeness"]);
-const BOOLEAN_FIELDS = new Set(["verified_only", "photo_only", "nri_only", "exclude_viewed", "exclude_interested", "skip_same_gothram"]);
+const BOOLEAN_FIELDS = new Set(["verified_only", "photo_only", "nri_only", "exclude_viewed", "exclude_interested", "skip_same_gothram", "include_outside_prefs"]);
 const MULTI_VALUE_FIELDS = new Set([
   "caste",
   "sub_caste",

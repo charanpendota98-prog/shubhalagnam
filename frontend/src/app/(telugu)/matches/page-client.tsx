@@ -209,6 +209,10 @@ export default function MatchesPage() {
   const [savingSearch, setSavingSearch] = useState(false);
   const saveSearchAttempt = useRef<{ signature: string; key: string } | null>(null);
   const [savedSearchNotice, setSavedSearchNotice] = useState<SavedSearchNotice | null>(null);
+  // Set from the API's own preferences block. It says the list was widened because
+  // nothing inside the member's saved preferences survived, so the page can say so
+  // in one line instead of showing a filtered-looking list or an empty page.
+  const [prefsWidened, setPrefsWidened] = useState(false);
   const [confirmDeleteSearchId, setConfirmDeleteSearchId] = useState("");
   const [deletingSearchId, setDeletingSearchId] = useState("");
   const [turningOffAlertId, setTurningOffAlertId] = useState("");
@@ -785,6 +789,10 @@ export default function MatchesPage() {
       }
       setSigninRequired(false);
       setTeaser({ count: 0, cards: [] });
+      if (curId === reqId.current) {
+        const prefsBlock = (raw as Row)?.preferences as Row | undefined;
+        setPrefsWidened(Boolean(prefsBlock) && prefsBlock.reason === "no_profile_inside_saved_preferences");
+      }
       const data = readMatchPage(raw, offset, MATCH_PAGE_SIZE);
       if (curId === reqId.current) {
         if (!append) setPersonalFilterNote(data.personalFilterNote);
@@ -1775,6 +1783,19 @@ export default function MatchesPage() {
                     ? (te ? "ఫోన్ OTP, ఫోటో రివ్యూ లేదా గవర్నమెంట్ ID రివ్యూలో మినిమమ్ ఒకటి నమోదు అయింది" : "At least one phone OTP, photo review or government-ID review is recorded")
                     : (te ? "మీ ప్రాధాన్యతలకు సరిపోయే ప్రొఫైల్స్" : "Profiles matching your preferences")}
                 </p>
+              </div>
+
+              <div className="w-full border-t border-slate-100 pt-2">
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700">
+                  <input type="checkbox" className="h-4 w-4" checked={Boolean(filters.include_outside_prefs)}
+                    onChange={(event) => setFilters((previous) => ({ ...previous, include_outside_prefs: event.target.checked }))} />
+                  <span>{te ? "నా ప్రాధాన్యతలకు బయటి ప్రొఫైల్స్ కూడా చూపించు" : "Include matches outside my preferences"}</span>
+                </label>
+                {prefsWidened && (
+                  <p role="status" className="mt-1 text-xs text-amber-900">
+                    {te ? "ఈ సైట్‌లో ఇప్పుడు మీ ప్రాధాన్యతలకు సరిపోయే ప్రొఫైల్స్ ఏవీ లేవు. అందరి ప్రొఫైల్స్ చూపిస్తున్నాం." : "No profiles on the site match your preferences yet. Showing all profiles."}
+                  </p>
+                )}
               </div>
 
               <div className="match-results-controls flex items-center gap-2">
