@@ -42,7 +42,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Adi Dravida": "ఆది ద్రవిడ",
         "Arundhatiya": "అరుంధతీయ",
         "Arwa Mala": "అరవమాల",  # AP SC list entry 56; the 1950 SC order writes ఆర్వ మాల
-        "Relli": "రెల్లి",
+        "Relli": "రెల్లి",  # Andhra Jyothy, 1 Apr 2025, "రెల్లి ఉప కులాలకు తీవ్ర అన్యాయం" - the paper names the community in Telugu
     },
     "Are Katika": {
         "Are Katika": "ఆరెకటిక",
@@ -79,7 +79,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
     },
     "Boya": {
         "Boya": "బోయ",
-        "Nayak": "నాయక్",
+        "Nayak": "నాయక్",  # te.wikipedia బోయ lists బోయ నాయుడు, బోయ నాయక్ లు among the ఉప కులాలు; the card prints the branch word alone
         "Talari": "తలారి",
         "Valmiki": "వాల్మీకి",
     },
@@ -303,7 +303,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
     "Velama": {
         "Adi Velama": "ఆది వెలమ",
         "Koppula Velama": "కొప్పుల వెలమ",
-        "Padma Velama": "పద్మ వెలమ",
+        "Padma Velama": "Padma Velama",  # still English: te.wikipedia వెలమ prints పద్మనాయక/పద్మనాయకులు, nothing pairs that with the catalogue's "Padma Velama", and పద్మ on its own is not attested for this community
         "Velama Dora": "వెలమ దొర",
     },
     "Viswabrahmin": {
