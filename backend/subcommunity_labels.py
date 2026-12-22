@@ -163,7 +163,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
     "Lambada": {
         "Banjara": "బంజార",
         "Gor": "గోర్",  # te.wikipedia బంజారాల చరిత్ర సంస్కృతి, section గోర్ బంజారా
-        "Lambadi": "లంబాడీ",
+        "Lambadi": "లంబాడి",  # one form with the hub name, per the 22 Dec ruling
         "Lambani": "లంబాణి",  # same article: కర్నాటకలో లంబాణి/లంబాణీలు
         "Sugali": "సుగాలి",
     },

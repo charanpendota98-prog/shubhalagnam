@@ -290,7 +290,7 @@ CASTE_CLUSTERS: List[Dict] = [
      "wave": 3, "members": ["Kummari", "Kummara", "Kulala", "Kumbhara"]},
     {"key": "perika", "en": "Perika", "te": "పెరిక", "category": "BC", "split": True,
      "wave": 3, "members": ["Perika"]},
-    {"key": "lambada_banjara", "en": "Lambada • Banjara (ST)", "te": "లంబాడ • బంజార", "category": "ST",
+    {"key": "lambada_banjara", "en": "Lambada • Banjara (ST)", "te": "లంబాడి • బంజారా", "category": "ST",
      "split": True, "wave": 3, "members": ["Lambada", "Lambadi", "Banjara", "Lambani", "Sugali"]},
     {"key": "others_bc", "en": "Other BC Communities", "te": "ఇతర BC కులాలు", "category": "BC", "split": True,
      "wave": 3, "members": ["Salivahana", "Gandla", "Telikula", "Uppara", "Sagara", "Vaddera", "Odde",
@@ -299,7 +299,7 @@ CASTE_CLUSTERS: List[Dict] = [
                             "Bhatraju", "Kalinga", "Bondili", "Meru", "Are Katika", "Nakaralu", "Krishna Balija"]},
     {"key": "others_sc", "en": "Other SC Communities", "te": "ఇతర SC కులాలు", "category": "SC", "split": True,
      "wave": 3, "members": ["Adi Andhra", "Adi Dravida", "Arundhatiya", "Relli", "Arwa Mala", "Samban", "Dandasi"]},
-    {"key": "others_st", "en": "Other ST Communities", "te": "ఇతర ST కులాలు", "category": "ST", "split": True,
+    {"key": "others_st", "en": "Other ST Communities", "te": "ఇతర ST తెగలు", "category": "ST", "split": True,
      "wave": 3, "members": ["Koya", "Koitur", "Gond", "Rajgond", "Naikpod", "Chenchu", "Bagata", "Konda Reddi",
                             "Savara", "Andh"]},
     # ---------------------------------------------------------------------

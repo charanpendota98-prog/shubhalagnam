@@ -56,7 +56,7 @@ CASTE_TELUGU: Dict[str, str] = {
     "viswabrahmana": "విశ్వబ్రాహ్మణ", "raju_kshatriya": "రాజు • క్షత్రియ",
     "padmashali_weavers": "పద్మశాలి • దేవాంగ", "mudiraj": "ముదిరాజ • తెనుగొల్ల",
     "lambada_banjara": "లంబాడ • బంజార", "others_bc": "ఇతర BC కులాలు",
-    "others_sc": "ఇతర SC కులాలు", "others_st": "ఇతర ST కులాలు",
+    "others_sc": "ఇతర SC కులాలు", "others_st": "ఇతర ST తెగలు",
 }
 
 # ------------------------------------------------------------------ title parts
