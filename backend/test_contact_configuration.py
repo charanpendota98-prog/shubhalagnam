@@ -62,10 +62,18 @@ def footer_support_surface(footer: str, policy_facts: str) -> str:
     route = re.search(r'SUPPORT_ROUTE\s*=\s*"([^"]*)"', policy_facts)
     if route is None or not route.group(1).startswith("/"):
         return "missing-route"
-    if "mailto:" in footer:
-        return "mailto-without-address"
+    # A source-text check for the string "mailto:" cannot tell a verified address from
+    # a dead one, which is the only distinction that matters here: it would pass a
+    # footer that typed a different dead address, and fail the conditional render that
+    # is correct once an address exists. The rule is checked instead - no literal
+    # address, and any mailbox built from the resolved value behind its guard.
     if re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", footer):
         return "address-without-verification"
+    if "mailto:" in footer:
+        if "mailto:${supportAddress}" not in footer:
+            return "mailto-not-built-from-config"
+        if "{supportAddress ? (" not in footer:
+            return "mailto-without-guard"
     if "href={SUPPORT_ROUTE}" not in footer:
         return "no-route-link"
     return "route:" + route.group(1)
@@ -132,18 +140,38 @@ class FrontendContactConfigurationTests(unittest.TestCase):
         self.assertIn('POLICY_SUPPORT_EMAIL = ""', policy_facts)
         self.assertIn('SUPPORT_ROUTE = "/help"', policy_facts)
         self.assertIn("VERIFIED_SUPPORT_ADDRESSES: string[] = []", policy_facts)
-        for name, source in (("privacy", privacy), ("refund", refund), ("terms", terms), ("footer", footer)):
+        for name, source in (("privacy", privacy), ("refund", refund), ("terms", terms)):
             self.assertIn("SUPPORT_ROUTE", source, name)
             self.assertNotIn("mailto:", source, name)
             self.assertIsNone(
                 re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", source), name
             )
+        # The footer is the one surface that MAY print a mailbox, and only one that is
+        # configured and verified. Both halves of that rule are asserted here; the
+        # both-ways behaviour lives in frontend/scripts/footer-support.test.mjs, which
+        # runs in test:structure and needs no browser.
+        self.assertIn("SUPPORT_ROUTE", footer)
+        self.assertIsNone(
+            re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", footer),
+            "the footer types an address instead of resolving one",
+        )
+        self.assertIn("mailto:${supportAddress}", footer)
+        self.assertIn("{supportAddress ? (", footer)
+        self.assertIn("footerSupportAddress(", footer)
         self.assertEqual(footer_support_surface(footer, policy_facts), "route:/help")
         # Mutation cases: the check fails if the footer prints a mailto, prints an
         # address literal, drops the route link, or republishes an address as policy.
         self.assertEqual(
             footer_support_surface(footer.replace("href={SUPPORT_ROUTE}", 'href="mailto:x@y.zz"'), policy_facts),
-            "mailto-without-address",
+            "address-without-verification",
+        )
+        self.assertEqual(
+            footer_support_surface(footer.replace("mailto:${supportAddress}", 'mailto:" + who + "'), policy_facts),
+            "mailto-not-built-from-config",
+        )
+        self.assertEqual(
+            footer_support_surface(footer.replace("{supportAddress ? (", "(true ? ("), policy_facts),
+            "mailto-without-guard",
         )
         self.assertEqual(
             footer_support_surface(footer.replace("Help centre", "x@y.zz"), policy_facts),

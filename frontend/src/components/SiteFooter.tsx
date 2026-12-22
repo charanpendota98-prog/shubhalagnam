@@ -8,6 +8,7 @@ import { useSession } from "@/lib/auth";
 import { CHANNEL_STATS } from "@/lib/channels";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { POLICY_SUPPORT_EMAIL, SUPPORT_ROUTE } from "@/lib/policy-facts";
+import { footerSupportAddress } from "@/lib/footer-support";
 import { legalFooterLines } from "@/lib/footer-legal";
 import {
   RefreshCw, MapPin, Scale, Coffee, ScrollText, IdCard, CalendarDays,
@@ -30,7 +31,7 @@ export default function SiteFooter() {
   // The configured address if one exists. The constant is empty until the owner
   // supplies a verified one, so this is null in today's build and the Help centre
   // stands alone; the moment an address is configured the mailbox renders beside it.
-  const supportAddress = SITE_CONFIG.supportEmail || POLICY_SUPPORT_EMAIL;
+  const supportAddress = footerSupportAddress(SITE_CONFIG.supportEmail, POLICY_SUPPORT_EMAIL);
   const [kitPrice, setKitPrice] = useState<number | null>(null);
   const { lang } = useLang();
   /* The one-day share kit price, resolved in the browser. Nothing here reaches the
