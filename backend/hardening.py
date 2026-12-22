@@ -499,6 +499,12 @@ RL_RULES: Dict[str, Tuple[int, int]] = {          # route-prefix → (max hits, 
     "POST /api/auth/login-password": (20, 300),
     "POST /api/auth/forgot": (5, 300),
     "POST /api/auth/reset": (10, 300),
+    # Owner-issued recovery code: the member-side completion is unauthenticated
+    # and guessable-input, so it gets the same tight ceiling as a reset. The
+    # admin issue route is bounded inside its handler because an admin key
+    # bypasses this table.
+    "POST /api/auth/recover-code": (10, 300),
+    "POST /api/admin/members/": (20, 3600),
     "POST /api/register": (40, 3600),   # attempts incl. validation rejections; successes use SUCCESS_QUOTAS
     "POST /api/profile/update": (30, 3600),
     "POST /api/photo/upload": (20, 3600),

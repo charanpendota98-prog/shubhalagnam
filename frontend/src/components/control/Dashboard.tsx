@@ -30,6 +30,7 @@ import WANumbersConsole from "@/components/WANumbersConsole";
 import WorkerOpsPanel from "@/components/WorkerOpsPanel";
 import ReferralReport from "@/components/ReferralReport";
 import ReferralAdminConsole from "./ReferralAdminConsole";
+import RecoveryCodeModal from "./RecoveryCodeModal";
 import SupportBotAdmin from "./SupportBotAdmin";
 import DataTools from "@/components/DataTools";
 import DailyMatches from "@/components/DailyMatches";
@@ -417,6 +418,16 @@ export default function Dashboard() {
     district?: string;
     caste?: string;
     currentPlan?: string;
+  } | null>(null);
+
+  // 🔑 Owner-issued password recovery code (member has no verified email)
+  const [recoveryModal, setRecoveryModal] = useState<{
+    open: boolean;
+    tsapId: string;
+    name: string;
+    dob?: string;
+    district?: string;
+    photoUrl?: string;
   } | null>(null);
 
   // Photo Preview Modal State
@@ -2546,6 +2557,22 @@ export default function Dashboard() {
                               >
                                 👑 {tr("ప్లాన్ ఇవ్వండి", "Grant plan")}
                               </button>
+
+                              {/* Password recovery for a member with no verified email. */}
+                              <button type="button"
+                                onClick={() => setRecoveryModal({
+                                  open: true,
+                                  tsapId: p.tsap_id,
+                                  name: p.full_name,
+                                  dob: (p as any).dob,
+                                  district: p.district,
+                                  photoUrl: p.photo_url,
+                                })}
+                                className="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-800 border border-slate-300 font-bold text-[11px] hover:bg-slate-200 transition shadow-xs"
+                                title={tr("పాస్‌వర్డ్ రికవరీ కోడ్ ఇవ్వండి", "Issue a password recovery code")}
+                              >
+                                🔑 {tr("రికవరీ", "Recovery")}
+                              </button>
                             </td>
                           </tr>
                         );
@@ -4620,6 +4647,19 @@ export default function Dashboard() {
             </div>
           </div>
         </div>
+      )}
+
+      {recoveryModal?.open && me && (
+        <RecoveryCodeModal
+          open={recoveryModal.open}
+          tsapId={recoveryModal.tsapId}
+          memberName={recoveryModal.name}
+          memberDob={recoveryModal.dob}
+          memberDistrict={recoveryModal.district}
+          photoUrl={recoveryModal.photoUrl}
+          csrf={me.csrf}
+          onClose={() => setRecoveryModal(null)}
+        />
       )}
 
     </div>

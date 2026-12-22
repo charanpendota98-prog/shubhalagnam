@@ -46,6 +46,17 @@ export default function LoginPage() {
   const [fStage, setFStage] = useState<"phone" | "reset">("phone");
   const [newPw, setNewPw] = useState("");
   const [confirmPw, setConfirmPw] = useState("");
+  // Support-issued recovery code: the owner issues it from the control panel and
+  // support reads it to the member. Same expiry/single-use rules as the API.
+  const [fMode, setFMode] = useState<"email" | "code">("email");
+  const [supportCode, setSupportCode] = useState("");
+  // The completion route identifies the account by phone (or tsap_id). The code
+  // form had no identifier at all, so every submission was refused with a
+  // message naming internal fields; the member knows their own number.
+  const [supportPhone, setSupportPhone] = useState("");
+  // A support-assisted reset is invisible to the member until they next sign in.
+  // Show the server's notice and let them acknowledge it before entering.
+  const [securityNotice, setSecurityNotice] = useState<{ text: string; tsap: string; token: string } | null>(null);
 
   // Resend OTP countdown timer
   const [countdown, setCountdown] = useState(0);
@@ -119,7 +130,7 @@ export default function LoginPage() {
     }
     const requestId = begin();
     if (requestId === null) return;
-    const { ok, data, error, status } = await apiPost<{ auth_token?: string; tsap_id?: string; message_telugu?: string; message_en?: string; message?: string }>(
+    const { ok, data, error, status } = await apiPost<{ auth_token?: string; tsap_id?: string; message_telugu?: string; message_en?: string; message?: string; security_notice_en?: string; security_notice_te?: string }>(
       "/api/auth/login-password", { phone: p, password }
     );
     if (!finish(requestId)) return;
@@ -129,6 +140,16 @@ export default function LoginPage() {
     }
     if (status !== 200 || !confirmedAuthSession(data)) {
       showFeedback(te ? "సర్వర్ నిర్ధారణ రాలేదు. మళ్లీ ట్రై చేసే ముందు వివరాలు సరిచూసుకోండి." : "The server did not confirm this action. Review your details before trying again.", "err");
+      return;
+    }
+    const notice = te ? data?.security_notice_te : data?.security_notice_en;
+    if (notice) {
+      setSecurityNotice({
+        text: String(notice),
+        tsap: String(data?.tsap_id || ""),
+        token: String(data?.auth_token || ""),
+      });
+      showFeedback("", "info");
       return;
     }
     showFeedback(apiDisplayMessage(data, te, te ? "లాగిన్ అయింది! మీ ఖాతా‌లోకి వెళ్తున్నారు..." : "Login successful. Redirecting…"), "ok");
@@ -261,6 +282,47 @@ export default function LoginPage() {
     go(String(data?.tsap_id || ""), String(data?.auth_token || ""), true);
   }
 
+  const normalizeRecoveryCode = (raw: string) =>
+    raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+  async function onRecoverWithCode() {
+    const c = normalizeRecoveryCode(supportCode);
+    if (c.length !== 16) {
+      showFeedback(te ? "సపోర్ట్ ఇచ్చిన కోడ్ ఎంటర్ చేయండి" : "Enter the code support gave you", "err");
+      return;
+    }
+    const p = supportPhone.replace(/\D/g, "").slice(-10);
+    if (p.length !== 10) {
+      showFeedback(te ? "మీ 10-అంకెల ఫోన్ నంబర్ ఇవ్వండి" : "Enter your 10-digit phone number", "err");
+      return;
+    }
+    if (newPw.length < 8 || newPw.length > 72) {
+      showFeedback(te ? "కొత్త పాస్‌వర్డ్ 8-72 అక్షరాలు ఉండాలి" : "New password must be 8-72 characters", "err");
+      return;
+    }
+    if (newPw !== confirmPw) {
+      showFeedback(te ? "పాస్‌వర్డ్‌లు సరిపోలడం లేదు" : "Passwords do not match", "err");
+      return;
+    }
+    const requestId = begin();
+    if (requestId === null) return;
+    const { ok, data, error, status } = await apiPost<{ auth_token?: string; tsap_id?: string; message_telugu?: string; message_en?: string; message?: string }>(
+      "/api/auth/recover-code", { phone: p, code: c, new_password: newPw }
+    );
+    if (!finish(requestId)) return;
+    if (!ok) {
+      // Show the API's own message verbatim: it never says which part was wrong.
+      showFeedback(error || (te ? "కోడ్ పనిచేయలేదు — సపోర్ట్ ని కొత్త కోడ్ అడగండి." : "That code did not work. Ask support for a new one."), "err");
+      return;
+    }
+    if (status !== 200 || !confirmedAuthSession(data)) {
+      showFeedback(te ? "సర్వర్ నిర్ధారణ రాలేదు. మళ్లీ ట్రై చేసే ముందు వివరాలు సరిచూసుకోండి." : "The server did not confirm this action. Review your details before trying again.", "err");
+      return;
+    }
+    showFeedback(apiDisplayMessage(data, te, te ? "పాస్‌వర్డ్ మారింది — లాగిన్ అవుతున్నారు…" : "Password changed. Signing in…"), "ok");
+    go(String(data?.tsap_id || ""), String(data?.auth_token || ""), true);
+  }
+
   return (
     <div onChangeCapture={abandon} className="mv-login-workspace min-h-dvh bg-gradient-to-b from-[#FFFDF9] via-[#FAF5EE] to-[#F5ECE0] py-0 sm:py-10 px-4 flex flex-col items-center">
       <div className="w-full max-w-xl">
@@ -326,13 +388,35 @@ export default function LoginPage() {
             )}
           </div>
 
+          {securityNotice && (
+            <div role="alert" data-testid="security-notice" className="mb-4 rounded-2xl border border-amber-300 bg-amber-50 p-4">
+              <div className="text-xs font-black uppercase tracking-wide text-amber-900">
+                {te ? "భద్రతా నోటీసు" : "Security notice"}
+              </div>
+              <p className="mt-1 text-sm leading-relaxed text-amber-950">{securityNotice.text}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  const n = securityNotice;
+                  setSecurityNotice(null);
+                  go(n.tsap, n.token, true);
+                }}
+                className="mt-3 w-full py-2.5 rounded-xl maroon-gradient text-white text-sm font-bold"
+              >
+                {te ? "అర్థమైంది — కొనసాగండి" : "I understand — continue"}
+              </button>
+            </div>
+          )}
+
           {/* FORGOT PASSWORD VIEW */}
           {forgot ? (
             <div className="space-y-4">
               <div className="mv-login-recovery-heading flex items-center justify-between gap-3 pb-2 border-b border-slate-100">
                 <span className="text-xs font-bold text-maroon flex items-center gap-1.5">
                   <RotateCcw aria-hidden="true" className="mv-login-icon" />
-                  {te ? "వెరిఫై చేసిన ఈమెయిల్‌తో రికవరీ" : "Recover with verified email"}
+                  {fMode === "code"
+                    ? (te ? "సపోర్ట్ కోడ్‌తో రికవరీ" : "Recover with a support code")
+                    : (te ? "వెరిఫై చేసిన ఈమెయిల్‌తో రికవరీ" : "Recover with verified email")}
                 </span>
                 <button type="button"
                   onClick={() => { setForgot(false); setFStage("phone"); showFeedback(""); }}
@@ -342,6 +426,48 @@ export default function LoginPage() {
                 </button>
               </div>
 
+              <div className="flex bg-slate-100 p-1 rounded-2xl" role="tablist">
+                <button type="button" role="tab" aria-selected={fMode === "email"}
+                  onClick={() => { abandon(); setFMode("email"); setFStage("phone"); }}
+                  className={`flex-1 py-2 text-[11px] sm:text-xs font-bold rounded-xl transition-all ${
+                    fMode === "email" ? "bg-white text-maroon shadow border border-gold/30" : "text-slate-600 hover:text-maroon"
+                  }`}
+                >
+                  {te ? "వెరిఫై చేసిన ఈమెయిల్" : "Verified email"}
+                </button>
+                <button type="button" role="tab" aria-selected={fMode === "code"}
+                  onClick={() => { abandon(); setFMode("code"); setSupportCode(""); }}
+                  className={`flex-1 py-2 text-[11px] sm:text-xs font-bold rounded-xl transition-all ${
+                    fMode === "code" ? "bg-white text-maroon shadow border border-gold/30" : "text-slate-600 hover:text-maroon"
+                  }`}
+                >
+                  {te ? "సపోర్ట్ కోడ్" : "Support code"}
+                </button>
+              </div>
+
+              {/* The honest case: most locked-out members have no code yet. The
+                  page must not end in a greyed-out button with no explanation,
+                  so it names the route to get one. No address is printed here -
+                  the contact page owns the channels. */}
+              <p className="text-xs leading-relaxed text-slate-600">
+                {te ? "కోడ్ ఇంకా లేదా? " : "No code yet? "}
+                <Link href="/help" className="font-bold text-maroon underline">
+                  {te ? "సహాయం పేజీలో" : "on the help page"}
+                </Link>
+                {te
+                  ? " support chat లో ticket పెట్టండి. మీ పేరు, ఫోన్ నంబర్, జిల్లా రాయండి. మేము గుర్తించాక కోడ్ ఇస్తాం."
+                  : " raise a ticket in the support chat. Send your name, phone number and district. Once we confirm who you are, we will send you a code."}
+              </p>
+
+              {fMode === "code" && (
+                <p className="text-xs leading-relaxed text-slate-600 bg-amber-50 border border-amber-200 rounded-xl p-3">
+                  {te
+                    ? "సపోర్ట్ మీకు ఒకసారి వాడగల కోడ్ ఇచ్చి ఉంటుంది. ఆ కోడ్, మీరు ఎంచుకునే కొత్త పాస్‌వర్డ్ ఇక్కడ ఇవ్వండి. మీ కొత్త పాస్‌వర్డ్ మన వివాహ టీమ్‌కు కనిపించదు."
+                    : "Support has given you a one-time code. Enter it with a new password you choose. Nobody at Mana Vivaha will see your new password."}
+                </p>
+              )}
+
+              {fMode === "email" && (
               <div>
                 <label htmlFor="f-phone" className="block text-xs font-bold text-slate-700 mb-1">
                   {(!capabilities?.phone_otp || phone.includes("@"))
@@ -365,9 +491,62 @@ export default function LoginPage() {
                   />
                 </div>
               </div>
+              )}
 
-              {fStage === "reset" && (
+              {(fMode === "code" || fStage === "reset") && (
                 <>
+                  {fMode === "code" && (
+                    <div>
+                      <label htmlFor="f-recovery-phone" className="block text-xs font-bold text-slate-700 mb-1">
+                        {te ? "మీ ఫోన్ నంబర్" : "Your phone number"}
+                      </label>
+                      <input
+                        id="f-recovery-phone"
+                        name="phone"
+                        type="tel"
+                        inputMode="numeric"
+                        autoComplete="tel"
+                        value={supportPhone}
+                        maxLength={15}
+                        onChange={(e) => setSupportPhone(e.target.value)}
+                        placeholder={te ? "10 అంకెల నంబర్" : "10-digit number"}
+                        className="w-full text-center tracking-[0.2em] py-3 rounded-xl border border-slate-200 text-lg font-bold font-mono focus:border-maroon focus:ring-1 focus:ring-maroon outline-none"
+                      />
+                      <p className="mt-1 text-[11px] text-slate-500">
+                        {te
+                          ? "మీరు నమోదు చేసుకున్న నంబర్ — కోడ్ ఈ ఖాతాకే అని సరిచూసుకోవడానికి."
+                          : "The number you registered with, so the code is matched to your account."}
+                      </p>
+                    </div>
+                  )}
+
+                  {fMode === "code" && (
+                    <div>
+                      <label htmlFor="f-recovery-code" className="block text-xs font-bold text-slate-700 mb-1">
+                        {te ? "సపోర్ట్ ఇచ్చిన కోడ్" : "Code from support"}
+                      </label>
+                      <input
+                        id="f-recovery-code"
+                        type="text"
+                        inputMode="text"
+                        autoComplete="off"
+                        autoCorrect="off"
+                        autoCapitalize="characters"
+                        spellCheck={false}
+                        value={supportCode}
+                        maxLength={24}
+                        onChange={(e) => setSupportCode(e.target.value)}
+                        placeholder="ABCD-EFGH-JKLM-NPQR"
+                        className="w-full text-center tracking-[0.25em] py-3 rounded-xl border border-slate-200 text-lg font-bold font-mono uppercase focus:border-maroon focus:ring-1 focus:ring-maroon outline-none"
+                      />
+                      <p className="mt-1 text-[11px] text-slate-500">
+                        {te
+                          ? "డాష్‌లతో లేదా లేకుండా, చిన్న/పెద్ద అక్షరాలతో — ఏ విధంగా ఇచ్చినా సరిపోతుంది."
+                          : "With or without dashes, in any case — type it however it was read to you."}
+                      </p>
+                    </div>
+                  )}
+                  {fMode === "email" && (
                   <div>
                     <label htmlFor="f-otp" className="block text-xs font-bold text-slate-700 mb-1">
                       {phone.includes("@")
@@ -384,6 +563,7 @@ export default function LoginPage() {
                       className="w-full text-center tracking-[0.4em] py-3 rounded-xl border border-slate-200 text-xl font-bold font-mono focus:border-maroon focus:ring-1 focus:ring-maroon outline-none"
                     />
                   </div>
+                  )}
 
                   <div>
                     <label htmlFor="f-newpw" className="block text-xs font-bold text-slate-700 mb-1">
@@ -442,7 +622,15 @@ export default function LoginPage() {
               )}
 
               {/* Reset Action Button */}
-              {fStage === "phone" ? (
+              {fMode === "code" ? (
+                <button type="button"
+                  onClick={onRecoverWithCode}
+                  disabled={busy}
+                  className="w-full py-3.5 rounded-2xl maroon-gradient text-white font-bold text-sm shadow-md hover-lift disabled:opacity-50"
+                >
+                  {busy ? (te ? "సేవ్ చేస్తున్నారు…" : "Saving…") : te ? "పాస్‌వర్డ్ సెట్ చేసి లాగిన్ అవ్వండి" : "Set password & sign in"}
+                </button>
+              ) : fStage === "phone" ? (
                 <button type="button"
                   onClick={onForgotSend}
                   disabled={busy || (!capabilities?.email_recovery_configured && !capabilities?.phone_otp)}
