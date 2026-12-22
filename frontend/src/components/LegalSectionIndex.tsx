@@ -45,6 +45,7 @@ export default function LegalSectionIndex({ te, items }: { te: boolean; items: L
 
   return (
     <nav
+      data-testid="legal-section-index"
       aria-label={te ? "ఈ పేజీలోని విభాగాలు" : "Sections on this page"}
       className="mt-5 rounded-2xl border border-[#7A0C2E]/15 bg-white p-3"
     >

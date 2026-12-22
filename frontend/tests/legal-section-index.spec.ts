@@ -30,9 +30,7 @@ for (const route of ROUTES) {
           id: node.id,
           h2: (node.querySelector("h2")?.textContent || "").trim(),
         }));
-        const nav = document.querySelector(
-          'nav[aria-label="ఈ పేజీలోని విభాగాలు"], nav[aria-label="Sections on this page"]'
-        );
+        const nav = document.querySelector('[data-testid="legal-section-index"]');
         const indexLinks = nav
           ? Array.from(nav.querySelectorAll("a")).map((a) => ({
               href: a.getAttribute("href"),
@@ -59,8 +57,7 @@ for (const route of ROUTES) {
       // only after hydration. Asserting presence alone would not be enough: a page
       // that shipped one link and scripted the rest would still "contain" the nav.
       const html = await (await request.get(path)).text();
-      const navLabel = loc === "te" ? "ఈ పేజీలోని విభాగాలు" : "Sections on this page";
-      expect(html).toContain(`aria-label="${navLabel}"`);
+      expect(html).toContain('data-testid="legal-section-index"');
       const servedLinks = (html.match(/href="#sec-/g) ?? []).length;
       expect(servedLinks).toBe((expected.indexLinks ?? []).length);
       for (const section of expected.sections) {
@@ -72,7 +69,7 @@ for (const route of ROUTES) {
 
 test("/terms index links jump to their section", async ({ page }) => {
   await page.goto("/terms");
-  const nav = page.locator('nav[aria-label="ఈ పేజీలోని విభాగాలు"]');
+  const nav = page.locator('[data-testid="legal-section-index"]');
   const third = nav.locator("a").nth(2);
   const target = (await third.getAttribute("href")) || "";
   await third.click();
@@ -95,13 +92,10 @@ test("/terms index links jump to their section", async ({ page }) => {
  * by name. This is the same instrument as the count check above, aimed at the
  * copy rather than at the mechanism.
  */
-for (const [loc, path, label] of [
-  ["te", "/terms", "ఈ పేజీలోని విభాగాలు"],
-  ["en", "/en/terms", "Sections on this page"],
-] as const) {
+for (const path of ["/terms", "/en/terms"] as const) {
   test(`${path} serves index links to the referral and grievance sections`, async ({ request }) => {
     const html = await (await request.get(path)).text();
-    const start = html.indexOf(`aria-label="${label}"`);
+    const start = html.indexOf('data-testid="legal-section-index"');
     expect(start).toBeGreaterThan(-1);
     const nav = html.slice(start, html.indexOf("</nav>", start));
     expect(nav).toContain('href="#sec-10"');
