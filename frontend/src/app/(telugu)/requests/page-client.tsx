@@ -88,7 +88,15 @@ const STATUS_STYLE: Record<string, string> = {
   revoked: "bg-gray-100 text-gray-600 border-gray-300",
 };
 
-export default function RequestsPage() {
+// What the server read from the session cookie before this page was rendered. The
+// shape lives here rather than being imported from lib/member-session.ts, because that
+// module reads next/headers and must never reach the client bundle.
+export type InitialSession =
+  | { state: "signed-in"; tsapId: string }
+  | { state: "signed-out" }
+  | { state: "unknown" };
+
+export default function RequestsPage({ initialSession }: { initialSession?: InitialSession }) {
   const { lang } = useLang();
   const te = lang === "te";
   const profileField = (value: unknown) => {
@@ -97,8 +105,22 @@ export default function RequestsPage() {
     return te ? text : apiDisplayMessage({ message_en: text }, false, "");
   };
   const [needsLogin, setNeedsLogin] = useState(false);
-  const { tsapId: sessionId, authenticated, ready: sessionReady } = useSession();
-  const [myId, setMyId] = useState("");
+  const { tsapId: sessionId, authenticated, ready: sessionReady, probeFailed } = useSession();
+  // The server read the session cookie before it rendered this page; the browser probe
+  // decides everything after that. Seeding the id from the server is what stops a
+  // signed-in member's first paint being the signed-out prompt.
+  const serverVerdict = initialSession?.state ?? "unknown";
+  const serverTsapId = initialSession?.state === "signed-in" ? initialSession.tsapId : "";
+  const [myId, setMyId] = useState(serverTsapId);
+  // "Signed out" is a claim, so it needs evidence. The probe's own answer is one; the
+  // server finding no cookie is the other. A probe that never got an answer
+  // (probeFailed) is not evidence of anything, and neither is a server that could not
+  // verify the cookie it was given.
+  const probeSaysSignedOut = sessionReady && !authenticated && !probeFailed;
+  const signedOutKnown = probeSaysSignedOut || serverVerdict === "signed-out";
+  const serverSaysSignedIn = serverVerdict === "signed-in" && !probeSaysSignedOut;
+  const sessionState: "signed-in" | "signed-out" | "unknown" =
+    myId || serverSaysSignedIn ? "signed-in" : signedOutKnown ? "signed-out" : "unknown";
   // The typed-ID field always starts empty: it is never seeded from storage. A
   // member who has no session can still type their own ID and load their
   // dashboard, which is the only reason the field exists.
@@ -223,12 +245,25 @@ export default function RequestsPage() {
       setMyId((current) => (current === own ? current : own));
       return;
     }
+    // The session the server just verified has ended (revoked, expired, signed out in
+    // another tab). Drop the id the server seeded - never one the member typed - and
+    // fall through: an explicit ?id= still decides which dashboard a signed-out visitor
+    // loads, exactly as it did before the session was read on the server.
+    if (probeSaysSignedOut) {
+      setMyId((current) => (current && current === serverTsapId ? "" : current));
+    }
     if (urlIdApplied.current) return;
     urlIdApplied.current = true;
     let fromUrl = "";
     try { fromUrl = (new URLSearchParams(window.location.search).get("id") || "").trim().toUpperCase(); } catch { /* no URL */ }
     if (fromUrl) setMyId((current) => (current || fromUrl));
-  }, [sessionReady, authenticated, sessionId]);
+  }, [sessionReady, authenticated, sessionId, probeSaysSignedOut, serverTsapId]);
+
+  // The session is neither confirmed nor refused: a cookie was sent and the verify call
+  // did not answer. Neither shell below would be true, so this page shows neither - it
+  // says what it is doing and claims nothing about the viewer. It is a first paint, not
+  // a dead end: the browser probe replaces this as soon as it gets an answer.
+  if (!myId && !signedOutKnown) return <SessionCheckShell te={te} />;
 
   const saveId = (v: string) => {
     const id = v.trim().toUpperCase();
@@ -344,7 +379,7 @@ export default function RequestsPage() {
       : te ? `రిక్వెస్ట్‌లు లోడ్ అయ్యాయి. ${receivedCount} వచ్చినవి, ${sentCount} పంపినవి.` : `Requests loaded. ${receivedCount} received, ${sentCount} sent.`;
 
   return (
-    <div className="mv-requests-workspace min-h-dvh pb-36">
+    <div className="mv-requests-workspace min-h-dvh pb-36" data-session-state={sessionState}>
       <ListStatusAnnouncer
         state={requestsReadState}
         loading={te ? "మీ ఆసక్తి రిక్వెస్ట్‌లు లోడ్ అవుతున్నాయి." : "Loading your interest requests."}
@@ -379,7 +414,7 @@ export default function RequestsPage() {
           </details>
 
           <div className="mt-4 flex flex-wrap items-end gap-3">
-            {authenticated && myId ? (
+            {myId && (authenticated || serverSaysSignedIn) ? (
               <div className="min-w-0">
                 <div className="text-[11px] font-bold text-slate-600">{te ? "మీ ప్రొఫైల్" : "Signed in as"}</div>
                 <div className="mt-1 flex min-h-11 items-center rounded-xl border border-emerald-300 bg-emerald-50 px-3 font-mono text-sm font-bold text-emerald-900">
@@ -888,6 +923,45 @@ export default function RequestsPage() {
             note={te ? "ఈ సమాచారం మీ ఖాతా‌కు మాత్రమే. చూసేందుకు లాగిన్ చేయండి." : "This private data is kept secure (others can\u2019t see your inbox)."} />
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * The first paint for a session the server could not confirm.
+ *
+ * This is reached only when a session cookie was sent and the verify call did not
+ * answer (backend down, slow, or answering something unrecognised). Both other shells
+ * would be a claim the evidence does not support: the signed-out prompt would tell a
+ * member they are logged out when they may not be, and a signed-in shell would name an
+ * account nobody confirmed. So this says what it is doing, and nothing about who is
+ * looking. No ID field, no login link, no member id.
+ */
+function SessionCheckShell({ te }: { te: boolean }) {
+  return (
+    <div className="mv-requests-workspace min-h-dvh pb-36" data-session-state="unknown">
+      <div className="mx-auto max-w-6xl px-4 pt-5">
+        <SceneStage
+          scene="detail-requests"
+          step="02"
+          eyebrow={te ? "మన వివాహ · పరిచయాలు" : "MANA VIVAHA · CONNECTIONS"}
+          title={te ? "మీ ఆసక్తి రిక్వెస్ట్‌లు." : "Your interest requests."}
+          lead={te ? "ఇక్కడ చాట్ సదుపాయం లేదు. ప్రొఫైల్ యజమాని అప్రూవ్ చేసిన తర్వాతే సంప్రదింపు వివరాలు కనిపిస్తాయి." : "No in-app chat. Contact details follow the profile owner's acceptance."}
+        />
+        <div className="mv-surface mv-surface__body mt-4" role="status" aria-live="polite" aria-busy="true">
+          <p className="text-sm font-bold text-maroon">{te ? "మీ సెషన్‌ను చెక్ చేస్తున్నాం…" : "Checking your session…"}</p>
+          <p className={`mt-1 text-[13px] leading-relaxed text-slate-600 ${te ? "telugu" : ""}`}>
+            {te
+              ? "మీ లాగిన్ నిర్ధారణ అయ్యే వరకు ఇక్కడ ఏమీ చూపించము. ఇది మీరు లాగిన్ అవ్వలేదని అర్థం కాదు."
+              : "Nothing is shown here until your sign-in is confirmed. This does not mean you are signed out."}
+          </p>
+          <div className="mt-3 space-y-2" aria-hidden="true">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-14 animate-pulse rounded-xl border border-slate-200 bg-slate-50" />
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

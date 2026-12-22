@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiGet, apiPost, clearAuth, getToken, getTsapId, setToken } from "./api";
 
-export type Session = { tsapId: string; token: string; authenticated: boolean; ready: boolean };
+export type Session = { tsapId: string; token: string; authenticated: boolean; ready: boolean; probeFailed: boolean };
 
 /*
  * Names from the API, and the trap in the fallback.
@@ -26,7 +26,7 @@ export type Session = { tsapId: string; token: string; authenticated: boolean; r
  * that writes a user without the key.
  */
 
-type SessionProbeResult = { valid?: boolean; tsap_id?: string } | null;
+type SessionProbeResult = { valid?: boolean; tsap_id?: string; failed?: boolean } | null;
 
 // One shared in-flight probe per page. The header, the page and React's
 // development double mount all ask the same question on mount, and the answer
@@ -49,9 +49,15 @@ function probeSession(): Promise<SessionProbeResult> {
         // copy so the next request stops presenting it. A signed-out visitor sends
         // no credential and gets 200 valid:false, which clears nothing.
         if (result.status === 401) clearAuth();
+        // Status 0 is apiFetch's own "no answer" (network error, timeout, blocked
+        // path). That is not the backend saying no, and it is not a signed-out member.
+        if (!result.ok && result.status === 0) return { failed: true };
         return result.ok && result.data?.valid ? result.data : null;
       })
-      .catch(() => null)
+      // A probe that never got an answer is NOT a signed-out member. It is reported as
+      // such so a page that already verified the session on the server can keep what it
+      // knows instead of falling back to a signed-out shell on one flaky request.
+      .catch(() => ({ failed: true }))
       .finally(() => { sessionProbe = null; });
   }
   return sessionProbe;
@@ -61,6 +67,7 @@ export function useSession(): Session {
   const [tsapId, setTsapId] = useState("");
   const [token, setTok] = useState("");
   const [authenticated, setAuthenticated] = useState(false);
+  const [probeFailed, setProbeFailed] = useState(false);
   const [ready, setReady] = useState(false);
   useEffect(() => {
     let active = true;
@@ -68,13 +75,14 @@ export function useSession(): Session {
     setTok(legacyToken);
     probeSession().then((data) => {
       if (!active) return;
+      if (data?.failed) { setProbeFailed(true); return; }
       const verifiedId = data?.valid ? String(data.tsap_id || "") : "";
       setTsapId(verifiedId);
       setAuthenticated(Boolean(verifiedId));
     }).finally(() => { if (active) setReady(true); });
     return () => { active = false; };
   }, []);
-  return { tsapId, token, authenticated, ready };
+  return { tsapId, token, authenticated, ready, probeFailed };
 }
 
 /** Mee ID ni save cheyyi (register/login tarvata) */
