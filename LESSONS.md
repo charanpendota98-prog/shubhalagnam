@@ -263,3 +263,28 @@ the page settles") and the dropped claim (shard 1 failing on the retrying
 **Symptom.** A download filename test expected `.000` milliseconds but observed `.085` after the click.
 **Cause.** `page.clock.install({ time })` sets the clock's starting point but still lets time advance during the test.
 **Rule.** Use `setFixedTime` for exact timestamp assertions, or assert only the date/time precision the test needs.
+
+### 23. A measurement harness that leaks its own subject
+
+**Status: Convention (not CI-enforced).**
+
+**Symptom.** Sixteen CLS runs at 1280 on the performance box stopped being
+reproducible: the same build that produced 0.0658 produced 0.3152, then Chrome
+failed to start a browser at all with "Timed out after 30000 ms while waiting for
+the WS endpoint URL to appear".
+**Cause.** Every batch left its browser and its dev server behind. By the third
+batch there were 107 Chrome processes (all defunct, still holding their slots) and
+eight stray `next-server` processes, load average 23.47 on a one-vCPU box, and the
+run after that measured the contention rather than the page. Nothing in the harness
+noticed, because a leaked process does not fail a run - it silently changes what
+the next run measures.
+**Rule.** A measurement harness owns its own cleanup, in the same way it owns its
+own assertions. Concretely, on this box:
+- close every browser in a `finally`, and launch at most one per run;
+- start the server with an explicit `npx next start -p <port>` you own, and kill it
+  by PID when the batch ends; never leave it for the next batch;
+- between batches, check `uptime` and `ps -eo pid,stat,cmd | grep -c defunct`
+  before trusting a number, and discard any run taken above load 4 on this box;
+- treat the first run after starting a server as warm-up, not data.
+A number produced on a loaded box is not a smaller number, it is a different
+quantity. Report the load average next to the figure, or do not report the figure.
