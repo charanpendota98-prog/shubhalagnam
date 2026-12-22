@@ -69,3 +69,6 @@ backend/referral_ledger.sqlite3*
 
 backend/.venv/
 .venv/
+
+# Refusal log: append-only runtime record, never committed (see backend/photo_reject_log.py)
+backend/photo_reject_log*.jsonl
