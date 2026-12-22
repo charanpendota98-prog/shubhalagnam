@@ -88,8 +88,16 @@ function pageRoutes(dir, base = "") {
 // artifact points at a backend that is not there. That failure is silent: the
 // site builds, deploys, and then returns 500s on every API call. Fail the build
 // loudly instead. `next dev` keeps the local default untouched.
+//
+// 2026-12-22: THIS GUARD ASKED THE WRONG QUESTION AND THE ANSWER WAS SATISFIED WITH THE WRONG
+// VALUE. A build that set BACKEND_URL=http://127.0.0.1:8018 passed it and shipped a proxy target
+// pointing at the CI runner's own backend port, so the live site answered 500 on /cards, /photos,
+// /voice and /metrics. Two changes: the rewrites are now opt-in (MV_FRONT_PROXIES_API=1), so a
+// Caddy-fronted artefact bakes no backend address at all and this requirement applies only when
+// they ARE baked; and a loopback BACKEND_URL in a production build is refused outright below,
+// because it is correct on the machine that built it and wrong on every host that runs it.
 const backendUrl = (process.env.BACKEND_URL || "").trim();
-if (process.env.NODE_ENV === "production" && !backendUrl) {
+if (process.env.NODE_ENV === "production" && process.env.MV_FRONT_PROXIES_API === "1" && !backendUrl) {
   throw new Error(
     [
       "",
@@ -104,6 +112,33 @@ if (process.env.NODE_ENV === "production" && !backendUrl) {
       "",
       "Local development is unaffected: `next dev` still defaults to",
       "http://localhost:8000.",
+      "",
+    ].join("\n"),
+  );
+}
+
+// A loopback backend in a production build is always wrong, whether or not the rewrites are
+// enabled: rewrites are compiled in, and the standalone server reads BACKEND_URL at runtime from
+// its own process environment, so a loopback value at build time can only be a value invented to
+// satisfy a check. Refuse it. 2026-12-22: http://127.0.0.1:8018 reached a live artefact this way.
+const MV_LOOPBACK_BACKEND = /^https?:\/\/(127\.\d+\.\d+\.\d+|localhost|0\.0\.0\.0|\[::1\])(:\d+)?(\/|$)/i;
+if (process.env.NODE_ENV === "production" && MV_LOOPBACK_BACKEND.test(backendUrl)) {
+  throw new Error(
+    [
+      "",
+      "BUILD STOPPED: BACKEND_URL is a loopback address.",
+      "",
+      "  BACKEND_URL=" + backendUrl,
+      "",
+      "Next bakes rewrite targets into the build, so this address would be correct on the machine",
+      "that built it and wrong on every host that runs the artefact. It also cannot be what the",
+      "server needs at runtime: the deployed process gets BACKEND_URL from its own environment",
+      "(the pm2 eco), not from the build.",
+      "",
+      "For a Caddy-fronted build (the OCI deployment) leave BACKEND_URL unset: Caddy routes /api,",
+      "/cards, /photos, /voice, /docs, /openapi.json and /metrics to the backend itself.",
+      "For a build where the frontend is the only origin in front of the backend, set",
+      "MV_FRONT_PROXIES_API=1 and give BACKEND_URL an address reachable from the deployed host.",
       "",
     ].join("\n"),
   );
@@ -163,8 +198,18 @@ const nextConfig = {
 
   // /api/* ni backend ki proxy — browser localhost ni touch cheyyadu (CORS + docker friendly)
   // Docker: BACKEND_URL=http://backend:8000 · Local/sandbox: http://localhost:8000
+  // The frontend proxies these paths to the backend ONLY in a deployment where the frontend is
+  // the single origin in front of it (the Docker shape: BACKEND_URL=http://backend:8000). In the
+  // OCI deployment Caddy routes all seven paths to the backend itself, so these rewrites cannot
+  // fire there and the correct number of baked proxy targets in that artefact is zero. They are
+  // opt-in for that reason: a rewrite that cannot fire is dead code that only shows itself as a
+  // 500 on the day it can.
   async rewrites() {
-    const backend = backendUrl || 'http://localhost:8000';
+    if (process.env.MV_FRONT_PROXIES_API !== "1") return [];
+    const backend = backendUrl;
+    if (!backend) {
+      throw new Error("MV_FRONT_PROXIES_API=1 requires BACKEND_URL to be set; refusing to bake an empty proxy target");
+    }
     return [
       { source: '/api/:path*', destination: `${backend}/api/:path*` },
       { source: '/docs', destination: `${backend}/docs` },
