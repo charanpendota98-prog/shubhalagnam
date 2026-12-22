@@ -324,8 +324,39 @@ that is not javascript. The live box does not use these lines at all: it starts 
 it instead.
 
 pm2 does not read `run-api.env` by itself: `set -a; . "$R/run-api.env"; set +a` in the shell you
-start it from, or the backend boots without its secrets. And pm2 survives a reboot only if
-`pm2 startup` has been run for this user, which is a separate step this document does not do.
+start it from, or the backend boots without its secrets.
+
+**pm2 survives a reboot only if its boot hook is installed AND the unit that hook belongs to has
+actually run.** Those are two different things, and this document does the first one nowhere: section
+0 installs pm2 and never runs `pm2 startup`, so a box built from it comes back with nothing running.
+
+The live box shows why the second thing is the one to check. On 22 December it had
+`/etc/systemd/system/pm2-manavivaha.service` installed and enabled, `WantedBy=multi-user.target`,
+`ExecStart=pm2 resurrect`, `Restart=on-failure` - and `systemctl show pm2-manavivaha` answered
+`ActiveState=inactive`, `MainPID=0`, a unit that had never run since it was installed. pm2 was
+running as a plain background daemon instead, started by hand, not a child of systemd.
+
+**That state is a trap, because `systemctl stop pm2-manavivaha` and `systemctl restart
+pm2-manavivaha` both return success and do nothing.** systemd is acting on a unit that was never
+started; the daemon holding the two apps is not its child and keeps serving. A restorer restarts the
+supervisor, gets no error, and watches nothing happen - and the command that looks like it worked is
+the one that cannot work yet.
+
+Find out which state a box is in before you trust either answer:
+
+```sh
+systemctl is-enabled pm2-manavivaha
+systemctl show -p ActiveState -p MainPID pm2-manavivaha
+pm2 pid
+```
+
+`ActiveState=active` with a `MainPID` that matches `pm2 pid` means the unit owns the daemon and
+`systemctl restart` is real. `ActiveState=inactive` with `MainPID=0` while `pm2 pid` still lists
+processes means the hook exists and has never fired, and a reboot is the first thing that would test
+it. Do not test it by rebooting a box you cannot console into: run `pm2 kill` and then
+`systemctl start pm2-manavivaha`, which walks the unit's own `ExecStart`, the `pm2 resurrect` path a
+reboot would take, with your ssh session still open. If the two apps come back, the unit is
+live-owned from then on and `systemctl restart` becomes a real command.
 
 **The front does not read `BACKEND_URL`, and this is the failure that looks like success.** The
 Next standalone build bakes the API proxy into the build: `.next/routes-manifest.json` carries a
