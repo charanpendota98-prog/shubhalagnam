@@ -100,8 +100,14 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
           "erasureSelfService === true && (" in me_src, "the card is not gated")
     check("the privacy page asks for the capability",
           "useErasureSelfService" in privacy_src, "the page does not read the capability")
+    # Keyed on !== true, not === false: the hook answers null until capabilities
+    # replies, and the off-variant is the honest one while the answer is unknown,
+    # because it must never promise a door the route has not confirmed it has.
     check("the privacy erasure paragraph has both variants",
-          "erasureSelfService === false ?" in privacy_src, "no off-variant on /privacy")
+          "erasureSelfService !== true ?" in privacy_src, "no off-variant on /privacy")
+    check("the off-variant is the default before the capability answers",
+          "erasureSelfService === false ?" not in privacy_src,
+          "the promise renders while the capability is still unknown")
     check("the off-variant is honest about the state",
           "Self-service erase is switched off" in privacy_src)
 
