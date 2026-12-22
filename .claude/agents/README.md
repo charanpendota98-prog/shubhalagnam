@@ -108,8 +108,11 @@ exits immediately when it sees it, so the hook cannot call the gate that calls t
 
 ## Skills
 
-Eight procedures under `.claude/skills/`, one directory each, written against this
-repository so that every command in them runs here:
+Twenty-nine procedures under `.claude/skills/`, one directory each, written against this
+repository so that every command in them runs here. This table is the only index of them:
+the eight role workflows first, then the twenty-one `mv-` task procedures in the order
+they are usually needed. The `mv-` prefix keeps a task procedure distinguishable from a
+role workflow at a glance.
 
 | Skill | When |
 | --- | --- |
@@ -121,6 +124,27 @@ repository so that every command in them runs here:
 | `security-review` | a change to routes, auth, uploads or dependencies |
 | `full-audit` | "is it actually fine", before a launch |
 | `daily-retro` | closing a day: scoreboard, mistakes, checks |
+| `mv-patch-cut` | handing a change over as a patch or bundle, or receiving one back |
+| `mv-vision-qa` | before merging or reporting anything a member can see, including emails |
+| `mv-deploy-verify` | deploying, or saying whether something is live |
+| `mv-registration-flow` | registration, the completion step, or a "submitted" claim |
+| `mv-photo-review` | the photo queue, uploads, or copy about a photo's state |
+| `mv-telugu-copy` | any string a member reads, in either language |
+| `mv-privacy-payload` | a response, score, log line or explanation carrying member data |
+| `mv-gate-and-merge` | opening, updating or merging a pull request |
+| `mv-support-bot-eval` | the support bot, its knowledge base, or a policy a card states |
+| `mv-search-and-filters` | the matches list, a filter, the best-fit order, a saved search |
+| `mv-interest-lifecycle` | interest send/accept/decline, credits, or the contact reveal |
+| `mv-verification` | badges, the review queue, or copy that claims a check happened |
+| `mv-abuse-and-reports` | the report form, block, the safety route, or the moderation queue |
+| `mv-billing-and-plans` | plans, credits, refunds, receipts, or pricing copy |
+| `mv-seo-and-discovery` | a public route, metadata, structured data, or the sitemap |
+| `mv-notifications` | email, push, alerts, or a sentence that says a member was contacted |
+| `mv-analytics-and-funnel` | a question about counts, drop-off or a funnel |
+| `mv-family-and-guardian` | family collaboration, or a request for a guardian account |
+| `mv-admin-console` | anything under `/control`, or a dashboard that disagrees with a record |
+| `mv-accessibility` | an interactive control, a form, a modal, focus, or a status message |
+| `mv-client-handoff` | a handover, an acceptance card, or a "how finished is it" report |
 
 Two of them describe work that has no lane: `red-team` says what a pass may touch and where
 findings go, and `daily-retro` runs the scoreboard and adds to 027. Neither pretends a
