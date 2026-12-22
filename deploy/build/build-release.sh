@@ -82,14 +82,27 @@ if [ -n "$ARTIFACT" ]; then
 elif [ -f "$TAR" ]; then
   say "artefact already staged at $TAR"
 else
-  [ -n "${GH_TOKEN:-}" ] || die "no GH_TOKEN in $DEPLOY_ENV and no staged artefact at $TAR; the release assets are private"
   TAG="artifact-$S8"
   base="https://github.com/$REPO_SLUG/releases/download/$TAG"
-  say "downloading $base/$(basename "$TAR")"
-  curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -o "$TAR" "$base/$(basename "$TAR")" \
-    || die "download failed; is there a release $TAG with that asset?"
-  curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -o "$SIDECAR" "$base/$(basename "$SIDECAR")" \
-    || die "downloaded the tarball but not its sidecar"
+  # Anonymous first. The release assets on this repository are public, and a rebuild after a
+  # total loss is exactly the moment nobody has a token to hand: on 2026-12-22 this script
+  # stopped for want of GH_TOKEN in deploy.env while the same download succeeded with no
+  # credentials at all.
+  say "downloading $base/$(basename "$TAR") (anonymous)"
+  if curl -fsSL -o "$TAR" "$base/$(basename "$TAR")"; then
+    curl -fsSL -o "$SIDECAR" "$base/$(basename "$SIDECAR")" \
+      || die "downloaded the tarball but not its sidecar"
+    say "artefact downloaded anonymously"
+  else
+    [ -n "${GH_TOKEN:-}" ] || die "anonymous download failed and there is no GH_TOKEN in $DEPLOY_ENV.
+      Check that a release $TAG exists with that asset; if the assets ever become private, put a
+      token in $DEPLOY_ENV."
+    say "anonymous download failed; retrying with GH_TOKEN"
+    curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -o "$TAR" "$base/$(basename "$TAR")" \
+      || die "download failed; is there a release $TAG with that asset?"
+    curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -o "$SIDECAR" "$base/$(basename "$SIDECAR")" \
+      || die "downloaded the tarball but not its sidecar"
+  fi
 fi
 
 # 3. the tarball's own hash, against the published sidecar
