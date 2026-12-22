@@ -854,6 +854,43 @@ def verify_payment(pay_order_id: str, rzp_order_id: str, payment_id: str,
         return _verify_payment_locked(pay_order_id, rzp_order_id, payment_id, signature)
 
 
+def _core_payment_record(payment_id: str) -> Optional[Dict]:
+    """The core payment history's paid row for a provider payment id, if any.
+
+    The checkout ledger is written after the core snapshot, so a crash between
+    the two leaves the ledger saying "created" while the core history already
+    records the payment as paid. Replay protection that reads only the ledger
+    therefore credits the same payment a second time on the next presentation -
+    a member retry or the provider webhook. Read both.
+    """
+    wanted = str(payment_id or "")
+    if not wanted:
+        return None
+    try:
+        import main as MAIN  # lazy: circles avoid (paypro <- main import, runtime only)
+    except Exception:
+        return None
+    for row in getattr(MAIN, "DB_PAYMENTS", []) or []:
+        if str(row.get("payment_id") or "") != wanted:
+            continue
+        if str(row.get("status") or "").strip().lower() != "paid":
+            continue
+        return row
+    return None
+
+
+def _receipt_from_core_record(row: Dict) -> Dict:
+    """A receipt shaped like the checkout one, recovered from the core history."""
+    return {"pay_order_id": row.get("pay_order_id") or row.get("order_id", ""),
+            "payment_id": row.get("payment_id", ""),
+            "amount": row.get("amount"),
+            "purpose": row.get("purpose", ""),
+            "ref": row.get("ref", ""),
+            "tsap_id": row.get("tsap_id", ""),
+            "paid_at": row.get("paid_at", ""),
+            "detail": "Recovered from the core payment record after an interrupted checkout."}
+
+
 def _verify_payment_locked(pay_order_id: str, rzp_order_id: str, payment_id: str,
                            signature: str) -> Dict:
     po = get_pay_order(pay_order_id)
@@ -881,6 +918,15 @@ def _verify_payment_locked(pay_order_id: str, rzp_order_id: str, payment_id: str
         old = PAYMENT_INDEX.get(payment_id) or RECEIPTS.get(payment_id)
         return {"success": True, "duplicate": True, "receipt": old,
                 "message_telugu": "✅ ఈ payment already use అయ్యింది — మళ్లీ credit ఇవ్వము 🙂"}
+    core_payment = _core_payment_record(payment_id)
+    if core_payment:
+        core_order_id = str(core_payment.get("pay_order_id") or core_payment.get("order_id") or "")
+        if core_order_id and core_order_id != str(po.get("id", "")):
+            return {"success": False, "reason": "payment_already_used",
+                    "message_telugu": "🚫 ఈ provider payment ఇప్పటికే మరో order కు జత అయింది."}
+        if core_order_id == str(po.get("id", "")):
+            return {"success": True, "duplicate": True, "receipt": _receipt_from_core_record(core_payment),
+                    "message_telugu": "✅ ఈ payment already use అయ్యింది — మళ్లీ credit ఇవ్వము 🙂"}
     if pay_config()["mode"] != "razorpay":
         return {"success": False, "message_telugu": "⚠️ Online verify off (manual-UPI mode) — admin confirm చేస్తాడు"}
     if po.get("rzp_order_id") and rzp_order_id != po["rzp_order_id"]:
@@ -1049,6 +1095,15 @@ def handle_razorpay_webhook(event: Dict) -> Dict:
                 and (payment_id in PAYMENT_INDEX or payment_id in RECEIPTS or isinstance(po.get("receipt"), dict))):
                 return {"ok": True, "duplicate": True,
                         "receipt": PAYMENT_INDEX.get(payment_id) or RECEIPTS.get(payment_id)}
+            core_payment = _core_payment_record(payment_id)
+            if core_payment:
+                core_order_id = str(core_payment.get("pay_order_id") or core_payment.get("order_id") or "")
+                if core_order_id and core_order_id != str(po.get("id", "")):
+                    return {"ok": False, "reason": "payment_already_used",
+                            "message_telugu": "🚫 ఈ provider payment ఇప్పటికే మరో order కు జత అయింది."}
+                if core_order_id == str(po.get("id", "")):
+                    return {"ok": True, "duplicate": True,
+                            "receipt": _receipt_from_core_record(core_payment)}
             if name == "payment.authorized":
                 # 🌊 WAVE 34 PREMIUM: authorized ≠ captured — డబ్బులు inka bank దగ్గరే!
                 # Fulfill CHEYYAM (capture webhook / verify daggara fulfill avutundi).
