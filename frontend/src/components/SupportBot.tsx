@@ -223,7 +223,7 @@ export default function SupportBot() {
       type="button"
       ref={launcherRef}
       onClick={openPanel}
-      aria-label={te ? "హెల్ప్ chat తెరవండి" : "Open help chat"}
+      aria-label={te ? "సహాయం chat తెరవండి" : "Open help chat"}
       data-support-bot
       data-testid="support-launcher"
       style={{backgroundColor:"#7a1f3d",color:"#fff",bottom:"calc(var(--bottom-nav-h, 0px) + 1rem)",right:"1rem"}}
