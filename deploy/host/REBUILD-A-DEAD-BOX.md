@@ -185,6 +185,46 @@ The script is in the repository, not in the release, so run it from the reposito
 above and it fails with `./ops/restore/mv-restore.sh: No such file or directory`, which reads
 like a broken runbook rather than a missing clone.
 
+**There are two copies of this script in the repository and they are not the same.**
+`ops/restore/mv-restore.sh` carries the destination guard and the per-collection count
+assertions; `deploy/host/mv-restore.sh` is an older, shorter copy without them. Check the one you
+are about to run rather than trusting the path:
+
+```sh
+grep -c "already exist" repo/ops/restore/mv-restore.sh    # must be more than 0
+grep -c "count\."       repo/ops/restore/mv-restore.sh    # must be more than 2
+```
+
+A copy that fails either check will happily overwrite a destination that already exists, and
+will pass a restore that dropped payment or interest rows. Neither failure announces itself.
+
+**Check the copy inside the archive by its sha256, not by its date.** An archive carries the
+scripts as they were when it was written, so an archive made before the restore swap on
+2026-12-22 carries the old 131-line script in `host/bin/`. The guarded copy is 185 lines and its
+sha256 is:
+
+```
+e2405d31d99cfeaf09fa77ee87fd93076ffb436ae336b927061820b669020395
+```
+
+```sh
+sha256sum restored/host/bin/mv-restore.sh
+```
+
+If it differs, replace it with the repository's `ops/restore/mv-restore.sh` before you run
+anything:
+
+```sh
+cp repo/ops/restore/mv-restore.sh restored/host/bin/mv-restore.sh
+sha256sum restored/host/bin/mv-restore.sh        # must print e2405d31...
+```
+
+The weak copy is `cab6f3671a34f28d9a28d7cbd6df7886577c26655330e63ecff48a55d06d63d2`, 131 lines, and
+what makes it worth a sha check rather than a shrug is its failure path: on a real assertion
+failure, with a destination that already held a file, it exited 70 and deleted that file.
+Demonstrated on a fixture on 2026-12-22, not inferred. A date is a proxy for the thing you care
+about and asks the reader to trust that the archive was made after the swap; the sha is the fact.
+
 Success looks like this and nothing less:
 
 ```
@@ -199,6 +239,127 @@ RESTORE PASSED
 
 The restored tree is `restored/data/{state,media,stores,posters}` plus `restored/env/`, which
 matters in the next two steps.
+
+Success looks like this and nothing less:
+
+```
+ok: sidecar verified before decrypt
+  members: restored 21, manifest 21
+  media_files: restored 43, manifest 43
+  media_bytes: restored 6728114, manifest 6728114
+  photos: 21
+  store files: 12
+RESTORE PASSED
+```
+
+The restored tree is `restored/data/{state,media,stores,posters}` plus `restored/env/`, which
+matters in the next two steps.
+
+## 3a. The operating machinery is in the archive, and nothing else installs it
+
+Recent archives carry `host/` beside `data/` and `env/`: `host/bin/` (backup, courier, deploy,
+flip), `host/localbin/` (scripts the units call at `/usr/local/bin`), `host/systemd/` (units and
+drop-ins). The restore extracts the archive whole, so `host/` lands in `restored/host/` and sits
+there. The hourly archive that makes this rebuild possible is one of those scripts: a box that
+serves and takes no backups looks finished and is not.
+
+This section was written untested, then run against an archive that carries `host/` by someone who
+did not write it. It was wrong in seven places. All seven are below, as the commands that fix
+them.
+
+**The service user comes first, because the archive records it as a number.**
+
+```sh
+getent passwd manavivaha || useradd --system --uid 995 --create-home \
+  --home-dir /home/manavivaha --shell /usr/bin/bash manavivaha
+stat -c '%u %U' restored/data/state/data_db.json    # the archive's number; 995 on 2026-12-22
+```
+
+`tar` records ownership by uid, so a fresh image leaves the tree owned by the number `995`. If you
+create the user with a different uid, the service user cannot open its own store and it reads as a
+corrupt archive. If `995` is taken on your image, chown instead of recreating the user.
+
+**Install, with nothing hidden.**
+
+```sh
+set -e
+ls restored/host/bin | wc -l                      # 0 means the archive predates host/: stop and ask
+install -d -m 755 /home/ubuntu/bin
+install -m 755 restored/host/bin/* /home/ubuntu/bin/
+install -m 755 restored/host/localbin/* /usr/local/bin/     # the units call these by full path
+command -v /usr/local/bin/mv-log-rotate.sh || { echo "localbin not installed"; exit 1; }
+install -m 644 restored/host/systemd/*.service restored/host/systemd/*.timer /etc/systemd/system/
+for d in restored/host/systemd/*.d; do [ -d "$d" ] && cp -r "$d" /etc/systemd/system/; done
+chown -R manavivaha:manavivaha restored/data
+stat -c '%U:%G %n' restored/data/state/data_db.json restored/data/state/identity_phase2.sqlite3
+```
+
+No `2>/dev/null` on any line above: an `install` that fails silently leaves a unit that never
+runs, and the section then exits 0 and tells you it worked.
+
+**Ownership in the archive is mixed, and that is why a root rebuild can pass and prove nothing.**
+On 2026-12-22 `data/state/identity_phase2.sqlite3` was `root:root 0600`, `data/state/data_db.json`
+was `manavivaha:manavivaha 0600`, `env/run-api.env` was `manavivaha:manavivaha`, and
+`host/bin/mv-backup.sh` was `root:root`. A rebuild run entirely as root serves pages and looks
+green. The same tree read by the service user cannot open the root-owned identity store. Chown the
+data tree to the service user, as above, before you judge the rebuild.
+
+**Name the double-run pairs, and never enable both sides.**
+
+```sh
+for u in mv-backup mv-backup-watchdog mv-log-rotate mv-plaintext-sweep mv-release-retention; do
+  echo "$u: $(ls /etc/systemd/system/$u.timer /etc/systemd/system/$u.service 2>/dev/null | wc -l) files"
+done
+```
+
+Each of those five has a `.timer` that triggers a `.service`, and both were installed above.
+Enable the timers, never the services: enabling both runs the job twice, once on schedule and once
+at boot.
+
+**`mv-plaintext-sweep` will alert on your own rebuild every hour.** Its excludes are
+`/home/ubuntu/manavivaha-data`, `/home/ubuntu/releases` and `/tmp/testdeps`. Section 1 puts the
+rebuild at `/home/ubuntu/rebuild-<stamp>/`, which is inside the sweep, and the restored tree holds
+member records in the clear. It is read-only, so nothing is destroyed, but it exits 1, the unit has
+`OnFailure`, and the box pages itself about the rebuild until the tree is deleted. Either add
+`--exclude /home/ubuntu/rebuild-*` to that script, or leave that one timer disabled until the
+restored tree is gone and delete it as the closeout says.
+
+**Enable, and prove it took, on a box that has systemd.**
+
+```sh
+command -v systemctl || { echo "no systemd on this machine: nothing below can run"; exit 1; }
+systemctl daemon-reload
+for u in mv-backup mv-backup-watchdog mv-log-rotate mv-release-retention; do
+  systemctl enable --now "$u.timer"
+done
+systemctl list-timers --all | grep -E "mv-" | head
+journalctl -u mv-backup.service -n 20 --no-pager
+```
+
+Leave `mv-plaintext-sweep.timer` out of that loop until the rebuild tree is deleted.
+
+**The pm2 unit encodes a box this document does not build.** `pm2-manavivaha.service` is
+`User=manavivaha`, `Group=manavivaha`, `PM2_HOME=/home/manavivaha/.pm2`,
+`ExecStart=pm2 resurrect`. Without the user step above it resurrects an empty process list for a
+user that does not exist, out of a home directory that does not exist. Section 7's pm2 commands
+must run as that user, with that `PM2_HOME`:
+
+```sh
+sudo -u manavivaha env PM2_HOME=/home/manavivaha/.pm2 pm2 save
+```
+
+Read the units before you enable anything:
+
+```sh
+grep -hE "^(User|Group|ExecStart|Environment|WorkingDirectory)=" /etc/systemd/system/mv-*.service \
+  /etc/systemd/system/pm2-manavivaha.service
+```
+
+Three things are wrong in most units copied from a dead box: they name the old paths and the old
+release (`manavivaha-back-<old sha8>`), they name the venv from the old box which section 4 does
+not recreate at that path, and they assume the data root is `/home/ubuntu/manavivaha-data` rather
+than wherever you rebuilt. A unit that points at a directory this box does not have fails at its
+first timer, quietly, in the journal.
 
 ## 4. The Python environment
 
@@ -322,6 +483,16 @@ with no extension looks like a script, and you get a node error about a syntax e
 that is not javascript. The live box does not use these lines at all: it starts the release's own
 `run-api.sh`, which execs the same python and uvicorn. If that file exists in your release, start
 it instead.
+
+Run every pm2 command here as the service user and with its `PM2_HOME`, or the process you start
+is invisible to `pm2-manavivaha.service` and to the resurrect that runs at boot:
+
+```sh
+sudo -u manavivaha env PM2_HOME=/home/manavivaha/.pm2 pm2 list
+sudo -u manavivaha env PM2_HOME=/home/manavivaha/.pm2 pm2 save
+```
+
+Section 3a creates that user and explains why its uid has to be the archive's.
 
 pm2 does not read `run-api.env` by itself: `set -a; . "$R/run-api.env"; set +a` in the shell you
 start it from, or the backend boots without its secrets.
@@ -466,9 +637,22 @@ agrees with whoever wrote it:
    venv path under `releases/` that is really under `venvs/`, and a pm2 line that would have run
    a python binary with node.
 
+5. **Audit what the archive carries against what the document installs.** The restore extracts
+   `host/` and nothing told anyone to install it, so a rebuilt box would serve and quietly stop
+   taking backups. Section 3a is that gap closed.
+
 **Missing steps stop a person. Wrong steps are followed.** Both kinds were in this document. When
 you find either, fix it here rather than working around it, because the workaround you invent at
 3am is a step this document does not have and the next person will not know about.
+
+**After any structural edit to this file, count the headings and confirm one of each.**
+
+`grep -n "^## " REBUILD-A-DEAD-BOX.md` and read the list. On 2026-12-22 an edit that replaced a
+block by anchoring on two headings copied sections 4 to 8 twice, because the block being replaced
+sat after section 8 rather than where the anchor assumed. The document went from 508 lines to 818
+and looked fine until the headings were counted. A positional assumption about where something
+sits is the same class of defect as a path that points at a directory that no longer exists: it is
+true until the file moves, and nothing announces the move.
 
 ## If it does not work
 
