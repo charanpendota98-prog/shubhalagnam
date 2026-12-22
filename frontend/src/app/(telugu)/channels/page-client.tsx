@@ -154,7 +154,7 @@ export default function ChannelsPage({ page = 1 }: { page?: number }) {
         {/* Filters */}
         <div className="mt-4 bg-white rounded-[1.5rem] p-4 card-shadow">
           <input value={q} onChange={e => setQ(e.target.value)}
-            placeholder={te ? "వెతకండి — Reddy, NRI, Brahmin..." : "Search — Reddy, NRI, Brahmin..."}
+            placeholder={te ? "వెతకండి — రెడ్డి, NRI, బ్రాహ్మణ..." : "Search — Reddy, NRI, Brahmin..."}
             className="w-full p-3 rounded-xl bg-gray-50 border text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7A0C2E]" aria-label={te ? "ఛానళ్లు వెతకండి" : "Search channels"} />
           <div className="flex flex-wrap gap-2 mt-3">
             <button type="button" aria-pressed={tier === "ALL"} onClick={() => setTier("ALL")}

@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { checkPair, scanSource, englishRatio, isNonCopy, csvCell, summarize, auditMetadata, runAudit } from "./i18n-audit.mjs";
+import { checkPair, scanSource, englishRatio, extractTeluguSlots, isNonCopy, csvCell, summarize, auditMetadata, runAudit } from "./i18n-audit.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SCRIPT = path.join(HERE, "i18n-audit.mjs");
@@ -14,6 +14,18 @@ const SCRIPT = path.join(HERE, "i18n-audit.mjs");
 const ALLOWED_MODULE = path.join(HERE, "i18n-allowed-english.mjs");
 
 const kinds = (te, en) => checkPair(te, en).map((f) => f[0]);
+
+test("extractTeluguSlots returns the Telugu literal from each supported pair order", () => {
+  const src = [
+    'const a = t("తెలుగు", "English");',
+    'const b = te ? "మూడోది" : "Third";',
+    'const c = lang === "en" ? "Fourth" : "నాల్గవది";',
+    'const d = { en: "Fifth", te: "ఐదవది" };',
+  ].join("\n");
+  const slots = extractTeluguSlots(src);
+  assert.deepEqual(slots.map((slot) => slot.text), ["తెలుగు", "మూడోది", "నాల్గవది", "ఐదవది"]);
+  assert.deepEqual(slots.map((slot) => slot.index), [src.indexOf('t("'), src.indexOf('te ?'), src.indexOf('lang === "en"'), src.indexOf('en: "Fifth"')]);
+});
 
 test("te slot without Telugu is reported, identical slots are te_equals_en", () => {
   assert.deepEqual(kinds("Reconcile your ledger entries", "Reconcile your ledger"), ["te_no_telugu"]);
