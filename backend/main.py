@@ -8935,6 +8935,13 @@ async def _photo_quality_gate(data: bytes, checks: dict, staff_hints: Optional[d
         return
     checks["quality_mode"] = mode
     _qv = await run_in_threadpool(photo_quality.face_quality, data)  # one worker run per request
+    # The quality check COULD NOT RUN. Same policy as the face check: that is our failure,
+    # not the member's photo, so it never refuses - the photo is flagged for the staff queue
+    # and the member continues. A measurement that RAN and refused (blurry, too small) is a
+    # decision about the photo and still refuses below.
+    if _qv.get("reason") == "FACE_CHECK_UNCONFIRMED" and staff_hints is not None:
+        staff_hints["face_quality_unconfirmed"] = (
+            (_qv.get("checks") or {}).get("face_quality_unconfirmed") or "unknown")
     if mode == "shadow":
         if staff_hints is not None:
             try:

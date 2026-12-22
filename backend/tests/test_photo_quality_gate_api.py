@@ -71,6 +71,12 @@ def _bad(reason="FACE_BLURRY"):
     return {"ok": False, "reason": reason, "en": en, "te": te, "checks": {"face_sharp": 3.0}}
 
 
+def _unconfirmed():
+    """The shape photo_quality now returns when it could not measure: ok, flagged."""
+    return {"ok": True, "reason": "FACE_CHECK_UNCONFIRMED", "en": "", "te": "",
+            "checks": {"face_quality_unconfirmed": "worker could not run (no measurement)"}}
+
+
 def _patch_quality(monkeypatch, verdict):
     calls = []
 
@@ -118,13 +124,15 @@ def test_gate_shadow_records_but_never_rejects(M, monkeypatch):
     assert checks["quality_shadow_reason"] == "FACE_BLURRY"
 
 
-def test_gate_shadow_unavailable_is_recorded(M, monkeypatch):
+def test_gate_shadow_unconfirmed_is_recorded_and_never_refuses(M, monkeypatch):
     monkeypatch.setenv("PHOTO_QUALITY_V2", "shadow")
-    _patch_quality(monkeypatch, _bad("FACE_CHECK_UNAVAILABLE"))
+    _patch_quality(monkeypatch, _unconfirmed())
     checks = {}
     asyncio.run(M._photo_quality_gate(b"img", checks))
     assert checks["quality_mode"] == "shadow"
-    assert checks["quality_shadow_reason"] == "FACE_CHECK_UNAVAILABLE"
+    assert checks["face_quality_unconfirmed"]
+    # Nothing was refused, so there is no refusal to explain in shadow mode.
+    assert "quality_shadow_reason" not in checks
 
 
 def test_gate_enforce_rejects_blurry_422(M, monkeypatch):
@@ -136,13 +144,17 @@ def test_gate_enforce_rejects_blurry_422(M, monkeypatch):
     assert ei.value.detail["en"] and ei.value.detail["te"]
 
 
-def test_gate_enforce_unavailable_is_503_not_a_photo_claim(M, monkeypatch):
+def test_gate_enforce_unconfirmed_does_not_refuse_the_member(M, monkeypatch):
+    """A check that could not run is our failure: the member continues, flagged for staff.
+
+    A check that RAN and refused (blurry, too small) still raises 422 above.
+    """
     monkeypatch.setenv("PHOTO_QUALITY_V2", "enforce")
-    _patch_quality(monkeypatch, _bad("FACE_CHECK_UNAVAILABLE"))
-    with pytest.raises(M.HTTPException) as ei:
-        asyncio.run(M._photo_quality_gate(b"img", {}))
-    assert ei.value.status_code == 503 and ei.value.detail["reason"] == "FACE_CHECK_UNAVAILABLE"
-    assert "form is still here" in ei.value.detail["en"].lower()
+    _patch_quality(monkeypatch, _unconfirmed())
+    checks, hints = {}, {}
+    asyncio.run(M._photo_quality_gate(b"img", checks, hints))
+    assert checks["face_quality_unconfirmed"]
+    assert hints["face_quality_unconfirmed"] == "worker could not run (no measurement)"
 
 
 def test_gate_enforce_ok_records_checks(M, monkeypatch):
@@ -158,7 +170,7 @@ def test_non_dict_worker_output_fails_closed(monkeypatch):
     monkeypatch.setattr(Q.subprocess, "run",
                         lambda *a, **k: subprocess.CompletedProcess([], 0, b"[1,2,3]", b""))
     v = Q.face_quality(PORTRAIT)
-    assert not v["ok"] and v["reason"] == "FACE_CHECK_UNAVAILABLE"
+    assert v["ok"] is True and v["reason"] == "FACE_CHECK_UNCONFIRMED", v
 
 
 def _face_payload(**over):
@@ -209,7 +221,7 @@ def test_malformed_single_face_payload_fails_closed(monkeypatch, payload):
     monkeypatch.setattr(Q.subprocess, "run",
                         lambda *a, **k: subprocess.CompletedProcess([], 0, payload, b""))
     v = Q.face_quality(PORTRAIT)
-    assert not v["ok"] and v["reason"] == "FACE_CHECK_UNAVAILABLE"
+    assert v["ok"] is True and v["reason"] == "FACE_CHECK_UNCONFIRMED", v
 
 
 def _restore_stores(M, users_before, photos_before):

@@ -11,10 +11,17 @@ import math
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import photo_gate
+import photo_face as _pf
 from photo_face import _GATE, _MODEL, _MODEL_SHA
+
+# How long to wait for the shared check gate before giving up. A member arriving while
+# another photo is being measured is our scheduling problem, so we wait; the wait only
+# ends in "could not measure", which no longer refuses anyone.
+_WAIT = getattr(_pf, '_GATE_WAIT_SECONDS', 6.0)
 
 FACE_SHARP_MIN = 120.0     # Laplacian variance of the face crop, downscaled to at most 96px wide
 FACE_MIN_FRAC = 0.12       # face box width / image width, and height / image height >= 0.12
@@ -92,11 +99,31 @@ def _fail(reason, checks=None):
     return {'ok': False, 'reason': reason, 'en': en, 'te': te, 'checks': checks or {}}
 
 
+def _unconfirmed(why: str) -> dict:
+    """The quality check COULD NOT RUN. That is our failure, not the member's photo.
+
+    Same policy as the face check: a measurement that ran and refused (FACE_BLURRY,
+    FACE_TOO_SMALL) still refuses, because that is a decision about the photo. A
+    measurement that could not be taken is a decision about us, so the member continues
+    with the photo flagged for the staff queue. The log prefix stays greppable.
+    """
+    print('[photo_quality] FACE CHECK UNAVAILABLE: %s' % why, flush=True)
+    en, te = _MSG['FACE_CHECK_UNAVAILABLE']
+    return {'ok': True, 'reason': 'FACE_CHECK_UNCONFIRMED', 'en': en, 'te': te,
+            'checks': {'face_quality_unconfirmed': why}}
+
+
 def _analyze(data: bytes):
     """Return {'faces','w','h','box':[x,y,w,h],'sharp'} or None when unavailable."""
-    if not data or len(data) > 5 * 1024 * 1024 or not _GATE.acquire(blocking=False):
+    if not data or len(data) > 5 * 1024 * 1024:
         return None
+    if not _GATE.acquire(timeout=_WAIT):
+        return None
+    deadline = time.monotonic() + _WAIT
     fd = photo_gate.acquire_photo_gate()
+    while fd is None and time.monotonic() < deadline:
+        time.sleep(0.05)
+        fd = photo_gate.acquire_photo_gate()
     if fd is None:
         _GATE.release()
         return None
@@ -123,7 +150,7 @@ def _analyze(data: bytes):
 def face_sharpness(data: bytes) -> dict:
     r = _analyze(data)
     if r is None:
-        return _fail('FACE_CHECK_UNAVAILABLE')
+        return _unconfirmed('worker could not run (no measurement)')
     if r['faces'] != 1:   # count problems are reported by photo_face; do not double-reject here
         return {'ok': True, 'reason': 'SKIPPED', 'en': '', 'te': '', 'checks': {'face_count': r['faces']}}
     sharp = float(r.get('sharp', 0))
@@ -136,7 +163,7 @@ def face_sharpness(data: bytes) -> dict:
 def face_box_ok(data: bytes) -> dict:
     r = _analyze(data)
     if r is None:
-        return _fail('FACE_CHECK_UNAVAILABLE')
+        return _unconfirmed('worker could not run (no measurement)')
     if r['faces'] != 1:
         return {'ok': True, 'reason': 'SKIPPED', 'en': '', 'te': '', 'checks': {'face_count': r['faces']}}
     _, _, bw, bh = r['box']
@@ -154,7 +181,7 @@ def face_quality(data: bytes) -> dict:
     """
     r = _analyze(data)
     if r is None:
-        return _fail('FACE_CHECK_UNAVAILABLE')
+        return _unconfirmed('worker could not run (no measurement)')
     if r['faces'] != 1:
         return {'ok': True, 'reason': 'SKIPPED', 'en': '', 'te': '', 'checks': {'face_count': r['faces']}}
     _, _, bw, bh = r['box']
