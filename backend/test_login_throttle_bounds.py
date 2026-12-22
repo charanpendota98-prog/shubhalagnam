@@ -21,6 +21,11 @@ the overflow bucket can refuse.
           (it was kept until the cap forced a trim, so a phone number and the address that
           tried it stayed in memory, and in the state file, for as long as the process ran)
 
+  PART 4  the state file this write path produces
+          -> is private, and the predicate that says so rejects a looser mode
+  PART 5  a missing, corrupt or oversized state file
+          -> is survived and logged, never raised out of the loader
+
 PART 1 drives the real counting and pruning functions with the state-file write stubbed,
 because 22,000 serialisations of a 20,000-record table measure the disk, not the bound.
 Durability has its own test: test_login_throttle_persistence.py.
@@ -31,9 +36,14 @@ against an isolated synthetic store. It never touches production.
 Run:  python3 test_login_throttle_bounds.py        (from backend/)
 Exit 0 when every claim holds; non-zero with a FAIL line per broken claim otherwise.
 """
+import contextlib
+import io
 import os
+import shutil
 import socket
+import stat
 import sys
+import tempfile
 import threading
 import time
 from datetime import datetime, timedelta
@@ -308,6 +318,122 @@ check("a live pair record survives",
 check("a lock that is still running keeps its record",
       locked_pair in main.PW_PAIRS,
       "locked pair present=%s" % (locked_pair in main.PW_PAIRS))
+
+
+# ---------------------------------------------------------------------------
+# PART 4 - the state file this write path produces is private
+# ---------------------------------------------------------------------------
+# The file holds "<phone>|<client ip>" for every counted failure. Nothing asserted its mode:
+# the only check was a stat on a live box after a deploy, which is verified once and then
+# drifts - a changed default, a different write helper, a refactor that stops passing the
+# mode, and 20,000 phone numbers sit world-readable with nothing to notice.
+def mode_is_private(path):
+    """True when nobody but the owner can read or write this path."""
+    return stat.S_IMODE(os.stat(path).st_mode) & 0o077 == 0
+
+
+print("PART 4  the state file is written private")
+# Written to a scratch directory, not to PW_STATE_PATH: with PRODUCTION unset the app's own
+# default puts pw_fails.json next to token_versions.json, which in a checkout is the backend
+# directory. A test must not leave a state file in the tree it is testing.
+probe_dir = tempfile.mkdtemp(prefix="pw-state-probe-")
+real_state_path = main.PW_STATE_PATH
+main.PW_STATE_PATH = os.path.join(probe_dir, "pw_fails.json")
+main._pw_save_state_locked = real_save
+reset_state()
+with main._PW_LOCK:
+    main.PW_PAIRS[main._pw_pair("8600000001", ATTACKER)] = {
+        "fails": 1, "first": datetime.utcnow().isoformat(), "locked_until": None}
+    main._pw_save_state_locked()
+state_mode = stat.S_IMODE(os.stat(main.PW_STATE_PATH).st_mode)
+print("        %s mode %04o, %d bytes"
+      % (os.path.basename(main.PW_STATE_PATH), state_mode,
+         os.stat(main.PW_STATE_PATH).st_size))
+check("the state file is written 0600",
+      state_mode == 0o600,
+      "mode %04o" % state_mode)
+check("and no group or other permission is set on it",
+      mode_is_private(main.PW_STATE_PATH),
+      "mode %04o" % state_mode)
+
+# An assertion nobody has seen fail proves nothing, so the predicate above is pointed at a
+# file written by the SAME helper with a looser mode. If this check ever passes, the two
+# above it have stopped being able to fail and the test is decoration.
+loose_path = main.PW_STATE_PATH + ".loose-probe"
+main.atomic_json_dump(loose_path, {"pairs": {}}, mode=0o644)
+loose_mode = stat.S_IMODE(os.stat(loose_path).st_mode)
+print("        loose probe mode %04o" % loose_mode)
+check("the same predicate rejects a 0644 file from the same helper",
+      not mode_is_private(loose_path),
+      "mode %04o accepted=%s" % (loose_mode, mode_is_private(loose_path)))
+os.unlink(loose_path)
+
+
+# ---------------------------------------------------------------------------
+# PART 5 - a missing or corrupt state file must not take the login route down
+# ---------------------------------------------------------------------------
+# The throttle protects logins. A loader that raises on a file it cannot parse turns a
+# corrupt 2 MB file into an outage, which is worse than the lockout it was protecting.
+print("PART 5  a missing or corrupt state file is survived")
+probe_path = os.path.join(probe_dir, "pw_fails_probe.json")
+
+try:
+    # (a) no file at all: a fresh install, not an error
+    if os.path.exists(probe_path):
+        os.unlink(probe_path)
+    main.PW_STATE_PATH = probe_path
+    reset_state()
+    try:
+        main._pw_load_state()
+        raised = ""
+    except Exception as exc:  # noqa: BLE001 - the point is that nothing escapes
+        raised = "%s: %s" % (type(exc).__name__, exc)
+    check("a missing state file loads as an empty throttle",
+          not raised and not main.PW_PAIRS,
+          "raised=%r pairs=%d" % (raised, len(main.PW_PAIRS)))
+
+    # (b) a file that is not JSON at all
+    with open(probe_path, "wb") as handle:
+        handle.write(b"{\"pairs\": {\"9300000000|203.0.113.5\": {\"fails\": ")
+    reset_state()
+    out = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out):
+            main._pw_load_state()
+        raised = ""
+    except Exception as exc:  # noqa: BLE001
+        raised = "%s: %s" % (type(exc).__name__, exc)
+    logged = out.getvalue()
+    print("        corrupt file -> raised=%r logged=%r" % (raised, logged.strip()[:90]))
+    check("a corrupt state file is skipped instead of raising",
+          not raised and not main.PW_PAIRS,
+          "raised=%r pairs=%d" % (raised, len(main.PW_PAIRS)))
+    check("and the skip is logged, not silent",
+          "corrupt" in logged.lower(),
+          "stdout=%r" % logged.strip()[:120])
+
+    # (c) a file larger than the read guard: read truncated, treated as unreadable, survived
+    with open(probe_path, "wb") as handle:
+        handle.write(b'{"pairs": {"9300000000|203.0.113.5": {"fails": 1}}, "pad": "')
+        handle.write(b"x" * (main.PW_STATE_MAX_BYTES + 64))
+        handle.write(b'"}')
+    reset_state()
+    out = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out):
+            main._pw_load_state()
+        raised = ""
+    except Exception as exc:  # noqa: BLE001
+        raised = "%s: %s" % (type(exc).__name__, exc)
+    print("        oversized file (%d bytes, read guard %d) -> raised=%r pairs=%d"
+          % (os.stat(probe_path).st_size, main.PW_STATE_MAX_BYTES, raised,
+             len(main.PW_PAIRS)))
+    check("a state file past the read guard is survived, not fatal",
+          not raised and not main.PW_PAIRS,
+          "raised=%r pairs=%d" % (raised, len(main.PW_PAIRS)))
+finally:
+    main.PW_STATE_PATH = real_state_path
+    shutil.rmtree(probe_dir, ignore_errors=True)
 
 print()
 print("checks passed: %d   failed: %d" % (PASS, FAIL))
