@@ -48,6 +48,7 @@ _KEPT_CHECKS = (
     "subject_contrast_std", "glare_pct", "frame_top", "frame_bottom", "center",
     "blur_score", "jpeg_density", "reject_cause", "subject_brightness",
     "frame_brightness", "subject_glare_pct", "face_frac", "face_sharp", "blur_review",
+    "edge_width_px", "edge_width_edges", "edge_width_state",
 )
 
 FIELDS = ("ts", "outcome", "reason", "surface", "member", "photo", "checks")

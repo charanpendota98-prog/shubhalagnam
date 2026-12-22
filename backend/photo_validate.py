@@ -16,6 +16,8 @@ import io
 
 from PIL import Image, ImageFilter, ImageStat
 
+from photo_focus import measure as measure_edge_width
+
 _UPLOAD_FORMATS = ["JPEG", "PNG", "WEBP"]  # untrusted bytes: only these Pillow plugins may parse them.
 # (MPO shares Pillow's JPEG factory, so formats= cannot exclude it; MPO bytes are parsed by the
 # JPEG-marker code path and then rejected by the format checks, same as before this restriction.)
@@ -167,6 +169,23 @@ def validate_photo(data: bytes, filename: str = "", *, selfie: bool = False,
     subject_std = ImageStat.Stat(_subject_crop(gray, face_box)).stddev[0]
     checks.update({"brightness": round(mean, 1), "contrast_std": round(std, 1),
                    "subject_contrast_std": round(subject_std, 1)})
+    # The second focus number, recorded on every decodable upload beside the one that
+    # decides - measured before the refusals below so a photograph that is refused still
+    # contributes a pair. Edge width measures how wide a real edge is rather than how much
+    # texture the frame holds, so a plain background does not fool it the way it fools
+    # variance. Its cut is NOT set (photo_focus.EDGE_WIDTH_CUT is None) and it does not
+    # decide anything here: variance keeps deciding until the pairs recorded on real
+    # uploads say where the cut belongs. What would set it is written in photo_focus,
+    # beside the reason it is not set tonight.
+    _focus = measure_edge_width(gray)
+    checks["edge_width_px"] = _focus.get("width")
+    checks["edge_width_edges"] = _focus.get("edges")
+    checks["edge_width_state"] = _focus.get("reason")
+    # Measured here as well, so every decodable upload records both numbers even when it
+    # is refused before the focus decision. The ORDER of the decisions below is unchanged:
+    # a blank frame is still reported as FLAT, not as blurry.
+    blur = _laplacian_var(gray)
+    checks["blur_score"] = round(blur, 1)
     if mean < DARK_MEAN:
         return _fail("TOO_DARK", checks)
     if mean > BRIGHT_MEAN:
@@ -195,8 +214,6 @@ def validate_photo(data: bytes, filename: str = "", *, selfie: bool = False,
                    "center": round(center.mean[0], 1)})
     if top.mean[0] < FRAME_DARK and bot.mean[0] < FRAME_DARK and center.mean[0] > 70:
         return _fail("PHOTO_OF_PHOTO", checks)
-    blur = _laplacian_var(gray)
-    checks["blur_score"] = round(blur, 1)
     if blur < BLUR_VAR:
         checks["reject_cause"] = "focus"
         return _fail("BLURRY", checks)
