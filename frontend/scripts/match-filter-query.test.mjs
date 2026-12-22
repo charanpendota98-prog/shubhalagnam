@@ -12,6 +12,16 @@ test("hydrates all homepage search fields from the submitted query", () => {
   assert.equal(filters.nri_only, true);
 });
 
+test("gender=any survives the round trip as the explicit opt-out", () => {
+  // The list now defaults to the other side of the member's own registration, so a
+  // member who clears the chips has to be able to say "both", and that has to stay
+  // different from sending no gender at all (which means "use my default").
+  assert.equal(parseMatchFilters("?gender=any").gender, "any");
+  assert.equal(parseMatchFilters("?gender=all").gender, "any");
+  assert.equal(parseMatchFilters("").gender, DEFAULT_MATCH_FILTERS.gender);
+  assert.equal(DEFAULT_MATCH_FILTERS.gender, "", "an unset default is what the API turns into the member's other side");
+});
+
 test("hydrates each supported matches filter with its intended value type", () => {
   const filters = parseMatchFilters(
     "?gender=Groom&q=doctor&caste=Reddy&sub_caste=Kapulu&district=Warangal&state=TS&job=Engineer" +

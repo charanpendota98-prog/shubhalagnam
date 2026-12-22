@@ -12138,6 +12138,19 @@ def advanced_search(
                  and not safety.is_blocked(viewer_id, u.get("tsap_id", ""), DB_BLOCKS)]
     else:
         items = [u for u in items if not u.get("is_banned")]
+    # A member is looking for the other side of the marriage they registered on,
+    # and registration already collected that side, so the default comes from the
+    # profile rather than from a new setting. `gender=any` is the explicit opt-out
+    # the chips send when a member clears them; no gender argument at all means
+    # "use my default", which is why the two are not the same string.
+    _gender_arg = str(gender or "").strip().lower()
+    if _gender_arg in {"any", "all"}:
+        gender = None
+    elif not _gender_arg and viewer_id:
+        _viewer_side = str((_find_user(viewer_id) or {}).get("gender", "")).strip().lower()
+        if _viewer_side:
+            gender = "Groom" if _viewer_side in ("bride", "female") else "Bride"
+
     if gender:
         _g = {"male": "groom", "female": "bride"}.get(gender.lower(), gender.lower())  # WAVE 29: male/female alias
         items = [u for u in items if str(u.get("gender", "")).lower() == _g]
