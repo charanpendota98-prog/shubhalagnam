@@ -53,7 +53,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
     },
     "Balija": {
         "Gajula Balija": "గాజుల బలిజ",
-        "Lingadhari Balija": "Lingadhari Balija",  # no Telugu source yet
+        "Lingadhari Balija": "లింగ బలిజ",  # Telugu news prints the community as లింగ బలిజ (dharshininews.com, 7 Apr 2024); Linga and Lingadhari are one name, Thurston crosses Linga Balija to Lingadari
         "Raju Balija": "Raju Balija",  # no Telugu source yet
         "Sadhu Balija": "Sadhu Balija",  # no Telugu source yet
         "Setti Balija": "శెట్టిబలిజ",
@@ -108,7 +108,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Gavara Komati": "గవర కోమటి",
     },
     "Gond": {
-        "Muria": "Muria",  # no Telugu source yet
+        "Muria": "మురియా",  # Telugu news writes మురియా తెగ (Times Now Telugu, 8 Nov 2023)
         "Naikpod": "నాయకపోడు",
         "Rajgond": "రాజ్ గోండ్",
     },
@@ -137,9 +137,9 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Chinna Kamma": "చిన్న కమ్మ",
         "Choudary": "చౌదరి",
         "Chowdary": "చౌదరి",
-        "Gampa Kamma": "Gampa Kamma",  # no Telugu source yet
-        "Godachati Kamma": "Godachati Kamma",  # no Telugu source yet
-        "Illuvellani Kamma": "Illuvellani Kamma",  # no Telugu source yet
+        "Gampa Kamma": "Gampa Kamma",  # still English: the only Telugu list of Kamma subdivisions (kammasangham.in) is a rendering of that page's English, and no other Telugu source carries గంప as a Kamma branch
+        "Godachati Kamma": "Godachati Kamma",  # still English: the rendered Kamma list prints గొడజాతి where the English lists print Godachati, and no acceptable source pairs the two spellings
+        "Illuvellani Kamma": "Illuvellani Kamma",  # still English: same rendered list as Gampa Kamma; no acceptable Telugu source
         "Pedda Kamma": "పెద్ద కమ్మ",
     },
     "Kapu": {
@@ -152,7 +152,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
     },
     "Koya": {
         "Gutti Koya": "గుత్తికోయ",  # BBC Telugu writes గుత్తికోయలు; the AP ST list writes కొట్టు కోయ
-        "Koitur": "Koitur",  # no Telugu source yet
+        "Koitur": "కోయ్తూర్",  # te.wikipedia గోండు: గోండులు తమను తాము కోయ్తూర్ అని పిలుస్తారు
         "Raja Koya": "రాచకోయ",
     },
     "Kummara": {
