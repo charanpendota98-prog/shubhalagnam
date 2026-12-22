@@ -3863,7 +3863,9 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
    it lands (card 187 -> 455, section 922 -> 1190 at 1280), which moves the hero image and scores
    ~0.94 CLS on a slow connection. 455 is the rendered height at every width from 1024 up; below
    768 the card is taller (501 at 768, 790 at 767, 853 at 480-600, 914 at 390), so this reserves
-   nothing that is not already there. */
+   nothing that is not already there. The 455 is exactly the settled content height, measured as
+   heading 57 + form 237 + chips 70 + safety 44 plus the gaps between them, so it has no slack:
+   any 1px growth inside the card becomes a shift with nothing absorbing it. */
 .home-search-card{min-height:455px;}
 .wedding-editorial__search>.home-search-card>div:first-child{display:flex;}
 .home-search-card__heading{display:flex;gap:12px;align-items:center;}
