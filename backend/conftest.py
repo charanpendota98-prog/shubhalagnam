@@ -17,3 +17,8 @@ os.environ.setdefault(
     "PHOTO_CHECK_LOCK",
     os.path.join(tempfile.gettempdir(), "manavivaha-photo-check-test-%d.lock" % os.getpid()),
 )
+
+# Environment variables a test needs belong in a fixture, not at module scope: every
+# child process in the suite is built from os.environ, so a key set at import in one
+# file reaches another file's children. See docs/SUBPROCESS-STARTUP-TESTS.md
+# ("Pitfalls") for the run that made this real.
