@@ -204,10 +204,10 @@ export default function ReferralPro({ tsapId }: { tsapId: string }) {
     <p role={loadError ? "alert" : "status"} className="text-sm font-semibold text-[#7A0C2E]">{loading
       ? (te ? "Referral వివరాలు లోడ్ అవుతున్నాయి…" : "Loading advanced referral details…")
       : loadError === "auth"
-        ? (te ? "మీ private వివరాల కోసం మళ్లీ login చేయండి." : "Please sign in again to see your advanced referral details.")
+        ? (te ? "మీ private వివరాల కోసం మళ్లీ లాగిన్ చేయండి." : "Please sign in again to see your advanced referral details.")
         : (te ? "మీ advanced referral వివరాలు లోడ్ కాలేదు." : "Your advanced referral details did not load.")}</p>
     {!loading && <button type="button" onClick={() => void load()} className={`${BTN} mt-3 border border-gold/40 text-[#7A0C2E]`} aria-label="Retry advanced details">{te ? "మళ్లీ ప్రయత్నించండి" : "Retry advanced details"}</button>}
-    {!loading && loadError === "auth" && <LocaleAnchor className={`${BTN} mt-3 ml-2 text-[#7A0C2E] underline`} href="/login">{te ? "Login" : "Sign in"}</LocaleAnchor>}
+    {!loading && loadError === "auth" && <LocaleAnchor className={`${BTN} mt-3 ml-2 text-[#7A0C2E] underline`} href="/login">{te ? "లాగిన్" : "Sign in"}</LocaleAnchor>}
   </div>;
 
   const totals = statement?.totals;

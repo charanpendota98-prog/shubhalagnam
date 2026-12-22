@@ -130,7 +130,7 @@ export default function VerifyPage() {
       </div>
 
       <div className="mt-4 rounded-xl border border-gold/30 bg-white p-3 text-[12px]" role="status">
-        {!sessionReady ? (te ? "ఖాతా చెక్ అవుతోంది…" : "Checking your account…") : tsapId ? <>{te ? "మీ ఖాతా Profile ID:" : "Your account Profile ID:"} <span className="font-mono font-bold">{tsapId}</span></> : (te ? "మీ ప్రొఫైల్ వెరిఫై చేయడానికి login అవ్వండి." : "Sign in to verify your own profile.")}
+        {!sessionReady ? (te ? "ఖాతా చెక్ అవుతోంది…" : "Checking your account…") : tsapId ? <>{te ? "మీ ఖాతా Profile ID:" : "Your account Profile ID:"} <span className="font-mono font-bold">{tsapId}</span></> : (te ? "మీ ప్రొఫైల్ వెరిఫై చేయడానికి లాగిన్ అవ్వండి." : "Sign in to verify your own profile.")}
       </div>
 
       {/* 👪 Most arrivals are a family checking someone else's profile, not a member
