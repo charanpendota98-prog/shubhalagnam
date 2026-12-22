@@ -8,6 +8,7 @@ and human-only authority for moderation/safety decisions.
 from __future__ import annotations
 
 from collections import Counter, deque
+from contextlib import contextmanager
 import hashlib
 import ipaddress
 import json
@@ -508,6 +509,36 @@ def list_legal_holds(status: str = "active") -> List[Dict[str, Any]]:
         if wanted == "all":
             return list(st["legal_holds"])
         return [h for h in st["legal_holds"] if h.get("status") == wanted]
+
+
+class RetentionHoldStoreError(RuntimeError):
+    """Retention cannot safely determine which members are protected."""
+
+
+@contextmanager
+def retention_hold_guard():
+    """Read holds without defaults and serialize the sweep with hold edits in this process."""
+    with _LOCK:
+        try:
+            with open(resolve_enterprise_state_file(), encoding="utf-8") as handle:
+                state = json.load(handle)
+        except FileNotFoundError as exc:
+            # A missing store could be a fresh install or a lost file. Neither proves no holds.
+            raise RetentionHoldStoreError("legal_hold_store_missing") from exc
+        except (OSError, ValueError) as exc:
+            raise RetentionHoldStoreError("legal_hold_store_unreadable") from exc
+        rows = state.get("legal_holds") if isinstance(state, dict) else None
+        if not isinstance(rows, list):
+            raise RetentionHoldStoreError("legal_hold_store_malformed")
+        held = set()
+        for row in rows:
+            tid = row.get("tsap_id") if isinstance(row, dict) else None
+            if (not isinstance(tid, str) or not tid.strip()
+                    or row.get("status") not in ("active", "released")):
+                raise RetentionHoldStoreError("legal_hold_store_malformed")
+            if row["status"] == "active":
+                held.add(tid.strip().upper())
+        yield held
 
 
 def run_disaster_recovery_drill(

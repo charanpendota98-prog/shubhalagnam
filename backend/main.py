@@ -3797,18 +3797,25 @@ def _retention_cycle(years: Optional[int] = None) -> dict:
     core snapshot cannot be committed, restore those list contents immediately so
     a failed admin request or scheduled run cannot silently delete active records.
     """
-    before = (list(DB_USERS), list(DB_INTERESTS), list(DB_VIEWS), list(DB_SAVES))
-    result = RETENTION.run(DB_USERS, DB_INTERESTS, DB_VIEWS, DB_SAVES, years=years)
-    if result.get("deleted"):
-        if not _retention_save():
-            DB_USERS[:] = before[0]
-            DB_INTERESTS[:] = before[1]
-            DB_VIEWS[:] = before[2]
-            DB_SAVES[:] = before[3]
-            _reindex_users()
-            raise RuntimeError("retention archive was created but the active database could not be saved")
-        _reindex_users()
-    return result
+    try:
+        # Follow the existing core-save -> enterprise-state lock order.
+        with DBSTORE._SAVE_LOCK, EOPS.retention_hold_guard() as held_ids:
+            before = (list(DB_USERS), list(DB_INTERESTS), list(DB_VIEWS), list(DB_SAVES))
+            result = RETENTION.run(DB_USERS, DB_INTERESTS, DB_VIEWS, DB_SAVES, years=years, skip_ids=held_ids)
+            if result.get("deleted"):
+                if not _retention_save():
+                    DB_USERS[:] = before[0]
+                    DB_INTERESTS[:] = before[1]
+                    DB_VIEWS[:] = before[2]
+                    DB_SAVES[:] = before[3]
+                    _reindex_users()
+                    raise RuntimeError("retention archive was created but the active database could not be saved")
+                _reindex_users()
+            return result
+    except EOPS.RetentionHoldStoreError as exc:
+        print("[RETENTION] sweep skipped:", str(exc))
+        return {"success": False, "deleted": 0, "reason": str(exc)}
+
 DB_POSTS = []
 DB_REFERRALS = []
 
@@ -8144,7 +8151,11 @@ def admin_spotlight_action(promo_id: str, payload: dict, request: Request):
 def admin_retention_preview(request: Request, years: int = 0):
     """🗑️ Admin — 3-year policy: ye profiles delete avtayi (dry preview)."""
     require_admin(request)
-    p = RETENTION.preview(DB_USERS, years or None)
+    try:
+        with DBSTORE._SAVE_LOCK, EOPS.retention_hold_guard() as held_ids:
+            p = RETENTION.preview(DB_USERS, years or None, skip_ids=held_ids)
+    except EOPS.RetentionHoldStoreError as exc:
+        raise HTTPException(503, str(exc)) from exc
     return {"success": True, **p, "policy_years": RETENTION.RETENTION_YEARS,
             "note_telugu": "Money/plan active ఉన్న profiles skip — archive ముందే జరుగుతుంది, డేటా పోదు"}
 
@@ -8158,7 +8169,9 @@ def admin_retention_run(payload: dict, request: Request):
         res = _retention_cycle(years)
     except RuntimeError as exc:
         raise HTTPException(503, str(exc)) from exc
-    return {"success": True, **res}
+    if not res.get("success"):
+        raise HTTPException(503, "Retention skipped: " + res["reason"])
+    return res
 
 
 def _csv_response(header, rows, filename):

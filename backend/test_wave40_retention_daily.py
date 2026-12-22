@@ -102,6 +102,9 @@ check("support log stores ID/name/removal time, not phone",
 check("run: dry_run safe", RT.run(fake_users, ints, views, saves, dry_run=True)["deleted"] == 0)
 
 # live admin endpoints
+# An initialized empty hold store is required for a retention preview.
+with open(os.environ["MANA_VIVAHA_ENTERPRISE_FILE"], "w", encoding="utf-8") as hold_store:
+    json.dump({"legal_holds": []}, hold_store)
 r = client.get("/api/admin/retention/preview", headers=H_ADMIN)
 check("GET /api/admin/retention/preview 200", r.status_code == 200 and r.json().get("success"))
 check("preview has policy_years", r.json().get("policy_years") == 3)

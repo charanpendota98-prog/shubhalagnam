@@ -56,14 +56,25 @@ def _is_active(u):
     return None
 
 
-def preview(users, years=None):
-    """Ye profiles delete avtayi + ye skip avtayi — admin preview."""
+def preview(users, years=None, skip_ids=None):
+    """Ye profiles delete avtayi + ye skip avtayi — admin preview.
+
+    skip_ids are profiles that must not be swept whatever their age: an active legal or
+    dispute hold is the one that matters, and the caller decides it because the hold lives
+    in another store. Reported as skipped with a reason, so the admin preview shows why a
+    profile that is old enough survived.
+    """
     years = years or RETENTION_YEARS
+    skip = {str(t or "").strip().upper() for t in (skip_ids or [])}
     cutoff = datetime.utcnow() - timedelta(days=365 * years)
     expired, skipped = [], []
     for u in users:
         created = _parse_iso(u.get("created_at"))
         if not created or created >= cutoff:
+            continue
+        tid = str(u.get("tsap_id") or "").strip().upper()
+        if tid and tid in skip:
+            skipped.append({"tsap_id": tid, "reason": "legal_hold"})
             continue
         active = _is_active(u)
         if active:
@@ -76,10 +87,10 @@ def preview(users, years=None):
             "total_users": len(users)}
 
 
-def run(users, interests, views, saves, years=None, dry_run=False):
+def run(users, interests, views, saves, years=None, dry_run=False, skip_ids=None):
     """3-year ayyina profiles: archive → delete → log. Return summary."""
     years = years or RETENTION_YEARS
-    p = preview(users, years)
+    p = preview(users, years, skip_ids=skip_ids)
     ids = {x["tsap_id"] for x in p["to_delete"]}
     if not ids or dry_run:
         return {"success": True, "dry_run": True, **p, "deleted": 0}
