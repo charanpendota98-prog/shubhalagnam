@@ -6,13 +6,28 @@ import Link from "@/components/LocaleLink";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
 import { useLang } from "@/lib/lang";
-import LegalSectionIndex from "@/components/LegalSectionIndex";
+import LegalSectionIndex, { legalIndexItems, legalSectionId } from "@/components/LegalSectionIndex";
 
 const LAST_UPDATED = "19 Dec 2026";
+
+// Section titles live here, in page order, so the section index can be
+// rendered in the first paint from the same list the sections use.
+const SECTIONS: ReadonlyArray<{ te: string; en: string }> = [
+  { te: "1. ఏమి డేటా సేకరిస్తాం", en: "1. What data we collect" },
+  { te: "2. ఎందుకు వాడుతాం", en: "2. Why we use it (purpose)" },
+  { te: "3. ఎవరితో పంచుకుంటాం", en: "3. Who we share with" },
+  { te: "4. ఫోటో & నంబర్ గోప్యత (వివాహ సేవకు ప్రత్యేకం)", en: "4. Photo & number privacy (matrimony special)" },
+  { te: "5. కుకీలు & అనలిటిక్స్", en: "5. Cookies & analytics" },
+  { te: "6. డేటా భద్రత", en: "6. Data security" },
+  { te: "7. ఎంత కాలం store చేస్తాం", en: "7. How long we store (retention)" },
+  { te: "8. మీ హక్కులు", en: "8. Your rights" },
+  { te: "9. పిల్లలు & ఇతర సంస్థల (3rd party) లింకులు", en: "9. Children & 3rd party links" },
+];
 
 export default function PrivacyPage() {
   const { lang } = useLang();
   const te = lang === "te";
+  const titles = SECTIONS.map((s) => (te ? s.te : s.en));
   return (
     <div className="mv-trust-workspace max-w-3xl mx-auto px-4 py-8 pb-36">
       <h1 className="text-2xl md:text-3xl font-extrabold text-[#7A0C2E] telugu">
@@ -32,9 +47,9 @@ export default function PrivacyPage() {
 
       <p data-testid="policy-payment-fact" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{te ? "పెయిడ్ చెల్లింపు (checkout) ఇంకా తెరవలేదు — ఈరోజు ఇక్కడ ఏదీ కొనలేరు, అది తెరిచే వరకు మన వివాహ క్రెడిట్‌ల కోసం ఎవరికీ డబ్బు పంపవద్దు. ప్లాన్లు, ధరలు సమాచారం కోసం మాత్రమే చూపిస్తున్నాం. మీరు ఇప్పటికే క్రెడిట్‌లకు డబ్బు చెల్లించి ఉంటే, మీ రీఫండ్ మరియు క్రెడిట్ హక్కులకు ఏ మార్పూ లేదు." : "Paid checkout has not opened yet, so there is nothing to buy today, and you should not send money to anyone for Mana Vivaha credits until it does. Plans and prices are shown for information only. If you have already paid for credits, your refund and credit rights are unchanged."}</p>
 
-      <LegalSectionIndex te={te} />
+      <LegalSectionIndex te={te} items={legalIndexItems(titles)} />
 
-      <Section title={te ? "1. ఏమి డేటా సేకరిస్తాం" : "1. What data we collect"}>
+      <Section title={titles[0]}>
         <ul>
           {te ? (
             <>
@@ -56,7 +71,7 @@ export default function PrivacyPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "2. ఎందుకు వాడుతాం" : "2. Why we use it (purpose)"}>
+      <Section title={titles[1]}>
         <ul>
           {te ? (
             <>
@@ -78,7 +93,7 @@ export default function PrivacyPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "3. ఎవరితో పంచుకుంటాం" : "3. Who we share with"}>
+      <Section title={titles[2]}>
         <ul>
           {te ? (
             <>
@@ -102,7 +117,7 @@ export default function PrivacyPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "4. ఫోటో & నంబర్ గోప్యత (వివాహ సేవకు ప్రత్యేకం)" : "4. Photo & number privacy (matrimony special)"}>
+      <Section title={titles[3]}>
         <ul>
           {te ? (
             <>
@@ -122,7 +137,7 @@ export default function PrivacyPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "5. కుకీలు & అనలిటిక్స్" : "5. Cookies & analytics"}>
+      <Section title={titles[4]}>
         <ul>
           {te ? (
             <>
@@ -142,7 +157,7 @@ export default function PrivacyPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "6. డేటా భద్రత" : "6. Data security"}>
+      <Section title={titles[5]}>
         <ul>
           {te ? (
             <>
@@ -160,7 +175,7 @@ export default function PrivacyPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "7. ఎంత కాలం store చేస్తాం" : "7. How long we store (retention)"}>
+      <Section title={titles[6]}>
         <ul>
           {te ? (
             <>
@@ -180,7 +195,7 @@ export default function PrivacyPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "8. మీ హక్కులు" : "8. Your rights"}>
+      <Section title={titles[7]}>
         <ul>
           {te ? (
             <>
@@ -208,7 +223,7 @@ export default function PrivacyPage() {
         </p>
       </Section>
 
-      <Section title={te ? "9. పిల్లలు & ఇతర సంస్థల (3rd party) లింకులు" : "9. Children & 3rd party links"}>
+      <Section title={titles[8]}>
         <ul>
           {te ? (
             <>
@@ -245,16 +260,10 @@ export default function PrivacyPage() {
   );
 }
 
-function sectionId(title: string): string {
-  const numbered = title.match(/^\s*(\d+)/);
-  if (numbered) return `sec-${numbered[1]}`;
-  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  return slug ? `sec-${slug}` : "";
-}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section id={sectionId(title)} data-legal-section className="mt-6 scroll-mt-24">
+    <section id={legalSectionId(title)} data-legal-section className="mt-6 scroll-mt-24">
       <h2 className="font-bold text-[#7A0C2E] telugu">{title}</h2>
       <div className="mt-2 text-sm text-gray-700 telugu leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5">
         {children}
