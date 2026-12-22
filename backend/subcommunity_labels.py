@@ -39,290 +39,290 @@ from typing import Dict, FrozenSet, Tuple
 #: Parent community -> sub-community value -> what the card prints.
 SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
     "Adi Andhra": {
-        "Adi Dravida": "ఆది ద్రవిడ",
-        "Arundhatiya": "అరుంధతీయ",
-        "Arwa Mala": "అరవమాల",  # AP SC list entry 56; the 1950 SC order writes ఆర్వ మాల
-        "Relli": "రెల్లి",  # Andhra Jyothy, 1 Apr 2025, "రెల్లి ఉప కులాలకు తీవ్ర అన్యాయం" - the paper names the community in Telugu
+        "Adi Dravida": "ఆది ద్రవిడ",  # S25
+        "Arundhatiya": "అరుంధతీయ",  # S12
+        "Arwa Mala": "అరవమాల",  # S25; AP SC list entry 56; the 1950 SC order writes ఆర్వ మాల
+        "Relli": "రెల్లి",  # S39; Andhra Jyothy, 1 Apr 2025, "రెల్లి ఉప కులాలకు తీవ్ర అన్యాయం" - the paper names the community in Telugu
     },
     "Are Katika": {
-        "Are Katika": "ఆరెకటిక",
-        "Suryavamsi Katika": "ఆరె సూర్యవంశి",
+        "Are Katika": "ఆరెకటిక",  # S1
+        "Suryavamsi Katika": "ఆరె సూర్యవంశి",  # S1
     },
     "Arya Vysya": {
-        "Arya Vysya": "ఆర్య వైశ్య",
-        "Beri Vysya": "బేరి వైశ్య",
-        "Kalinga Vysya": "కళింగ వైశ్య",
-        "Kanyaka Parameswari": "కన్యకా పరమేశ్వరి",  # the community's own kuladevatha, written in Telugu by the community
-        "Komati": "కోమటి",
-        "Sadhu Chetty": "సాధు చెట్టి",
+        "Arya Vysya": "ఆర్య వైశ్య",  # S14
+        "Beri Vysya": "బేరి వైశ్య",  # S2
+        "Kalinga Vysya": "కళింగ వైశ్య",  # S14
+        "Kanyaka Parameswari": "కన్యకా పరమేశ్వరి",  # S29; the community's own kuladevatha, written in Telugu by the community
+        "Komati": "కోమటి",  # S14
+        "Sadhu Chetty": "సాధు చెట్టి",  # S2
         "Trivarnika Vysya": "Trivarnika Vysya",  # no Telugu source yet
     },
     "Balija": {
-        "Gajula Balija": "గాజుల బలిజ",
-        "Lingadhari Balija": "లింగ బలిజ",  # Telugu news prints the community as లింగ బలిజ (dharshininews.com, 7 Apr 2024); Linga and Lingadhari are one name, Thurston crosses Linga Balija to Lingadari
+        "Gajula Balija": "గాజుల బలిజ",  # S13
+        "Lingadhari Balija": "లింగ బలిజ",  # S36; Telugu news prints the community as లింగ బలిజ (dharshininews.com, 7 Apr 2024); Linga and Lingadhari are one name, Thurston crosses Linga Balija to Lingadari
         "Raju Balija": "Raju Balija",  # no Telugu source yet
         "Sadhu Balija": "Sadhu Balija",  # no Telugu source yet
-        "Setti Balija": "శెట్టిబలిజ",
-        "Surya Balija": "సూర్యబలిజ",
+        "Setti Balija": "శెట్టిబలిజ",  # S1
+        "Surya Balija": "సూర్యబలిజ",  # S1
     },
     "Bestha": {
-        "Gangaputra": "గంగపుత్ర",
-        "Gundla": "గూండ్ల",
-        "Jalari": "జాలరి",
+        "Gangaputra": "గంగపుత్ర",  # S1
+        "Gundla": "గూండ్ల",  # S1
+        "Jalari": "జాలరి",  # S1
         "Kabbili": "Kabbili",  # no Telugu source yet
     },
     "Bhatraju": {
-        "Bhatraju": "భట్రాజు",
+        "Bhatraju": "భట్రాజు",  # S1
     },
     "Bondili": {
-        "Bondili Rajput": "బొందిలి రాజపుత్ర",
+        "Bondili Rajput": "బొందిలి రాజపుత్ర",  # S1
     },
     "Boya": {
-        "Boya": "బోయ",
-        "Nayak": "నాయక్",  # te.wikipedia బోయ lists బోయ నాయుడు, బోయ నాయక్ లు among the ఉప కులాలు; the card prints the branch word alone
-        "Talari": "తలారి",
-        "Valmiki": "వాల్మీకి",
+        "Boya": "బోయ",  # S1
+        "Nayak": "నాయక్",  # S40; te.wikipedia బోయ lists బోయ నాయుడు, బోయ నాయక్ లు among the ఉప కులాలు; the card prints the branch word alone
+        "Talari": "తలారి",  # S1
+        "Valmiki": "వాల్మీకి",  # S1
     },
     "Brahmin": {
-        "Dravida Brahmin": "ద్రావిడ బ్రాహ్మణ",
-        "Golconda Vyapari": "గోల్కొండ వ్యాపారి",
-        "Iyer": "అయ్యర్",
-        "Karnakammalu": "కరణకమ్ములు",
-        "Madhwa": "మధ్వ",
-        "Niyogi Brahmin (Aruvela)": "ఆరువెల నియోగి",
-        "Niyogi Brahmin (Nandavarika)": "నందవరీక నియోగి",  # te.wikipedia ముద్దరాజు రామన్న: "అతను నందవరీక నియోగి బ్రాహ్మణుడు" - the card prints the article's own words
-        "Niyogi Brahmin (Prathamasaki)": "ప్రథమశాఖి",
+        "Dravida Brahmin": "ద్రావిడ బ్రాహ్మణ",  # S4
+        "Golconda Vyapari": "గోల్కొండ వ్యాపారి",  # S4
+        "Iyer": "అయ్యర్",  # S4
+        "Karnakammalu": "కరణకమ్ములు",  # S4
+        "Madhwa": "మధ్వ",  # S4
+        "Niyogi Brahmin (Aruvela)": "ఆరువెల నియోగి",  # S4
+        "Niyogi Brahmin (Nandavarika)": "నందవరీక నియోగి",  # S35; te.wikipedia ముద్దరాజు రామన్న: "అతను నందవరీక నియోగి బ్రాహ్మణుడు" - the card prints the article's own words
+        "Niyogi Brahmin (Prathamasaki)": "ప్రథమశాఖి",  # S4
         "Sistla": "Sistla",  # no Telugu source yet
-        "Smartha": "స్మార్త",
-        "Sri Vaishnava (Iyengar)": "శ్రీ వైష్ణవ",
-        "Vaidiki Brahmin (Kasalanadu)": "కాసనాట్లు",  # te.wikipedia బ్రాహ్మణ lists కాసనాట్లు among the ఉపశాఖలు; Auchithyam prints the same form
-        "Vaidiki Brahmin (Mulakanadu)": "ములకనాడు వైదిక బ్రాహ్మణ",  # composed: te.wikipedia బ్రాహ్మణ has the branch as ములకనాడు/ములకనాట్లు and calls these ఉపశాఖలు of వైదీకీ బ్రాహ్మణులు; the card puts branch first
+        "Smartha": "స్మార్త",  # S4
+        "Sri Vaishnava (Iyengar)": "శ్రీ వైష్ణవ",  # S4
+        "Vaidiki Brahmin (Kasalanadu)": "కాసనాట్లు",  # S4; te.wikipedia బ్రాహ్మణ lists కాసనాట్లు among the ఉపశాఖలు; Auchithyam prints the same form
+        "Vaidiki Brahmin (Mulakanadu)": "ములకనాడు వైదిక బ్రాహ్మణ",  # S4; composed: te.wikipedia బ్రాహ్మణ has the branch as ములకనాడు/ములకనాట్లు and calls these ఉపశాఖలు of వైదీకీ బ్రాహ్మణులు; the card puts branch first
         "Vaidiki Brahmin (Telaganya)": "Vaidiki Brahmin (Telaganya)",  # still English: te.wikipedia బ్రాహ్మణ names తెలగాణ్యులు among the ఉపశాఖలు but never joins it to వైదికి, so it is a sibling in that list and joining it would assert a relation the source does not
-        "Vaidiki Brahmin (Velanadu)": "వెలనాడు వైదిక బ్రాహ్మణ",  # composed: te.wikipedia బ్రాహ్మణ writes "వైదికి వెలనాడు/వెలనాట్లు"; వెలనాడు is the source spelling, వేలనాడు also circulates
-        "Vaidiki Brahmin (Venginadu)": "వేంగినాడు వైదిక బ్రాహ్మణ",  # composed: te.wikipedia బ్రాహ్మణ has వేంగినాడు/వేంగినాడ్లు as an ఉపశాఖ; joined to వైదిక బ్రాహ్మణ by us
+        "Vaidiki Brahmin (Velanadu)": "వెలనాడు వైదిక బ్రాహ్మణ",  # S4; composed: te.wikipedia బ్రాహ్మణ writes "వైదికి వెలనాడు/వెలనాట్లు"; వెలనాడు is the source spelling, వేలనాడు also circulates
+        "Vaidiki Brahmin (Venginadu)": "వేంగినాడు వైదిక బ్రాహ్మణ",  # S4; composed: te.wikipedia బ్రాహ్మణ has వేంగినాడు/వేంగినాడ్లు as an ఉపశాఖ; joined to వైదిక బ్రాహ్మణ by us
     },
     "Devanga": {
-        "Devanga Chettiar": "దేవాంగ చెట్టియార్",
+        "Devanga Chettiar": "దేవాంగ చెట్టియార్",  # S1
         "Hatagar": "Hatagar",  # no Telugu source yet
     },
     "Gandla": {
-        "Telikula": "తెలికుల",
+        "Telikula": "తెలికుల",  # S1
         "Vaniyan": "Vaniyan",  # no Telugu source yet
     },
     "Gavara": {
-        "Gavara": "గవర",
-        "Gavara Komati": "గవర కోమటి",
+        "Gavara": "గవర",  # S17
+        "Gavara Komati": "గవర కోమటి",  # S14
     },
     "Gond": {
-        "Muria": "మురియా",  # Telugu news writes మురియా తెగ (Times Now Telugu, 8 Nov 2023)
-        "Naikpod": "నాయకపోడు",
-        "Rajgond": "రాజ్ గోండ్",
+        "Muria": "మురియా",  # S37; Telugu news writes మురియా తెగ (Times Now Telugu, 8 Nov 2023)
+        "Naikpod": "నాయకపోడు",  # S26
+        "Rajgond": "రాజ్ గోండ్",  # S26
     },
     "Goud": {
-        "Ediga": "ఈడిగ",
-        "Gamalla": "గమల్ల",
-        "Gouda": "గౌడ",
-        "Idiga": "ఈడిగ",
-        "Kalalee": "కలలీ",
-        "Kavali": "కావలి",
-        "Settibalija Goud": "శెట్టిబలిజ గౌడ",
+        "Ediga": "ఈడిగ",  # S3
+        "Gamalla": "గమల్ల",  # S3
+        "Gouda": "గౌడ",  # S3
+        "Idiga": "ఈడిగ",  # S3
+        "Kalalee": "కలలీ",  # S3
+        "Kavali": "కావలి",  # S1
+        "Settibalija Goud": "శెట్టిబలిజ గౌడ",  # S3
     },
     "Intercaste": {
-        "Caste No Bar": "కుల పట్టింపు లేదు",
-        "Intercaste": "కుల పట్టింపు లేదు",
+        "Caste No Bar": "కుల పట్టింపు లేదు",  # S17
+        "Intercaste": "కుల పట్టింపు లేదు",  # S17
     },
     "Jangam": {
         "Silavanth": "Silavanth",  # no Telugu source yet
-        "Veerasaiva Jangam": "వీరశైవ జంగం",
+        "Veerasaiva Jangam": "వీరశైవ జంగం",  # S7
     },
     "Kalinga": {
-        "Buragam Kalinga": "బోరగాన కాళింగ",  # AP BC list writes బోరగాన కాళింగ
+        "Buragam Kalinga": "బోరగాన కాళింగ",  # S2; AP BC list writes బోరగాన కాళింగ
         "Pandava Kalinga": "Pandava Kalinga",  # no Telugu source yet
     },
     "Kamma": {
-        "Chinna Kamma": "చిన్న కమ్మ",
-        "Choudary": "చౌదరి",
-        "Chowdary": "చౌదరి",
+        "Chinna Kamma": "చిన్న కమ్మ",  # S4
+        "Choudary": "చౌదరి",  # S4
+        "Chowdary": "చౌదరి",  # S4
         "Gampa Kamma": "Gampa Kamma",  # still English: the only Telugu list of Kamma subdivisions (kammasangham.in) is a rendering of that page's English, and no other Telugu source carries గంప as a Kamma branch
         "Godachati Kamma": "Godachati Kamma",  # still English: the rendered Kamma list prints గొడజాతి where the English lists print Godachati, and no acceptable source pairs the two spellings
         "Illuvellani Kamma": "Illuvellani Kamma",  # still English: same rendered list as Gampa Kamma; no acceptable Telugu source
-        "Pedda Kamma": "పెద్ద కమ్మ",
+        "Pedda Kamma": "పెద్ద కమ్మ",  # S4
     },
     "Kapu": {
-        "Ontari": "ఒంటరి",
-        "Palli Kapu": "పల్లికాపు",
-        "Turupu Kapu": "తూర్పు కాపు",
+        "Ontari": "ఒంటరి",  # S1
+        "Palli Kapu": "పల్లికాపు",  # S1
+        "Turupu Kapu": "తూర్పు కాపు",  # S15
     },
     "Koppula Velama": {
-        "Koppula Velama": "కొప్పుల వెలమ",
+        "Koppula Velama": "కొప్పుల వెలమ",  # S17
     },
     "Koya": {
-        "Gutti Koya": "గుత్తికోయ",  # BBC Telugu writes గుత్తికోయలు; the AP ST list writes కొట్టు కోయ
-        "Koitur": "కోయ్తూర్",  # te.wikipedia గోండు: గోండులు తమను తాము కోయ్తూర్ అని పిలుస్తారు
-        "Raja Koya": "రాచకోయ",
+        "Gutti Koya": "గుత్తికోయ",  # S27; BBC Telugu writes గుత్తికోయలు; the AP ST list writes కొట్టు కోయ
+        "Koitur": "కోయ్తూర్",  # S38; te.wikipedia గోండు: గోండులు తమను తాము కోయ్తూర్ అని పిలుస్తారు
+        "Raja Koya": "రాచకోయ",  # S9
     },
     "Kummara": {
-        "Kulala": "కులాల",
-        "Kumbhar": "కుమ్మరి",  # AP BC list and te.wikipedia కుమ్మరి (కులం)
-        "Salivahana": "శాలివాహన",
+        "Kulala": "కులాల",  # S1
+        "Kumbhar": "కుమ్మరి",  # S28; AP BC list and te.wikipedia కుమ్మరి (కులం)
+        "Salivahana": "శాలివాహన",  # S1
     },
     "Kuruba": {
-        "Gorrela Kuruba": "గొర్రెల కురుబ",
+        "Gorrela Kuruba": "గొర్రెల కురుబ",  # S16
         "Hattikankana": "Hattikankana",  # no Telugu source yet
-        "Kuruva": "కురువ",  # Andhra Jyothy, 8 Jun 2026: కురువ and కురుబ named as two social groups
+        "Kuruva": "కురువ",  # S31; Andhra Jyothy, 8 Jun 2026: కురువ and కురుబ named as two social groups
         "Unnikankana": "Unnikankana",  # no Telugu source yet
     },
     "Lambada": {
-        "Banjara": "బంజార",
-        "Gor": "గోర్",  # te.wikipedia బంజారాల చరిత్ర సంస్కృతి, section గోర్ బంజారా
-        "Lambadi": "లంబాడి",  # one form with the hub name, per the 22 Dec ruling
-        "Lambani": "లంబాణి",  # same article: కర్నాటకలో లంబాణి/లంబాణీలు
-        "Sugali": "సుగాలి",
+        "Banjara": "బంజార",  # S1
+        "Gor": "గోర్",  # S33; te.wikipedia బంజారాల చరిత్ర సంస్కృతి, section గోర్ బంజారా
+        "Lambadi": "లంబాడి",  # S18; one form with the hub name, per the 22 Dec ruling
+        "Lambani": "లంబాణి",  # S33; same article: కర్నాటకలో లంబాణి/లంబాణీలు
+        "Sugali": "సుగాలి",  # S26
     },
     "Lingayat": {
-        "Banajiga": "బనజిగ",
-        "Panchamasali": "పంచమశాలి",
+        "Banajiga": "బనజిగ",  # S8
+        "Panchamasali": "పంచమశాలి",  # S8
         "Sadar": "Sadar",  # disputed: every Telugu hit is the Hyderabad Yadava festival సదర్, and ఔచిత్యమ్ (Jul 2024) lists సాదర at number 35 in its 36 Reddy శాఖలు, so this row may be filed under the wrong parent - a catalogue question, not a spelling one
-        "Veerasaiva Lingayat": "వీరశైవ లింగాయత",
+        "Veerasaiva Lingayat": "వీరశైవ లింగాయత",  # S2
     },
     "Madiga": {
-        "Bavuri": "బావురి",
+        "Bavuri": "బావురి",  # S25
         "Madiga Dasari": "Madiga Dasari",  # no Telugu source yet
-        "Madiga Dasu": "మాదిగదాసు",
-        "Mashteen": "మష్తి",
-        "Sindhollu": "సిందోళ్ళు",
+        "Madiga Dasu": "మాదిగదాసు",  # S19
+        "Mashteen": "మష్తి",  # S25
+        "Sindhollu": "సిందోళ్ళు",  # S25
     },
     "Mala": {
         "Mala Ayawaru": "Mala Ayawaru",  # no Telugu source yet
-        "Mala Dasari": "మాలదాసరి",
-        "Mala Jangam": "మాల జంగం",
-        "Reddi Mala": "రెడ్డి మాల",
+        "Mala Dasari": "మాలదాసరి",  # S20
+        "Mala Jangam": "మాల జంగం",  # S7
+        "Reddi Mala": "రెడ్డి మాల",  # S20
         "Sarindla": "Sarindla",  # no Telugu source yet
     },
     "Medari": {
-        "Mahendra": "మహేంద్ర",
-        "Medari": "మేదరి",
+        "Mahendra": "మహేంద్ర",  # S1
+        "Medari": "మేదరి",  # S1
     },
     "Meru": {
-        "Meru Darji": "మేరు దర్జీ",
+        "Meru Darji": "మేరు దర్జీ",  # S21
         "Namdev Darji": "Namdev Darji",  # no Telugu source yet
         "Shimpi": "Shimpi",  # no Telugu source yet
     },
     "Mudiraj": {
         "Bant": "Bant",  # no Telugu source yet
-        "Mudiraju": "ముదిరాజు",
-        "Mutrasi": "ముత్రాసి",
-        "Palegarlu": "పాలేగారు",
-        "Tenugollu": "తెనుగొల్లు",
+        "Mudiraju": "ముదిరాజు",  # S2
+        "Mutrasi": "ముత్రాసి",  # S2
+        "Palegarlu": "పాలేగారు",  # S1
+        "Tenugollu": "తెనుగొల్లు",  # S2
     },
     "Munnuru Kapu": {
-        "Munnuru": "మున్నూరు",
-        "Munnurukapu Patel": "మున్నూరు కాపు పటేల్",
+        "Munnuru": "మున్నూరు",  # S1
+        "Munnurukapu Patel": "మున్నూరు కాపు పటేల్",  # S1
     },
     "Nayee Brahmin": {
         "Dhanujaya": "Dhanujaya",  # no Telugu source yet
-        "Mangali": "మంగలి",
-        "Nayi-Brahmin": "నాయి బ్రాహ్మణ",
+        "Mangali": "మంగలి",  # S1
+        "Nayi-Brahmin": "నాయి బ్రాహ్మణ",  # S1
     },
     "Padmashali": {
-        "Karna Bhakthulu": "కర్ణభక్తులు",
-        "Padmasali": "పద్మసాలి",
-        "Pattusali": "పట్టుశాలి",
-        "Sali": "శాలి",
-        "Senapathula": "సేనాపతులు",
-        "Swakula Sali": "స్వాకులశాలి",
-        "Thogata": "తొగట శాలి",
+        "Karna Bhakthulu": "కర్ణభక్తులు",  # S1
+        "Padmasali": "పద్మసాలి",  # S5
+        "Pattusali": "పట్టుశాలి",  # S1
+        "Sali": "శాలి",  # S1
+        "Senapathula": "సేనాపతులు",  # S1
+        "Swakula Sali": "స్వాకులశాలి",  # S1
+        "Thogata": "తొగట శాలి",  # S1
     },
     "Perika": {
-        "Puragiri Kshatriya": "పురగిరి క్షత్రియ",
+        "Puragiri Kshatriya": "పురగిరి క్షత్రియ",  # S1
     },
     "Rajaka": {
-        "Chakali": "చాకలి",
+        "Chakali": "చాకలి",  # S1
         "Dhobi": "Dhobi",  # open: sources disagree, English until the owner answers
-        "Madivala": "మడివాల",  # Andhra Jyothy, the Rajaka deity of that name
+        "Madivala": "మడివాల",  # S30; Andhra Jyothy, the Rajaka deity of that name
     },
     "Raju": {
-        "Chandra Vamsam": "చంద్రవంశం",
-        "Kshatriya": "క్షత్రియ",
-        "Rajulu": "రాజులు",
-        "Surya Vamsam": "సూర్యవంశం",
+        "Chandra Vamsam": "చంద్రవంశం",  # S1
+        "Kshatriya": "క్షత్రియ",  # S17
+        "Rajulu": "రాజులు",  # S17
+        "Surya Vamsam": "సూర్యవంశం",  # S1
         "Vanniyar Raju": "Vanniyar Raju",  # no Telugu source yet
     },
     "Reddy": {
-        "Ayodhyanagar Reddy": "అయోధ్య రెడ్డి",
-        "Chitteti Reddy": "చిట్టెపు",  # Auchithyam writes చిట్టెపు; చిట్టేటి circulates with no named source
-        "Deshathi Reddy": "దేసట్టి",  # Auchithyam writes దేసట్టి; greatreddys writes దేసటి
+        "Ayodhyanagar Reddy": "అయోధ్య రెడ్డి",  # S10
+        "Chitteti Reddy": "చిట్టెపు",  # S10; Auchithyam writes చిట్టెపు; చిట్టేటి circulates with no named source
+        "Deshathi Reddy": "దేసట్టి",  # S10; Auchithyam writes దేసట్టి; greatreddys writes దేసటి
         "Ganjam Reddy": "Ganjam Reddy",  # no Telugu source yet
-        "Gudati Reddy": "గుడాటి రెడ్డి",  # composed: ఔచిత్యమ్ names గుడాటి one of the శాఖలు of the Reddy కులం ("మోటాటి, గుడాటి, పాకనాటి, పెడకంటి అనే శాఖలు"); రెడ్డి is the community word the same article uses
-        "Konda Reddy": "కొండ రెడ్డి",
-        "Motati Reddy": "మోటాటి",  # Auchithyam prints both మొటాటి and మోటాటి; greatreddys only మోటాటి
-        "Neravati Reddy": "నెరవాటి",  # named-author rule: Auchithyam's form; greatreddys writes నేరేడు, which is also a village
-        "Pakanati Reddy": "పాకనాటి రెడ్డి",  # composed: ఔచిత్యమ్ lists పాకనాటి as a శాఖ of the Reddy కులం; రెడ్డి is the community word
-        "Pedakanti Reddy": "పెడకంటి రెడ్డి",  # composed: ఔచిత్యమ్ lists పెడకంటి as a శాఖ (its story of the broken axle); some local reports write పడకంటి
-        "Pokanati Reddy": "పోకనాటి రెడ్డి",  # composed: ఔచిత్యమ్ names పోకనాటి among the branches derived from the 36 శాఖలు
-        "Renati Reddy": "రేనాటి రెడ్డి",  # composed: ఔచిత్యమ్ lists రేనాటి (32) in the 36 శాఖలు; రెడ్డి is the community word
-        "Velnati Reddy": "వెలనాటి రెడ్డి",  # composed: ఔచిత్యమ్ writes "వెలనాటి రెడ్లుగా" - the joined form with the plural; the card prints the singular
+        "Gudati Reddy": "గుడాటి రెడ్డి",  # S10; composed: ఔచిత్యమ్ names గుడాటి one of the శాఖలు of the Reddy కులం ("మోటాటి, గుడాటి, పాకనాటి, పెడకంటి అనే శాఖలు"); రెడ్డి is the community word the same article uses
+        "Konda Reddy": "కొండ రెడ్డి",  # S10
+        "Motati Reddy": "మోటాటి",  # S10; Auchithyam prints both మొటాటి and మోటాటి; greatreddys only మోటాటి
+        "Neravati Reddy": "నెరవాటి",  # S10; named-author rule: Auchithyam's form; greatreddys writes నేరేడు, which is also a village
+        "Pakanati Reddy": "పాకనాటి రెడ్డి",  # S10; composed: ఔచిత్యమ్ lists పాకనాటి as a శాఖ of the Reddy కులం; రెడ్డి is the community word
+        "Pedakanti Reddy": "పెడకంటి రెడ్డి",  # S10; composed: ఔచిత్యమ్ lists పెడకంటి as a శాఖ (its story of the broken axle); some local reports write పడకంటి
+        "Pokanati Reddy": "పోకనాటి రెడ్డి",  # S10; composed: ఔచిత్యమ్ names పోకనాటి among the branches derived from the 36 శాఖలు
+        "Renati Reddy": "రేనాటి రెడ్డి",  # S10; composed: ఔచిత్యమ్ lists రేనాటి (32) in the 36 శాఖలు; రెడ్డి is the community word
+        "Velnati Reddy": "వెలనాటి రెడ్డి",  # S10; composed: ఔచిత్యమ్ writes "వెలనాటి రెడ్లుగా" - the joined form with the plural; the card prints the singular
     },
     "SC Others": {
-        "Bindla": "బైండ్ల",  # AP SC list entry 52
-        "Chamar": "చమర్",
-        "Dandasi": "దండాసి",
+        "Bindla": "బైండ్ల",  # S25; AP SC list entry 52
+        "Chamar": "చమర్",  # S25
+        "Dandasi": "దండాసి",  # S25
         "Samban": "Samban",  # no Telugu source yet
     },
     "ST Others": {
-        "Andh": "అంద్",
-        "Bagata": "భగత",
-        "Chenchu": "చెంచు",
-        "Konda Reddi": "కొండరెడ్డి",
-        "Savara": "సవర",
-        "Yanadi": "యానాది",
-        "Yerukula": "ఎరుకల",
+        "Andh": "అంద్",  # S26
+        "Bagata": "భగత",  # S26
+        "Chenchu": "చెంచు",  # S22
+        "Konda Reddi": "కొండరెడ్డి",  # S26
+        "Savara": "సవర",  # S9
+        "Yanadi": "యానాది",  # S23
+        "Yerukula": "ఎరుకల",  # S1
     },
     "Srisayana": {
-        "Segidi": "సెగిడి",
+        "Segidi": "సెగిడి",  # S1
     },
     "Telaga": {
-        "Kamma Telaga": "కమ్మ తెలగ",
+        "Kamma Telaga": "కమ్మ తెలగ",  # S17
         "Penta Telaga": "Penta Telaga",  # no Telugu source yet
-        "Telaga": "తెలగ",
+        "Telaga": "తెలగ",  # S17
     },
     "Togata": {
-        "Togata Kshatriya": "తొగట క్షత్రియ",
-        "Togataveera": "తొగటవీర",
+        "Togata Kshatriya": "తొగట క్షత్రియ",  # S1
+        "Togataveera": "తొగటవీర",  # S1
     },
     "Uppara": {
-        "Chetti Uppara": "చెట్టి ఉప్పర",
-        "Sagara": "సగర",
+        "Chetti Uppara": "చెట్టి ఉప్పర",  # S1
+        "Sagara": "సగర",  # S2
     },
     "Vaddera": {
-        "Bandi Vaddera": "బండి వడ్డెర",
-        "Odde": "ఒడ్డె",
-        "Rathi Vaddera": "రాతి వడ్డెర",
-        "Uppu Vaddera": "ఉప్పు వడ్డెర",
+        "Bandi Vaddera": "బండి వడ్డెర",  # S1
+        "Odde": "ఒడ్డె",  # S24
+        "Rathi Vaddera": "రాతి వడ్డెర",  # S1
+        "Uppu Vaddera": "ఉప్పు వడ్డెర",  # S1
     },
     "Velama": {
-        "Adi Velama": "ఆది వెలమ",
-        "Koppula Velama": "కొప్పుల వెలమ",
+        "Adi Velama": "ఆది వెలమ",  # S1
+        "Koppula Velama": "కొప్పుల వెలమ",  # S17
         "Padma Velama": "Padma Velama",  # still English: te.wikipedia వెలమ prints పద్మనాయక/పద్మనాయకులు, nothing pairs that with the catalogue's "Padma Velama", and పద్మ on its own is not attested for this community
-        "Velama Dora": "వెలమ దొర",
+        "Velama Dora": "వెలమ దొర",  # S1
     },
     "Viswabrahmin": {
-        "Achari": "ఆచారి",
-        "Ausula / Silpi (Sculptor)": "ఔసుల / శిల్పి",
-        "Kammari (Blacksmith)": "కమ్మరి",
-        "Kamsali (Gold)": "కంసాలి",
-        "Kanchari (Bronze)": "కంచరి",
-        "Vadla / Vadrangi (Carpenter)": "వడ్ల / వడ్రంగి",
-        "Viswabrahmana": "విశ్వబ్రాహ్మణ",
+        "Achari": "ఆచారి",  # S13
+        "Ausula / Silpi (Sculptor)": "ఔసుల / శిల్పి",  # S1
+        "Kammari (Blacksmith)": "కమ్మరి",  # S1
+        "Kamsali (Gold)": "కంసాలి",  # S1
+        "Kanchari (Bronze)": "కంచరి",  # S1
+        "Vadla / Vadrangi (Carpenter)": "వడ్ల / వడ్రంగి",  # S1
+        "Viswabrahmana": "విశ్వబ్రాహ్మణ",  # S1
     },
     "Yadava": {
-        "Ala Golla": "ఆల గొల్ల",  # te.wikipedia యాదవ, ప్రధాన యాదవ వంశాలు
-        "Golla": "గొల్ల",
+        "Ala Golla": "ఆల గొల్ల",  # S32; te.wikipedia యాదవ, ప్రధాన యాదవ వంశాలు
+        "Golla": "గొల్ల",  # S6
         "Gopala": "Gopala",  # no Telugu source yet
-        "Karna Golla": "కర్ణ గొల్ల",
-        "Kuruma": "కురుమ",
-        "Puja Golla": "పూజ గొల్ల",
-        "Yerra Golla": "ఎర్ర గొల్ల",
+        "Karna Golla": "కర్ణ గొల్ల",  # S6
+        "Kuruma": "కురుమ",  # S1
+        "Puja Golla": "పూజ గొల్ల",  # S6
+        "Yerra Golla": "ఎర్ర గొల్ల",  # S6
     },
 }
 
