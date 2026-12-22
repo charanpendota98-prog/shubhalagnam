@@ -721,6 +721,20 @@ def interest_notify_text(requester: Dict, owner: Dict, rec: Dict) -> str:
 
 
 # ------------------------------------------------------------------ inbox views
+REMOVED_MEMBER = "Removed member"
+
+
+def _profile_erased(u: Optional[Dict]) -> bool:
+    """True when this member asked for deletion and the erasure has run.
+
+    The request row survives so the counterparty's record and the credit audit stay
+    true; the person in it does not. The row renders them as "Removed member"
+    rather than as a blank name, so the other member sees what happened to the
+    record instead of a broken one.
+    """
+    return isinstance(u, dict) and str(u.get("erasure_state") or "") == "erased"
+
+
 def _profile_deactivated(u: Optional[Dict]) -> bool:
     """A deactivated profile is hidden from the other member, not deleted from the row.
 
@@ -756,7 +770,10 @@ def inbox_for(user: Dict, users: List[Dict], interests: List[Dict]) -> Dict:
         # Strip old numeric match/trust fields and generated reasons from persisted requests.
         for key in ("score", "match_score", "compatibility_score", "trust_score", "grade", "reasons"):
             item.pop(key, None)
-        item["requester"] = {} if _profile_deactivated(req_user) else safe_user(req_user)
+        item["requester"] = ({"full_name": REMOVED_MEMBER} if _profile_erased(req_user)
+                             else {} if _profile_deactivated(req_user) else safe_user(req_user))
+        if _profile_erased(req_user):
+            item["from_name"] = REMOVED_MEMBER
         # Only a live pending row invites an accept; a closed row must not print a
         # string that asks for an action it no longer offers.
         if i.get("contact_shared") and not _profile_deactivated(req_user):
@@ -789,7 +806,10 @@ def sent_for(user: Dict, users: List[Dict], interests: List[Dict]) -> Dict:
         # Factual observations on newly-created requests are neutral and explicit.
         for key in ("score", "match_score", "compatibility_score", "trust_score", "grade", "reasons"):
             item.pop(key, None)
-        item["profile"] = {} if _profile_deactivated(to_user) else safe_user(to_user)
+        item["profile"] = ({"full_name": REMOVED_MEMBER} if _profile_erased(to_user)
+                           else {} if _profile_deactivated(to_user) else safe_user(to_user))
+        if _profile_erased(to_user):
+            item["to_name"] = REMOVED_MEMBER
         item["contact"] = (mask_phone((to_user or {}).get("phone", ""))
                            if i.get("status") == "accepted" and not _profile_deactivated(to_user)
                            else "🔒 accept అయ్యాక")

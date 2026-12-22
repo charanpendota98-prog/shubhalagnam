@@ -6,7 +6,7 @@ import { useLang } from "@/lib/lang";
 import { useSession } from "@/lib/auth";
 import { CHANNEL_STATS } from "@/lib/channels";
 import { SITE_CONFIG } from "@/lib/site-config";
-import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
+import { SUPPORT_ROUTE } from "@/lib/policy-facts";
 import { legalFooterLines } from "@/lib/footer-legal";
 import {
   RefreshCw, MapPin, Scale, Coffee, ScrollText, IdCard, CalendarDays,
@@ -29,7 +29,6 @@ export default function SiteFooter({ shareKitPrice = null }: { shareKitPrice?: n
   /* The support address is the same one the legal pages publish, so the footer
      always carries a human route: a deployment with no support env still shows
      the grievance/support inbox rather than nothing. */
-  const supportEmail = SITE_CONFIG.supportEmail || POLICY_SUPPORT_EMAIL;
   /* ADVANCED-PASS 1 — same href-keyed icon language as SiteHeader/StickyCTA
      (design-system consistency); emoji were baked straight into the link
      label strings here, which looked inconsistent once the header switched
@@ -166,7 +165,7 @@ export default function SiteFooter({ shareKitPrice = null }: { shareKitPrice?: n
             {te ? "ఫిర్యాదులు, సహాయం" : "Complaints and support"}:{" "}
             {te ? "ఏ పేజీలోనైనా Support నొక్కి ticket పెట్టండి" : "tap Support on any page to raise a ticket"}
             {" · "}
-            <LocaleAnchor href={`mailto:${supportEmail}`} className="underline underline-offset-2">{supportEmail}</LocaleAnchor>
+            <LocaleAnchor href={SUPPORT_ROUTE} className="underline underline-offset-2">{te ? "సహాయ కేంద్రం" : "Help centre"}</LocaleAnchor>
           </div>
         </div>
       </div>
