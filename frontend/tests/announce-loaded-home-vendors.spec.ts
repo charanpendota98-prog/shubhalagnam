@@ -3,6 +3,15 @@ import { test, expect, type Page } from "@playwright/test";
 import fs from "node:fs";
 
 /**
+ * home: the vendor showcase's status region, under the shell-default contract.
+ *
+ * RE-SPECIFIED, NOT LOOSENED. The old version required the region to be born empty, then
+ * announce "Loading vendors.", then the loaded message, because the server resolved the
+ * directory at build time. That build-time read is gone: the shell always renders the empty
+ * state and the browser replaces it, so there is no loading phase to announce. What replaces
+ * the old assertion is stronger - the first paint is identical whether the directory is empty
+ * or populated, which is the property that makes the release bytes reproducible.
+ *
  * home: the vendor showcase announces loading, and now what loaded.
  * ------------------------------------------------------------------
  * Two defects, the same pair as /stories: the skeleton list carried a
@@ -76,18 +85,26 @@ for (const lang of ["en", "te"] as Lang[]) {
           return route.fulfill({ json: { success: true, vendors: [], packages: [], profiles: [], rows: [] } });
         });
 
-        const loading = lang === "en" ? "Loading vendors." : "వెండర్లు లోడ్ అవుతున్నాయి.";
+        /* THE CONTRACT CHANGED, AND THIS IS WHAT CHANGED. The region used to be born empty and
+           announce "Loading vendors." because the server had told the section whether the
+           directory was empty; the shell therefore differed between an empty directory, a
+           populated one and a failed read, which is exactly what made the release artefact
+           irreproducible. Now the shell always renders the empty state and the browser replaces
+           it. So the first paint is the same bytes in both branches below - that identity is the
+           property being bought, and it is asserted rather than described. */
+        const emptyMessage = lang === "en"
+          ? "Vendors loaded. No listings in this filter yet."
+          : "వెండర్లు లోడ్ అయ్యాయి. ఈ ఎంపికకు ఇంకా జాబితా ఏదీ లేదు.";
         const n = empty ? 0 : 2;
         const loaded = empty
-          ? lang === "en" ? "Vendors loaded. No listings in this filter yet." : "వెండర్లు లోడ్ అయ్యాయి. ఈ ఎంపికకు ఇంకా జాబితా ఏదీ లేదు."
+          ? emptyMessage
           : lang === "en" ? `Vendors loaded: ${n}.` : `వెండర్లు లోడ్ అయ్యాయి: ${n}.`;
 
         await page.goto(localeHref("/", lang));
         const region = page.getByTestId("status-home-vendors");
-        await expect(region).toHaveText(loading);
-        await expect(region).toHaveAttribute("data-state", "loading");
-        // The skeleton must not be a second live region carrying the same load.
-        await expect(page.locator('[role="status"]').filter({ hasText: loading })).toHaveCount(1);
+        // Same first paint whether the directory is empty or populated: the read is held open.
+        await expect(region).toHaveText(emptyMessage);
+        await expect(region).toHaveAttribute("data-state", "ready");
         await page.evaluate(() => {
           const node = document.createElement("p");
           node.setAttribute("role", "status");
@@ -104,17 +121,21 @@ for (const lang of ["en", "te"] as Lang[]) {
         released = true;
         hold.release();
         await expect(region).toHaveText(loaded);
-        await expect(region).toHaveAttribute("data-state", "ready");
         expect(await region.getAttribute("data-probe"), "the region must not be remounted").toBe("same-node");
         const ariaAfter = await region.ariaSnapshot();
         const controlAfter = await control.ariaSnapshot();
         expect(ariaAfter).toContain(loaded);
-        expect(ariaAfter, "the announced text changed").not.toBe(ariaBefore);
+        if (empty) {
+          // Nothing arrived, so nothing is announced: the empty state was already the first paint.
+          expect(ariaAfter, "an empty directory changes nothing, so there is nothing to announce").toBe(ariaBefore);
+        } else {
+          expect(ariaAfter, "the announced text changed").not.toBe(ariaBefore);
+        }
         expect(controlAfter, "the control never changed, so the diff above is the announcement").toBe(controlBefore);
 
         const seen = await page.evaluate(() => (window as unknown as { __seen?: string[] }).__seen || []);
-        expect(seen[0], "the region starts empty, so the loading text is a change").toBe("");
-        expect(seen).toContain(loading);
+        expect(seen[0], "the region starts empty, so its first message is a change").toBe("");
+        expect(seen).toContain(emptyMessage);
         expect(seen[seen.length - 1]).toBe(loaded);
         fs.writeFileSync(`${OUT}/vendors-${empty ? "empty" : "list"}-${lang}-${width}.json`,
           JSON.stringify({ lang, width, empty, ariaBefore, ariaAfter, controlBefore, controlAfter, announced: seen }, null, 2) + "\n");
