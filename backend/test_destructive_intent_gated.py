@@ -52,7 +52,7 @@ def member(tsap_id: str, name: str, phone: str) -> dict:
     return {
         "tsap_id": tsap_id, "full_name": name, "gender": "Groom", "age": 30,
         "phone": phone, "email": f"{tsap_id.lower()}@test.invalid", "email_verified": True,
-        "password_hash": "pbkdf2$gate$0123456789abcdef", "status": "approved",
+        "password_hash": "pbkdf2$gate$test-fake-0123456789abcdef", "status": "approved",
         "is_approved": True, "is_active": True, "is_banned": False, "credits": 3,
         "plan": "FREE", "wallet": 0, "caste": "Reddy", "district": "Hyderabad", "state": "TS",
         "education": "B.Tech", "job": "Engineer", "height": "5'7\"", "marital_status": "Never Married",

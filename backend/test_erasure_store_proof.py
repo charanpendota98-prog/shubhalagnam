@@ -50,7 +50,7 @@ TID = "PRF-ERASE-001"
 NAME = "Synthetic Erasure Person"
 PHONE = "9100011111"
 EMAIL = "erase.proof@test.invalid"
-PASSWORD_HASH = "pbkdf2$proof$0123456789abcdef"
+PASSWORD_HASH = "pbkdf2$proof$test-fake-0123456789abcdef"
 NOTE_SENT = "SECRET-NOTE-THE-MEMBER-WROTE"
 NOTE_RECEIVED = "SECRET-NOTE-THE-MEMBER-RECEIVED"
 COUNTERPARTY = "PRF-ERASE-002"
@@ -78,7 +78,7 @@ def member(tsap_id: str, name: str, gender: str, phone: str) -> dict:
     return {
         "tsap_id": tsap_id, "full_name": name, "gender": gender, "age": 29,
         "phone": phone, "email": EMAIL if tsap_id == TID else f"{tsap_id.lower()}@test.invalid",
-        "email_verified": True, "password_hash": PASSWORD_HASH if tsap_id == TID else "pbkdf2$x$other",
+        "email_verified": True, "password_hash": PASSWORD_HASH if tsap_id == TID else "pbkdf2$x$test-fake-other",
         "status": "approved", "is_approved": True, "is_active": True, "is_banned": False,
         "credits": 4, "plan": "FREE", "wallet": 0, "caste": "Reddy", "sub_caste": "",
         "district": "Hyderabad", "state": "TS", "education": "B.Tech", "education_detail": "JNTU",

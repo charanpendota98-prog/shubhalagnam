@@ -224,6 +224,7 @@ export default function PrivacyPage() {
               {erasureSelfService === false ? (
                 <li><b>Erase:</b> to have the data itself erased, send an <b>erasure request</b> to the privacy contact below. Our support verifies your identity and processes it under applicable law, and erasure cannot be undone. Self-service erase is switched off at the moment.</li>
               ) : (
+                <>
                 {/* THE 14-DAY WINDOW IS A PROMISE ONLY TO A MEMBER WHO CAN SIGN IN.
                   The sentence below says "until that date you can sign in and take the
                   account back", and that assumes the sign-in works. Three cases, and the
@@ -241,6 +242,7 @@ export default function PrivacyPage() {
                   places at once: the route, this sentence, and the reasoning above, or the
                   page will promise a way back that only some members have. */}
               <li><b>Delete (erasure):</b> your account page has <b>Delete my account</b>. It erases the data itself; it is not a stronger Close, which keeps the record. Before you confirm, we show you what is erased, what is kept, and the exact date the erasure runs (14 days after you confirm). Until that date you can sign in and take the account back; once the erasure has run it cannot be undone. If you cannot sign in, send an <b>erasure request</b> to the privacy contact below and our support will verify your identity and process it under applicable law.</li>
+                </>
               )}
               <li><b>Backups:</b> A backup taken before you delete can still contain your data until that backup rotates out of our retention. A backup is never used to bring an erased account back as a member: if a restore from a backup happens, the deletion is applied again automatically.</li>
               <li><b>Consent withdraw:</b> you can stop channels/WhatsApp sharing (but service reach drops then).</li>
