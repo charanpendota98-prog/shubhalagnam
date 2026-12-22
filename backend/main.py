@@ -8900,12 +8900,17 @@ def _photo_dup_check(data: bytes, checks: dict, exclude_tid: str = "", face_box=
     """Record the photo's perceptual hash; with PHOTO_DUP_GATE on, reject a near-identical
     photo already on another profile. The hash is a similarity key, not a recognition feature.
 
-    PHOTO_DUP_GATE MUST STAY OFF until DUP_MAX_DISTANCE is calibrated on a set of different
-    people with a stated false-positive rate: the current value is only validated on re-encodes
-    of one fixture (true positives), and has no measured false-positive rate. The phash is
-    recorded even with the flag off on purpose (it only surfaces in the admin moderation queue)
-    so the known-hash set exists when calibration is done. The check and the profile insert are
-    not atomic; concurrent identical uploads can both pass."""
+    PHOTO_DUP_GATE stays off, and the reason is now measured rather than assumed. Whole-frame
+    dHash over 39 different people, 741 pairs: the closest two DIFFERENT people are 17 bits
+    apart, median 32, none below 10. The same photo through a re-encode or a resize stays
+    within 1 bit, a 2% recrop within 8, a 5% recrop within 13. So a 6-bit threshold is safe as
+    a detector - it cannot confuse two different people - but it still MISSES a 2% recrop,
+    which is the shape a re-used photo usually arrives in, and a refusal at 6 would turn away a
+    genuine member who re-registered with their own photo. The face-aligned fingerprint below
+    (photo_dup.fingerprint, recall 0.913 on recrops, 0.65% false positives) is the key for
+    that case, and it goes to staff, never to a refusal. The phash is recorded either way so
+    the known-hash set exists. The check and the profile insert are not atomic; concurrent
+    identical uploads can both pass."""
     try:
         h = photo_quality.phash(data)
         checks["phash"] = format(h, "016x")
@@ -8922,7 +8927,13 @@ def _photo_dup_check(data: bytes, checks: dict, exclude_tid: str = "", face_box=
     # Shadow duplicate match: recorded for a staff reviewer, never a rejection. A
     # genuine member may be re-registering, and a wrong auto-reject turns away a
     # real person, so a match only puts both photos in front of a human.
-    if fp is not None and os.environ.get("TRUST_SIGNALS", "").strip().lower() in _TRUST_MODES:
+    #
+    # This used to run only when TRUST_SIGNALS was set, which meant that on a
+    # deployment without that flag a duplicate was DETECTED AND NOTHING HAPPENED -
+    # the exact shape of a check that runs, is correct, and changes nothing. It now
+    # always runs: the fingerprint is already computed a few lines above, the
+    # comparison is over the stored fingerprints, and the result goes to staff.
+    if fp is not None:
         known = {}
         for _u in DB_USERS:
             if not isinstance(_u, dict) or not _u.get("tsap_id"):
