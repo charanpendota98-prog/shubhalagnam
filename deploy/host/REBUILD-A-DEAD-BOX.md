@@ -61,9 +61,14 @@ Do not delete it and do not move it. It is the owner's decision, not yours. If y
 /home/ubuntu/manavivaha-front-<sha8>/   built front: server.js, .next, node_modules, public, BUILD_ID
 /home/ubuntu/manavivaha-back-<sha8>/    backend source, plus run-api.sh and run-api.env (mode 600)
 /home/ubuntu/manavivaha-data/           state/ media/ backups/ stores/ posters/
-/home/ubuntu/releases/manavivaha-venv-py311-*/   the shared venv every backend runs from
-/home/ubuntu/bin/                       the deploy and backup scripts
+/home/ubuntu/venvs/mv-py311-<date>/      the shared venv every backend runs from
+/home/ubuntu/bin/                       the deploy and backup scripts, if this box had them; not needed to rebuild
 ```
+
+The venv path is `/home/ubuntu/venvs/`, not `/home/ubuntu/releases/`. This document said
+`releases/manavivaha-venv-py311-*` until 2026-12-22, and the live box's own `run-api.sh` execs
+`/home/ubuntu/venvs/mv-py311-20261221/bin/python`. If you are looking for the old venv to copy,
+it is not there, and you should not copy it anyway: section 4 makes a new one.
 
 The front and the API listen on loopback only; Caddy is the only thing on a public interface.
 Check the live pair before you start, because the numbers change per release:
@@ -93,8 +98,9 @@ npm install -g pm2 && pm2 --version
 certificate error that reads like a network problem, and you will spend the next hour on DNS.
 Install it first. `python3.11` is not in 22.04 at all, so the venv step in section 4 needs the
 PPA above, and the PPA needs `add-apt-repository`, which is in `software-properties-common` and
-not in a base image; node is needed for the front, caddy for the proxy, ffmpeg for the media the
-archive contains.
+not in a base image; node is needed for the front, caddy for the proxy, and ffmpeg for voice
+notes at runtime, not for the restore: `backend/voice_media.py` probes for both `ffmpeg` and
+`ffprobe`, and the Ubuntu package provides both.
 
 **`openssl` and `python3` are for the restore, not the app.** `ops/restore/mv-restore.sh` calls
 `openssl` seven times and `python3` once to check the extracted content. Neither is in a base
@@ -154,9 +160,11 @@ tar -xzf "release-$SHA.tar.gz"
 cat "release-$S8/BUILD_ID"           # must be the build id you expect
 ```
 
-`deploy/build/build-release.sh` also does this, and it now tries the anonymous download before
-it looks for `GH_TOKEN` in `/home/ubuntu/deploy.env`. On a new box that file does not exist, and
-the old script stopped there even though the download would have worked.
+`deploy/build/build-release.sh` also downloads this asset, and it now tries the anonymous
+download before it looks for `GH_TOKEN` in `/home/ubuntu/deploy.env`. On a new box that file does
+not exist, and the old script stopped there even though the download would have worked. Do not
+run that script on the box you are rebuilding: it builds a release, and you are trying to
+restore one.
 
 If a release has no asset, the artefact does not exist and you cannot rebuild from it. Do not
 improvise a build on this box: a front build needs about 750MB that does not fit beside the
@@ -205,8 +213,8 @@ python3.11 -m venv venv
 ```
 
 **The archived env names a venv that does not exist on a new box** (`pm_exec_path`, e.g.
-`/home/ubuntu/releases/manavivaha-venv-py311-1755f9e/bin/python`). Copying that field makes the
-rebuild look configured and fail. Use the venv you just made.
+`/home/ubuntu/venvs/mv-py311-20261221/bin/python`). Copying that field makes the rebuild look
+configured and fail. Use the venv you just made.
 
 ## 5. The backend environment is in the archive
 
@@ -301,13 +309,19 @@ PORT=3401 NODE_ENV=production HOSTNAME=127.0.0.1 node "$R/release-$S8/server.js"
 (installed in section 0) if the box has to keep serving after you log out:
 
 ```sh
-cd "$R/release-$S8" && pm2 start "$R/venv/bin/python" --name mv-back -- \
+cd "$R/release-$S8" && pm2 start "$R/venv/bin/python" --name mv-back --interpreter none -- \
   -m uvicorn backend.main:app --app-dir "$R/release-$S8/backend" \
   --host 127.0.0.1 --port 8401 --no-access-log
 cd "$R/release-$S8" && PORT=3401 NODE_ENV=production HOSTNAME=127.0.0.1 \
   pm2 start server.js --name mv-front
 pm2 save
 ```
+
+`--interpreter none` is not optional: without it pm2 runs the file with node, because a binary
+with no extension looks like a script, and you get a node error about a syntax error in a file
+that is not javascript. The live box does not use these lines at all: it starts the release's own
+`run-api.sh`, which execs the same python and uvicorn. If that file exists in your release, start
+it instead.
 
 pm2 does not read `run-api.env` by itself: `set -a; . "$R/run-api.env"; set +a` in the shell you
 start it from, or the backend boots without its secrets. And pm2 survives a reboot only if
