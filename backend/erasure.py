@@ -101,7 +101,16 @@ def write_audit(record: dict) -> None:
 
 
 def begin(user: dict, now: datetime | None = None) -> dict:
-    """Mark a closed account for erasure. The data is retained until the deadline."""
+    """Mark a closed account for erasure. The data is retained until the deadline.
+
+    The grace window is a member's way back, and it works by signing in: the sweep
+    below runs on the clock, not on the member's intent, so a member who cannot sign
+    in cannot stop it. That is why the privacy copy names the support route in the
+    same sentence as the window - a member with no session has no other way to
+    cancel, and the copy must not imply they do. Support cancelling a pending
+    erasure is a staff action on a member's word; it is not a second door in the
+    product, and nothing here should be read as offering one.
+    """
     at = (now or datetime.utcnow()).replace(microsecond=0).isoformat()
     due = deadline_from(now)
     user["status"] = "deleted"

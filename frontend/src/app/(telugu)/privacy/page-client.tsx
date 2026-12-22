@@ -6,6 +6,7 @@ import Link from "@/components/LocaleLink";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { SUPPORT_ROUTE } from "@/lib/policy-facts";
 import { useLang } from "@/lib/lang";
+import { useErasureSelfService } from "@/lib/erasure-availability";
 import LegalSectionIndex from "@/components/LegalSectionIndex";
 
 const LAST_UPDATED = "19 Dec 2026";
@@ -13,6 +14,11 @@ const LAST_UPDATED = "19 Dec 2026";
 export default function PrivacyPage() {
   const { lang } = useLang();
   const te = lang === "te";
+  // The erasure paragraph is a claim about a control on another page. It reads the
+  // same answer that control reads, so this page cannot describe a door the
+  // product would refuse; until the answer arrives it keeps the request route,
+  // which is true in both states.
+  const erasureSelfService = useErasureSelfService();
   return (
     <div className="mv-trust-workspace max-w-3xl mx-auto px-4 py-8 pb-36">
       <h1 className="text-2xl md:text-3xl font-extrabold text-[#7A0C2E] telugu">
@@ -23,10 +29,10 @@ export default function PrivacyPage() {
       <div className="mt-5 rounded-2xl bg-[#FFF8E1] border border-[#B8860B]/30 p-4 text-sm telugu text-[#7A0C2E]">
         {te ? (
           <><b>Short గా:</b> మీ data ని <b>అమ్మము, rent కి ఇవ్వము</b>. Photos private mode తో చూపిస్తాం.
-            Numbers <b>రెండు వైపులా ఒప్పుక తర్వాతే</b> share అవుతాయి. మీ ప్రొఫైల్‌ను ఎప్పుడైనా మూసివేయవచ్చు — మూసివేత మీ ప్రొఫైల్‌ను public search నుంచి, directories నుంచి తీస్తుంది, మళ్లీ sign in చేసి, ప్రొఫైల్‌ను తిరిగి చూపించుకోవచ్చు. మీ రికార్డ్, మీరు అప్‌లోడ్ చేసిన ఫోటో ఫైళ్లు, చెల్లింపు మరియు audit రికార్డులు ఉంచబడతాయి. డేటాను పూర్తిగా తొలగించాలంటే మీ ఖాతా పేజీలో Delete my account వాడండి — 14 రోజుల తర్వాత తొలగింపు జరుగుతుంది, ఆ తేదిని ముందే చెబుతాం; తర్వాత వెనక్కి తీసుకోలేరు. Sign in అవ్వలేకపోతే సహాయ కేంద్రంలో (/help) ticket పెట్టండి — మేము గుర్తింపు నిర్ధారించి, చట్టం ప్రకారం ప్రాసెస్ చేస్తాం.</>
+            Numbers <b>రెండు వైపులా ఒప్పుక తర్వాతే</b> share అవుతాయి. మీ ప్రొఫైల్‌ను ఎప్పుడైనా మూసివేయవచ్చు — మూసివేత మీ ప్రొఫైల్‌ను public search నుంచి, directories నుంచి తీస్తుంది, మళ్లీ sign in చేసి, ప్రొఫైల్‌ను తిరిగి చూపించుకోవచ్చు. మీ రికార్డ్, మీరు అప్‌లోడ్ చేసిన ఫోటో ఫైళ్లు, చెల్లింపు మరియు audit రికార్డులు ఉంచబడతాయి. {erasureSelfService === false ? "డేటాను పూర్తిగా తొలగించాలంటే క్రింది privacy సంప్రదింపుకు erasure request పంపండి — మా support గుర్తింపు నిర్ధారించి, చట్టం ప్రకారం ప్రాసెస్ చేస్తుంది; తర్వాత వెనక్కి తీసుకోలేరు." : "డేటాను పూర్తిగా తొలగించాలంటే మీ ఖాతా పేజీలో Delete my account వాడండి — 14 రోజుల తర్వాత తొలగింపు జరుగుతుంది, ఆ తేదిని ముందే చెబుతాం; తర్వాత వెనక్కి తీసుకోలేరు. Sign in అవ్వలేకపోతే సహాయ కేంద్రంలో (/help) ticket పెట్టండి — మేము గుర్తింపు నిర్ధారించి, చట్టం ప్రకారం ప్రాసెస్ చేస్తాం."}</>
         ) : (
           <><b>In short:</b> we <b>never sell or rent</b> your data. Photos show per your private mode.
-            Numbers share only <b>after mutual accept</b>. You can close your profile at any time — closing takes it out of public search and the directories, and you can sign in again and show it again. Your record, the photo files you uploaded, and your payment and audit records are kept. To have the data itself erased, use Delete my account on your account page: the erasure runs 14 days after you confirm, we state that date before you confirm, and it cannot be undone afterwards. If you cannot sign in, raise a ticket in the Help centre (/help) and we will verify your identity and process it under the law.</>
+            Numbers share only <b>after mutual accept</b>. You can close your profile at any time — closing takes it out of public search and the directories, and you can sign in again and show it again. Your record, the photo files you uploaded, and your payment and audit records are kept. {erasureSelfService === false ? "To have the data itself erased, send an erasure request to the privacy contact below: our support verifies your identity and processes it under the law, and it cannot be undone afterwards." : "To have the data itself erased, use Delete my account on your account page: the erasure runs 14 days after you confirm, we state that date before you confirm, and it cannot be undone afterwards. If you cannot sign in, raise a ticket in the Help centre (/help) and we will verify your identity and process it under the law."}</>
         )}
       </div>
 
@@ -186,7 +192,11 @@ export default function PrivacyPage() {
             <>
               <li><b>చూడటం / సరిచేయడం:</b> మీ profile ఎప్పుడైనా edit చెయ్యొచ్చు (support తో లేదా admin తో).</li>
               <li><b>మూసివేత:</b> ప్రొఫైల్ మూసివేస్తే అది వెంటనే public search నుంచి, directories నుంచి తొలగిపోతుంది, మీరు పంపిన లేదా అందుకున్న requests వెనక్కి తీసుకోబడతాయి, ఇచ్చిపుచ్చుకున్న సంప్రదింపులు ముగుస్తాయి; మీ రికార్డ్, మీరు అప్‌లోడ్ చేసిన ఫోటో ఫైళ్లు, చెల్లింపు మరియు audit రికార్డులు ఉంచబడతాయి. మళ్లీ sign in చేసి, ప్రొఫైల్‌ను తిరిగి చూపించుకోవచ్చు; ముగిసిన సంప్రదింపులు తిరిగి రావు.</li>
-              <li><b>Delete (erasure):</b> మీ ఖాతా పేజీలో <b>Delete my account</b> ఉంది. ఇది డేటాను తొలగిస్తుంది — మూసివేత (Close) లాగా రికార్డ్ ఉంచదు; మూసివేత కంటే ఇది వేరే, శాశ్వతమైన పని. ఏమి తొలగించబడుతుంది, ఏమి ఉంటుంది, మరియు ఏ ఖచ్చితమైన తేది నాడు తొలగింపు జరుగుతుంది (మీరు ఒప్పుకున్న 14 రోజుల తర్వాత) అనేది ఒప్పుకునే ముందే చూపిస్తాం. ఆ తేది వరకు sign in చేసి ఖాతాను తిరిగి పొందవచ్చు; ఆ తర్వాత తొలగింపు జరిగాక ఆ డేటాను తిరిగి పొందడం సాధ్యం కాదు. Sign in అవ్వలేకపోతే క్రింది privacy contact కి <b>erasure request</b> పంపండి — మా support identity verify చేసి, చట్టం ప్రకారం process చేస్తుంది.</li>
+              {erasureSelfService === false ? (
+                <li><b>Erasure:</b> డేటాను పూర్తిగా తొలగించాలంటే క్రింది privacy సంప్రదింపుకు <b>erasure request</b> పంపండి — మా support గుర్తింపు నిర్ధారించి, చట్టం ప్రకారం ప్రాసెస్ చేస్తుంది. ఇప్పుడు self-service erasure అందుబాటులో లేదు; erasure తర్వాత వెనక్కి తీసుకోలేరు.</li>
+              ) : (
+                <li><b>Delete (erasure):</b> మీ ఖాతా పేజీలో <b>Delete my account</b> ఉంది. ఇది డేటాను తొలగిస్తుంది — మూసివేత (Close) లాగా రికార్డ్ ఉంచదు; మూసివేత కంటే ఇది వేరే, శాశ్వతమైన పని. ఏమి తొలగించబడుతుంది, ఏమి ఉంటుంది, మరియు ఏ ఖచ్చితమైన తేది నాడు తొలగింపు జరుగుతుంది (మీరు ఒప్పుకున్న 14 రోజుల తర్వాత) అనేది ఒప్పుకునే ముందే చూపిస్తాం. ఆ తేది వరకు sign in చేసి ఖాతాను తిరిగి పొందవచ్చు; ఆ తర్వాత తొలగింపు జరిగాక ఆ డేటాను తిరిగి పొందడం సాధ్యం కాదు. Sign in అవ్వలేకపోతే క్రింది privacy contact కి <b>erasure request</b> పంపండి — మా support identity verify చేసి, చట్టం ప్రకారం process చేస్తుంది.</li>
+              )}
               <li><b>బ్యాకప్‌లు:</b> మీరు తొలగించడానికి ముందు తీసుకున్న బ్యాకప్‌లో మీ డేటా, ఆ బ్యాకప్ మా రిటెన్షన్ నుంచి తొలగించబడే వరకు ఉండవచ్చు. తొలగించిన ఖాతాను మళ్లీ సభ్యుడిగా తీసుకురావడానికి బ్యాకప్‌ను ఎప్పుడూ ఉపయోగించము: బ్యాకప్ నుంచి రీస్టోర్ జరిగితే, తొలగింపు స్వయంచాలకంగా మళ్లీ వర్తించబడుతుంది.</li>
               <li><b>సమ్మతి వెనక్కి తీసుకోవడం:</b> channels/WhatsApp sharing ఆపించొచ్చు (కానీ అప్పుడు service reach తక్కువ అవుతుంది).</li>
               <li><b>మార్కెటింగ్ మెసేజ్‌లు ఆపేయడం:</b> support కి చెప్పండి — ఆపేస్తాం. ఇప్పుడు automatic keyword ఆప్షన్ లేదు.</li>
@@ -195,7 +205,27 @@ export default function PrivacyPage() {
             <>
               <li><b>View / correct:</b> you can edit your profile anytime (with support or admin help).</li>
               <li><b>Close:</b> closing your profile takes it out of public search and the directories immediately, withdraws requests you had open, and ends contacts you had accepted; your record, the photo files you uploaded, and your payment and audit records are kept. You can sign in again and show your profile again; contacts that were ended do not come back.</li>
+              {erasureSelfService === false ? (
+                <li><b>Erase:</b> to have the data itself erased, send an <b>erasure request</b> to the privacy contact below. Our support verifies your identity and processes it under applicable law, and erasure cannot be undone. Self-service erase is switched off at the moment.</li>
+              ) : (
+                {/* THE 14-DAY WINDOW IS A PROMISE ONLY TO A MEMBER WHO CAN SIGN IN.
+                  The sentence below says "until that date you can sign in and take the
+                  account back", and that assumes the sign-in works. Three cases, and the
+                  copy must keep answering all three:
+                    1. can sign in, changes their mind - they cancel it themselves, and the
+                       window is real;
+                    2. cannot sign in (forgotten password with no verified email, lost the
+                       phone, a closed account they are trying to reopen) - the erasure
+                       still runs on schedule. Nothing in the product lets them stop it
+                       without a session, so support is the only route: it is named in the
+                       same sentence, and it must stay named;
+                    3. cannot sign in and wants it erased sooner - support, by request.
+                  Do not delete the support clause while shortening this paragraph. If a
+                  cancel-without-sign-in path is ever built, it has to appear in all three
+                  places at once: the route, this sentence, and the reasoning above, or the
+                  page will promise a way back that only some members have. */}
               <li><b>Delete (erasure):</b> your account page has <b>Delete my account</b>. It erases the data itself; it is not a stronger Close, which keeps the record. Before you confirm, we show you what is erased, what is kept, and the exact date the erasure runs (14 days after you confirm). Until that date you can sign in and take the account back; once the erasure has run it cannot be undone. If you cannot sign in, send an <b>erasure request</b> to the privacy contact below and our support will verify your identity and process it under applicable law.</li>
+              )}
               <li><b>Backups:</b> A backup taken before you delete can still contain your data until that backup rotates out of our retention. A backup is never used to bring an erased account back as a member: if a restore from a backup happens, the deletion is applied again automatically.</li>
               <li><b>Consent withdraw:</b> you can stop channels/WhatsApp sharing (but service reach drops then).</li>
               <li><b>Marketing opt-out:</b> tell support and we stop the messages. There is no automatic keyword opt-out today.</li>

@@ -155,13 +155,17 @@ def _destructive_delete_enabled() -> bool:
 
     The branch exists because the erasure work is built on it - the ledger, the
     sweep and the restore replay all re-run the real erasure - and it must stay
-    real. It is not reachable from the product yet: no screen sends it, no consent
-    flow has been designed for it, and a caller who guesses `intent: "delete"`
-    should not be able to destroy an account with a borrowed session. So it sits
-    behind this flag, off by default; the release that ships the erasure control
-    turns it on in its own environment.
+    real. The screen that sends it ships with this feature, so the door is ON by
+    default: a member holding photographs and identity details should be able to
+    erase their own data rather than email support for it. It is off only when an
+    operator says so in words - MANA_VIVAHA_ACCOUNT_ERASURE=0/false/no/off - which
+    is the state a rollback needs.
+    The account page's control and the privacy copy read this same answer through
+    /api/auth/capabilities. One flag, read by the route, the control and the copy:
+    a comment promising someone will set it is not a source of truth, and the
+    page's honesty depends on the answer being live.
     """
-    return str(os.getenv("MANA_VIVAHA_ACCOUNT_ERASURE", "")).strip().lower() in {"1", "true", "yes", "on"}
+    return str(os.getenv("MANA_VIVAHA_ACCOUNT_ERASURE", "")).strip().lower() not in {"0", "false", "no", "off"}
 
 
 def _is_production_environment() -> bool:
@@ -15626,7 +15630,12 @@ def _operational_health_payload() -> dict:
 
 @app.get("/api/auth/capabilities")
 def auth_capabilities():
-    return JSONResponse(AUTH_POLICY.capabilities(os.environ), headers={"Cache-Control": "no-store"})
+    # erasure_self_service is answered by the same function the delete route calls,
+    # so the account page's control and the privacy copy cannot claim a door the
+    # route would refuse. The page asks; it does not assume.
+    payload = dict(AUTH_POLICY.capabilities(os.environ))
+    payload["erasure_self_service"] = _destructive_delete_enabled()
+    return JSONResponse(payload, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/ready")
