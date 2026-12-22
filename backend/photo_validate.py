@@ -42,7 +42,7 @@ REASONS = {
     # The English line said only "Image resolution too low" while the Telugu one
     # named the minimum; a member reading English was told the photo was wrong
     # without being told what would be right.
-    "LOW_RES": ("Photo resolution is too low. Choose a higher-quality original photo, at least 350 pixels on the shorter side.", "ఫోటో స్పష్టత చాలా తక్కువ — చిన్న వైపు కనీసం 350 పిక్సెల్‌లు ఉన్న అసలు ఫోటోను ఎంచుకోండి"),
+    "LOW_RES": ("Photo resolution is too low. Choose a higher-quality original photo, at least {min_side} pixels on the shorter side.", "ఫోటో స్పష్టత చాలా తక్కువ — చిన్న వైపు కనీసం {min_side} పిక్సెల్‌లు ఉన్న అసలు ఫోటోను ఎంచుకోండి"),
     "IMAGE_DIMENSIONS": ("Image dimensions are too large", "ఫోటో చాలా పెద్ద పరిమాణంలో ఉంది — అదే ఫోటోను చిన్న పరిమాణంలో పంపండి"),
     "ANIMATED": ("Animated images are not supported", "కదిలే చిత్రం (GIF) వద్దు — ఒకే ఫ్రేమ్ ఉన్న అసలు ఫోటో పంపండి"),
     "TOO_DARK": ("Photo is too dark", "ఫోటో చాలా చీకటిగా ఉంది — వెలుతురులో తీసిన ఫోటో పంపండి"),
@@ -56,8 +56,11 @@ REASONS = {
 }
 
 
-def _fail(reason, checks):
+def _fail(reason, checks, **message_values):
     en, te = REASONS[reason]
+    if message_values:
+        en = en.format(**message_values)
+        te = te.format(**message_values)
     return {"ok": False, "reason": reason, "en": en, "te": te, "checks": checks}
 
 
@@ -129,8 +132,9 @@ def validate_photo(data: bytes, filename: str = "", *, selfie: bool = False) -> 
         img.load()
     except Exception:
         return _fail("BAD_FORMAT", checks)
-    if min(w, h) < (300 if selfie else MIN_SIDE):
-        return _fail("LOW_RES", checks)
+    min_side = 300 if selfie else MIN_SIDE
+    if min(w, h) < min_side:
+        return _fail("LOW_RES", checks, min_side=min_side)
     gray = img.convert("L") if img.mode != "L" else img
     stat = ImageStat.Stat(gray)
     mean, std = stat.mean[0], stat.stddev[0]
