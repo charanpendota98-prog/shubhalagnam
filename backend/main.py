@@ -10692,8 +10692,13 @@ PW_STATE_PATH = os.path.abspath(
 )
 PW_STATE_MAX_BYTES = 4 * 1024 * 1024
 PW_PHONE_FAIL_ALERT = 25                   # phone-wide failures that raise an abuse event
+# How often the expiry sweep in _pw_prune_locked() may walk the whole table. Not a throttle
+# limit: it decides how stale a record may be before it is dropped, and one minute is far
+# inside the 15-minute window it enforces. See the sweep for why it is not every attempt.
+PW_EXPIRY_SWEEP_INTERVAL = timedelta(seconds=60)
 PW_PAIRS: Dict[str, Dict[str, Any]] = {}        # "phone|client" → {fails, locked_until}
 PW_PHONE_FAILS: Dict[str, Dict[str, Any]] = {}  # phone → {fails, first} — detection only
+_PW_SWEEP_AT: Optional[datetime] = None         # next time a full expiry sweep is due
 _PW_LOCK = threading.RLock()
 
 
@@ -10929,6 +10934,24 @@ def _pw_prune_locked(now: datetime) -> None:
         # never a refusal, so this one may be trimmed rather than frozen.
         for key in list(PW_PHONE_FAILS)[: len(PW_PHONE_FAILS) - PW_FAIL_MAX_PAIRS]:
             PW_PHONE_FAILS.pop(key, None)
+    # A record also expires with the WINDOW, not only with the cap. Both maps below sit below
+    # their cap for as long as ordinary traffic keeps them there, and a record whose counting
+    # window closed and whose lock has run out cannot change any decision - it is only a
+    # member's phone number, and the address that tried it, still being held. In memory that
+    # is retention; the pair table is also the thing _pw_save_state_locked() writes to disk,
+    # so an entry that is never dropped is a phone number that stays in the state file too.
+    #
+    # This is the only O(n) walk here, so it is time-throttled rather than run per attempt: at
+    # the cap that walk is ~20,000 records, which is fine once a minute and not fine on every
+    # wrong password during the flood that created them. The cap trims above are the hard bound
+    # in between, and they are unaffected. A stale record therefore outlives its window by at
+    # most PW_EXPIRY_SWEEP_INTERVAL, and only until the next failed login asks for a sweep.
+    global _PW_SWEEP_AT
+    if _PW_SWEEP_AT is None or now >= _PW_SWEEP_AT:
+        _PW_SWEEP_AT = now + PW_EXPIRY_SWEEP_INTERVAL
+        for store in (PW_PAIRS, PW_PHONE_FAILS):
+            for key in [k for k, rec in store.items() if _pw_record_expired(rec, now)]:
+                store.pop(key, None)
 
 
 def _pw_locked(phone: str, client: str = "") -> str:

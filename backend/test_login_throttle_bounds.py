@@ -16,6 +16,11 @@ the overflow bucket can refuse.
           (it was counted and then allowed through on the merged code: the route's lock
           check consulted only the per-pair key, never the overflow key)
 
+  PART 3  a record whose counting window has closed
+          -> is dropped, while a live record and a running lock are kept
+          (it was kept until the cap forced a trim, so a phone number and the address that
+          tried it stayed in memory, and in the state file, for as long as the process ran)
+
 PART 1 drives the real counting and pruning functions with the state-file write stubbed,
 because 22,000 serialisations of a 20,000-record table measure the disk, not the bound.
 Durability has its own test: test_login_throttle_persistence.py.
@@ -88,6 +93,9 @@ def reset_state():
     with main._PW_LOCK:
         main.PW_PAIRS.clear()
         main.PW_PHONE_FAILS.clear()
+        # The expiry sweep is time-throttled, so a part that needs it to run must say so
+        # rather than depend on how long the previous part took.
+        main._PW_SWEEP_AT = None
 
 
 # ---------------------------------------------------------------------------
@@ -257,6 +265,49 @@ check("no collateral: another address is not refused",
       "expected 401 for %s, got %s" % (BYSTANDER, bystander_code))
 
 server.should_exit = True
+
+
+# ---------------------------------------------------------------------------
+# PART 3 - a record expires with the window, not only with the cap
+# ---------------------------------------------------------------------------
+print("PART 3  entries expire with the detection window")
+reset_state()
+now = datetime.utcnow()
+stale = (now - main.PW_FAIL_WINDOW - timedelta(minutes=1)).isoformat()
+inside = (now - timedelta(minutes=1)).isoformat()
+locked_pair = main._pw_pair("8700000007", ATTACKER)
+stale_pair = main._pw_pair("8700000009", ATTACKER)
+live_pair = main._pw_pair("8700000008", ATTACKER)
+with main._PW_LOCK:
+    main.PW_PHONE_FAILS["8700000001"] = {"fails": 3, "first": stale}
+    main.PW_PHONE_FAILS["8700000002"] = {"fails": 2, "first": inside}
+    main.PW_PAIRS[stale_pair] = {"fails": 1, "first": stale}
+    main.PW_PAIRS[live_pair] = {"fails": 1, "first": inside}
+    # An expired window with a lock still running is NOT expired: dropping it would turn
+    # throttling off for whoever holds it. This is the one record the sweep must keep.
+    main.PW_PAIRS[locked_pair] = {"fails": 0, "first": stale,
+                                  "locked_until": (now + timedelta(minutes=5)).isoformat()}
+main._pw_fail("8700000003", ATTACKER)   # one failure, which is what asks for a sweep
+print("        phone map %s  pair map %s" % (sorted(main.PW_PHONE_FAILS), sorted(main.PW_PAIRS)))
+
+check("a phone entry older than the window is dropped",
+      "8700000001" not in main.PW_PHONE_FAILS,
+      "stale entry present=%s" % ("8700000001" in main.PW_PHONE_FAILS))
+check("a phone entry inside the window survives",
+      "8700000002" in main.PW_PHONE_FAILS,
+      "live entry present=%s" % ("8700000002" in main.PW_PHONE_FAILS))
+check("the attempt that drove the sweep is recorded",
+      "8700000003" in main.PW_PHONE_FAILS,
+      "present=%s" % ("8700000003" in main.PW_PHONE_FAILS))
+check("a pair record whose window has closed is dropped",
+      stale_pair not in main.PW_PAIRS,
+      "stale pair present=%s" % (stale_pair in main.PW_PAIRS))
+check("a live pair record survives",
+      live_pair in main.PW_PAIRS,
+      "live pair present=%s" % (live_pair in main.PW_PAIRS))
+check("a lock that is still running keeps its record",
+      locked_pair in main.PW_PAIRS,
+      "locked pair present=%s" % (locked_pair in main.PW_PAIRS))
 
 print()
 print("checks passed: %d   failed: %d" % (PASS, FAIL))
