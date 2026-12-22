@@ -2,6 +2,7 @@ import {translateMetadata} from "@/lib/locale-metadata";
 import type { Metadata } from "next";
 import {notFound} from "next/navigation";
 import OrgPortalClient from "./page-client";
+import { serverRead } from "@/lib/server-read.mjs";
 
 const BACKEND = process.env.BACKEND_URL || "http://127.0.0.1:8000";
 
@@ -19,7 +20,7 @@ const originalMetadata: Metadata = translateMetadata({
  */
 async function portalMissing(slug: string): Promise<boolean> {
   try {
-    const res = await fetch(`${BACKEND}/api/orgs/${encodeURIComponent(slug)}`, {next: {revalidate: 60}});
+    const res = await serverRead(`${BACKEND}/api/orgs/${encodeURIComponent(slug)}`, { revalidate: 60 });
     // Never infer absence from a malformed or unexpected successful response.
     // Only the API's explicit not-found status is safe to turn into a page 404.
     return res.status === 404;

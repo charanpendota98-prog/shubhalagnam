@@ -1,5 +1,6 @@
 import Safety from "@/app/(telugu)/safety/page-client";
 import { localeMetadata } from "@/lib/locale-metadata";
+import { serverRead } from "@/lib/server-read.mjs";
 
 /**
  * The English twin of /safety, and it must stay the twin.
@@ -19,6 +20,9 @@ import { localeMetadata } from "@/lib/locale-metadata";
  *
  * A failed or slow backend is not a blocker: the page renders and the client fetch still fills
  * the box, so a store or API blip degrades to the old behaviour instead of to an empty panel.
+ * "Slow" includes a backend that accepts the connection and never answers: the read carries
+ * the same deadline as the Telugu route (lib/server-read.mjs), so this page renders bounded
+ * too and the client fills the tips.
  */
 export const metadata = localeMetadata("/safety", "en");
 
@@ -29,8 +33,7 @@ const BACKEND = process.env.BACKEND_URL || "http://localhost:8000";
    off saw an empty chooser. Seven categories on the payload as measured today. */
 async function loadSafetyContent() {
   try {
-    const response = await fetch(`${BACKEND}/api/safety/tips`, {
-      next: { revalidate: 300 },
+    const response = await serverRead(`${BACKEND}/api/safety/tips`, {
       headers: { accept: "application/json" },
     });
     if (!response.ok) return { tips: [], categories: [] };

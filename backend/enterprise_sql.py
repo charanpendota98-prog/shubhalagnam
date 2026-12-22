@@ -46,8 +46,24 @@ def _sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+# Same shape as identity_repo.ensure_schema: the migration script is idempotent but is
+# re-parsed and re-executed on every call, which was 10ms of DDL per request - paid by a
+# search that no longer rebuilds anything. Run it once per process, and only mark it done
+# after the script and the version row both succeed.
+_SCHEMA_READY_PATH: Optional[str] = None
+
+
+def reset_schema_cache() -> None:
+    global _SCHEMA_READY_PATH
+    with _LOCK:
+        _SCHEMA_READY_PATH = None
+
+
 def ensure_enterprise_schema() -> str:
+    global _SCHEMA_READY_PATH
     db_path = IDENTITY_REPO.ensure_schema()
+    if _SCHEMA_READY_PATH == db_path:
+        return db_path
     with _LOCK:
         conn = IDENTITY_REPO._connect()
         try:
@@ -64,6 +80,7 @@ def ensure_enterprise_schema() -> str:
                 )
         finally:
             conn.close()
+        _SCHEMA_READY_PATH = db_path
     return db_path
 
 
@@ -710,6 +727,22 @@ def rebuild_search_projection(
         finally:
             conn.close()
     return len(rows_to_insert)
+
+
+def count_search_projection() -> int:
+    """How many profiles the projection holds right now. Read only: one COUNT, no write.
+
+    This is what a status view needs, and it is the whole of what it needs from the
+    projection. Rebuilding the projection to count it (the old behaviour) was a write
+    transaction per public page view.
+    """
+    with _LOCK:
+        conn = IDENTITY_REPO._connect()
+        try:
+            row = conn.execute("SELECT COUNT(*) AS cnt FROM search_projection").fetchone()
+            return int(row["cnt"]) if row else 0
+        finally:
+            conn.close()
 
 
 def query_indexed_search_v2(

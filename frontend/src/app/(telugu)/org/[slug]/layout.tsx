@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { translateMetadata } from "@/lib/locale-metadata";
+import { serverRead } from "@/lib/server-read.mjs";
 
 const BACKEND = process.env.BACKEND_URL || "http://127.0.0.1:8000";
 
@@ -19,7 +20,7 @@ const BACKEND = process.env.BACKEND_URL || "http://127.0.0.1:8000";
  */
 async function portalMissing(slug: string): Promise<boolean> {
   try {
-    const res = await fetch(`${BACKEND}/api/orgs/${encodeURIComponent(slug)}`, { next: { revalidate: 60 } });
+    const res = await serverRead(`${BACKEND}/api/orgs/${encodeURIComponent(slug)}`, { revalidate: 60 });
     return res.status === 404;
   } catch {
     return false;

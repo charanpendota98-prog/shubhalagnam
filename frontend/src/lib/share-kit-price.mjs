@@ -15,10 +15,14 @@
  *
  * Revalidated rather than no-store: this runs in the root layout of every page,
  * and a per-request backend call on every route would be a cost with no benefit.
+ * The read carries a deadline (lib/server-read.mjs) so a backend that never answers
+ * costs the footer its price, not the page its render.
  */
+import { serverRead } from "./server-read.mjs";
+
 export async function loadShareKitPrice(base = process.env.BACKEND_URL || "http://localhost:8000") {
   try {
-    const res = await fetch(`${base}/api/vendors/packages`, { next: { revalidate: 300 } });
+    const res = await serverRead(`${base}/api/vendors/packages`);
     if (!res.ok) return null;
     const data = await res.json();
     const kit = (data?.packages || []).find((p) => p?.code === "V_SINGLE_POST");

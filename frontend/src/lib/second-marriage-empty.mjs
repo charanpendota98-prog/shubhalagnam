@@ -12,11 +12,15 @@
  * has a separate state for that.
  *
  * Revalidated rather than no-store: this runs once per render of a public page, and the answer
- * changes when a profile is published, not per visitor.
+ * changes when a profile is published, not per visitor. The read carries a deadline
+ * (lib/server-read.mjs): a backend that never answers is the "could not check" state, not a
+ * render that waits on the socket.
  */
+import { serverRead } from "./server-read.mjs";
+
 export async function loadSecondMarriageEmpty(base = process.env.BACKEND_URL || "http://localhost:8000") {
   try {
-    const res = await fetch(`${base}/api/search?second_marriage=true&limit=60`, { next: { revalidate: 300 } });
+    const res = await serverRead(`${base}/api/search?second_marriage=true&limit=60`);
     if (!res.ok) return null;
     const data = await res.json();
     if (!Array.isArray(data?.results)) return null;

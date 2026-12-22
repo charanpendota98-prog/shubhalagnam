@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cmsTitleHasBrand } from "@/lib/cms-title";
+import { serverRead } from "@/lib/server-read.mjs";
 
 const SITE = process.env.SITE_URL || "https://manavivaha.in";
 const BACKEND = process.env.BACKEND_URL || "http://127.0.0.1:8000";
@@ -14,7 +15,7 @@ async function originalMetadata({
   const safeSlug = encodeURIComponent(slug || "");
   const canonical = `${SITE}/p/${safeSlug}`;
   try {
-    const res = await fetch(`${BACKEND}/api/cms/pages/${safeSlug}`, { next: { revalidate: 300 } });
+    const res = await serverRead(`${BACKEND}/api/cms/pages/${safeSlug}`);
     if (res.ok) {
       const data = await res.json();
       const page = data?.page;
@@ -48,13 +49,12 @@ async function originalMetadata({
  * Ask the backend once, server-side, and turn "this page does not exist" into a
  * real 404 status while the not-found page still renders. A backend that is
  * unreachable or answers anything else leaves the page as it is: an outage must
- * not look like a missing page.
+ * not look like a missing page. A backend that never answers is the same case on a
+ * deadline (lib/server-read.mjs) - "unknown", so the page renders rather than waits.
  */
 export async function pageState(slug: string): Promise<"missing" | "present" | "unknown"> {
   try {
-    const res = await fetch(`${BACKEND}/api/cms/pages/${encodeURIComponent(slug)}`, {
-      next: { revalidate: 300 },
-    });
+    const res = await serverRead(`${BACKEND}/api/cms/pages/${encodeURIComponent(slug)}`);
     if (res.status === 404) return "missing";
     if (res.ok) return "present";
     return "unknown";

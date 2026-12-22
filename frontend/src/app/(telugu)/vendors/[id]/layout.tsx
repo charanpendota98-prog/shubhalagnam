@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { VENDOR_NOT_FOUND } from "@/lib/entity-miss.mjs";
+import { serverRead } from "@/lib/server-read.mjs";
 import NotFoundPanel from "@/components/NotFoundPanel";
 import "@/components/private-fallback.css";
 import "@/app/(telugu)/resilience.css";
@@ -16,7 +17,7 @@ async function originalMetadata({
   const safeId = encodeURIComponent(id || "");
   const canonical = `${SITE}/vendors/${safeId}`;
   try {
-    const res = await fetch(`${BACKEND}/api/vendors/${safeId}`, { next: { revalidate: 300 } });
+    const res = await serverRead(`${BACKEND}/api/vendors/${safeId}`);
     if (res.ok) {
       const data = await res.json();
       const v = data?.vendor;
@@ -52,11 +53,12 @@ async function originalMetadata({
  *
  * Only a definitive 404 from the API becomes a 404 here. A backend that is down or answers 500
  * returns null and the page renders as before: turning an outage into "this vendor does not
- * exist" would be a worse lie than the one being fixed.
+ * exist" would be a worse lie than the one being fixed. A backend that never answers is the
+ * same "unknown" on a deadline (lib/server-read.mjs), so the page renders instead of waiting.
  */
 export async function vendorState(id: string): Promise<"exists" | "missing" | "unknown"> {
   try {
-    const res = await fetch(`${BACKEND}/api/vendors/${encodeURIComponent(id)}`, { next: { revalidate: 300 } });
+    const res = await serverRead(`${BACKEND}/api/vendors/${encodeURIComponent(id)}`);
     if (res.status === 404) {
       /* The same rule the proxy and the search route use: only a 404 that names a missing
          vendor counts. The live API says {"detail":"Active vendor listing not found"}; a 404

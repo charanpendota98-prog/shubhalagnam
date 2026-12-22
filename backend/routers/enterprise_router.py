@@ -254,6 +254,10 @@ def build_enterprise_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRout
         st = get_state()
         ESQL.sync_interests_and_blocks(st["interests"], st["blocks"])
         cnt = ESQL.rebuild_search_projection(st["users"], ECOSYSTEM3.parse_salary_bounds_inr)
+        try:
+            EOPS.refresh_public_status(indexed_profiles=cnt)
+        except Exception:
+            pass
         return {"success": True, "indexed_profiles": cnt}
 
     @router.get("/api/v2/search")
@@ -271,8 +275,14 @@ def build_enterprise_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRout
         limit: int = 24,
         request: Request = None,
     ):
+        # No rebuild here. The projection is maintained by the paths that change what it
+        # holds - _persist_core_state, which every mutation funnels through, rebuilds it,
+        # and the admin rebuild route is the manual override - so rebuilding it on every
+        # search was a DELETE plus re-INSERT of every approved profile inside BEGIN
+        # IMMEDIATE under the global lock, on the one path that has to stay cheap: two
+        # members searching at once serialised against each other, and a search competed
+        # with an approval. test_search_route_is_a_read.py fails if a write comes back.
         st = get_state()
-        ESQL.rebuild_search_projection(st["users"], ECOSYSTEM3.parse_salary_bounds_inr)
         ident = token_from_request(request)
         viewer_id = str(ident.get("tsap_id") or "") if ident else ""
         if viewer_id:
@@ -459,16 +469,37 @@ def build_enterprise_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRout
     # ------------------------------------------------------------------
     # PHASE 11 & 12 — TRANSPARENT PUBLIC SYSTEM STATUS & SLO MONITOR
     # ------------------------------------------------------------------
+    def _status_snapshot_kwargs():
+        """The two facts the public report needs, both read-only.
+
+        reconcile is a SELECT and a compare - it is the parity check, and it is the only
+        reason this endpoint ever looked at the store. It does not write, and it no longer
+        runs on a visitor's request: the refresher below runs it on a timer, and the write
+        paths refresh the snapshot directly when they rebuild the projection.
+        """
+        st = get_state()
+        parity = IDENTITY_REPO.reconcile(st["users"], token_version_fn=token_version)
+        return {
+            "sql_parity_ok": bool(parity.get("parity_ok")),
+            "indexed_profiles": ESQL.count_search_projection(),
+        }
+
     @router.get("/api/status")
     def api_public_system_status():
-        st = get_state()
-        IDENTITY_REPO.sync_from_users(st["users"], token_version_fn=token_version)
-        parity = IDENTITY_REPO.reconcile(st["users"], token_version_fn=token_version)
-        indexed = ESQL.rebuild_search_projection(st["users"], ECOSYSTEM3.parse_salary_bounds_inr)
-        report = EOPS.build_public_status_report(
-            sql_parity_ok=bool(parity.get("parity_ok")),
-            indexed_profiles=indexed,
-        )
+        """Read the status snapshot. No write transaction runs on this path.
+
+        Before this, one anonymous view of the cheapest public page on the site ran an
+        upsert per member, a parity SELECT and a full DELETE+INSERT of the search
+        projection inside BEGIN IMMEDIATE under the global lock - competing with real
+        search and approval traffic. test_public_status_readonly.py fails if a write
+        comes back here.
+        """
+        EOPS.ensure_status_refresher(_status_snapshot_kwargs)
+        report = EOPS.read_public_status()
+        if report is None:
+            # First view after a restart: build it once. Still read-only - a COUNT, a
+            # parity SELECT and a dict.
+            report = EOPS.refresh_public_status(**_status_snapshot_kwargs())
         return {"success": True, **report}
 
     return router

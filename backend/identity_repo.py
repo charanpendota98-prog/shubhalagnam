@@ -81,8 +81,27 @@ def _connect() -> sqlite3.Connection:
     return conn
 
 
+# The DDL is idempotent but not free: executescript re-parses the whole migration file on
+# every call, and this function is called from every enterprise operation - so a search
+# paid for two migration scripts per request regardless of how many members exist. Run it
+# once per process instead. Fail-safe in one direction: the flag is only set after the
+# script and the version row both succeed, so a failure leaves it unset and the next call
+# runs the migration again. A restart re-runs it, which is what a deploy and a restore both
+# do; reset_schema_cache() exists for an in-process restore that replaces the database file.
+_SCHEMA_READY_PATH: Optional[str] = None
+
+
+def reset_schema_cache() -> None:
+    global _SCHEMA_READY_PATH
+    with _LOCK:
+        _SCHEMA_READY_PATH = None
+
+
 def ensure_schema() -> str:
+    global _SCHEMA_READY_PATH
     db_path = resolve_identity_db_path()
+    if _SCHEMA_READY_PATH == db_path:
+        return db_path
     with _LOCK:
         conn = _connect()
         try:
@@ -105,6 +124,7 @@ def ensure_schema() -> str:
                 os.chmod(db_path, 0o600)
             except OSError:
                 pass
+        _SCHEMA_READY_PATH = db_path
     return db_path
 
 
