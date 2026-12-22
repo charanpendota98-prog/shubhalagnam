@@ -204,8 +204,8 @@ try:
 
     # Searched BY VIEWER, so every row returned is somebody the filter found rather
     # than the searcher being handed their own card.
-    sub_a = c.get("/api/search?sub_caste=Test%20Subcaste%20A", headers=HDV)
-    sub_any = c.get("/api/search?sub_caste=Test%20Subcaste%20A%2CTest%20Subcaste%20B", headers=HDV)
+    sub_a = c.get("/api/search?gender=any&sub_caste=Test%20Subcaste%20A", headers=HDV)
+    sub_any = c.get("/api/search?gender=any&sub_caste=Test%20Subcaste%20A%2CTest%20Subcaste%20B", headers=HDV)
     check("S2.0a sub-caste filter accepts an independent multi-value parameter",
           sub_a.status_code == 200 and sub_a.json().get("total") == 1
           and _ids(sub_a) == [B],
@@ -228,7 +228,7 @@ try:
     # member who searches is never one of the rows. Without it an empty result and a
     # self-only result are the same shape, which is how five checks here passed on
     # main for the wrong reason.
-    own = c.get("/api/search?limit=100", headers=HDV)
+    own = c.get("/api/search?limit=100&gender=any", headers=HDV)
     check("S2.0e a member is not in their own search results",
           own.status_code == 200 and VIEWER not in _ids(own) and len(_ids(own)) >= 3,
           (own.status_code, VIEWER, _ids(own)))
@@ -239,10 +239,10 @@ try:
           and "total" in j, (f.status_code, list(j)[:8]))
     # Three approved members other than the viewer: B, G and DECOY. The end page is the
     # first offset past them, so a page that repeated or skipped a row is visible.
-    page0 = c.get("/api/search?limit=1&offset=0", headers=HDV)
-    page1 = c.get("/api/search?limit=1&offset=1", headers=HDV)
-    page2 = c.get("/api/search?limit=1&offset=2", headers=HDV)
-    page3 = c.get("/api/search?limit=1&offset=3", headers=HDV)
+    page0 = c.get("/api/search?limit=1&offset=0&gender=any", headers=HDV)
+    page1 = c.get("/api/search?limit=1&offset=1&gender=any", headers=HDV)
+    page2 = c.get("/api/search?limit=1&offset=2&gender=any", headers=HDV)
+    page3 = c.get("/api/search?limit=1&offset=3&gender=any", headers=HDV)
     ids0, ids1, ids2 = _ids(page0), _ids(page1), _ids(page2)
     check("S2.1b limit/offset returns distinct pages and an empty end page",
           page0.status_code == page1.status_code == page2.status_code == page3.status_code == 200

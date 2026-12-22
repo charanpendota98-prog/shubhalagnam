@@ -518,11 +518,11 @@ export default function MatchesPage() {
   // Active filter tags for chip bar
   const activeChips = (() => {
     const chips: { key: string; label: string; clear: () => void }[] = [];
-    if (filters.gender) {
+    if (filters.gender && filters.gender !== "any") {
       chips.push({
         key: "gender",
         label: filters.gender === "Bride" ? (te ? "వధువులు" : "Brides") : (te ? "వరులు" : "Grooms"),
-        clear: () => setF("gender", ""),
+        clear: () => setF("gender", "any"),
       });
     }
     if (filters.q) {
@@ -2069,7 +2069,7 @@ export default function MatchesPage() {
             </button>
 
             <button type="button"
-              onClick={() => setF("gender", filters.gender === "Bride" ? "" : "Bride")}
+              onClick={() => setF("gender", filters.gender === "Bride" ? "any" : "Bride")}
               className={`pill min-h-11 whitespace-nowrap px-3.5 text-xs font-bold transition flex items-center gap-1.5 border ${
                 filters.gender === "Bride" ? "bg-rose-700 text-white border-rose-700 shadow-xs" : "bg-white text-slate-700 border-slate-200 hover:border-rose-700"
               }`}
@@ -2079,7 +2079,7 @@ export default function MatchesPage() {
             </button>
 
             <button type="button"
-              onClick={() => setF("gender", filters.gender === "Groom" ? "" : "Groom")}
+              onClick={() => setF("gender", filters.gender === "Groom" ? "any" : "Groom")}
               className={`pill min-h-11 whitespace-nowrap px-3.5 text-xs font-bold transition flex items-center gap-1.5 border ${
                 filters.gender === "Groom" ? "bg-indigo-700 text-white border-indigo-700 shadow-xs" : "bg-white text-slate-700 border-slate-200 hover:border-indigo-700"
               }`}
