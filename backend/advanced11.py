@@ -480,6 +480,41 @@ def push_subscribe(tsap_id: str, endpoint: str, keys: Optional[Dict[str, str]] =
             "message_en": "Push alerts are enabled on this browser. Delivery depends on browser, device, and server support."}
 
 
+def _push_sub_key(sub: Any) -> tuple:
+    """Identity for a push subscription: its sub_id, else object identity.
+
+    sub_id is the record's own id (``PUSH-00007``), and it is what survives a restore from a
+    deepcopy, where the restored dicts are different objects holding the same subscription.
+    """
+    if isinstance(sub, dict):
+        sub_id = str(sub.get("sub_id") or "").strip()
+        if sub_id:
+            return ("sub_id", sub_id)
+    return ("object", id(sub))
+
+
+def _restore_push_subs(before_values: List[Dict[str, Any]]) -> None:
+    """Roll PUSH_SUBS back to a pre-state copy without dropping a subscription made meanwhile.
+
+    Callers must pass a deepcopy of the pre-state, never the live list: push_notify stamps
+    ``fail_count`` on the live records, so handing the live list back would restore the very
+    mutation the rollback exists to undo.
+
+    Replacing the list wholesale (``PUSH_SUBS[:] = previous``) is atomic under the GIL but
+    still discards a subscription that landed between the snapshot and the rollback. That
+    subscription is a member's browser asking for match alerts; nothing tells them it was
+    lost, and the alerts simply never arrive.
+    """
+    known = {_push_sub_key(sub) for sub in before_values}
+    merged = list(before_values)
+    for sub in PUSH_SUBS:
+        key = _push_sub_key(sub)
+        if key not in known:
+            known.add(key)
+            merged.append(sub)
+    PUSH_SUBS[:] = merged
+
+
 def push_unsubscribe(tsap_id: str = "", endpoint: str = "") -> Dict[str, Any]:
     previous = copy.deepcopy(PUSH_SUBS)
     before = len(PUSH_SUBS)
@@ -489,7 +524,7 @@ def push_unsubscribe(tsap_id: str = "", endpoint: str = "") -> Dict[str, Any]:
         PUSH_SUBS[:] = [s for s in PUSH_SUBS if s.get("tsap_id") != tsap_id]
     removed = before - len(PUSH_SUBS)
     if removed and not save_push():
-        PUSH_SUBS[:] = previous
+        _restore_push_subs(previous)
         return {"success": False, "reason": "persistence_failed",
                 "message_telugu": "⚠️ Push unsubscribe could not be saved safely. Please try again."}
     return {"success": True, "removed": removed,
@@ -519,7 +554,6 @@ def push_notify(tsap_id: str, title: str, body: str, url: str = "/matches") -> D
     # Real sends require an owner-configured VAPID subject as well as both keys.
     # Without the complete configuration, retain only an honest preview record.
     subs_before = copy.deepcopy(PUSH_SUBS)
-    queue_before = len(PUSH_QUEUE)
     sent, failed, attempted = 0, 0, 0
     vapid_priv = str(os.getenv("VAPID_PRIVATE_KEY", "") or "").strip()
     vapid_subject = vapid_contact_subject()
@@ -541,12 +575,15 @@ def push_notify(tsap_id: str, title: str, body: str, url: str = "/matches") -> D
                     sub["fail_count"] = int(sub.get("fail_count", 0)) + 1
     mode = "live" if attempted else "preview"
     qid = f"PQ-{len(PUSH_QUEUE) + 1:05d}"
-    PUSH_QUEUE.append({"queue_id": qid, "tsap_id": tsap_id, "payload": payload,
-                       "targets": len(targets), "attempted": attempted, "sent": sent, "failed": failed,
-                       "mode": mode, "at": datetime.utcnow().isoformat()})
+    queue_entry = {"queue_id": qid, "tsap_id": tsap_id, "payload": payload,
+                   "targets": len(targets), "attempted": attempted, "sent": sent, "failed": failed,
+                   "mode": mode, "at": datetime.utcnow().isoformat()}
+    PUSH_QUEUE.append(queue_entry)
     if not save_push():
-        PUSH_SUBS[:] = subs_before
-        del PUSH_QUEUE[queue_before:]
+        _restore_push_subs(subs_before)
+        # Remove this run's own queue entry by identity. Truncating the tail instead would
+        # also delete an alert another request queued while this one was saving.
+        PUSH_QUEUE[:] = [q for q in PUSH_QUEUE if q is not queue_entry]
         return {"success": False, "reason": "persistence_failed", "queued": 0,
                 "message_telugu": "⚠️ Push alert could not be recorded safely. Please try again.",
                 "message_en": "The push alert could not be recorded safely. Please try again."}

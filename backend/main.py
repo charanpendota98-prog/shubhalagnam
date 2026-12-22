@@ -3779,6 +3779,24 @@ def _user_snapshot_key(user: Any) -> tuple:
     return ("object", id(user))
 
 
+def _members_restored_plus_new(restored: List[Dict]) -> List[Dict]:
+    """``restored`` followed by every live DB_USERS record it does not already hold.
+
+    The pre-state cannot contain a member who registered after the snapshot was taken, so a
+    rollback has to take those from the live list rather than drop them. Records the
+    pre-state does hold are never taken from the live list, which is what stops a rebind in
+    the same window from duplicating a member.
+    """
+    merged = list(restored)
+    known = {_user_snapshot_key(user) for user in merged}
+    for user in DB_USERS:
+        key = _user_snapshot_key(user)
+        if key not in known:
+            known.add(key)
+            merged.append(user)
+    return merged
+
+
 def _restore_user_snapshot(before_values: List[Dict], before_refs: Optional[List[Dict]] = None) -> None:
     """Roll a failed member mutation back without dropping a member who registered meanwhile.
 
@@ -3809,13 +3827,7 @@ def _restore_user_snapshot(before_values: List[Dict], before_refs: Optional[List
         restored = list(refs)
     else:
         restored = list(before_values)
-    known = {_user_snapshot_key(user) for user in restored}
-    for user in DB_USERS:
-        key = _user_snapshot_key(user)
-        if key not in known:
-            known.add(key)
-            restored.append(user)
-    DB_USERS[:] = restored
+    DB_USERS[:] = _members_restored_plus_new(restored)
     _reindex_users()
 
 
@@ -3843,7 +3855,10 @@ def _retention_cycle(years: Optional[int] = None) -> dict:
     result = RETENTION.run(DB_USERS, DB_INTERESTS, DB_VIEWS, DB_SAVES, years=years)
     if result.get("deleted"):
         if not _retention_save():
-            DB_USERS[:] = before[0]
+            # The archive exists, so the deletions have to be undone - but the pre-state holds
+            # no record of a member who registered while retention was running, and replacing
+            # the list with it would delete that member instead of the ones retention chose.
+            DB_USERS[:] = _members_restored_plus_new(before[0])
             DB_INTERESTS[:] = before[1]
             DB_VIEWS[:] = before[2]
             DB_SAVES[:] = before[3]
