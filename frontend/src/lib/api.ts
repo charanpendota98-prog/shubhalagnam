@@ -28,6 +28,21 @@ function cleanEnglishCandidate(value: unknown): string {
   return text;
 }
 
+/**
+ * Is this sentence carried by Telugu script, with Latin technical nouns inside?
+ *
+ * A Telugu sentence on this site routinely contains OTP, SMS, WhatsApp or ID,
+ * because that is how people say those things. That is a Telugu sentence, not a
+ * mixed-language failure, and refusing it dropped correct server copy in favour
+ * of a generic status sentence. The test is which script carries the sentence.
+ * English is untouched and stays strict: any Telugu script disqualifies it.
+ */
+function predominantlyTelugu(text: string): boolean {
+  const telugu = (text.match(/[\u0C00-\u0C7F]/g) || []).length;
+  const latin = (text.match(/[A-Za-z]/g) || []).length;
+  return telugu > latin;
+}
+
 export function apiDisplayMessage(payload: unknown, telugu: boolean, fallback = ""): string {
   const record = payload && typeof payload === "object" && !Array.isArray(payload)
     ? payload as Record<string, unknown>
@@ -40,7 +55,7 @@ export function apiDisplayMessage(payload: unknown, telugu: boolean, fallback = 
       const text = candidate.trim();
       // Explicit Telugu fields may contain useful names such as QR or UTR.
       // Unlabelled legacy text must be Telugu-only, not a mixed/English error.
-      if (telugu ? TELUGU_SCRIPT.test(text) && (index < 4 || !/[A-Za-z]/.test(text)) : !hasUntranslatedTelugu(text)) return text;
+      if (telugu ? TELUGU_SCRIPT.test(text) && (index < 4 || predominantlyTelugu(text)) : !hasUntranslatedTelugu(text)) return text;
     }
     if (candidate && typeof candidate === "object" && !Array.isArray(candidate)) {
       const localized = candidate as Record<string, unknown>;

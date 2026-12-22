@@ -39,7 +39,7 @@ from contextlib import asynccontextmanager
 import os, random, json, re, hashlib, hmac, urllib.parse, time, secrets, copy
 import threading
 from concurrent.futures import ThreadPoolExecutor as _ThreadPoolExecutor
-from collections import defaultdict
+from collections import defaultdict, deque, Counter
 from datetime import datetime, timedelta, timezone
 
 MEDIA_ROOT = os.path.realpath(os.getenv("MANA_VIVAHA_MEDIA_DIR", "/tmp"))
@@ -434,7 +434,8 @@ import cms as CMS            # 📝 WAVE 15: pages + stories + banners
 import chanmap as CHAN         # 📡 WAVE 15: channel links + import + coverage
 from interest import ADDONS, RENEWALS, is_addon, get_addon, get_renewal, plan_list_with_free, addon_list, renewal_offer, bureau_list
 from photo_validate import validate_photo, sanitize_photo  # 🌊 WAVE 17 — photo validation pipeline
-from otp_channels import send_otp as otp_channel_send, CHANNEL_TELUGU  # 🌊 WAVE 18 — free OTP
+from otp_channels import (send_otp as otp_channel_send, CHANNEL_TELUGU,  # 🌊 WAVE 18 — free OTP
+                          channel_readiness as otp_channel_readiness)
 
 from webauthn import (
     generate_registration_options,
@@ -483,6 +484,16 @@ async def _app_lifespan(_application):
         pass
     _application.state.ready = False
     OBS.set_ready(False)
+    # One line, never fatal: what the phone path could do at boot. A missing
+    # channel or a misspelt channel name used to be invisible until a member
+    # tried to verify and could not.
+    try:
+        _pv = _phone_verification_state()
+        print("[PHONE-VERIFY] capability=%s can_send=%s ready=%s unknown=%s store_writable=%s"
+              % (_pv.get("capability"), _pv.get("can_attempt_send"), _pv.get("ready"),
+                 _pv.get("unknown"), _pv.get("store_writable")))
+    except Exception as _exc:
+        print("[PHONE-VERIFY] probe failed: %r" % (_exc,), file=sys.stderr)
     await _startup_publisher()
     # Rows a mutation recorded while the primary log was failing survive in the gap
     # file; folding them here is the only moment they land without somebody opening a
@@ -11261,14 +11272,101 @@ def reset_email(payload: dict, response: Response, request: Request):
 
 _OTP_HASH_KEY = os.getenv("TSAP_AUTH_SECRET", "").encode("utf-8") or secrets.token_bytes(32)
 
+# The hourly cap. The member-facing sentence states this number, so it reads the
+# constant rather than repeating a literal: change the cap and the copy follows.
+_OTP_HOUR_CAP = 5
+_OTP_VERIFY_TRIES = 5
+
 
 def _otp_digest(code: str) -> str:
     return hmac.new(_OTP_HASH_KEY, str(code).encode("utf-8"), hashlib.sha256).hexdigest()
 
 
+# One record per send and per verify attempt, newest last. Bounded so a busy
+# hour cannot grow the process, and deliberately not the code: this is a record
+# of what happened, not a copy of the secret.
+_OTP_EVENTS: "deque[Dict[str, Any]]" = deque(maxlen=500)
+_OTP_EVENTS_LOCK = threading.Lock()
+
+# event -> (kind, outcome). The outcome is what a person sorting the trace at
+# 3am groups on; the event name is the reason.
+_OTP_OUTCOMES = {
+    "otp_gate_off": ("send", "refused"),
+    "otp_delivery_failed": ("send", "failed"),
+    "otp_delivered_not_saved": ("send", "unconfirmed"),
+    "otp_delivery_unconfirmed": ("send", "unconfirmed"),
+    "otp_cooldown": ("send", "throttled"),
+    "otp_hour_limit": ("send", "throttled"),
+    "otp_sent_ok": ("send", "ok"),
+    "otp_verify_no_code": ("verify", "failed"),
+    "otp_verify_expired": ("verify", "failed"),
+    "otp_verify_rejected": ("verify", "failed"),
+    "otp_verify_ok": ("verify", "ok"),
+}
+
+
+def _otp_member_for(phone: str) -> str:
+    """The member id behind a number, or empty. The number itself stays here."""
+    try:
+        for u in DB_USERS:
+            if str(u.get("phone") or "") == str(phone):
+                return str(u.get("tsap_id") or "")
+    except Exception:
+        pass
+    return ""
+
+
+def _otp_trace(event: str, phone: str, **fields: Any) -> None:
+    """Record one OTP-path outcome where an operator will actually see it.
+
+    Every branch of this route used to answer the caller and leave nothing
+    behind. A refused gate, a failed delivery, a failed save and both throttles
+    were invisible: the only record that a member could not get a code was the
+    member. This writes one row to the abuse ledger, one counter for the admin
+    dashboard, and one line to the process log, so a hundred per cent failure
+    rate shows up as a number instead of as silence.
+
+    The code is never passed in, and the phone is reduced to its last four
+    digits before it reaches either sink.
+    """
+    masked = "XXXXXX" + str(phone or "")[-4:]
+    abuse_log(event, masked, dict(fields))
+    abuse_count(event)
+    kind, outcome = _OTP_OUTCOMES.get(event, ("send", "unknown"))
+    record = {
+        "ts": time.time(),
+        "kind": kind,
+        "event": event,
+        "outcome": outcome,
+        "reason": str(fields.get("reason") or event)[:60],
+        "member": str(fields.get("member") or _otp_member_for(phone) or "unknown")[:40],
+        "phone_last4": masked[-4:],
+        "channel": str(fields.get("channel") or "")[:40],
+        "purpose": str(fields.get("purpose") or "")[:20],
+        "resend": bool(fields.get("resend")),
+        # Anything the branch wanted recorded beyond the standard shape: the age
+        # of a dropped code, the tries left, the seconds to wait.
+        "extra": {k: str(v)[:40] for k, v in fields.items()
+                  if k not in {"reason", "channel", "purpose", "resend", "member"}},
+    }
+    with _OTP_EVENTS_LOCK:
+        _OTP_EVENTS.append(record)
+    detail = " ".join(f"{k}={v}" for k, v in fields.items() if k != "member")
+    detail = f"outcome={outcome} member={record['member']} " + detail
+    # flush: under pm2 and uvicorn stdout is a pipe, so an unflushed print can
+    # sit in an 8 KB buffer for hours. A trace that arrives after the incident
+    # is over is not a trace.
+    print(f"[OTP] {event} phone={masked} {detail}".rstrip(), flush=True)
+
+
 @app.post("/api/otp/send")
 def otp_send(payload: dict):
     if _is_production_environment() and not AUTH_POLICY.capabilities(os.environ)["phone_otp"]:
+        # The refusal is correct; the silence was not. With phone OTP off by
+        # policy every call lands here, so without this line a total failure of
+        # the route is indistinguishable from nobody trying it.
+        _otp_trace("otp_gate_off", str((payload or {}).get("phone", "")),
+                   reason="phone_otp_capability_off", production=True)
         # Both languages, because this is the door a member meets when the
         # feature is off: an English-only sentence here left a Telugu member
         # reading the client's generic "problem in the service" fallback at the
@@ -11299,10 +11397,12 @@ def _otp_send_locked(payload: dict):
             age = (now - datetime.fromisoformat(previous["sent_at"])).total_seconds()
             if age < 60:
                 retry_after = max(1, int(60 - age))
+                _otp_trace("otp_cooldown", phone, retry_after=retry_after, purpose=purpose)
                 return JSONResponse(status_code=429, content={
                     "success": False,
                     "retry_after": retry_after,
-                    "message_telugu": f"{retry_after} sec తర్వాత మళ్లీ ప్రయత్నించండి",
+                    "message_telugu": f"{retry_after} sec ఆగి మళ్లీ కోరండి.",
+                    "message_en": f"Wait {retry_after} seconds, then request a new code.",
                 })
         except (TypeError, ValueError):
             pass
@@ -11310,11 +11410,12 @@ def _otp_send_locked(payload: dict):
     cutoff = (now - timedelta(hours=1)).isoformat()
     history = [stamp for stamp in previous.get("history", [])
                if isinstance(stamp, str) and stamp > cutoff]
-    if len(history) >= 5:
-        abuse_log("otp_hour_limit", phone[-4:])
+    if len(history) >= _OTP_HOUR_CAP:
+        _otp_trace("otp_hour_limit", phone, purpose=purpose, sent_last_hour=len(history))
         return JSONResponse(status_code=429, content={
             "success": False,
-            "message_telugu": "⚠️ గంటలో 5 OTP పరిమితి చేరుకుంది; తర్వాత మళ్లీ ప్రయత్నించండి",
+            "message_telugu": f"గంటలో {_OTP_HOUR_CAP} కోడ్లు మాత్రమే. కొద్దిసేపటి తర్వాత మళ్లీ కోరండి.",
+            "message_en": f"Five codes an hour. Request again a little later.",
         })
 
     code = str(secrets.randbelow(9000) + 1000)
@@ -11330,20 +11431,54 @@ def _otp_send_locked(payload: dict):
 
     delivery = otp_channel_send(phone, code, DB_USERS)
     if not isinstance(delivery, dict) or not delivery.get("ok"):
+        # The stored code is popped because nobody received it; the attempt is
+        # recorded because otherwise a channel that never delivers looks exactly
+        # like a channel with no traffic.
+        failed = delivery if isinstance(delivery, dict) else {}
         DB_OTPS.pop(phone, None)
-        raise HTTPException(503, "OTP delivery is temporarily unavailable; please try again later")
+        # A channel that answered 200 but gave us nothing we can point at later
+        # has not proved delivery. Record it as unconfirmed rather than as a
+        # healthy send, so the trace stops disagreeing with the member.
+        _otp_trace("otp_delivery_unconfirmed" if failed.get("unconfirmed") else "otp_delivery_failed",
+                   phone, purpose=purpose,
+                   channel=str(failed.get("channel") or "none")[:40],
+                   reason=str(failed.get("detail") or "no_delivery_result")[:80])
+        raise HTTPException(503, {
+            "success": False,
+            "message_telugu": "ఇప్పుడు కోడ్ పంపలేకపోయాం. కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.",
+            "message_en": "We could not send the code just now. Try again in a little while.",
+        })
 
-    DB_OTPS[phone]["channel"] = str(delivery.get("channel", "configured"))[:40]
+    channel_name = str(delivery.get("channel", "configured"))[:40]
+    DB_OTPS[phone]["channel"] = channel_name
     # Do not return 200 for an OTP that would disappear on restart.  The code
     # itself is stored as a digest, and the delivery response never includes it.
     if not _persist_core_state():
+        # The code left the building before this save failed, so the member may
+        # already have a message we can no longer honour. Say that, and record
+        # it as delivered-but-unusable rather than as a plain failure: a support
+        # reply that says "nothing was sent" would be wrong.
         DB_OTPS.pop(phone, None)
-        raise HTTPException(503, "OTP could not be saved safely. Please try again.")
+        _otp_trace("otp_delivered_not_saved", phone, purpose=purpose,
+                   channel=channel_name, delivered=True)
+        raise HTTPException(503, {
+            "success": False,
+            "delivery_state": "unconfirmed",
+            "message_telugu": "OTP పంపాం కానీ సేవ్ చేయలేకపోయాం. ఆ కోడ్ ఇప్పుడు పనిచేయదు. ఒక నిమిషం తర్వాత మళ్లీ కోరండి.",
+            "message_en": "A code may have been sent, but it could not be saved, so it cannot be used. Request a new one in a minute.",
+        })
+    # The dashboard has carried an otp_sent counter that nothing ever
+    # incremented, so a working send and a broken one both read as zero. Count
+    # the successes next to the failures so the ratio is computable, and record
+    # the attempt like every failure branch does.
+    abuse_count("otp_sent")
+    _otp_trace("otp_sent_ok", phone, purpose=purpose, channel=channel_name,
+               resend=bool(history))
     return {
         "success": True,
         "phone": f"XXXXXX{phone[-4:]}",
         "expires_in_min": 10,
-        "channel": DB_OTPS[phone]["channel"],
+        "channel": channel_name,
         "purpose": purpose,
         "message_telugu": f"📱 OTP పంపించాం (+91 XXXXXX{phone[-4:]}). 10 నిమిషాల్లో నమోదు చేయండి.",
     }
@@ -11362,11 +11497,32 @@ def otp_verify(payload: dict, response: Response = None):
     with _OTP_VERIFY_LOCK:
         rec = DB_OTPS.get(phone)
         if not rec or rec.get("purpose") != "login":
+            # The same silence as the send side: a member who types a code we
+            # never issued, or one that a restart dropped, used to leave no
+            # record at all. This is the branch every verify lands on while
+            # phone OTP is off, so it is the one that must not be silent.
+            # How old the last code for this number was, so a code dropped by a
+            # restart is separable from a member typing the wrong number: one is
+            # our fault and the other is theirs.
+            _last_age = -1
+            try:
+                if rec and rec.get("sent_at"):
+                    _last_age = int((datetime.utcnow() - datetime.fromisoformat(rec["sent_at"])).total_seconds())
+            except (TypeError, ValueError):
+                _last_age = -1
+            _otp_trace("otp_verify_no_code", phone,
+                       purpose=str((rec or {}).get("purpose") or "none")[:20],
+                       last_code_age_s=_last_age)
             raise HTTPException(400, "Request a login OTP first")
         try:
             if datetime.fromisoformat(rec["expires"]) < datetime.utcnow():
                 DB_OTPS.pop(phone, None)
-                raise HTTPException(400, "OTP expire అయ్యింది — మళ్లీ పంపండి")
+                _otp_trace("otp_verify_expired", phone)
+                raise HTTPException(400, {
+                    "success": False,
+                    "message_telugu": "ఈ OTP గడువు ముగిసింది. కొత్త కోడ్ కోరండి.",
+                    "message_en": "That code has expired. Request a new one.",
+                })
         except HTTPException:
             raise
         except (KeyError, TypeError, ValueError):
@@ -11375,7 +11531,7 @@ def otp_verify(payload: dict, response: Response = None):
 
         previous_otp = copy.deepcopy(rec)
         rec["tries"] = int(rec.get("tries", 0)) + 1
-        if rec["tries"] > 5:
+        if rec["tries"] > _OTP_VERIFY_TRIES:
             DB_OTPS.pop(phone, None)
             if not _persist_core_state():
                 DB_OTPS[phone] = previous_otp
@@ -11390,11 +11546,23 @@ def otp_verify(payload: dict, response: Response = None):
             if not _persist_core_state():
                 DB_OTPS[phone] = previous_otp
                 raise HTTPException(503, "OTP attempt could not be saved safely. Please try again.")
+            tries_left = max(0, _OTP_VERIFY_TRIES - rec["tries"])
+            _otp_trace("otp_verify_rejected", phone, tries_left=tries_left)
+            # `error` stays for callers that branch on it; the member reads the
+            # sentence. The sentence carries the count because "0 tries left"
+            # is a warning, not a number to interpret.
+            if tries_left > 0:
+                te = f"OTP తప్పు. ఇంకా {tries_left} ప్రయత్నాలు ఉన్నాయి."
+                en = f"That code is not right. {tries_left} tries left."
+            else:
+                te = "OTP తప్పు. ఇది చివరి ప్రయత్నం, తర్వాత కొత్త కోడ్ కోరాలి."
+                en = "That code is not right. This is your last try, then request a new code."
             return JSONResponse(status_code=400, content={
                 "success": False,
                 "error": "invalid_otp",
-                "message_telugu": "❌ OTP తప్పు లేదా invalid — సరైన OTP నమోదు చేయండి",
-                "tries_left": max(0, 5 - rec["tries"]),
+                "message_telugu": te,
+                "message_en": en,
+                "tries_left": tries_left,
             })
 
         was_verified = phone in VERIFIED_PHONES
@@ -11427,9 +11595,14 @@ def otp_verify(payload: dict, response: Response = None):
                     u.pop("phone_verified", None)
                 else:
                     u["phone_verified"] = previous_phone_verified
-            raise HTTPException(503, "Phone verification could not be saved safely. Please try again.")
+            raise HTTPException(503, {
+                "success": False,
+                "message_telugu": "ఫోన్ వెరిఫికేషన్ సేవ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి.",
+                "message_en": "Phone verification could not be saved safely. Please try again.",
+            })
 
         tsap_id = (u or {}).get("tsap_id", "")
+        _otp_trace("otp_verify_ok", phone, member=tsap_id, purpose="login")
         auth_token = sign_token(tsap_id) if tsap_id else ""
         _set_member_session_cookie(response, auth_token)
         return {
@@ -13451,6 +13624,59 @@ def admin_abuse(request: Request = None):
     return snap
 
 
+@app.get("/api/admin/otp/observability")
+def admin_otp_observability(request: Request = None, minutes: int = 60):
+    """What happened to phone verification in the last N minutes.
+
+    Every send and every verify attempt appends one record, so "I never got the
+    code" can be answered with facts instead of a guess: was a code issued, for
+    which member, through which channel, and how did it end. Counts and member
+    ids only - the code and the full number are never recorded.
+
+    In memory since this process started, bounded at 500 attempts. The durable
+    copy is one [OTP] line per attempt in the process log, which survives a
+    restart; this route is the fast answer while the process is up.
+    """
+    require_admin(request)
+    try:
+        minutes = max(1, min(int(minutes or 60), 1440))
+    except (TypeError, ValueError):
+        minutes = 60
+    cutoff = time.time() - minutes * 60
+    with _OTP_EVENTS_LOCK:
+        rows = [dict(r) for r in _OTP_EVENTS if r.get("ts", 0) >= cutoff]
+    sends = [r for r in rows if r["kind"] == "send"]
+    verifies = [r for r in rows if r["kind"] == "verify"]
+
+    def tally(items):
+        out: Dict[str, int] = {}
+        for r in items:
+            out[r["outcome"]] = out.get(r["outcome"], 0) + 1
+        return out
+
+    failed = [r for r in rows if r["outcome"] != "ok"]
+    # Grouped by event and by the specific cause, because "delivery failed" is
+    # the class and "no_channel_configured" is the thing someone fixes.
+    grouped = Counter((r.get("event", ""), r["reason"]) for r in failed)
+    top_reasons = [{"event": ev, "reason": rsn, "count": n}
+                   for (ev, rsn), n in grouped.most_common(5)]
+    return {
+        "window_minutes": minutes,
+        "since_process_start": True,
+        "records_kept": len(_OTP_EVENTS),
+        "sends": {"total": len(sends), "by_outcome": tally(sends),
+                  "first_send": len([r for r in sends if not r["resend"]]),
+                  "resend": len([r for r in sends if r["resend"]]),
+                  "failed": len([r for r in sends if r["outcome"] != "ok"])},
+        "verifies": {"total": len(verifies), "by_outcome": tally(verifies),
+                     "failed": len([r for r in verifies if r["outcome"] != "ok"])},
+        "top_reasons": top_reasons,
+        "recent": sorted(rows, key=lambda r: r["ts"], reverse=True)[:20],
+        "notes": ["No code and no full number is stored here; phone_last4 only.",
+                  "In memory since process start, 500 attempts. The [OTP] lines in the process log are the durable copy."],
+    }
+
+
 @app.get("/api/trust/board")
 def trust_board():
     """Retired: synthetic trust leaderboards overstated what profile checks establish."""
@@ -15172,6 +15398,65 @@ def api_meta_home_stats():
             "message_telugu": "✅ Homepage numbers అన్నీ live — backend నుంచి"}
 
 
+def _phone_verification_state() -> dict:
+    """Whether phone verification could work right now, without trying it.
+
+    Reads environment and the in-memory trace only: no send, no network, no
+    state change, and it never raises, because a health view that can fail is a
+    health view an operator learns to ignore.
+
+    The three questions are separate on purpose. A deployment with no channel
+    configured is a decision; a deployment with a misspelt channel name is a
+    mistake that behaves identically at runtime and is the one nobody finds.
+    """
+    state: Dict[str, Any] = {
+        "capability": "off", "can_attempt_send": False, "store_writable": None,
+        "configured": [], "recognised": [], "unknown": [], "ready": [], "not_ready": {},
+        "sends_1h": 0, "failed_1h": 0, "verifies_failed_1h": 0,
+        "last_failure": None, "alert": {"fire": False, "line": ""},
+    }
+    try:
+        caps = AUTH_POLICY.capabilities(os.environ)
+        state["capability"] = "on" if caps.get("phone_otp") else "off"
+    except Exception as exc:
+        state["capability_error"] = str(exc)[:80]
+    try:
+        state.update(otp_channel_readiness())
+    except Exception as exc:
+        state["readiness_error"] = str(exc)[:80]
+    try:
+        store_dir = os.path.dirname(os.path.abspath(DBSTORE.DB_FILE))
+        state["store_writable"] = bool(os.access(store_dir, os.W_OK))
+        state["store_dir"] = store_dir
+    except Exception as exc:
+        state["store_error"] = str(exc)[:80]
+    try:
+        cutoff = time.time() - 3600
+        with _OTP_EVENTS_LOCK:
+            rows = [dict(r) for r in _OTP_EVENTS if r.get("ts", 0) >= cutoff]
+        sends = [r for r in rows if r["kind"] == "send"]
+        state["sends_1h"] = len(sends)
+        state["failed_1h"] = len([r for r in sends if r["outcome"] != "ok"])
+        state["verifies_failed_1h"] = len([r for r in rows if r["kind"] == "verify" and r["outcome"] != "ok"])
+        bad = [r for r in sends if r["outcome"] != "ok"]
+        if bad:
+            last = sorted(bad, key=lambda r: r["ts"])[-1]
+            state["last_failure"] = {"at": datetime.utcfromtimestamp(last["ts"]).isoformat(),
+                                     "event": last.get("event"), "reason": last["reason"],
+                                     "member": last["member"]}
+    except Exception as exc:
+        state["trace_error"] = str(exc)[:80]
+    # The alert is a hard line, not a rate: a quiet hour must not fire, and an
+    # hour where every attempt failed must. Only meaningful once the capability
+    # is on, because with it off a send cannot be attempted at all.
+    if state["capability"] == "on":
+        if state["configured"] and not state["can_attempt_send"]:
+            state["alert"] = {"fire": True, "line": "phone verification is on and no configured channel can send"}
+        elif state["sends_1h"] > 0 and state["failed_1h"] >= state["sends_1h"]:
+            state["alert"] = {"fire": True, "line": "phone verification is on and every send in the last hour failed"}
+    return state
+
+
 def _operational_health_payload() -> dict:
     """Build the detailed health view for an authenticated operator only."""
     try:
@@ -15196,6 +15481,9 @@ def _operational_health_payload() -> dict:
         # per-viewer photos. An operator has to be able to see that without opening a
         # member's grants page, so it sits here with the rest of the health view.
         "profile_grants": PROFILE_GRANTS.audit_health(),
+        # Whether a member could verify a phone right now, and what an operator
+        # would need to fix it. Never raises; see _phone_verification_state.
+        "phone_verification": _phone_verification_state(),
         "message_telugu": "✅ Server బాగానే ఉంది",
     }
 
