@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
 
 type Bi = { en: string; te: string };
@@ -327,6 +328,15 @@ export default function SupportBot() {
                   {te
                     ? "ఇచ్చిన contact ను ఈ ticket కి reply ఇవ్వడానికి మాత్రమే వాడతాం. ఖాళీగా వదిలేస్తే ticket record అవుతుంది, కానీ మేము మిమ్మల్ని సంప్రదించలేము."
                     : "We use this only to reply about this ticket. If you leave it blank the ticket is still recorded, but we have no way to reach you."}
+                </p>
+                {/* The ticket box asks for a session. Someone who cannot sign in - a banned
+                    member, a locked-out member, a visitor who never registered - needs a
+                    route that does not, and it is one tap from here rather than a hunt. */}
+                <p className="mt-1 text-[11px] text-gray-600">
+                  {te ? "Login చేయలేకపోతున్నారా? " : "Cannot sign in? "}
+                  <Link href="/complaint" className="font-bold text-[#7a1f3d] underline">
+                    {te ? "login లేకుండా ఫిర్యాదు పెట్టండి" : "raise a complaint without signing in"}
+                  </Link>
                 </p>
                 <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
                   <input tabIndex={-1} aria-label="Leave this field empty" autoComplete="off" name="website" value={trap} onChange={(e) => setTrap(e.target.value)} />

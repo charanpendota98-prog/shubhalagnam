@@ -2,7 +2,7 @@
 
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
-import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
+import { SITE_CONFIG } from "@/lib/site-config";
 
 /**
  * /help — one place that points at the answers the site already has.
@@ -19,7 +19,8 @@ const TOPICS: { href: string; te: string; en: string; teNote: string; enNote: st
   { href: "/privacy", te: "గోప్యతా విధానం", en: "Privacy policy", teNote: "మీ వివరాలు ఎలా వాడుతాం, ఏం పబ్లిక్‌గా కనిపిస్తుంది.", enNote: "How your details are used and what stays public." },
   { href: "/channels", te: "ఛానల్ డైరెక్టరీ", en: "Channel directory", teNote: "ప్రొఫైల్ ఏ ఛానల్‌లలో పోస్ట్ అవుతుంది.", enNote: "Which channels a profile can be posted in." },
   { href: "/status", te: "సైట్ స్టేటస్", en: "Site status", teNote: "ఇప్పుడు ఏమి పని చేస్తోంది అనే లైవ్ చెక్.", enNote: "A live check of what is working right now." },
-  { href: "/contact", te: "సంప్రదింపు", en: "Contact", teNote: "ఇమెయిల్, ఫిర్యాదు మార్గం.", enNote: "Email and the complaints route." },
+  { href: "/complaint", te: "ఫిర్యాదు", en: "Raise a complaint", teNote: "Login లేకుండా ఫిర్యాదు పెట్టి reference number పొందండి.", enNote: "Raise a complaint without signing in and get a reference number." },
+  { href: "/contact", te: "సంప్రదింపు", en: "Contact", teNote: "మమ్మల్ని ఎలా సంప్రదించాలి.", enNote: "How to reach us." },
 ];
 
 export default function HelpPageClient() {
@@ -59,17 +60,30 @@ export default function HelpPageClient() {
         </h2>
         <p className="mt-2">
           {te
-            ? "మీ ప్రొఫైల్ ID తో ఇమెయిల్ చెయ్యండి. ఇమెయిల్ అందిన 24 గంటల్లో స్పందిస్తాం."
-            : "Email us with your profile ID. We reply within 24 hours of your email."}{" "}
-          <Link href={`mailto:${POLICY_SUPPORT_EMAIL}`} className="break-all font-bold text-emerald-700 underline">
-            {POLICY_SUPPORT_EMAIL}
+            ? "ఫిర్యాదు ఫారంలో మీ ప్రొఫైల్ ID తో రాయండి. ఫిర్యాదు అందినట్టు 24 గంటల్లో తెలియజేస్తాం."
+            : "Write it in the complaint form with your profile ID. We acknowledge a complaint within 24 hours."}{" "}
+          <Link href="/complaint" className="font-bold underline">
+            {te ? "ఫిర్యాదు ఫారం" : "Complaint form"}
           </Link>
         </p>
+        {SITE_CONFIG.supportEmail ? (
+          <p className="mt-2">
+            {te ? "ఇమెయిల్ కూడా వాడవచ్చు:" : "You can also email:"}{" "}
+            <Link href={`mailto:${SITE_CONFIG.supportEmail}`} className="break-all font-bold text-emerald-700 underline">
+              {SITE_CONFIG.supportEmail}
+            </Link>
+          </p>
+        ) : null}
         <p className="mt-2">
           {te ? "ఫోన్ సహాయం కోసం సంప్రదింపు పేజీ చూడండి." : "For phone support see the contact page."}{" "}
           <Link href="/contact" className="font-bold underline">
             {te ? "సంప్రదింపు" : "Contact"}
           </Link>
+        </p>
+        <p className="mt-2">
+          {te
+            ? "Login చేయలేకపోతున్నారా? ఫిర్యాదు ఫారం login లేకుండా పనిచేస్తుంది."
+            : "Cannot sign in? The complaint form works without a login."}
         </p>
       </section>
     </div>

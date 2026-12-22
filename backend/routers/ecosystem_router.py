@@ -5,7 +5,10 @@ to keep main.py lean while preserving 100% route & payload compatibility).
 from __future__ import annotations
 
 import os
+import secrets
 import threading
+import time
+from collections import deque
 
 from typing import Any, Callable, Dict
 from fastapi import APIRouter, HTTPException, Request
@@ -15,6 +18,31 @@ import ecosystem3 as ECOSYSTEM3
 import moderation_sla
 import safety
 import topmatch
+from hardening import client_ip
+
+# A ceiling under the per-IP limit, so a flood from thousands of addresses cannot
+# fill the complaint queue or the state file. Counted per process, like the support
+# bot's global chat budget, because this backend runs one process by design.
+PUBLIC_COMPLAINT_GLOBAL_PER_HOUR = 60
+_PUBLIC_COMPLAINT_HITS: "deque[float]" = deque()
+_PUBLIC_COMPLAINT_LOCK = threading.Lock()
+
+
+def _complaint_ceiling_hit() -> bool:
+    now = time.time()
+    with _PUBLIC_COMPLAINT_LOCK:
+        while _PUBLIC_COMPLAINT_HITS and _PUBLIC_COMPLAINT_HITS[0] < now - 3600:
+            _PUBLIC_COMPLAINT_HITS.popleft()
+        if len(_PUBLIC_COMPLAINT_HITS) >= PUBLIC_COMPLAINT_GLOBAL_PER_HOUR:
+            return True
+        _PUBLIC_COMPLAINT_HITS.append(now)
+        return False
+
+
+def reset_complaint_ceiling() -> None:
+    """Test hook: the ceiling is process state, and a suite must start from zero."""
+    with _PUBLIC_COMPLAINT_LOCK:
+        _PUBLIC_COMPLAINT_HITS.clear()
 
 
 def build_ecosystem_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRouter:
@@ -404,6 +432,86 @@ def build_ecosystem_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRoute
         if not ok:
             raise HTTPException(503 if "could not be saved" in msg else 400, msg)
         return {"success": True, "ticket": rec}
+
+    @router.post("/api/complaints")
+    def api_public_complaint(payload: dict, request: Request = None):
+        """Raise a complaint without an account, and get a reference back.
+
+        The member route above needs a session, which is correct for a member asking
+        about their own profile and useless for the people who most need a complaints
+        route: a banned member, someone locked out, a registration that never
+        completed, a vendor, a relative writing on someone's behalf, or anyone with a
+        legal complaint. This route takes no identity from the body, reads no member
+        record, and writes an ordinary ticket into the queue staff already work.
+
+        Abuse controls, all of them doing something rather than looking like it:
+          * per-IP 5/hour from RL_RULES in hardening (the middleware applies it);
+          * a global hourly ceiling below, so a flood from many addresses cannot fill
+            the queue or the disk;
+          * a honeypot field that answers exactly like a real submission and stores
+            nothing, so a bot cannot tell that it was caught;
+          * a minimum of 4 characters of subject and 10 of message, so a stray tap is
+            not a ticket;
+          * duplicate suppression: the same words from the same sender inside an hour
+            returns the first reference instead of a second ticket;
+          * the contact is parsed as an email or an Indian phone number or refused.
+        """
+        d = payload or {}
+        ip = client_ip(request) if request is not None else "-"
+        # A real person never fills a field that is hidden from them.
+        if str(d.get("website") or "").strip():
+            fake = "CMP-%s-%s" % (time.strftime("%y%m%d", time.gmtime()), secrets.token_hex(3).upper())
+            return {"success": True, "reference": fake, "contact_reachable": bool(str(d.get("contact") or "").strip()),
+                    "duplicate": False, "message": {
+                        "en": "Your complaint is recorded. Keep reference %s. We acknowledge a complaint within 24 hours and resolve it within 7 days." % fake,
+                        "te": "మీ ఫిర్యాదు నమోదైంది. %s reference ను భద్రంగా ఉంచుకోండి. ఫిర్యాదు అందినట్టు 24 గంటల్లో తెలియజేసి, 7 రోజుల్లో పరిష్కరిస్తాం." % fake}}
+        if _complaint_ceiling_hit():
+            raise HTTPException(429, detail={
+                "en": "Too many complaints are being received right now. Please try again in a few minutes.",
+                "te": "ఇప్పుడు చాలా ఫిర్యాదులు వస్తున్నాయి. కొన్ని నిమిషాల తర్వాత మళ్లీ ప్రయత్నించండి."})
+        try:
+            ok, reason, rec = ECOSYSTEM3.create_public_complaint(
+                subject=str(d.get("subject") or ""),
+                message=str(d.get("message") or ""),
+                category=str(d.get("category") or "general"),
+                contact=str(d.get("contact") or ""),
+                profile_reference=str(d.get("profile_reference") or ""),
+                ip_key=ECOSYSTEM3.complaint_ip_key(ip),
+            )
+        except ValueError:
+            raise HTTPException(400, detail={
+                "en": "Enter a phone number or an email we can reply to, or leave that box empty.",
+                "te": "మేము reply ఇవ్వగలిగే phone number లేదా email ఇవ్వండి, లేదా ఆ బాక్స్ ఖాళీగా వదిలేయండి."})
+        if not ok:
+            if reason == "too_short":
+                raise HTTPException(400, detail={
+                    "en": "Write a subject and what happened (at least 10 characters).",
+                    "te": "విషయం మరియు ఏం జరిగిందో రాయండి (కనీసం 10 అక్షరాలు)."})
+            raise HTTPException(503, detail={
+                "en": "Your complaint could not be saved. Please try again.",
+                "te": "మీ ఫిర్యాదు సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి."})
+        tid = str(rec.get("ticket_id") or "")
+        reachable = bool(rec.get("reachable"))
+        ack = str(rec.get("ack_due_at") or "")
+        if reachable:
+            en = ("Your complaint is recorded. Reference %s. Keep this reference: it is how we find your "
+                  "complaint. We acknowledge a complaint within 24 hours and resolve it within 7 days, "
+                  "and we reply on the contact you gave." % tid)
+            te = ("మీ ఫిర్యాదు నమోదైంది. Reference %s. ఈ reference ను భద్రంగా ఉంచుకోండి — దానితోనే మీ ఫిర్యాదును "
+                  "మేము కనుగొంటాం. ఫిర్యాదు అందినట్టు 24 గంటల్లో తెలియజేసి, 7 రోజుల్లో పరిష్కరిస్తాం. మీరు ఇచ్చిన "
+                  "contact కి reply ఇస్తాం." % tid)
+        else:
+            en = ("Your complaint is recorded. Reference %s. Keep this reference: it is how we find your "
+                  "complaint. You did not give a phone number or email, so we have no way to reply to you. "
+                  "Raise it again with a contact if you want an answer." % tid)
+            te = ("మీ ఫిర్యాదు నమోదైంది. Reference %s. ఈ reference ను భద్రంగా ఉంచుకోండి — దానితోనే మీ ఫిర్యాదును "
+                  "మేము కనుగొంటాం. మీరు phone లేదా email ఇవ్వలేదు, కాబట్టి మేము మీకు reply ఇవ్వలేము. సమాధానం "
+                  "కావాలంటే contact ఇచ్చి మళ్లీ పెట్టండి." % tid)
+        return {"success": True, "reference": tid, "duplicate": reason == "duplicate",
+                "contact_reachable": reachable, "acknowledge_by": ack,
+                "ack_hours": ECOSYSTEM3.PUBLIC_COMPLAINT_ACK_HOURS,
+                "resolve_days": ECOSYSTEM3.PUBLIC_COMPLAINT_RESOLVE_DAYS,
+                "message": {"en": en, "te": te}}
 
     @router.get("/api/support/tickets/{tsap_id}")
     def api_member_support_tickets(tsap_id: str, request: Request = None):
