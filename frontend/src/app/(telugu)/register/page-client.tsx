@@ -2283,6 +2283,20 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               </div>
             )}
 
+            {/* The photo landed in the review band: the account exists and the photo is
+                with the team. Say that, and say it as a check rather than a fault. */}
+            {result.photo_review?.flagged && (
+              <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-900">
+                <div className="font-bold">
+                  {T("మీ ఫోటో పరిశీలనలో ఉంది", "Your photo is being checked")}
+                </div>
+                <div className="mt-1">
+                  {T(result.photo_review?.message_te || "మీ ఫోటో మా టీమ్ చూసి నిర్ధారించే వరకు మీ ప్రొఫైల్‌లో కనిపించదు. ఇప్పుడు మీ నుంచి ఇంకా ఏమీ అవసరం లేదు.",
+                     result.photo_review?.message_en || "Your photo is being checked by our team before it appears on your profile. Nothing else is needed from you right now.")}
+                </div>
+              </div>
+            )}
+
             {/* What you got card */}
             <div className="bg-amber-50/60 border border-gold/30 rounded-2xl p-3.5 text-xs text-slate-700 space-y-1">
               <div className="font-bold text-maroon"><Gift aria-hidden="true" className="mv-registration-result-icon" /> {T("మీ ఖాతా, సంప్రదింపు వివరాల స్టేటస్:", "Your account and contact status:")}</div>

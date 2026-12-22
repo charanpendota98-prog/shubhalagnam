@@ -29,6 +29,20 @@ DARK_MEAN = 42          # kinda = TOO_DARK
 BRIGHT_MEAN = 228       # paina = TOO_BRIGHT (white/overexposed)
 FLAT_STD = 11           # kinda = FLAT (single-color / blank / fake)
 BLUR_VAR = 250.0        # Laplacian variance (480px) kinda = BLURRY (sharp≈460+, blur≈230)
+# Below BLUR_VAR but at or above this, the photo is not refused: it goes to the
+# human queue with a "we are checking" message. The metric is content-dependent -
+# on 39 real portraits its 10th percentile was 162 against a floor of 250, so about
+# one in five sharp portraits was being refused as out of focus, and a refusal at
+# registration means no account at all. A person looking at the photo is the ground
+# truth this number is approximating, and every photo is reviewed before it is
+# visible anyway, so the band costs no extra review work.
+#
+# What this does NOT fix, and must not be read as fixing: the same metric still
+# MISSES blur on detailed scenes (their scores plateau above the floor), so this is
+# triage, not detection. Three of the ten corpus refusals (GLARE, LOW_RES, TOO_DARK)
+# were never inspected, so the true false-rejection rate is somewhere between 18%
+# and 26% and this band does not narrow it.
+REVIEW_BLUR_FLOOR = 100.0
 JPEG_DENSITY = 45.0     # JPEG bytes-per-kilo-pixel kinda = mush/heavy-blur (sharp≈150+, heavy-blur<35)
 GLARE_PCT = 12.0        # % pixels >= 250 paina = GLARE (flash / screen reflection)
 FRAME_BAND = 0.045      # top+bottom dark band >= 4.5% height each = PHOTO_OF_PHOTO frame
@@ -59,6 +73,8 @@ REASONS = {
     "FLAT": ("Image appears blank or nearly uniform", "ఫోటో ఖాళీగా లేదా ఒకే రంగులో ఉంది — స్పష్టమైన అసలు ఫోటోను పంపండి"),
     # Tells the member what to do. The old line said only that the photo was
     # blurry, which names the problem and offers nothing the member can act on.
+    "REVIEW": ("Your photo is being checked by our team before it appears on your profile. Nothing else is needed from you right now.",
+               "మీ ఫోటో మా టీమ్ చూసి నిర్ధారించే వరకు మీ ప్రొఫైల్‌లో కనిపించదు. ఇప్పుడు మీ నుంచి ఇంకా ఏమీ అవసరం లేదు."),
     "BLURRY": ("This photo is out of focus. Take a new one in daylight, hold the phone steady, and check that the face is sharp before you send it. A different photo works too.",
                "ఈ ఫోటో ఫోకస్ లో లేదు. పగటి వెలుతురులో కొత్త ఫోటో తీయండి, ఫోన్ ను స్థిరంగా పట్టుకోండి, ముఖం స్పష్టంగా కనిపిస్తుందో లేదో చూసి పంపండి. మరో ఫోటోను కూడా పంపవచ్చు."),
     # Both signals low. Neither cause can be proven from the file, so the message
@@ -203,6 +219,13 @@ def validate_photo(data: bytes, filename: str = "", *, selfie: bool = False) -> 
         checks["reject_cause"] = "detail"
         return _fail("LOW_DETAIL", checks)
     if blur_low:
+        if blur >= REVIEW_BLUR_FLOOR:
+            # Ambiguous, not refused: the member keeps their registration and a
+            # person decides. The member is told it is being checked, which is true;
+            # "out of focus" would be a claim this number cannot support.
+            checks["blur_review"] = True
+            return {"ok": True, "reason": "REVIEW", "en": REASONS["REVIEW"][0],
+                    "te": REASONS["REVIEW"][1], "checks": checks}
         checks["reject_cause"] = "focus"
         return _fail("BLURRY", checks)
     if density_low:
