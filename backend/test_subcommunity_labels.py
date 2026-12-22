@@ -36,16 +36,18 @@ TELUGU = re.compile(r"[\u0C00-\u0C7F]")
 #: The register, as signed off. The map is data and a name may change, but only by
 #: someone editing the values below in the same commit, which is the deliberate edit
 #: this guard asks for. A name edited in place, in one copy or in both, fails here.
-NAMES_FINGERPRINT = "547c9cbbaab8ec5b91d6a51efe705c746f5e1aa8839c08926e6cdfeafebd79b6"
+#: Last moved on 22 Dec 2026, when three rows still in English were sourced
+#: (Lingadhari Balija, Muria, Koitur): 161 -> 164.
+NAMES_FINGERPRINT = "58e371951467abcd2d901b109567832aa53dc96c9cb3984ad09f393fef7dfbe5"
 MAP_ROWS = 192
-NAMED_ROWS = 161
+NAMED_ROWS = 164
 ENGLISH_ROWS = (
     "Bant", "Dhanujaya", "Dhobi", "Gampa Kamma", "Ganjam Reddy", "Godachati Kamma",
-    "Gopala", "Hatagar", "Hattikankana", "Illuvellani Kamma", "Kabbili", "Koitur",
-    "Lingadhari Balija", "Madiga Dasari", "Mala Ayawaru", "Muria", "Namdev Darji",
-    "Pandava Kalinga", "Penta Telaga", "Raju Balija", "Sadar", "Sadhu Balija",
-    "Samban", "Sarindla", "Shimpi", "Silavanth", "Sistla", "Trivarnika Vysya",
-    "Unnikankana", "Vaniyan", "Vanniyar Raju",
+    "Gopala", "Hatagar", "Hattikankana", "Illuvellani Kamma", "Kabbili",
+    "Madiga Dasari", "Mala Ayawaru", "Namdev Darji", "Pandava Kalinga",
+    "Penta Telaga", "Raju Balija", "Sadar", "Sadhu Balija", "Samban", "Sarindla",
+    "Shimpi", "Silavanth", "Sistla", "Trivarnika Vysya", "Unnikankana", "Vaniyan",
+    "Vanniyar Raju",
 )
 
 
