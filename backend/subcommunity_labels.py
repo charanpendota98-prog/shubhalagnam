@@ -84,16 +84,16 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Karnakammalu": "కరణకమ్ములు",
         "Madhwa": "మధ్వ",
         "Niyogi Brahmin (Aruvela)": "ఆరువెల నియోగి",
-        "Niyogi Brahmin (Nandavarika)": "నందవరీక నియోగి",  # composed; te.wikipedia నందవారికులు writes నందవరీక నియోగ బ్రాహ్మణులు
+        "Niyogi Brahmin (Nandavarika)": "నందవరీక నియోగి",  # te.wikipedia ముద్దరాజు రామన్న: "అతను నందవరీక నియోగి బ్రాహ్మణుడు" - the card prints the article's own words
         "Niyogi Brahmin (Prathamasaki)": "ప్రథమశాఖి",
         "Sistla": "Sistla",  # no Telugu source yet
         "Smartha": "స్మార్త",
         "Sri Vaishnava (Iyengar)": "శ్రీ వైష్ణవ",
-        "Vaidiki Brahmin (Kasalanadu)": "కాసనాట్లు",  # Auchithyam's primary form; it also prints కోసలనాడు
-        "Vaidiki Brahmin (Mulakanadu)": "ములకనాడు వైదిక బ్రాహ్మణ",  # composed: branch + parent, our construction
-        "Vaidiki Brahmin (Telaganya)": "తెలగాణ్య వైదిక బ్రాహ్మణ",  # composed: branch + parent, our construction
-        "Vaidiki Brahmin (Velanadu)": "వేలనాడు వైదిక బ్రాహ్మణ",  # composed: branch + parent, our construction
-        "Vaidiki Brahmin (Venginadu)": "వేంగినాడు వైదిక బ్రాహ్మణ",  # composed: branch + parent, our construction
+        "Vaidiki Brahmin (Kasalanadu)": "కాసనాట్లు",  # te.wikipedia బ్రాహ్మణ lists కాసనాట్లు among the ఉపశాఖలు; Auchithyam prints the same form
+        "Vaidiki Brahmin (Mulakanadu)": "ములకనాడు వైదిక బ్రాహ్మణ",  # composed: te.wikipedia బ్రాహ్మణ has the branch as ములకనాడు/ములకనాట్లు and calls these ఉపశాఖలు of వైదీకీ బ్రాహ్మణులు; the card puts branch first
+        "Vaidiki Brahmin (Telaganya)": "తెలగాణ్య వైదిక బ్రాహ్మణ",  # composed: te.wikipedia బ్రాహ్మణ names తెలగాణ్యులు among the ఉపశాఖలు; joined to వైదిక బ్రాహ్మణ by us
+        "Vaidiki Brahmin (Velanadu)": "వెలనాడు వైదిక బ్రాహ్మణ",  # composed: te.wikipedia బ్రాహ్మణ writes "వైదికి వెలనాడు/వెలనాట్లు"; వెలనాడు is the source spelling, వేలనాడు also circulates
+        "Vaidiki Brahmin (Venginadu)": "వేంగినాడు వైదిక బ్రాహ్మణ",  # composed: te.wikipedia బ్రాహ్మణ has వేంగినాడు/వేంగినాడ్లు as an ఉపశాఖ; joined to వైదిక బ్రాహ్మణ by us
     },
     "Devanga": {
         "Devanga Chettiar": "దేవాంగ చెట్టియార్",
@@ -247,15 +247,15 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Chitteti Reddy": "చిట్టెపు",  # Auchithyam writes చిట్టెపు; చిట్టేటి circulates with no named source
         "Deshathi Reddy": "దేసట్టి",  # Auchithyam writes దేసట్టి; greatreddys writes దేసటి
         "Ganjam Reddy": "Ganjam Reddy",  # no Telugu source yet
-        "Gudati Reddy": "గుడాటి రెడ్డి",  # composed: branch + parent, our construction
+        "Gudati Reddy": "గుడాటి రెడ్డి",  # composed: ఔచిత్యమ్ names గుడాటి one of the శాఖలు of the Reddy కులం ("మోటాటి, గుడాటి, పాకనాటి, పెడకంటి అనే శాఖలు"); రెడ్డి is the community word the same article uses
         "Konda Reddy": "కొండ రెడ్డి",
         "Motati Reddy": "మోటాటి",  # Auchithyam prints both మొటాటి and మోటాటి; greatreddys only మోటాటి
         "Neravati Reddy": "నెరవాటి",  # named-author rule: Auchithyam's form; greatreddys writes నేరేడు, which is also a village
-        "Pakanati Reddy": "పాకనాటి రెడ్డి",  # composed: branch + parent, our construction
-        "Pedakanti Reddy": "పెడకంటి రెడ్డి",  # composed: branch + parent, our construction
-        "Pokanati Reddy": "పోకనాటి రెడ్డి",  # composed: branch + parent, our construction
-        "Renati Reddy": "రేనాటి రెడ్డి",  # composed: branch + parent, our construction
-        "Velnati Reddy": "వెలనాటి రెడ్డి",  # composed: branch + parent, our construction
+        "Pakanati Reddy": "పాకనాటి రెడ్డి",  # composed: ఔచిత్యమ్ lists పాకనాటి as a శాఖ of the Reddy కులం; రెడ్డి is the community word
+        "Pedakanti Reddy": "పెడకంటి రెడ్డి",  # composed: ఔచిత్యమ్ lists పెడకంటి as a శాఖ (its story of the broken axle); some local reports write పడకంటి
+        "Pokanati Reddy": "పోకనాటి రెడ్డి",  # composed: ఔచిత్యమ్ names పోకనాటి among the branches derived from the 36 శాఖలు
+        "Renati Reddy": "రేనాటి రెడ్డి",  # composed: ఔచిత్యమ్ lists రేనాటి (32) in the 36 శాఖలు; రెడ్డి is the community word
+        "Velnati Reddy": "వెలనాటి రెడ్డి",  # composed: ఔచిత్యమ్ writes "వెలనాటి రెడ్లుగా" - the joined form with the plural; the card prints the singular
     },
     "SC Others": {
         "Bindla": "బైండ్ల",  # AP SC list entry 52
@@ -322,12 +322,13 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
 
 #: Rows that are branch plus parent, joined by us rather than quoted from a source.
 COMPOSED: FrozenSet[str] = frozenset({
-    "Niyogi Brahmin (Nandavarika)",
-    "Vaidiki Brahmin (Kasalanadu)",
     "Vaidiki Brahmin (Mulakanadu)",
     "Vaidiki Brahmin (Telaganya)",
     "Vaidiki Brahmin (Velanadu)",
     "Vaidiki Brahmin (Venginadu)",
+    # Niyogi Brahmin (Nandavarika) and Vaidiki Brahmin (Kasalanadu) were here when this set
+    # was written and are not composed: a Telugu source prints each string whole
+    # (నందవరీక నియోగి బ్రాహ్మణుడు, కాసనాట్లు), so both are sourced rows.
     # Chitteti, Deshathi, Motati and Neravati were composed when this set was written and
     # are not any more: their values are the branch word on its own (చిట్టెపు, దేసట్టి,
     # మోటాటి, నెరవాటి), each attested in a source, so there is nothing of ours in the
