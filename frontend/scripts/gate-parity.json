@@ -7,7 +7,7 @@
     "tests/me-save-and-check.spec.ts": "needs: ME_BASE_URL, ME_PHONE, ME_PASSWORD and a seeded member, which CI cannot create. test.skip at line 17 means wiring it now would silently skip, which is worse than an exemption. Wire it when CI can seed a member; save-outcome.test.mjs guards the same outcomes in the gate meanwhile."
   },
   "scripts": {
-    "scripts/robots-single-directive.test.mjs": "A document must not carry two robots directives that disagree. Needs a running server (BASE_URL, default http://localhost:3100); no runner provides one, so this is recorded as not run rather than silently skipped. Wire it to a job with a built server."
+    "scripts/robots-single-directive.test.mjs": "A document must not carry two robots directives that disagree. It needs a running server, and no gate root provides one - test:static has no build - so it cannot be a package.json gate script. It is not left unrun: ci.yml's frontend job starts the build it has just made and runs it against that server, after the build step. It stays listed here because gate-parity counts a test as wired only when a gate root reaches it through package.json. What it adds over tests/robots-single-directive.spec.ts, which runs in the browser job: that spec intercepts the API and covers the eight not-found families; this one runs against the real build with no backend, so it covers the shell and the static routes, where an outage leaves a page answering 200 instead of 404."
   },
   "guards": {
     "deploy/build/build-release.sh": "Runs on the production box, not in CI: it builds a release from a sha and writes BUILD_EXIT_OK. A merge gate has no box to build on. Its marker rule is asserted by the build-marker test in test:static.",

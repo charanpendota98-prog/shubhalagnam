@@ -195,6 +195,36 @@ jobs:
       - run: npm run build
         env:
           BACKEND_URL: http://127.0.0.1:8000
+      # A document must not carry two robots directives that disagree. Three 404s shipped
+      # "noindex" next to "index, follow" before this test existed, and the reason it was
+      # never run was that no job had a server. This job now builds one, so it starts the
+      # build it just made and runs the test against it. Without a backend the 404 families
+      # answer 200 (an outage must not look like a missing page), so what this covers here is
+      # the shell and the static routes; the not-found families are covered with the API
+      # intercepted by tests/robots-single-directive.spec.ts in the browser job.
+      - name: One robots directive per response (served)
+        run: |
+          set -euo pipefail
+          # set -m so the server is its own process group: killing the group on the way out
+          # takes the child next-server with it, where killing the wrapper pid alone leaves it
+          # holding the port. The trap is EXIT rather than a trailing command so it fires on a
+          # failing run too - and it has to, because set -e exits the moment the test fails.
+          set -m
+          BACKEND_URL=http://127.0.0.1:8000 npx next start -p 3100 &
+          SERVER_PID=$!
+          trap 'kill -- -"$SERVER_PID" 2>/dev/null || true' EXIT
+          # A loop that falls through silently runs the test against a dead port and reports a
+          # robots failure that is really a server that never started. Bound it, and say which.
+          up=""
+          for _ in $(seq 1 40); do
+            if curl -fsS -o /dev/null http://127.0.0.1:3100/robots.txt 2>/dev/null; then up=1; break; fi
+            sleep 1
+          done
+          if [ -z "$up" ]; then
+            echo "::error title=Server did not start::next start never answered on 127.0.0.1:3100 within 40s, so the robots-directive test did not run. This is not a robots failure."
+            exit 1
+          fi
+          BASE_URL=http://127.0.0.1:3100 node --test scripts/robots-single-directive.test.mjs
 
   browser-visual:
     name: Responsive viewport checks (shard ${{ matrix.shard }} of 8)
