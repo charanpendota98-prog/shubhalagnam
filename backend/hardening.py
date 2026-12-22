@@ -612,8 +612,9 @@ def rate_limit_hit(request: Request, extra_key: str = "") -> Optional[Dict[str, 
             ABUSE["rate_limited"] += 1
             ABUSE["rate_limit_by_route"][rule_key] = ABUSE["rate_limit_by_route"].get(rule_key, 0) + 1
             abuse_log("rate_limit", f"{request.method} {safe_request_path(request)}", {"ip": identity, "retry_after": retry})
-            return {"limit": max_hits, "window_seconds": window, "retry_after": retry,
-                    "message_telugu": f"చాలా fast గా try చేస్తున్నారు — {retry} sec తర్వాత మళ్లీ try చెయ్యండి"}
+            # No sentence here: too_many() owns the wording, so an IP bucket cannot
+            # answer in only one language or blame the reader for a shared bucket.
+            return {"limit": max_hits, "window_seconds": window, "retry_after": retry}
         bucket.append(now)
     return None
 
@@ -982,10 +983,30 @@ def apply_security_headers(headers) -> None:
 
 
 def too_many(limit_info: Dict[str, Any]) -> JSONResponse:
+    """429 for a bucket that was hit.
+
+    The sentence has to be true about the person reading it. Every caller of this
+    helper buckets on the client IP, and one public address is commonly shared by
+    many subscribers behind carrier CGNAT, so "you are going too fast" can be false:
+    a member who sent a single request can trip a bucket a stranger on the same
+    address filled. So the message says the limit is shared and names the wait, and
+    it still tells someone who really is hammering the site that they are being
+    slowed down. Both languages come from here, in one place, so no caller can
+    answer in only one of them.
+    """
+    retry = int(limit_info.get("retry_after", 60) or 60)
+    shared_te = (f"ఈ network నుంచి ఇప్పుడు చాలా requests వచ్చాయి. ఇది ఒకే internet connection "
+                 f"వాడే అందరికీ పంచుకున్న పరిమితి — మీరు ఎక్కువ పంపకపోయినా ఇది చేరుకోవచ్చు. "
+                 f"{retry} సెకన్ల తర్వాత మళ్లీ ప్రయత్నించండి.")
+    shared_en = ("Too many requests from this network right now. This limit is shared by everyone "
+                 "on the same internet connection, so it can be reached without you sending many "
+                 f"requests. Try again in {retry} seconds.")
     return JSONResponse(status_code=429, content={
         "success": False, "error": "rate_limited", **limit_info,
-        "help_telugu": "Anti-spam protection — కొంచెం ఆగి మళ్లీ try చెయ్యండి."},
-        headers={"Retry-After": str(limit_info.get("retry_after", 60))})
+        "message_telugu": limit_info.get("message_telugu") or shared_te,
+        "message_en": limit_info.get("message_en") or shared_en,
+        "help_telugu": "Anti-spam protection — ఇది ఒకే network వాడే అందరికీ పంచుకున్న పరిమితి."},
+        headers={"Retry-After": str(retry)})
 
 
 # ---------------------------------------------------------------------------

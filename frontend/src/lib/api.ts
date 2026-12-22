@@ -21,10 +21,22 @@ function hasUntranslatedTelugu(text: string): boolean {
   return TELUGU_SCRIPT.test(text) || ROMAN_TELUGU.test(text);
 }
 
+// A machine code is not a message. `error: "rate_limited"` used to be chosen as the
+// English text because it is ASCII and free of Telugu, so a member was shown the raw
+// code. Anything shaped like an identifier is a code and is skipped, whatever field
+// it arrives in, so this holds for every endpoint and not only the one that was
+// noticed.
+const IDENTIFIER_SHAPE = /^[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)*$/;
+function looksLikeMachineCode(value: string): boolean {
+  const text = value.trim();
+  if (!text || !IDENTIFIER_SHAPE.test(text)) return false;
+  return text.includes("_") || /^[A-Z0-9]+$/.test(text);
+}
+
 function cleanEnglishCandidate(value: unknown): string {
   if (typeof value !== "string") return "";
   const text = value.trim();
-  if (!text || hasUntranslatedTelugu(text)) return "";
+  if (!text || hasUntranslatedTelugu(text) || looksLikeMachineCode(text)) return "";
   return text;
 }
 
@@ -40,7 +52,7 @@ export function apiDisplayMessage(payload: unknown, telugu: boolean, fallback = 
       const text = candidate.trim();
       // Explicit Telugu fields may contain useful names such as QR or UTR.
       // Unlabelled legacy text must be Telugu-only, not a mixed/English error.
-      if (telugu ? TELUGU_SCRIPT.test(text) && (index < 4 || !/[A-Za-z]/.test(text)) : !hasUntranslatedTelugu(text)) return text;
+      if (telugu ? TELUGU_SCRIPT.test(text) && (index < 4 || !/[A-Za-z]/.test(text)) : !hasUntranslatedTelugu(text) && !looksLikeMachineCode(text)) return text;
     }
     if (candidate && typeof candidate === "object" && !Array.isArray(candidate)) {
       const localized = candidate as Record<string, unknown>;
