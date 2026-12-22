@@ -13,8 +13,9 @@
 #      store JSON parses, so a database that opens but is missing photos fails instead of passing.
 #      The counts of payments, orders, interests, views, vendors and registrations are asserted
 #      only when the archive carries data/state/data_db.json; if that file is missing they are
-#      printed as notes and the run can still pass. That clause is a remaining gap, not a design
-#      choice, and it is closed in the patch that follows this one.
+#      printed as notes and the run can still pass only when MANIFEST.txt declares no counts at
+#      all. If the manifest declares any count.* line and the store JSON is missing, the restore
+#      fails: a guard that cannot see its own subject must not report a pass.
 #   4. The hash is compared against the archive that was passed on the command line, not against
 #      whatever filename the sidecar happens to name. `sha256sum -c` reads the name out of the
 #      sidecar, so a directory holding an older intact archive made a truncated file pass the gate.
@@ -147,7 +148,19 @@ if os.path.exists(dbj):
             else:
                 notes.append('count.%s: not present in data_db.json' % key)
 else:
-    notes.append('data_db.json: not in the archive, count.* lines were not checked')
+    # A missing store JSON used to be a note, so an archive that dropped it printed RESTORE PASSED
+    # with the payments/orders/interests/views/vendors/registrations counts silently unchecked - a
+    # guard that cannot see its own subject. If the manifest declares counts, their absence is a
+    # failure. If it declares none, there is nothing to check and saying so is honest.
+    declared = [k for k in ('count.users', 'count.payments', 'count.orders', 'count.interests',
+                            'count.views', 'count.vendors', 'count.registrations')
+                if man.get(k) is not None]
+    if declared:
+        problems.append('data_db.json is missing from the archive but MANIFEST.txt declares %s; '
+                        'those counts cannot be checked, so this restore is not proven'
+                        % ', '.join(declared))
+    else:
+        notes.append('data_db.json: not in the archive and the manifest declares no counts to check')
 stores = glob.glob(os.path.join(D, 'data', 'stores', '*.json'))
 notes.append(f"store files: {len(stores)}")
 if not stores:
