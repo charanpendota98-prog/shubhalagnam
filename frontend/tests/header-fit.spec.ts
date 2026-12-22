@@ -9,6 +9,21 @@ for(const lang of ['en','te'])for(const authenticated of [false,true])test(`head
   const header=page.locator('header.brand-header'),nav=header.getByRole('navigation'),details=header.locator('details.header-menu-disclosure'),menu=details.locator('summary[aria-controls="mobile-menu"]');
   const geometry=await header.evaluate(h=>{const brand=h.querySelector('a.header-home')!,word=brand.querySelector('.brand-name')!,last=brand.querySelector('.brand-name-accent')!;const b=brand.getBoundingClientRect(),w=word.getBoundingClientRect(),l=last.getBoundingClientRect();const siblings=Array.from(brand.parentElement!.children).filter(e=>e!==brand&&getComputedStyle(e).display!=='none').map(e=>e.getBoundingClientRect().left);return{brandRight:b.right,wordRight:w.right,paintRight:l.right,nextLeft:Math.min(...siblings),overflow:document.documentElement.scrollWidth>innerWidth}});
   expect(geometry.wordRight,`word ${width}`).toBeLessThanOrEqual(geometry.nextLeft);expect(geometry.paintRight,`paint ${width}`).toBeLessThanOrEqual(geometry.nextLeft);expect(geometry.overflow).toBeFalsy();
+  /* A control that carries a min-w-* utility has to measure at least that wide.
+     The universal `* { min-width: 0 }` reset beat these utilities before #700,
+     so the logout control carried min-w-11 and rendered 12px while its height
+     was right at 44: the 44px assertions below only check height, and only
+     inside the drawer, so nothing here could see it. Reading each control's own
+     class means the guard cannot go stale as controls are added. */
+  const narrow=await header.evaluate((h)=>{
+    const scale:Record<string,number>={'0':0,'1':4,'2':8,'3':12,'4':16,'5':20,'6':24,'7':28,'8':32,'9':36,'10':40,'11':44,'12':48,'14':56,'16':64,'20':80,'24':96};
+    const want=(cls:string)=>{const arb=cls.match(/^min-w-\[(\d+(?:\.\d+)?)px\]$/);if(arb)return parseFloat(arb[1]);const n=cls.match(/^min-w-(\d+(?:\.\d+)?)$/);return n?(scale[n[1]]??null):null;};
+    return Array.from(h.querySelectorAll('a,button,summary,span'))
+      .filter((e)=>{const r=e.getBoundingClientRect();const cs=getComputedStyle(e);return r.width>0&&r.height>0&&cs.visibility!=='hidden'&&cs.display!=='none';})
+      .map((e)=>{const cls=((e.className||'')+'').split(/\s+/).find((c)=>c.startsWith('min-w-'));const w=cls?want(cls):null;const r=e.getBoundingClientRect();return cls&&w!==null?{t:((e.textContent||'').trim()||e.getAttribute('aria-label')||e.tagName).replace(/\s+/g,' ').slice(0,18),cls,want:w,w:Math.round(r.width)}:null;})
+      .filter((x):x is {t:string;cls:string;want:number;w:number}=>x!==null&&x.w<x.want);
+  });
+  expect(narrow,`controls narrower than their own min-w ${lang} ${authenticated?'member':'guest'} ${width}`).toEqual([]);
   if(width<1366){await expect(nav).toBeHidden();await expect(menu).toBeVisible();const target=await menu.boundingBox();expect(target!.width).toBeGreaterThanOrEqual(44);expect(target!.height).toBeGreaterThanOrEqual(44);await menu.click();await expect(details).toHaveJSProperty('open',true);await expect(page.locator('#mobile-menu')).toBeVisible();
    /* Everything a thumb can hit inside the open drawer, not only the bar: the
       drawer's own language toggle is a different control from the header's, and
