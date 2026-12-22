@@ -13,6 +13,7 @@ import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
 import { Duo } from "@/lib/duo";
 import { apiDisplayMessage, authHeaders, readApiJson } from "@/lib/api";
+import ListStatusAnnouncer from "@/components/ListStatusAnnouncer";
 
 type Tier = {
   code: string;
@@ -33,6 +34,7 @@ export default function SpotlightPromotionPage() {
   const [tiers, setTiers] = useState<Record<string, Tier>>({});
   const [ratesLoading, setRatesLoading] = useState(true);
   const [paymentConfig, setPaymentConfig] = useState<{ mode: string; upi_id?: string } | null>(null);
+  const planCount = Object.keys(tiers).length;
   const [selectedPlan, setSelectedPlan] = useState("SPOT_7");
   const [tsapId, setTsapId] = useState("");
   const [headline, setHeadline] = useState("");
@@ -184,6 +186,20 @@ export default function SpotlightPromotionPage() {
             {/* Form Column */}
             <form onSubmit={handleSubmit} className="lg:col-span-2 bg-white rounded-3xl p-6 sm:p-8 border border-gold/30 shadow-md space-y-6">
               
+              {/* One region for the plan-rates read, mounted with the form rather
+                  than inside the loading branch: the old role="status" line
+                  unmounted when the rates arrived, so a screen reader user heard
+                  "Loading current plans…" and then nothing. The count is the
+                  number of plans that actually came back. */}
+              <ListStatusAnnouncer
+                testId="status-spotlight-plans"
+                state={ratesLoading ? "loading" : "ready"}
+                loading={te ? "ప్లాన్లు లోడ్ అవుతున్నాయి." : "Loading current plans."}
+                loaded={planCount === 0
+                  ? (te ? "ప్లాన్లు లోడ్ అయ్యాయి. ఇప్పుడు ప్లాన్లు అందుబాటులో లేవు." : "Plans loaded. None are available right now.")
+                  : (te ? `ప్లాన్లు లోడ్ అయ్యాయి: ${planCount}.` : `Plans loaded: ${planCount}.`)}
+              />
+
               {error && (
                 <div role="alert" className="bg-red-50 border border-red-300 text-red-700 p-3.5 rounded-2xl text-xs font-semibold">
                   {error}
@@ -196,7 +212,7 @@ export default function SpotlightPromotionPage() {
                   1. {te ? "ప్లాన్ ఎంచుకోండి" : "Select Promotion Plan"}
                 </label>
                 {ratesLoading ? (
-                  <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600" role="status">{te ? "ప్లాన్‌లను లోడ్ చేస్తున్నాం…" : "Loading current plans…"}</p>
+                  <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">{te ? "ప్లాన్‌లను లోడ్ చేస్తున్నాం…" : "Loading current plans…"}</p>
                 ) : Object.keys(tiers).length ? (
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     {Object.values(tiers).map((plan) => (

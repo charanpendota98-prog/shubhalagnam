@@ -69,6 +69,7 @@ import DistrictAdBanner from "@/components/DistrictAdBanner";
 import QuickUnlockModal from "@/components/QuickUnlockModal";
 import WhatsAppProposalModal from "@/components/WhatsAppProposalModal";
 import CategorizedMatchesBar from "@/components/CategorizedMatchesBar";
+import ListStatusAnnouncer from "@/components/ListStatusAnnouncer";
 import { PillScroller } from "@/components/ui";
 
 type Row = Record<string, any>;
@@ -178,6 +179,13 @@ export default function MatchesPage() {
   const [total, setTotal] = useState<number>(0);
   const [nextOffset, setNextOffset] = useState(0);
   const [loading, setLoading] = useState<boolean>(true);
+  // The results heading carries aria-live, and it is server-rendered holding
+  // "Searching…". A live region that arrives already holding its text has
+  // nothing to change, so the loading half was never announced - only the
+  // loaded half was. Rendering it empty on the server and setting the text from
+  // this effect makes both ends real changes to the same node.
+  const [headingLive, setHeadingLive] = useState(false);
+  useEffect(() => { setHeadingLive(true); }, []);
   const [searchPending, setSearchPending] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState(false);
@@ -1747,7 +1755,7 @@ export default function MatchesPage() {
             <div className="mv-surface mv-surface__body mv-card flex flex-wrap items-center justify-between gap-3 !p-3.5 sm:!p-4">
               <div>
                 <h2 aria-live="polite" aria-atomic="true" className="text-base font-black text-slate-900 sm:text-lg">
-                  <Search aria-hidden="true" className="mr-1 inline h-4 w-4" />{loading || searchPending
+                  <Search aria-hidden="true" className="mr-1 inline h-4 w-4" />{!headingLive ? "" : loading || searchPending
                     ? (te ? "వెతుకుతున్నాము…" : "Searching…")
                     : requestError
                       ? (te ? "ప్రొఫైళ్లను లోడ్ చేయలేకపోయాం" : "Could not load profiles")
@@ -2164,6 +2172,27 @@ export default function MatchesPage() {
                 </div>
               </div>
 
+              {/* One region for this read, mounted with the section rather than
+                  inside the panel: the loading line used to be a role="status"
+                  that unmounted when the list arrived, so a screen reader user
+                  heard "Loading saved searches…" and then nothing. */}
+              <ListStatusAnnouncer
+                testId="status-matches-saved-searches"
+                state={
+                  !sessionReady || !myTsapId || !sessionAuthenticated
+                    ? "idle"
+                    : savedSearchesLoadError
+                      ? "error"
+                      : savedSearchesLoaded
+                        ? "ready"
+                        : "loading"
+                }
+                loading={te ? "మీ దాచుకున్న వెతుకుడులు లోడ్ అవుతున్నాయి." : "Loading your saved searches."}
+                loaded={savedSearches.length === 0
+                  ? (te ? "వెతుకుడులు లోడ్ అయ్యాయి. దాచుకున్న వెతుకుడులు ఇంకా లేవు." : "Saved searches loaded. There are none yet.")
+                  : (te ? `వెతుకుడులు లోడ్ అయ్యాయి: ${savedSearches.length}.` : `Saved searches loaded: ${savedSearches.length}.`)}
+              />
+
               {savedSearchNotice && (
                 <div role={savedSearchNotice.tone === "error" ? "alert" : "status"} aria-live={savedSearchNotice.tone === "error" ? "assertive" : "polite"} className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-xs ${savedSearchNotice.tone === "error" ? "border-amber-200 bg-amber-50 text-amber-950" : "border-emerald-200 bg-emerald-50 text-emerald-950"}`}>
                   <span className="min-w-0 flex-1">{savedSearchNotice.text}</span>
@@ -2178,7 +2207,7 @@ export default function MatchesPage() {
               {savedSearchPanelOpen && (
                 <div id="saved-search-panel" className="mt-3 space-y-2 border-t border-slate-100 pt-3">
                   {!sessionReady || !savedSearchesLoaded ? (
-                    <p role="status" className="text-sm text-slate-500">{te ? "Saved searches లోడ్ అవుతున్నాయి…" : "Loading saved searches…"}</p>
+                    <p className="text-sm text-slate-500">{te ? "Saved searches లోడ్ అవుతున్నాయి…" : "Loading saved searches…"}</p>
                   ) : !myTsapId || !sessionAuthenticated ? (
                     <div className="rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
                       <p>{te ? "Saved searches మీ ఖాతా‌లోనే ఉంటాయి. వాటిని చూడటానికి login చేయండి." : "Saved searches are private to your account. Sign in to view them."}</p>
