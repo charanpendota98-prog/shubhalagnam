@@ -391,13 +391,13 @@ export default function RequestsPage({ initialSession }: { initialSession?: Init
           step="02"
           eyebrow={te ? "మన వివాహ · పరిచయాలు" : "MANA VIVAHA · CONNECTIONS"}
           title={te ? "మీ ఆసక్తి రిక్వెస్ట్‌లు." : "Your interest requests."}
-          lead={te ? "ఇక్కడ చాట్ సదుపాయం లేదు. ప్రొఫైల్ యజమాని అప్రూవ్ చేసిన తర్వాతే సంప్రదింపు వివరాలు కనిపిస్తాయి." : "No in-app chat. Contact details follow the profile owner's acceptance."}
+          lead={te ? "సభ్యుల మధ్య చాట్ లేదు. ప్రొఫైల్ యజమాని అప్రూవ్ చేసిన తర్వాతే సంప్రదింపు వివరాలు కనిపిస్తాయి." : "No chat between members. Contact details follow the profile owner's acceptance."}
         />
         <ProfileCompletionPrompt />
         <section className="requests-identity" aria-label={te ? "ఎలా పని చేస్తుంది" : "How this works"}>
           <details className="requests-rules"><summary>{te ? "అనుమతి, క్రెడిట్లు, మెసేజ్ చేరడం గురించి" : "Consent, credits and delivery rules"}</summary>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="mv-chip">{te ? "ఇక్కడ చాట్ లేదు" : "No in-app chat"}</span>
+              <span className="mv-chip">{te ? "సభ్యుల చాట్ లేదు" : "No member chat"}</span>
               <span className="mv-chip">{te ? "ఆసక్తి రిక్వెస్ట్" : "Interest request"}</span>
               <span className="mv-chip">{te ? "అప్రూవల్ తర్వాత సంప్రదింపు వివరాలు" : "Contact after acceptance"}</span>
             </div>
@@ -716,7 +716,7 @@ export default function RequestsPage({ initialSession }: { initialSession?: Init
                     <li>{te ? "ప్రొఫైల్ యజమాని అప్రూవ్ చేసిన తర్వాత, సంబంధిత ఖాతాలు‌లో సంప్రదింపు వివరాలు కనిపిస్తాయి. సమాచారం అందుతుందని హామీ లేదు." : "After owner acceptance, contact details appear in the request you sent; the WhatsApp message may not arrive"}</li>
                     <li>{te ? "డిక్లైన్ చేస్తే లేదా ఏడు రోజుల పాటు రిప్లై రాకపోతే ఎక్స్‌పైరీ అయితే 1 రిక్వెస్ట్ క్రెడిట్ ఒకసారి తిరిగి వస్తుంది. క్యాష్ రీఫండ్ కాదు." : "Decline or seven-day no-response expiry returns one request credit once (not a cash refund)"}</li>
                   </ol>
-                  <div className="mt-3 text-[11px] text-gray-600">{te ? "ఇక్కడ చాట్ లేదు. అవాంఛిత ప్రవర్తనను ఫిర్యాదు చేయవచ్చు లేదా బ్లాక్ చేయవచ్చు. బయట జరిగే కాల్స్, సందేశాలను ఈ సేవ నియంత్రించదు." : "No in-site chat. Use report/block controls for unwanted behavior; the service cannot control external calls/messages."}</div>
+                  <div className="mt-3 text-[11px] text-gray-600">{te ? "సభ్యుల మధ్య చాట్ లేదు. అవాంఛిత ప్రవర్తనను ఫిర్యాదు చేయవచ్చు లేదా బ్లాక్ చేయవచ్చు. బయట జరిగే కాల్స్, సందేశాలను ఈ సేవ నియంత్రించదు. సహాయం కోసం ఉన్న chat అధికారిక సమాచారం నుంచి మాత్రమే సమాధానం ఇస్తుంది." : "No chat between members. Use report/block controls for unwanted behavior; the service cannot control external calls/messages. The help chat answers from approved information only."}</div>
                 </div>
               )}
 
@@ -946,7 +946,7 @@ function SessionCheckShell({ te }: { te: boolean }) {
           step="02"
           eyebrow={te ? "మన వివాహ · పరిచయాలు" : "MANA VIVAHA · CONNECTIONS"}
           title={te ? "మీ ఆసక్తి రిక్వెస్ట్‌లు." : "Your interest requests."}
-          lead={te ? "ఇక్కడ చాట్ సదుపాయం లేదు. ప్రొఫైల్ యజమాని అప్రూవ్ చేసిన తర్వాతే సంప్రదింపు వివరాలు కనిపిస్తాయి." : "No in-app chat. Contact details follow the profile owner's acceptance."}
+          lead={te ? "సభ్యుల మధ్య చాట్ లేదు. ప్రొఫైల్ యజమాని అప్రూవ్ చేసిన తర్వాతే సంప్రదింపు వివరాలు కనిపిస్తాయి." : "No chat between members. Contact details follow the profile owner's acceptance."}
         />
         <div className="mv-surface mv-surface__body mt-4" role="status" aria-live="polite" aria-busy="true">
           <p className="text-sm font-bold text-maroon">{te ? "మీ సెషన్‌ను చెక్ చేస్తున్నాం…" : "Checking your session…"}</p>

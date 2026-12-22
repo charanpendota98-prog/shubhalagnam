@@ -58,10 +58,10 @@ const TIPS = [
   },
   {
     "icon": "🚫",
-    "title": "యాప్‌లో చాట్ లేదు — జాగ్రత్తగా సంప్రదించండి",
-    "title_en": "There is no chat on this site",
-    "telugu": "మన సైట్‌లో చాట్ లేదు. ఆసక్తి అంగీకరించిన తర్వాత — మీరు నేరుగా మాట్లాడుకోవచ్చు (మేము మధ్యలో ఉండం).",
-    "en": "This site has no chat. After an interest is accepted you talk to each other directly, and we are not in the middle."
+    "title": "సభ్యుల మధ్య చాట్ లేదు — జాగ్రత్తగా సంప్రదించండి",
+    "title_en": "No chat between members",
+    "telugu": "సభ్యుల మధ్య చాట్ లేదు. ఆసక్తి అంగీకరించిన తర్వాత మీరు నేరుగా మాట్లాడుకోవచ్చు (మేము మధ్యలో ఉండం). సహాయం కోసం ఒక chat ఉంది; అది అధికారిక సమాచారం నుంచి మాత్రమే సమాధానం ఇస్తుంది, మరొక సభ్యుడికి సందేశం పంపదు.",
+    "en": "There is no chat between members. After an interest is accepted you talk to each other directly, and we are not in the middle. The site does have a help chat: it answers from approved information and cannot message another member."
   }
 ];
 

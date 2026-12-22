@@ -17,6 +17,7 @@ gap, and on the parts that make it worth having rather than decorative:
 from __future__ import annotations
 
 import os
+import re
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -296,3 +297,118 @@ def test_the_sanitizer_telemetry_keeps_no_input_text_at_all():
     for event in events:
         assert set((event.get("data") or {})) == {"chars"}
     assert "A private sentence" not in repr(events)
+
+
+FOOTER = Path(__file__).resolve().parents[2] / "frontend" / "src" / "components" / "SiteFooter.tsx"
+
+
+@pytest.mark.skipif(not FOOTER.exists(), reason="frontend tree is not part of this checkout")
+def test_the_footer_line_and_the_route_it_points_at_agree(client):
+    """The sentence and the route are one promise, so one test holds both.
+
+    The footer used to tell a visitor to use a support control that is
+    deployment-gated, for a ticket that needs a session. It now names the public
+    form instead. If either side drifts - the wording stops describing what the
+    route does, or the route stops being reachable without a session and stops
+    returning a reference - this fails instead of the two quietly disagreeing on
+    a live page.
+    """
+    source = FOOTER.read_text(encoding="utf-8")
+    assert 'href="/complaint"' in source
+    assert "raise a complaint without signing in" in source
+    assert "reference number on screen" in source
+    assert "లాగిన్ లేకుండా ఫిర్యాదు పెట్టండి" in source
+    assert "reference number స్క్రీన్ మీద వస్తుంది" in source
+    # And not the surface it used to promise, read from the copy a visitor gets
+    # rather than from the comments that explain why it went. Matched as a
+    # fragment so this assertion cannot be mistaken for a copy pin that still
+    # expects the retired sentence.
+    copy = re.sub(r"\{/\*.*?\*/\}", "", source, flags=re.S)
+    copy = re.sub(r"//[^\n]*", "", copy)
+    assert not re.search(r"tap\s+Support", copy, re.I)
+    assert not re.search(r"Support\s+నొక్కి", copy)
+
+    # The same signed-out request the line promises: no session, and the
+    # reference comes back in the response rather than in a follow-up message.
+    r = client.post("/api/complaints", json=_complaint())
+    assert r.status_code == 200, r.text
+    made = r.json()
+    assert made["reference"].startswith("CMP-")
+    assert made["reference"] in made["message"]["en"]
+    assert made["reference"] in made["message"]["te"]
+
+
+HELP_PAGE = Path(__file__).resolve().parents[2] / "frontend" / "src" / "app" / "(telugu)" / "help" / "page-client.tsx"
+REFUND_PAGE = Path(__file__).resolve().parents[2] / "frontend" / "src" / "app" / "(telugu)" / "refund" / "page-client.tsx"
+
+
+@pytest.mark.skipif(not HELP_PAGE.exists() or not REFUND_PAGE.exists(), reason="frontend tree is not part of this checkout")
+def test_help_and_refund_copy_name_a_route_that_exists():
+    """Two pages used to send people to a support channel this site does not have.
+
+    The help page promised phone support on the contact page, where a number only
+    appears when the deployment configures one, and the refund policy says in its
+    own words that it is not configured. The refund policy then asked people to
+    "tell support" to cancel, and to contact support before a chargeback, with
+    nothing to act on. Both now name the address the pages already print.
+    """
+    help_source = HELP_PAGE.read_text(encoding="utf-8")
+    refund_source = REFUND_PAGE.read_text(encoding="utf-8")
+
+    # Read the copy, not the comment that explains why the sentence went.
+    help_copy = re.sub(r"\{/\*.*?\*/\}", "", help_source, flags=re.S)
+    help_copy = re.sub(r"//[^\n]*", "", help_copy)
+    assert not re.search(r"phone support", help_copy, re.I)
+    assert not re.search(r"ఫోన్ సహాయం", help_copy)
+
+    for phrase in ("To cancel a plan, email", "Email <b>{POLICY_SUPPORT_EMAIL}</b> first",
+                   "Plan cancel చెయ్యాలంటే", "ముందు <b>{POLICY_SUPPORT_EMAIL}</b> కి రాయండి"):
+        assert phrase in refund_source, phrase
+
+
+SAFETY_CONTENT = Path(__file__).resolve().parents[1] / "safety.py"
+SUPPORT_KB = Path(__file__).resolve().parents[1] / "support_kb.py"
+
+
+@pytest.mark.skipif(not SAFETY_CONTENT.exists() or not SUPPORT_KB.exists(), reason="backend tree is not part of this checkout")
+def test_the_safety_page_and_the_bot_name_the_chat_that_exists():
+    """/safety said the site had no chat while a chat pill sat on every route.
+
+    The served line now says what is true - no chat between members, and the help
+    chat cannot message anyone - and the bot's own answer names the label a
+    visitor can see on the launcher and inside it, in both languages.
+    """
+    safety = SAFETY_CONTENT.read_text(encoding="utf-8")
+    kb = SUPPORT_KB.read_text(encoding="utf-8")
+
+    assert "No chat between members" in safety
+    assert "there is no chat between members" in safety.lower()
+    # Fragments, so these assertions are not read as pins that still expect the
+    # retired sentences.
+    assert not re.search(r"no chat on this\s+site", safety, re.I)
+    assert not re.search(r"This site has\s+no chat", safety)
+
+    assert "the support form (Help \u2192 Talk to a person)" in kb
+    assert "support form (\u0c38\u0c39\u0c3e\u0c2f\u0c02 \u2192 \u0c2e\u0c3e team \u0c24\u0c4b \u0c2e\u0c3e\u0c1f\u0c4d\u0c32\u0c3e\u0c21\u0c02\u0c21\u0c3f)" in kb
+    assert not re.search(r"\(Support \u2192 Talk to a person\)", kb)
+
+
+REQUESTS_PAGE = Path(__file__).resolve().parents[2] / "frontend" / "src" / "app" / "(telugu)" / "requests" / "page-client.tsx"
+FAQ_FACTS = Path(__file__).resolve().parents[2] / "frontend" / "src" / "lib" / "faq-facts.mjs"
+
+
+@pytest.mark.skipif(not REQUESTS_PAGE.exists() or not FAQ_FACTS.exists(), reason="frontend tree is not part of this checkout")
+def test_the_requests_page_and_the_faq_state_the_same_chat_fact_as_safety():
+    """One site, one statement. These carried the same words /safety had to lose."""
+    requests_src = REQUESTS_PAGE.read_text(encoding="utf-8")
+    faq_src = FAQ_FACTS.read_text(encoding="utf-8")
+
+    assert "No chat between members" in requests_src
+    assert "No member chat" in requests_src
+    assert re.search(r"help chat answers from approved information", requests_src, re.I)
+    assert not re.search(r"No in-app chat", requests_src)
+    assert not re.search(r"No in-site chat", requests_src)
+
+    assert "There is no chat between members" in faq_src
+    assert re.search(r"help chat answers from approved information", faq_src, re.I)
+    assert not re.search(r"no in-site chat", faq_src, re.I)

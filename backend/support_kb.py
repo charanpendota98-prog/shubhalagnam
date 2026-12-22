@@ -149,8 +149,11 @@ def ph_support_form(lang: str) -> str:
     The address beside it is the owner's chosen public contact (14 Nov 2026). Whether mail sent to it is
     read has never been established, so it is offered as the second way to reach him, not the only one.
     """
-    return ("the support form (Support → Talk to a person)" if lang == "en"
-            else "support form (Support → Talk to a person)")
+    # The launcher is labelled "Help" in English and "సహాయం" in Telugu, and the
+    # chip inside it is "Talk to a person" / "మా team తో మాట్లాడండి". Naming a
+    # "Support" control sent people looking for a label that is on no page.
+    return ("the support form (Help → Talk to a person)" if lang == "en"
+            else "support form (సహాయం → మా team తో మాట్లాడండి)")
 
 
 PLACEHOLDERS: Dict[str, Callable[[str], str]] = {
@@ -342,7 +345,7 @@ CARDS: List[Dict] = [
       ("Paid but credits missing", "Paid చేసాను కానీ credits రాలేదు"),
       ("Yes, this is covered. Send us the details and we will fix it or refund.", "అవును, దీనికి పరిష్కారం ఉంది. వివరాలు పంపండి, fix లేదా refund చేస్తాం."),
       ("If your payment went through but credits were not added, raise a ticket in {{SUPPORT_FORM}}, or write to {{SUPPORT_EMAIL}} with your Profile ID, payment date, amount, the payment reference or transaction ID, and a screenshot. If one order was paid twice, we verify and refund in {{DUP_REFUND_MIN}} to {{DUP_REFUND_MAX}} working days. For a missing-credits problem we target a fix or refund within {{TECH_FIX_HOURS}} hours of your report. You can also tap Talk to a person to log it with our team.",
-       "Payment అయింది కానీ credits రాకపోతే, Profile ID, payment date, amount, payment reference లేదా transaction ID, screenshot తో {{SUPPORT_FORM}} లో ticket పెట్టండి, లేదా {{SUPPORT_EMAIL}} కి రాయండి. ఒకే order రెండుసార్లు pay అయితే verify చేసి {{DUP_REFUND_MIN}} నుంచి {{DUP_REFUND_MAX}} working days లో refund చేస్తాం. Credits రాకపోతే, మీరు report చేసిన {{TECH_FIX_HOURS}} గంటల్లో fix లేదా refund చేయడం మా లక్ష్యం. మా team కి తెలియజేయడానికి Talk to a person కూడా నొక్కవచ్చు."),
+       "Payment అయింది కానీ credits రాకపోతే, Profile ID, payment date, amount, payment reference లేదా transaction ID, screenshot తో {{SUPPORT_FORM}} లో ticket పెట్టండి, లేదా {{SUPPORT_EMAIL}} కి రాయండి. ఒకే order రెండుసార్లు pay అయితే verify చేసి {{DUP_REFUND_MIN}} నుంచి {{DUP_REFUND_MAX}} working days లో refund చేస్తాం. Credits రాకపోతే, మీరు report చేసిన {{TECH_FIX_HOURS}} గంటల్లో fix లేదా refund చేయడం మా లక్ష్యం. మా team కి తెలియజేయడానికి మా team తో మాట్లాడండి కూడా నొక్కవచ్చు."),
       ["i paid two times by mistake", "paid twice by mistake", "money deducted plan not active", "payment done but credits not added", "money deducted credits not received", "paid twice", "double payment", "payment failed but money cut",
        "payment ayindi credits raaledu", "dabbulu cut ayyayi credits ledu", "rendu sarlu payment ayindi", "payment fail ayindi dabbulu poyayi",
        "డబ్బులు కట్ అయ్యాయి credits రాలేదు", "రెండుసార్లు payment అయింది", "payment అయింది కానీ credits రాలేదు"],
@@ -360,7 +363,7 @@ CARDS: List[Dict] = [
       ("How to ask for a refund", "Refund ఎలా అడగాలి"),
       ("Email us the payment details; we reply within {{REFUND_REPLY_DAYS}} working days.", "Payment వివరాలతో email చేయండి; {{REFUND_REPLY_DAYS}} working days లో reply ఇస్తాం."),
       ("Raise a ticket in {{SUPPORT_FORM}}, or write to {{SUPPORT_EMAIL}} with your Profile ID, payment date, amount, payment reference or transaction ID, and one line on the reason. We tell you approve or decline within {{REFUND_REPLY_DAYS}} working days. If approved, the money is credited to your bank or UPI, and reaches it in {{REFUND_CREDIT_MIN}} to {{REFUND_CREDIT_MAX}} working days, depending on your bank. You can also tap Talk to a person to log it with our team.",
-       "Profile ID, payment date, amount, payment reference లేదా transaction ID, కారణం ఒక్క లైన్ లో {{SUPPORT_FORM}} లో ticket పెట్టండి, లేదా {{SUPPORT_EMAIL}} కి రాయండి. {{REFUND_REPLY_DAYS}} working days లో approve లేదా decline తెలియజేస్తాం. Approve అయితే మీ bank లేదా UPI కి డబ్బు వస్తుంది, bank బట్టి {{REFUND_CREDIT_MIN}} నుంచి {{REFUND_CREDIT_MAX}} working days పడుతుంది. మా team కి తెలియజేయడానికి Talk to a person కూడా నొక్కవచ్చు."),
+       "Profile ID, payment date, amount, payment reference లేదా transaction ID, కారణం ఒక్క లైన్ లో {{SUPPORT_FORM}} లో ticket పెట్టండి, లేదా {{SUPPORT_EMAIL}} కి రాయండి. {{REFUND_REPLY_DAYS}} working days లో approve లేదా decline తెలియజేస్తాం. Approve అయితే మీ bank లేదా UPI కి డబ్బు వస్తుంది, bank బట్టి {{REFUND_CREDIT_MIN}} నుంచి {{REFUND_CREDIT_MAX}} working days పడుతుంది. మా team కి తెలియజేయడానికి మా team తో మాట్లాడండి కూడా నొక్కవచ్చు."),
       ["how to claim refund", "refund request process", "how long does refund take", "when will i get my refund", "refund status",
        "refund ela adagali", "refund ki entha time", "refund eppudu vastundi", "refund process enti",
        "రిఫండ్ ఎలా అడగాలి", "రిఫండ్ ఎప్పుడు వస్తుంది", "refund కి ఎంత సమయం"],
@@ -522,7 +525,7 @@ CARDS: List[Dict] = [
       ("Contact support", "Support ని సంప్రదించడం"),
       ("Yes. Raise a ticket in {{SUPPORT_FORM}}, or email {{SUPPORT_EMAIL}}; we reply within {{SUPPORT_REPLY_HOURS}} hours on working days.", "అవును. {{SUPPORT_FORM}} లో ticket పెట్టండి, లేదా {{SUPPORT_EMAIL}} కి email చేయండి; working days లో {{SUPPORT_REPLY_HOURS}} గంటల్లో reply ఇస్తాం."),
       ("Raise a ticket in {{SUPPORT_FORM}}, or write to {{SUPPORT_EMAIL}}. Our working hours are Monday to Saturday, {{WORK_FROM}} AM to {{WORK_TO}} PM IST, with a reply within {{SUPPORT_REPLY_HOURS}} hours. There is no live agent chat. You can also tap Talk to a person here to log your question with our team.",
-       "{{SUPPORT_FORM}} లో ticket పెట్టండి, లేదా {{SUPPORT_EMAIL}} కి రాయండి. పని సమయాలు సోమవారం నుంచి శనివారం, {{WORK_FROM}} AM నుంచి {{WORK_TO}} PM వరకు (IST), {{SUPPORT_REPLY_HOURS}} గంటల్లో reply. Live agent chat లేదు. మీ ప్రశ్నను మా team కి తెలియజేయడానికి ఇక్కడ Talk to a person నొక్కండి."),
+       "{{SUPPORT_FORM}} లో ticket పెట్టండి, లేదా {{SUPPORT_EMAIL}} కి రాయండి. పని సమయాలు సోమవారం నుంచి శనివారం, {{WORK_FROM}} AM నుంచి {{WORK_TO}} PM వరకు (IST), {{SUPPORT_REPLY_HOURS}} గంటల్లో reply. Live agent chat లేదు. మీ ప్రశ్నను మా team కి తెలియజేయడానికి ఇక్కడ మా team తో మాట్లాడండి నొక్కండి."),
       ["how to contact support", "customer care number", "support email", "talk to someone", "complaint where to write", "who can help me",
        "support ni ela contact avvali", "customer care number enti", "complaint ekkada cheyali", "evarini adagali",
        "సపోర్ట్ ని ఎలా సంప్రదించాలి", "కస్టమర్ కేర్ నంబర్", "ఫిర్యాదు ఎక్కడ చేయాలి"],
@@ -538,9 +541,9 @@ CARDS: List[Dict] = [
       keywords=["hello", "hi", "help", "bot"]),
     C("human_handoff", "support", "/refund",
       ("Talk to a person", "మా team తో మాట్లాడండి"),
-      ("Yes. Tap Talk to a person and our team will see your question.", "అవును. Talk to a person నొక్కండి, మీ ప్రశ్న మా team కి కనిపిస్తుంది."),
+      ("Yes. Tap Talk to a person and our team will see your question.", "అవును. మా team తో మాట్లాడండి నొక్కండి, మీ ప్రశ్న మా team కి కనిపిస్తుంది."),
       ("Tap Talk to a person to pass your question to our team. You can also raise a ticket in {{SUPPORT_FORM}}, or write to {{SUPPORT_EMAIL}} with your Profile ID. We reply by email within {{SUPPORT_REPLY_HOURS}} hours on working days. There is no live agent chat or phone callback through this chat.",
-       "Talk to a person నొక్కితే మీ ప్రశ్న మా team కి వెళ్తుంది. Profile ID తో {{SUPPORT_EMAIL}} కి కూడా రాయవచ్చు. మేము working days లో {{SUPPORT_REPLY_HOURS}} గంటల్లో email ద్వారా reply ఇస్తాం. ఈ chat ద్వారా live agent chat లేదా phone callback లేదు."),
+       "మా team తో మాట్లాడండి నొక్కితే మీ ప్రశ్న మా team కి వెళ్తుంది. Profile ID తో {{SUPPORT_EMAIL}} కి కూడా రాయవచ్చు. మేము working days లో {{SUPPORT_REPLY_HOURS}} గంటల్లో email ద్వారా reply ఇస్తాం. ఈ chat ద్వారా live agent chat లేదా phone callback లేదు."),
       ["i want to talk to a human", "connect me to an agent", "talk to a person", "need a real person", "escalate my issue",
        "manishitho matladali", "agent tho matladali", "human kavali", "naa problem team ki pampandi",
        "మనిషితో మాట్లాడాలి", "ఏజెంట్ తో మాట్లాడాలి", "నా సమస్య team కి పంపండి"],

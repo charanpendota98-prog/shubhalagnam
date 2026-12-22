@@ -190,7 +190,15 @@ export default function SiteFooter() {
           ))}
           <div>
             {te ? "ఫిర్యాదులు, సహాయం" : "Complaints and support"}:{" "}
-            {te ? "ఏ పేజీలోనైనా Support నొక్కి ticket పెట్టండి" : "tap Support on any page to raise a ticket"}
+            {/* This line names the one surface a signed-out visitor can always use:
+                the public complaint form, no login, reference number on screen. It
+                used to tell people to "tap Support", which promised a control that
+                is deployment-gated (the help chat can be switched off) and a member
+                ticket that needs a session. A legal footer should not point at a
+                route the reader may not have. */}
+            <Link href="/complaint" className="underline underline-offset-2">
+              {te ? "లాగిన్ లేకుండా ఫిర్యాదు పెట్టండి (reference number స్క్రీన్ మీద వస్తుంది)" : "raise a complaint without signing in (reference number on screen)"}
+            </Link>
             {" · "}
             <LocaleAnchor href={`mailto:${supportEmail}`} className="underline underline-offset-2">{supportEmail}</LocaleAnchor>
           </div>

@@ -246,7 +246,7 @@ export default function SafetyPage({ initialTips = [], initialCategories = [] }:
           eyebrow="Trust & Safety • మన వివాహ"
           title={<Duo en="Your safety is our responsibility" te="మీ భద్రత మా బాధ్యత" />}
           lead={
-            te ? <>సందేహాస్పద ప్రొఫైల్‌ను రిపోర్ట్ చేయండి లేదా బ్లాక్ చేయండి. బ్యాడ్జ్‌లు నమోదైన పరిశీలన వివరాలను మాత్రమే చూపిస్తాయి; వ్యక్తి నిజమైనవారని హామీ ఇవ్వవు. In-app chat లేదు; spam లేదా మోసం జరగవని హామీ ఇవ్వలేం.</> : <>Report or block a profile if something seems wrong. Badges show recorded review evidence, not a guarantee that a person is genuine. There is no in-app chat; spam or fraud can still occur.</>
+            te ? <>సందేహాస్పద ప్రొఫైల్‌ను రిపోర్ట్ చేయండి లేదా బ్లాక్ చేయండి. బ్యాడ్జ్‌లు నమోదైన పరిశీలన వివరాలను మాత్రమే చూపిస్తాయి; వ్యక్తి నిజమైనవారని హామీ ఇవ్వవు. సభ్యుల మధ్య chat లేదు; సహాయం కోసం ఉన్న chat అధికారిక సమాచారం నుంచి మాత్రమే సమాధానం ఇస్తుంది. spam లేదా మోసం జరగవని హామీ ఇవ్వలేం.</> : <>Report or block a profile if something seems wrong. Badges show recorded review evidence, not a guarantee that a person is genuine. There is no chat between members; the help chat answers from approved information only. Spam or fraud can still occur.</>
           }
           actions={
             <>

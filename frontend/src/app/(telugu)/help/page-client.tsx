@@ -2,7 +2,7 @@
 
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
-import { SITE_CONFIG } from "@/lib/site-config";
+import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
 
 /**
  * /help — one place that points at the answers the site already has.
@@ -66,20 +66,21 @@ export default function HelpPageClient() {
             {te ? "ఫిర్యాదు ఫారం" : "Complaint form"}
           </Link>
         </p>
-        {SITE_CONFIG.supportEmail ? (
-          <p className="mt-2">
-            {te ? "ఇమెయిల్ కూడా వాడవచ్చు:" : "You can also email:"}{" "}
-            <Link href={`mailto:${SITE_CONFIG.supportEmail}`} className="break-all font-bold text-emerald-700 underline">
-              {SITE_CONFIG.supportEmail}
-            </Link>
-          </p>
-        ) : null}
+        {/* The owner-selected public address, not the deployment-configured one:
+            this page's job is to leave a visitor a route, and the configured
+            address is empty on a deployment that never set it. The refund policy
+            already prints this same address. */}
         <p className="mt-2">
-          {te ? "ఫోన్ సహాయం కోసం సంప్రదింపు పేజీ చూడండి." : "For phone support see the contact page."}{" "}
-          <Link href="/contact" className="font-bold underline">
-            {te ? "సంప్రదింపు" : "Contact"}
+          {te ? "ఇమెయిల్ కూడా వాడవచ్చు:" : "You can also email:"}{" "}
+          <Link href={`mailto:${POLICY_SUPPORT_EMAIL}`} className="break-all font-bold text-emerald-700 underline">
+            {POLICY_SUPPORT_EMAIL}
           </Link>
         </p>
+        {/* No phone sentence here. It used to send people to the contact page for
+            phone support, but a phone number is only printed when the deployment
+            configures one, and this one does not - the refund policy says so in
+            its own words. The complaint form and the address above are the two
+            routes this page can actually hand someone. */}
         <p className="mt-2">
           {te
             ? "Login చేయలేకపోతున్నారా? ఫిర్యాదు ఫారం login లేకుండా పనిచేస్తుంది."

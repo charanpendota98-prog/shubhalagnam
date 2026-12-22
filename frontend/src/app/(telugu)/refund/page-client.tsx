@@ -127,13 +127,13 @@ export default function RefundPage() {
         <ul>
           {te ? (
             <>
-              <li>Plan cancel చెయ్యాలంటే — support కి చెప్పండి. మిగిలిన credits <b>validity వరకు</b> వాడుకోవచ్చు.</li>
+              <li>Plan cancel చెయ్యాలంటే <b>{POLICY_SUPPORT_EMAIL}</b> కి రాయండి. మిగిలిన credits <b>validity వరకు</b> వాడుకోవచ్చు.</li>
               <li><b>ఆటో-రిన్యూవల్ లేదు</b> — మీ ప్లాన్ దానంతట అదే రిన్యూ అవ్వదు, గుర్తుచేసే సందేశాలు మాత్రమే వస్తాయి.</li>
               <li>Account delete చెయ్యాలంటే — /privacy లో చెప్పిన గోప్యతా విభాగంలో ప్రక్రియ ఉంది (డేటా తొలగింపు + క్రెడిట్లు రద్దు).</li>
             </>
           ) : (
             <>
-              <li>To cancel a plan — tell support. Remaining credits can be used till <b>validity</b>.</li>
+              <li>To cancel a plan, email <b>{POLICY_SUPPORT_EMAIL}</b>. Remaining credits can be used till <b>validity</b>.</li>
               <li><b>No auto-renewal</b> — your plan never renews automatically; only reminder messages come.</li>
               <li>To delete your account — process is in the privacy section of /privacy (data delete + credits forfeit).</li>
             </>
@@ -163,13 +163,13 @@ export default function RefundPage() {
         <ul>
           {te ? (
             <>
-              <li>ముందు మా support కి చెప్పండి. మీ complaint కి వర్తించే response మరియు refund సమయాలు ఈ policy లో ఉన్నాయి.</li>
+              <li>ముందు <b>{POLICY_SUPPORT_EMAIL}</b> కి రాయండి. మీ complaint కి వర్తించే response మరియు refund సమయాలు ఈ policy లో ఉన్నాయి.</li>
               <li>బ్యాంకు ఛార్జ్‌బ్యాక్ చేస్తే, మా రికార్డులు (చెల్లింపు ID + సేవ వాడకం) పంపిస్తాం.</li>
               <li>మోసపూరిత ఛార్జ్‌బ్యాక్‌లు ఉంటే ఖాతా తాత్కాలికంగా నిలిపివేయబడవచ్చు.</li>
             </>
           ) : (
             <>
-              <li>Contact our support first. The response and refund timelines in this policy apply to your complaint.</li>
+              <li>Email <b>{POLICY_SUPPORT_EMAIL}</b> first. The response and refund timelines in this policy apply to your complaint.</li>
               <li>If you initiate a bank chargeback, we submit our records (payment ID + service usage).</li>
               <li>Fraudulent chargebacks may lead to temporary account suspension.</li>
             </>

@@ -317,10 +317,14 @@ def safety_tips() -> List[Dict]:
          "title_en": "Look at important documents with family",
          "telugu": "వయస్సు, ID, చదువు పత్రాల అసలు కాపీలు చూసి, పెద్దలతో కలిసి మాత్రమే నిర్ణయం తీసుకోండి.",
          "en": "See the original copies of age, ID and education documents, and take the decision together with the elders."},
-        {"icon": "🚫", "title": "యాప్‌లో చాట్ లేదు — జాగ్రత్తగా సంప్రదించండి",
-         "title_en": "There is no chat on this site",
-         "telugu": "మన సైట్‌లో చాట్ లేదు. ఆసక్తి అంగీకరించిన తర్వాత — మీరు నేరుగా మాట్లాడుకోవచ్చు (మేము మధ్యలో ఉండం).",
-         "en": "This site has no chat. After an interest is accepted you talk to each other directly, and we are not in the middle."},
+        # This line used to say the site had no chat at all, which the help chat on
+        # every route contradicted in the same page load. What is true, and what a
+        # person reading a safety page needs, is narrower: no chat between members,
+        # and the help chat cannot message anyone.
+        {"icon": "🚫", "title": "సభ్యుల మధ్య చాట్ లేదు — జాగ్రత్తగా సంప్రదించండి",
+         "title_en": "No chat between members",
+         "telugu": "సభ్యుల మధ్య చాట్ లేదు. ఆసక్తి అంగీకరించిన తర్వాత మీరు నేరుగా మాట్లాడుకోవచ్చు (మేము మధ్యలో ఉండం). సహాయం కోసం ఒక chat ఉంది; అది అధికారిక సమాచారం నుంచి మాత్రమే సమాధానం ఇస్తుంది, మరొక సభ్యుడికి సందేశం పంపదు.",
+         "en": "There is no chat between members. After an interest is accepted you talk to each other directly, and we are not in the middle. The site does have a help chat: it answers from approved information and cannot message another member."},
     ]
 
 

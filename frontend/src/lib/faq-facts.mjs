@@ -24,8 +24,8 @@ export const FAQ_FACTS = Object.freeze({
     te: "కాదు. ఇది పరిచయ ప్లాట్‌ఫారమ్: సభ్యులు ఇచ్చిన వివరాలు చూసి మీరు ఆసక్తి రిక్వెస్ట్ పంపుతారు. వివాహాలు కుటుంబాలు నిర్ణయిస్తాయి, సైట్ కాదు; ఏ మ్యాచ్, స్కోరు లేదా జాబితా కూడా ఫలితానికి హామీ కాదు.",
   },
   noChat: {
-    en: "There is no in-site chat. Interest the WhatsApp message may not arrive. Owner acceptance grants contact access in the request you sent; a decline returns one request credit once, not a cash refund.",
-    te: "ఈ సైట్‌లో చాట్ లేదు. ఆసక్తి రిక్వెస్ట్ నోటిఫికేషన్ చేరుతుందని హామీ లేదు. ప్రొఫైల్ యజమాని అంగీకరించిన తర్వాత అంగీకరించిన రిక్వెస్ట్‌ల ఖాతా పేజీల్లో సంప్రదింపు వివరాలు కనిపిస్తాయి; తిరస్కరిస్తే 1 రిక్వెస్ట్ క్రెడిట్ ఒకసారి తిరిగి వస్తుంది, నగదు రీఫండ్ కాదు.",
+    en: "There is no chat between members; the help chat answers from approved information and cannot message a member. An interest notification may not arrive. Owner acceptance grants contact access in the request you sent; a decline returns one request credit once, not a cash refund.",
+    te: "సభ్యుల మధ్య చాట్ లేదు; సహాయం కోసం ఉన్న chat అధికారిక సమాచారం నుంచి మాత్రమే సమాధానం ఇస్తుంది, మరొక సభ్యుడికి సందేశం పంపదు. ఆసక్తి రిక్వెస్ట్ నోటిఫికేషన్ చేరుతుందని హామీ లేదు. ప్రొఫైల్ యజమాని అంగీకరించిన తర్వాత ఆమోదించిన రిక్వెస్ట్‌ల ఖాతా పేజీల్లో సంప్రదింపు వివరాలు కనిపిస్తాయి; తిరస్కరిస్తే 1 రిక్వెస్ట్ క్రెడిట్ ఒకసారి తిరిగి వస్తుంది, నగదు రీఫండ్ కాదు.",
   },
   report: {
     en: "Use the Report button on the profile. Reports are reviewed, but there is no fixed action time and no 100% safety guarantee — profiles that cross a report threshold can be temporarily auto-flagged or hidden while they are checked.",
