@@ -64,7 +64,15 @@ BLUR_VAR = 25.0
 # border held every score above 160.
 REVIEW_BLUR_FLOOR = 8.0
 JPEG_DENSITY = 45.0     # JPEG bytes-per-kilo-pixel kinda = mush/heavy-blur (sharp≈150+, heavy-blur<35)
-GLARE_PCT = 12.0        # % pixels >= 250 paina = GLARE (flash / screen reflection)
+GLARE_PCT = 12.0        # % of SUBJECT pixels >= 250 = GLARE (flash / screen reflection)
+# Where the subject is, for brightness and glare. Both used to be measured over the
+# whole frame, which is the same defect the blur score had: a frame statistic
+# standing in for a judgement about the person. A portrait on snow was refused for
+# glare (16.2% near-white pixels, all of them snow) and a studio portrait on a dark
+# backdrop was refused as too dark (frame mean 39.5, face correctly lit). The
+# subject region is the middle of the frame by default, and a caller that already
+# knows where the face is can pass it in.
+SUBJECT_SIDE = 0.6
 FRAME_BAND = 0.045      # top+bottom dark band >= 4.5% height each = PHOTO_OF_PHOTO frame
 FRAME_DARK = 28         # band mean kinda + center paina → frame undi
 
@@ -120,6 +128,34 @@ def _pass(checks):
     return {"ok": True, "reason": "OK", "en": en, "te": te, "checks": checks}
 
 
+def _subject_region(gray: Image.Image, face_box=None) -> Image.Image:
+    """The part of the frame the member is in.
+
+    A face box (x, y, w, h in pixels) is used when the caller has one, expanded by
+    half its size on each side so hair, glasses and the top of the clothing are
+    included. Without a box the middle SUBJECT_SIDE of the frame is used, which is
+    where a portrait puts its subject and is the safe fallback: it can only ever be
+    a smaller region than the frame, so a bright background or a dark backdrop
+    stops deciding the verdict.
+    """
+    w, h = gray.size
+    if isinstance(face_box, (list, tuple)) and len(face_box) == 4:
+        try:
+            fx, fy, fw, fh = (float(v) for v in face_box)
+        except (TypeError, ValueError):
+            fx = fy = fw = fh = 0.0
+        if fw > 0 and fh > 0:
+            x0 = max(0, int(fx - fw * 0.5))
+            y0 = max(0, int(fy - fh * 0.5))
+            x1 = min(w, int(fx + fw * 1.5))
+            y1 = min(h, int(fy + fh * 1.5))
+            if x1 - x0 >= 8 and y1 - y0 >= 8:
+                return gray.crop((x0, y0, x1, y1))
+    sw, sh = int(w * SUBJECT_SIDE), int(h * SUBJECT_SIDE)
+    x0, y0 = (w - sw) // 2, (h - sh) // 2
+    return gray.crop((x0, y0, x0 + sw, y0 + sh))
+
+
 # The 3x3 Laplacian at the frame edge reads the missing pixels outside the image
 # as zero and produces a large value along all four borders. That term is constant
 # whatever the picture contains, so it was most of every score. Cropping it before
@@ -171,7 +207,7 @@ def sanitize_photo(data: bytes, image_format: str) -> bytes:
         raise ValueError("image could not be sanitized") from exc
 
 
-def validate_photo(data: bytes, filename: str = "", *, selfie: bool = False) -> dict:
+def validate_photo(data: bytes, filename: str = "", *, selfie: bool = False, face_box=None) -> dict:
     checks: dict = {"bytes": len(data or b"")}
     if len(data) > MAX_BYTES:
         return _fail("TOO_BIG", checks)
@@ -205,25 +241,38 @@ def validate_photo(data: bytes, filename: str = "", *, selfie: bool = False) -> 
     gray = img.convert("L") if img.mode != "L" else img
     stat = ImageStat.Stat(gray)
     mean, std = stat.mean[0], stat.stddev[0]
-    checks.update({"brightness": round(mean, 1), "contrast_std": round(std, 1)})
-    if mean < DARK_MEAN:
-        return _fail("TOO_DARK", checks)
-    if mean > BRIGHT_MEAN:
-        return _fail("TOO_BRIGHT", checks)
-    if std < FLAT_STD:
-        return _fail("FLAT", checks)
-    # NOTE: brightness-structural checks (glare/frame) BEFORE texture (blur) —
-    # photo-of-photo re-captures are often soft; report the TRUE reason first.
-    # Glare: overexposed pixel share (flash / screen moiré-hotspots)
-    small = gray.copy()
+    # Brightness and glare are the subject's, not the frame's. FLAT stays on the
+    # whole frame: a blank upload is blank everywhere, and a tight subject crop
+    # would make a uniform photo look varied.
+    subject = _subject_region(gray, face_box)
+    subject_stat = ImageStat.Stat(subject)
+    subject_mean = subject_stat.mean[0]
+    checks.update({"brightness": round(subject_mean, 1), "frame_brightness": round(mean, 1),
+                   "contrast_std": round(std, 1)})
+    # Glare is measured BEFORE the brightness refusals, because the two sentences do
+    # different jobs: GLARE names the cause and says what to send ("send the original
+    # photo"), while TOO_BRIGHT only says the photo is white and asks for a proper one.
+    # A blown-out subject inside a normal frame is glare, and glare is the sentence
+    # that helps. A uniformly bright upload is still TOO_BRIGHT - it is bright because
+    # it is blank, not because of a flash - which is why the uniformity test guards it
+    # rather than the order alone.
+    small = subject.copy()
     small.thumbnail((200, 200), Image.BILINEAR)
     histogram = small.histogram()
     pixel_count = sum(histogram)
     hot = sum(histogram[250:])
     glare_pct = hot * 100.0 / (pixel_count or 1)
     checks["glare_pct"] = round(glare_pct, 1)
-    if glare_pct > GLARE_PCT:
+    if glare_pct > GLARE_PCT and std >= FLAT_STD:
         return _fail("GLARE", checks)
+    if subject_mean < DARK_MEAN:
+        return _fail("TOO_DARK", checks)
+    if subject_mean > BRIGHT_MEAN:
+        return _fail("TOO_BRIGHT", checks)
+    if std < FLAT_STD:
+        return _fail("FLAT", checks)
+    # NOTE: brightness-structural checks (glare/frame) BEFORE texture (blur) —
+    # photo-of-photo re-captures are often soft; report the TRUE reason first.
     # Frame: dark uniform bands top+bottom (photo-of-photo / screenshot frame)
     band_h = max(1, int(h * FRAME_BAND))
     top = ImageStat.Stat(gray.crop((0, 0, w, band_h)))
