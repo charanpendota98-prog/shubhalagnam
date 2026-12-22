@@ -304,6 +304,9 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
   },
   "detail-shortlist": {
     src: "/editorial/scenes/detail-shortlist.webp",
+    srcPhone: "/editorial/scenes/detail-shortlist-780.webp",
+    srcPhoneSet:
+      "/editorial/scenes/detail-shortlist-780.webp 780w, /editorial/scenes/detail-shortlist.webp 1600w",
     width: 1600,
     height: 900,
     faith: "All",
