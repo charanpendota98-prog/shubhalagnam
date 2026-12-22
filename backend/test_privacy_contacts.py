@@ -279,14 +279,20 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
     search_list = client.get("/api/search?limit=100",
                              headers={"X-Tsap-Token": main.sign_token(BRIDE_ID)}).json()
     listed_ids = {row.get("tsap_id") for row in search_list.get("results", [])}
+    # A signed-in member is excluded from their own search results (main.py:11714): a member
+    # must not find their own card in their matches. So the bride's own list is the groom.
     check("public search list contains only active approved real profiles",
-          listed_ids == {BRIDE_ID, GROOM_ID}, listed_ids)
+          listed_ids == {GROOM_ID}, listed_ids)
     check("public search rows have locked contacts and no phone-derived field",
           all(row.get("contact_locked") is True and "phone_masked" not in row
               and not leaks(row) for row in search_list.get("results", [])))
+    # The private-photo assertion needs a private member's row, and the bride is the private one
+    # in this fixture. She is visible to the groom, not to herself, so this asks as the groom.
+    groom_list = client.get("/api/search?limit=100",
+                            headers={"X-Tsap-Token": main.sign_token(GROOM_ID)}).json()
     check("public search omits private photo and private moderation state",
           (lambda row: row.get("photo_url") == "" and row.get("photo_urls", []) == []
-           and "photo_status" not in row)(next(row for row in search_list["results"] if row.get("tsap_id") == BRIDE_ID)))
+           and "photo_status" not in row)(next(row for row in groom_list["results"] if row.get("tsap_id") == BRIDE_ID)))
     signed_out_list = client.get("/api/search?limit=100").json()
     check("signed-out search list is a teaser that carries no member identity",
           signed_out_list.get("teaser") is True
