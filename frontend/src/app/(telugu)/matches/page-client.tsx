@@ -52,7 +52,7 @@ import { DEFAULT_MATCH_FILTERS, parseMatchFilters } from "@/lib/match-filter-que
 import { REASON_DISCLAIMER, matchReasons, relaxSuggestions, widenedAgeLabel } from "@/lib/match-reasons.mjs";
 import { dietSummary, summarizeSavedSearch } from "@/lib/saved-search-summary.mjs";
 import ProfileRail from "@/components/ProfileRail";
-import { mergeMatchPages } from "@/lib/match-results.mjs";
+import { mergeMatchPages, teaserCardLines, teaserCardsFrom } from "@/lib/match-results.mjs";
 import { readMatchPage } from "@/lib/match-response";
 import QuickLead from "@/components/QuickLead";
 import { useSession } from "@/lib/auth";
@@ -176,6 +176,9 @@ export default function MatchesPage() {
   const [sort, setSort] = useState<string>("new");
   const [rows, setRows] = useState<Row[]>([]);
   const [signinRequired, setSigninRequired] = useState(false);
+  // The signed-out envelope carries real public teaser rows. They were parsed and
+  // thrown away here, so the page showed a sign-in gate over data it already had.
+  const [teaser, setTeaser] = useState<{ count: number; cards: Row[] }>({ count: 0, cards: [] });
   const [total, setTotal] = useState<number>(0);
   const [nextOffset, setNextOffset] = useState(0);
   const [loading, setLoading] = useState<boolean>(true);
@@ -771,6 +774,7 @@ export default function MatchesPage() {
       if (raw && typeof raw === "object" && (raw as Row).signin_required === true) {
         if (curId === reqId.current) {
           setSigninRequired(true);
+          setTeaser(teaserCardsFrom(raw));
           setRows([]);
           setTotal(0);
           setNextOffset(0);
@@ -780,6 +784,7 @@ export default function MatchesPage() {
         return;
       }
       setSigninRequired(false);
+      setTeaser({ count: 0, cards: [] });
       const data = readMatchPage(raw, offset, MATCH_PAGE_SIZE);
       if (curId === reqId.current) {
         if (!append) setPersonalFilterNote(data.personalFilterNote);
@@ -1895,8 +1900,44 @@ export default function MatchesPage() {
                 ))}
               </div>
             ) : signinRequired ? (
-              <div role="status" className="mv-surface mv-surface__body space-y-3 text-center">
-                <div className="text-maroon"><Lock aria-hidden="true" className="mx-auto h-9 w-9" /></div>
+              <div className="space-y-3">
+                {teaser.cards.length === 0 ? (
+                  // Never "no matches" here: a visitor shown nothing has not been told
+                  // the site is empty, because it is not. Say what is true.
+                  <p className="text-xs font-bold text-slate-700">
+                    {te
+                      ? "ఈ ఫిల్టర్లకు ఎవరు సరిపోతారో చూడటానికి లాగిన్ అవ్వండి."
+                      : "Sign in to see the profiles that match these filters."}
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    <p className="text-xs font-bold text-slate-700">
+                      {te
+                        ? (teaser.count === 1
+                            ? "1 ప్రొఫైల్ లాగిన్ లేకుండా కనిపిస్తోంది. పేరు, ఫోటో, సంప్రదింపు వివరాలు లాగిన్ తర్వాత కనిపిస్తాయి."
+                            : `${teaser.count} ప్రొఫైల్స్ లాగిన్ లేకుండా కనిపిస్తున్నాయి. పేరు, ఫోటో, సంప్రదింపు వివరాలు లాగిన్ తర్వాత కనిపిస్తాయి.`)
+                        : `${teaser.count} profile preview${teaser.count === 1 ? "" : "s"} without signing in. Names, photos and contact details need sign-in.`}
+                    </p>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {teaser.cards.map((card, index) => {
+                        const lines = teaserCardLines(card, te ? "te" : "en");
+                        return (
+                          <div key={`teaser-${index}`} className="mv-surface mv-surface__body mv-card !p-4">
+                            <p className="text-sm font-extrabold text-navy">{lines.headline}</p>
+                            {lines.subline ? <p className="mt-1 text-xs text-slate-600">{lines.subline}</p> : null}
+                            {lines.notes.length > 0 ? (
+                              <p className="mt-1.5 flex flex-wrap gap-2 text-[10px] font-bold text-slate-600">
+                                {lines.notes.map((note) => <span key={note}>{note}</span>)}
+                              </p>
+                            ) : null}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+                <div role="status" className="mv-surface mv-surface__body space-y-3 text-center">
+                  <div className="text-maroon"><Lock aria-hidden="true" className="mx-auto h-9 w-9" /></div>
                 <h3 className="text-base font-black text-slate-900">{te ? "పూర్తి ప్రొఫైల్స్ సభ్యులకే" : "Full profiles are for signed-in members"}</h3>
                 <p className="text-xs text-slate-600">
                   {te
@@ -1911,6 +1952,7 @@ export default function MatchesPage() {
                   <Link href="/register" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#7A0C2E] px-4 py-2.5 text-sm font-bold text-[#7A0C2E]">
                     {te ? "ఉచిత రిజిస్టర్" : "Register free"}
                   </Link>
+                </div>
                 </div>
               </div>
             ) : requestError ? (

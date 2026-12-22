@@ -5107,7 +5107,12 @@ def _public_teaser(record: Dict[str, Any]) -> Dict[str, Any]:
     return {
         "profile_for": record.get("profile_for") or record.get("gender") or "",
         "gender": record.get("gender") or "",
-        "age": record.get("age"),
+        # Age TODAY from the date of birth, like every other member-facing surface
+        # (interest.member_age). This is the card a signed-out visitor sees, and it
+        # used to publish the number written at registration: a member who joined at
+        # 24 still read 24 here years later while the match card and the age filter
+        # used the real one.
+        "age": interest_rules.member_age(record),
         "marital_status": record.get("marital_status") or "",
         "district": record.get("district") or "",
         "state": record.get("state") or "",
@@ -14360,7 +14365,9 @@ def api_unlock(payload: dict, request: Request = None):
     if res.get("success"):
         res["target"] = {"tsap_id": target["tsap_id"],
                          "name": S12.first_masked(target.get("full_name", "")),
-                         "age": target.get("age"), "caste": target.get("caste")}
+                         # Same rule as the profile card: the age on the contact card is
+                         # the member's age today, not the one stored at registration.
+                         "age": interest_rules.member_age(target), "caste": target.get("caste")}
     elif res.get("reason") == "persistence_failed":
         raise HTTPException(503, res.get("message_telugu", "Contact access could not be saved safely."))
     return res
