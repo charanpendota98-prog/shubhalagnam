@@ -282,7 +282,7 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
   "Velama": {
     "Adi Velama": "ఆది వెలమ",
     "Koppula Velama": "కొప్పుల వెలమ",
-    "Padma Velama": "పద్మ వెలమ",
+    "Padma Velama": "Padma Velama",
     "Velama Dora": "వెలమ దొర",
   },
   "Viswabrahmin": {
