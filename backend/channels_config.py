@@ -290,7 +290,7 @@ CASTE_CLUSTERS: List[Dict] = [
      "wave": 3, "members": ["Kummari", "Kummara", "Kulala", "Kumbhara"]},
     {"key": "perika", "en": "Perika", "te": "పెరిక", "category": "BC", "split": True,
      "wave": 3, "members": ["Perika"]},
-    {"key": "lambada_banjara", "en": "Lambada • Banjara (ST)", "te": "లంబాడ • బంజార", "category": "ST",
+    {"key": "lambada_banjara", "en": "Lambada • Banjara (ST)", "te": "లంబాడి • బంజారా", "category": "ST",
      "split": True, "wave": 3, "members": ["Lambada", "Lambadi", "Banjara", "Lambani", "Sugali"]},
     {"key": "others_bc", "en": "Other BC Communities", "te": "ఇతర BC కులాలు", "category": "BC", "split": True,
      "wave": 3, "members": ["Salivahana", "Gandla", "Telikula", "Uppara", "Sagara", "Vaddera", "Odde",
@@ -299,7 +299,7 @@ CASTE_CLUSTERS: List[Dict] = [
                             "Bhatraju", "Kalinga", "Bondili", "Meru", "Are Katika", "Nakaralu", "Krishna Balija"]},
     {"key": "others_sc", "en": "Other SC Communities", "te": "ఇతర SC కులాలు", "category": "SC", "split": True,
      "wave": 3, "members": ["Adi Andhra", "Adi Dravida", "Arundhatiya", "Relli", "Arwa Mala", "Samban", "Dandasi"]},
-    {"key": "others_st", "en": "Other ST Communities", "te": "ఇతర ST కులాలు", "category": "ST", "split": True,
+    {"key": "others_st", "en": "Other ST Communities", "te": "ఇతర ST తెగలు", "category": "ST", "split": True,
      "wave": 3, "members": ["Koya", "Koitur", "Gond", "Rajgond", "Naikpod", "Chenchu", "Bagata", "Konda Reddi",
                             "Savara", "Andh"]},
     # ---------------------------------------------------------------------
@@ -502,7 +502,14 @@ CASTE_ALIASES = {
     "goud": "goud", "gouda": "goud", "ediga": "goud", "gamalla": "goud", "idiga": "goud",
     "goundla": "goud", "kalalee": "goud",
     "yadav": "yadava_goud", "yadava": "yadava_goud", "golla": "yadava_goud", "golla(yadava)": "yadava_goud",
-    "settibalija": "yadava_goud",
+    # Settibalija is a Goud sub-community, not a Yadava/Golla one: community_catalog.json
+    # lists "Settibalija Goud" under Goud, and where the code disagrees with the catalogue
+    # the catalogue is the data of record. This entry used to point at yadava_goud, which
+    # filed those members under a community the catalogue does not put them in. Both the
+    # spelling the form sends and the spelling the catalogue carries resolve to Goud. The
+    # Balija names above stay on Kapu, which is right for them: this one only looks like
+    # them.
+    "settibalija": "goud", "settibalija goud": "goud",
     "kuruma": "kuruma", "kuruba": "kuruma", "kuruba(golla)": "kuruma", "kuruva": "kuruma", "gorrela": "kuruma",
     "viswakarma": "viswabrahmana", "viswabrahmin": "viswabrahmana", "viswabrahmana": "viswabrahmana",
     "kamsali": "viswabrahmana", "kammari": "viswabrahmana", "kanchari": "viswabrahmana",

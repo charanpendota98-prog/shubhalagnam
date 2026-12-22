@@ -98,7 +98,7 @@ const COMMUNITY_METADATA: Record<string, CommunityMetadata> = {
   mala: { englishName: "Mala", teluguName: "మాల", category: "SC", casteLookup: "Mala", matchQuery: "Mala" },
   madiga: { englishName: "Madiga", teluguName: "మాదిగ", category: "SC", casteLookup: "Madiga", matchQuery: "Madiga" },
   others_sc: { englishName: "Other SC Communities", teluguName: "ఇతర SC సమాజాలు", category: "SC", casteLookup: "SC Others", matchQuery: "" },
-  lambada_banjara: { englishName: "Lambada / Banjara", teluguName: "లంబాడా / బంజారా", category: "ST", casteLookup: "Lambada", matchQuery: "Lambada, Banjara, Sugali" },
+  lambada_banjara: { englishName: "Lambada / Banjara", teluguName: "లంబాడి / బంజారా", category: "ST", casteLookup: "Lambada", matchQuery: "Lambada, Banjara, Sugali" },
 };
 
 /* Hubs whose channel serves MORE THAN ONE name, and so had no Telugu heading.

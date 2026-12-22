@@ -721,7 +721,7 @@ export const CASTES_DETAILED: CasteInfo[] = [
     subcastes: ["Mangali", "Nayi-Brahmin", "Dhanujaya", "Nayee Brahmin (Any)"]
   },
   {
-    en: "Kummara", te: "కుమ్మర", display: "కుమ్మర (Kummara / Salivahana)",
+    en: "Kummara", te: "కుమ్మరి", display: "కుమ్మరి (Kummara / Salivahana)",
     subcastes: ["Kulala", "Salivahana", "Kumbhar", "Kummara (Any)"]
   },
   {
@@ -765,11 +765,11 @@ export const CASTES_DETAILED: CasteInfo[] = [
     subcastes: ["Veerasaiva Jangam", "Silavanth", "Jangam (Any)"]
   },
   {
-    en: "Lingayat", te: "లింగాయత్", display: "లింగాయత్ (Lingayat / Veerasaiva)",
+    en: "Lingayat", te: "లింగాయత", display: "లింగాయత (Lingayat / Veerasaiva)",
     subcastes: ["Veerasaiva Lingayat", "Panchamasali", "Banajiga", "Sadar", "Lingayat (Any)"]
   },
   {
-    en: "Are Katika", te: "ఆరే కటిక", display: "ఆరే కటిక (Are Katika / Katika)",
+    en: "Are Katika", te: "ఆరెకటిక", display: "ఆరెకటిక (Are Katika / Katika)",
     subcastes: ["Suryavamsi Katika", "Are Katika", "Katika (Any)"]
   },
   {
@@ -797,7 +797,7 @@ export const CASTES_DETAILED: CasteInfo[] = [
     subcastes: ["Adi Dravida", "Arundhatiya", "Relli", "Arwa Mala", "Adi Andhra (Any)"]
   },
   {
-    en: "Lambada", te: "లంబాడా", display: "లంబాడా (Lambada / Banjara)",
+    en: "Lambada", te: "లంబాడి", display: "లంబాడి (Lambada / Banjara)",
     subcastes: ["Banjara", "Lambadi", "Lambani", "Sugali", "Gor", "Lambada (Any)"]
   },
   {
@@ -805,15 +805,15 @@ export const CASTES_DETAILED: CasteInfo[] = [
     subcastes: ["Koitur", "Gutti Koya", "Raja Koya", "Koya (Any)"]
   },
   {
-    en: "Gond", te: "గోండ్", display: "గోండ్ (Gond / Rajgond)",
+    en: "Gond", te: "గోండ", display: "గోండ (Gond / Rajgond)",
     subcastes: ["Rajgond", "Naikpod", "Muria", "Gond (Any)"]
   },
   {
-    en: "SC Others", te: "ఎస్సీ ఇతర", display: "ఎస్సీ ఇతర కులాలు (SC Others)",
+    en: "SC Others", te: "ఇతర SC సమాజాలు", display: "ఇతర SC సమాజాలు (SC Others)",
     subcastes: ["Samban", "Dandasi", "Bindla", "Chamar", "Bhovi", "Thoti", "SC Others (Any)"]
   },
   {
-    en: "ST Others", te: "ఎస్టీ ఇతర", display: "ఎస్టీ ఇతర తెగలు (ST Others)",
+    en: "ST Others", te: "ఇతర ST తెగలు", display: "ఇతర ST తెగలు (ST Others)",
     subcastes: ["Chenchu", "Bagata", "Konda Reddi", "Savara", "Andh", "Yanadi", "Yerukula", "Kolam", "Pardhan", "Konda Dora", "ST Others (Any)"]
   },
   // ── Communities that were selectable at registration but missing from the
@@ -837,7 +837,7 @@ export const CASTES_DETAILED: CasteInfo[] = [
   // ── Communities commonly searched in Telangana / Andhra Pradesh that had no
   // ── entry at all.
   {
-    en: "Marwari", te: "మార్వాడి", display: "మార్వాడి (Marwari)",
+    en: "Marwari", te: "మార్వాడీ", display: "మార్వాడీ (Marwari)",
     subcastes: ["Agarwal", "Bania", "Gupta", "Jaiswal", "Khandelwal", "Maheshwari", "Oswal", "Porwal", "Marwari (Any)"]
   },
   {
@@ -861,7 +861,7 @@ export const CASTES_DETAILED: CasteInfo[] = [
     subcastes: ["Nair", "Menon", "Nambiar", "Panicker", "Nair (Any)"]
   },
   {
-    en: "Nadar", te: "నాడార్", display: "నాడార్ (Nadar)",
+    en: "Nadar", te: "నాదార్", display: "నాదార్ (Nadar)",
     subcastes: ["Nadar", "Hindu Nadar", "Nadar (Any)"]
   },
   {
@@ -988,7 +988,7 @@ export const CASTE_NAMES = {
     "Other / self-described": "ఇతర / స్వయంగా పేర్కొన్న సమాజం",
     "Adi Andhra": "ఆది ఆంధ్ర",
     "Agnikula Kshatriya": "అగ్నికుల క్షత్రియ",
-    "Are Katika": "ఆరే కటిక",
+    "Are Katika": "ఆరెకటిక",
     "Arya Vysya": "ఆర్య వైశ్య",
     "Balija": "బలిజ",
     "Bengali": "బెంగాలీ",
@@ -1005,7 +1005,7 @@ export const CASTE_NAMES = {
     "Dudekula": "దూదేకుల",
     "Gandla": "గాండ్ల",
     "Gavara": "గవర",
-    "Gond": "గోండ్",
+    "Gond": "గోండ",
     "Goud": "గౌడ్",
     "Gujarati": "గుజరాతీ",
     "Intercaste": "కుల పట్టింపు లేదు",
@@ -1018,22 +1018,22 @@ export const CASTE_NAMES = {
     "Koppula Velama": "కొప్పుల వెలమ",
     "Koya": "కోయ",
     "Kshatriya": "క్షత్రియ",
-    "Kummara": "కుమ్మర",
+    "Kummara": "కుమ్మరి",
     "Kuruba": "కురుబ",
     "Labbai": "లబ్బాయి",
-    "Lambada": "లంబాడా",
-    "Lingayat": "లింగాయత్",
+    "Lambada": "లంబాడి",
+    "Lingayat": "లింగాయత",
     "Madiga": "మాదిగ",
     "Mala": "మాల",
     "Mangali": "మంగలి",
     "Marathi": "మరాఠీ",
-    "Marwari": "మార్వాడి",
+    "Marwari": "మార్వాడీ",
     "Medari": "మేదరి",
     "Meru": "మేరు",
     "Mudiraj": "ముదిరాజ్",
     "Mughal": "మొఘల్",
     "Munnuru Kapu": "మున్నూరు కాపు",
-    "Nadar": "నాడార్",
+    "Nadar": "నాదార్",
     "Nair": "నాయర్",
     "Nayee Brahmin": "నాయీ బ్రాహ్మణ",
     "Odia": "ఒడియా",
@@ -1047,8 +1047,8 @@ export const CASTE_NAMES = {
     "Rajaka": "రజక",
     "Raju": "రాజు",
     "Reddy": "రెడ్డి",
-    "SC Others": "ఎస్సీ ఇతర",
-    "ST Others": "ఎస్టీ ఇతర",
+    "SC Others": "ఇతర SC సమాజాలు",
+    "ST Others": "ఇతర ST తెగలు",
     "Sheikh": "షేక్",
     "Siddi": "సిద్ధి",
     "Srisayana": "శ్రీశయన",

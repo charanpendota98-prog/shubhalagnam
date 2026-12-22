@@ -30,6 +30,24 @@ def test_public_links_preserve_community_and_gender(name, key, gender):
         assert not any('raju_kshatriya' in x for x in community)
 
 
+def test_settibalija_routes_to_the_community_the_catalogue_puts_it_in():
+    """community_catalog.json lists "Settibalija Goud" under Goud.
+
+    It used to resolve to the Yadava/Golla channel, which filed those members under a
+    community the catalogue does not put them in. Where the code and the catalogue
+    disagree, the catalogue is the data of record, so both the spelling the form sends and
+    the spelling the catalogue carries resolve to Goud.
+    """
+    assert C.resolve_caste_key('Settibalija') == 'goud'
+    assert C.resolve_caste_key('Settibalija Goud') == 'goud'
+    # The Balija names are a different community and stay on Kapu.
+    for name in ('Balija', 'Gajula Balija', 'Surya Balija', 'Sadhu Balija'):
+        assert C.resolve_caste_key(name) == 'kapu', name
+    # And the Yadava/Golla channel keeps its own names.
+    for name in ('Yadava', 'Yadav', 'Golla', 'Golla (Yadava)'):
+        assert C.resolve_caste_key(name) == 'yadava_goud', name
+
+
 def test_selected_community_does_not_fall_back_to_subcommunity():
     rows=C.caste_channel_links({'caste':'Unlisted community','sub_caste':'Kshatriya','gender':'Bride'})
     assert not any(r['key'].startswith('c_') for r in rows)
