@@ -77,7 +77,7 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
     "Vaidiki Brahmin (Kasalanadu)": "కాసనాట్లు",
     "Vaidiki Brahmin (Mulakanadu)": "ములకనాడు వైదిక బ్రాహ్మణ",
     "Vaidiki Brahmin (Telaganya)": "తెలగాణ్య వైదిక బ్రాహ్మణ",
-    "Vaidiki Brahmin (Velanadu)": "వేలనాడు వైదిక బ్రాహ్మణ",
+    "Vaidiki Brahmin (Velanadu)": "వెలనాడు వైదిక బ్రాహ్మణ",
     "Vaidiki Brahmin (Venginadu)": "వేంగినాడు వైదిక బ్రాహ్మణ",
   },
   "Devanga": {
