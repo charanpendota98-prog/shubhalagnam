@@ -16,8 +16,10 @@ and any `isoformat()` whose result is given a zone (`+ "Z"`, `+ "+00:00"`). A
 guard that fails on correct code gets switched off, so those are pinned by a
 test of their own below.
 """
+import io
 import pathlib
 import re
+import tokenize
 
 HERE = pathlib.Path(__file__).resolve().parent
 BASELINE = HERE / "timestamp_naive_baseline.txt"
@@ -44,14 +46,60 @@ def _is_naive(line: str) -> bool:
     return any(pattern.search(line) for pattern in NAIVE_PATTERNS)
 
 
+def _code_view(text: str):
+    """The file's lines with COMMENT text blanked, columns kept.
+
+    The guard matched raw lines, so it fired on PROSE: a comment naming the pattern failed a
+    guard that exists to catch a value written into a store, and the punishment landed hardest
+    on whoever documented the rule for the next reader. A comment writes nothing.
+
+    This view is used ONLY to decide whether a line matches. The baseline KEY stays the raw
+    line, because blanking changes the text and every row already frozen was keyed on it.
+    Blanked with spaces rather than truncated so anything after a comment start on the same
+    line keeps its column.
+
+    tokenize rather than splitting on '#', because a '#' inside a string literal is code.
+
+    WHAT IS NOT BLANKED, and why: a plain string literal, which also covers the docstring. A
+    string cannot serialise anything by itself, so blanking it would be safe in principle, but
+    two things break when it is blanked - the baseline key for every row whose line contains a
+    literal (146 rows became 41 real matches and 20 false "new" ones in the attempt), and the
+    safe-form exclusion for a line that ends `+ "Z"`, whose literal IS the evidence that the
+    value is zoned (paypro.py:1485 went false-positive). A docstring that names the pattern in
+    prose therefore still trips this guard. That is the remaining false-positive class, it is
+    known, and the exact fix is to match on the AST rather than on lines.
+    """
+    lines = text.splitlines()
+    try:
+        tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
+    except (tokenize.TokenError, IndentationError, SyntaxError):
+        return lines
+    out = list(lines)
+    for tok in tokens:
+        if tok.type != tokenize.COMMENT:
+            continue
+        first_row, first_col = tok.start
+        last_row, last_col = tok.end
+        for row in range(first_row, last_row + 1):
+            if not 1 <= row <= len(out):
+                continue
+            line = out[row - 1]
+            start = first_col if row == first_row else 0
+            end = last_col if row == last_row else len(line)
+            out[row - 1] = line[:start] + " " * max(0, end - start) + line[end:]
+    return out
+
+
 def scan(root=HERE):
     found = []
     for path in sorted(root.glob("*.py")):
         if path.name == pathlib.Path(__file__).name:
             continue
-        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            if _is_naive(line):
-                found.append((path.name, number, line.strip()))
+        text = path.read_text(encoding="utf-8")
+        raw_lines = text.splitlines()
+        for number, (raw, code) in enumerate(zip(raw_lines, _code_view(text)), 1):
+            if _is_naive(code):
+                found.append((path.name, number, raw.strip()))
     return found
 
 
@@ -98,9 +146,10 @@ def test_no_zoned_serialisation_in_the_tree_is_flagged():
     for path in sorted(HERE.glob("*.py")):
         if path.name == pathlib.Path(__file__).name:
             continue
-        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            if "datetime.now(timezone.utc)" in line or re.search(r'isoformat\(\)\s*\+\s*["\']', line):
-                assert not _is_naive(line), "%s:%d wrongly flagged: %s" % (path.name, number, line.strip())
+        text = path.read_text(encoding="utf-8")
+        for number, (raw, code) in enumerate(zip(text.splitlines(), _code_view(text)), 1):
+            if "datetime.now(timezone.utc)" in code or re.search(r'isoformat\(\)\s*\+\s*["\']', code):
+                assert not _is_naive(code), "%s:%d wrongly flagged: %s" % (path.name, number, raw.strip())
                 zoned += 1
     assert zoned > 0, "expected the tree to contain zoned serialisations to test against"
 
