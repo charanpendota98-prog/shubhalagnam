@@ -64,6 +64,7 @@ export default function SafetyPage({ initialTips = [], initialCategories = [] }:
   // staff note stays internal.
   const [myReports, setMyReports] = useState<{ owner: string; state: "loading" | "ready" | "error"; items: any[] }>({ owner: "", state: "loading", items: [] });
   const reportReadSequence = useRef(0);
+  const selectedCategory = cats.find((category) => category.key === report.category);
 
   const load = useCallback(async () => {
     try {
@@ -313,14 +314,15 @@ export default function SafetyPage({ initialTips = [], initialCategories = [] }:
             </div>
             <div className="md:col-span-1">
               <label htmlFor="safety-category" className="text-[12px] font-bold">Category</label>
-              <select id="safety-category" value={report.category} onChange={(e) => setReport({ ...report, category: e.target.value })} className="input-mobile" aria-label={te ? "విభాగం" : "Category"}>
-                {/* The Telugu option carries the whole description. It used to be cut at forty characters
-                    (c.desc.slice(0, 40)), which ended mid-word and lost the rest of the sentence
-                    everywhere: the option list, the selected value, and any assistive readout.
-                    A native option does not need a shortened label - the list shows the full text
-                    and the closed control shows its beginning. */}
-                {cats.map((c) => <option key={c.key} value={c.key}>{te ? `${c.te} — ${c.desc}` : c.en}</option>)}
+              <select id="safety-category" value={report.category} onChange={(e) => setReport({ ...report, category: e.target.value })} className="input-mobile" aria-label={te ? "విభాగం" : "Category"} aria-describedby={te && selectedCategory?.desc ? "safety-category-description" : undefined}>
+                {/* Keep the Telugu option short; the existing description is shown below. */}
+                {cats.map((c) => <option key={c.key} value={c.key}>{te ? c.te : c.en}</option>)}
               </select>
+              {te && (
+                <div id="safety-category-description" data-testid="safety-category-description" aria-live="polite" className="mt-1 min-h-[4rem]">
+                  {selectedCategory?.desc && <p className="text-[12px] leading-relaxed text-gray-600">{selectedCategory.desc}</p>}
+                </div>
+              )}
             </div>
           </div>
           <div className="mt-3">
