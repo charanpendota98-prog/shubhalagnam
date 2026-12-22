@@ -51,10 +51,15 @@ def _sharp_but_low_density(quality: int = 55) -> bytes:
     from PIL import Image, ImageDraw
     image = Image.new("RGB", (1080, 1440), (128, 128, 128))
     draw = ImageDraw.Draw(image)
+    # A subject in the middle of the frame. The uniformity check is measured on the
+    # subject region now, so a fixture that is a bare field of thin lines is not a
+    # photograph of a person - it is a pattern, and it gets told it is blank, which is
+    # the wrong sentence for the thing this test is about.
+    draw.ellipse([300, 320, 780, 800], fill=(196, 158, 138))
     for y in range(120, 1340, 90):
         draw.line([(80, y), (1000, y)], fill=(40, 40, 40), width=2)
     for x in range(140, 980, 160):
-        draw.rectangle([x, 300, x + 60, 700], outline=(30, 30, 30), width=3)
+        draw.rectangle([x, 900, x + 60, 1200], outline=(30, 30, 30), width=3)
     buffer = io.BytesIO()
     image.save(buffer, "JPEG", quality=quality)
     return buffer.getvalue()
