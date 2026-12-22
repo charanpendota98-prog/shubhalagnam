@@ -42,13 +42,13 @@ export default function DataDeletionPageClient() {
           </li>
           <li>
             {te
-              ? "డేటాను పూర్తిగా తొలగించడం ఖాతా పేజీలో లేదు — అది ఈ పేజీలో చెప్పిన erasure request ద్వారా ఒక వ్యక్తి చేతితో జరుగుతుంది, మరియు తర్వాత వెనక్కి తీసుకోలేరు."
-              : "Erasing the data itself is not on the account page: it happens through the erasure request described on this page, by a person, and it cannot be undone."}
+              ? "డేటాను పూర్తిగా తొలగించడం ఖాతా పేజీలో లేదు — Support తెరిచి \"మా team తో మాట్లాడండి\" ఎంచుకుని erasure request పెట్టండి; మా team చేతితో చేస్తుంది, తర్వాత వెనక్కి తీసుకోలేరు."
+              : "Erasing the data itself is not on the account page: open Support, choose Talk to a person, and raise an erasure request. Our team does it by hand, and it cannot be undone."}
           </li>
           <li>
             {te
-              ? "లాగిన్ అవ్వలేకపోతే ఇమెయిల్ చెయ్యండి — మీ ప్రొఫైల్ ID తో అభ్యర్థన నమోదు చేస్తాం."
-              : "If you cannot sign in, email us with your profile ID and we record the request."}
+              ? "లాగిన్ అవ్వలేకపోతే Support లో \"మా team తో మాట్లాడండి\" ద్వారా మీ ప్రొఫైల్ ID తో ticket పెట్టండి — అభ్యర్థన నమోదు చేస్తాం."
+              : "If you cannot sign in, raise a ticket from Support (Talk to a person) with your profile ID and we record the request."}
           </li>
         </ul>
       </section>
@@ -68,8 +68,8 @@ export default function DataDeletionPageClient() {
           </li>
           <li>
             {te
-              ? "పూర్తి erasure కోసం ఇమెయిల్ ద్వారా అడగాలి. మేము గుర్తింపు నిర్ధారించి, చట్టం ప్రకారం ప్రాసెస్ చేస్తాం. ఖచ్చితమైన పూర్తి తేదీ హామీ ఇవ్వము."
-              : "Full erasure has to be asked for by email. We verify identity and process it under the law; no exact completion date is promised."}
+              ? "పూర్తి erasure కోసం Support లో \"మా team తో మాట్లాడండి\" ద్వారా అభ్యర్థన పంపండి. మేము గుర్తింపు నిర్ధారించి, చట్టం ప్రకారం ప్రాసెస్ చేస్తాం. ఖచ్చితమైన పూర్తి తేదీ హామీ ఇవ్వము."
+              : "Full erasure has to be asked for: open Support, choose Talk to a person, and send the request. We verify identity and process it under the law; no exact completion date is promised."}
           </li>
           <li>
             {te
@@ -89,8 +89,8 @@ export default function DataDeletionPageClient() {
           </li>
           <li>
             {te
-              ? "పూర్తి erasure అడిగితే, ఇమెయిల్‌కు మేము స్పందిస్తాం; పూర్తయ్యాక మీరు అడిగితే నిర్ధారణ పంపిస్తాం."
-              : "For a full erasure request we reply to your email, and send a confirmation when it is done if you ask for one."}
+              ? "పూర్తి erasure అడిగితే, ticket లో మేము స్పందిస్తాం; పూర్తయ్యాక మీరు అడిగితే నిర్ధారణ పంపిస్తాం."
+              : "For a full erasure request we reply in the ticket, and send a confirmation when it is done if you ask for one."}
           </li>
         </ul>
         <p className="mt-3 text-sm">

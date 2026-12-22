@@ -87,9 +87,27 @@ test("the account page's receipt says hidden, not deleted", () => {
   );
 });
 
-test("the erasure promise is still a separate, explicit request", () => {
-  // The parent fix for the erasure route is an address, not a sentence: the promise
-  // has to stay on the page it belongs to.
+test("the erasure promise is a separate request, pointed at the route that works", () => {
+  // The promise has to stay on the pages that describe deletion, and it has to name
+  // the route a member can actually reach: the support panel's Talk to a person tab,
+  // which files a ticket the control panel reads. The public mailbox is not offered
+  // here - it hard-bounced in November, and a member leaving a site will pick email
+  // over a form because it feels formal, so the broken route would be the one used.
   assert.match(privacy, /erasure request/, "/privacy no longer mentions an erasure request");
   assert.match(dataDeletion, /erasure request/, "/data-deletion no longer mentions an erasure request");
+
+  const erasureLines = (source) =>
+    source.split("\n").filter((line) => /Erasure|Erase:|erasure request/.test(line)).join("\n");
+
+  for (const [label, source] of [["/privacy", privacy], ["/data-deletion", dataDeletion]]) {
+    const text = erasureLines(source);
+    assert.match(text, /Talk to a person/, `${label} does not name the support form a member can reach`);
+    assert.ok(!/privacy contact/i.test(text), `${label} still sends the member to a privacy contact`);
+    assert.ok(!/by email|\u0c07\u0c2e\u0c46\u0c2f\u0c3f\u0c32/.test(text), `${label} still sends the member to email`);
+  }
+
+  // The bot's answer follows the same rule: the form, not the mailbox.
+  const botCard = bot.slice(bot.indexOf('C("account_delete"'), bot.indexOf('C("account_delete"') + 1200);
+  assert.match(botCard, /\{\{SUPPORT_FORM\}\}/, "the bot answer no longer names the support form");
+  assert.ok(!/\{\{SUPPORT_EMAIL\}\}/.test(botCard), "the bot answer still offers the public mailbox");
 });
