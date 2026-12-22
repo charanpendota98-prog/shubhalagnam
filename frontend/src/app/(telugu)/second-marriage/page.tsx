@@ -1,7 +1,6 @@
 import {translateMetadata} from "@/lib/locale-metadata";
 import type { Metadata } from "next";
 import SecondMarriagePageClient from "./page-client";
-import { loadSecondMarriageEmpty } from "@/lib/second-marriage-empty.mjs";
 import Breadcrumbs, { type Crumb } from "@/components/Breadcrumbs";
 import FaqBlock from "@/components/FaqBlock";
 import { buildPageSeo } from "@/lib/page-seo";
@@ -19,16 +18,18 @@ const TRAIL: Crumb[] = [
 
 const SEO = buildPageSeo({ key: "second_marriage", path: "/second-marriage", trail: TRAIL, vars: {} });
 
-export default async function SecondMarriagePage() {
-  // Resolved here so the empty state - and the trust statement inside it - is in the bytes.
-  const initialEmpty = await loadSecondMarriageEmpty();
+export default function SecondMarriagePage() {
+  // The empty state - and the trust statement inside it - is in the bytes as the DEFAULT. There
+  // is no server read here: a read of /api/search at build time baked a snapshot of how many
+  // profiles existed into static HTML, so the bytes depended on the store and two builds of one
+  // commit could differ. The browser replaces the default when profiles exist.
   return (
     <>
       {/* Structured data mirrors the questions rendered below. */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: SEO.faqJsonLd }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: SEO.crumbJsonLd }} />
       <Breadcrumbs trail={TRAIL} />
-      <SecondMarriagePageClient initialEmpty={initialEmpty} />
+      <SecondMarriagePageClient />
       <FaqBlock itemsEn={SEO.faqEn} itemsTe={SEO.faqTe} />
     </>
   );

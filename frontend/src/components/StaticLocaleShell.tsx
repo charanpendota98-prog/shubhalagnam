@@ -137,11 +137,9 @@ export const viewport: Viewport = {
 };
 
 export default function SiteShell({
-  children, initialLang = "te", shareKitPrice = null,
+  children, initialLang = "te",
 }: Readonly<{
   children: React.ReactNode; initialLang?: "te" | "en";
-  /** Resolved on the server in the layout so the price is in the served HTML. */
-  shareKitPrice?: number | null;
 }>) {
   return (
     <html lang={initialLang === "en" ? "en-IN" : "te-IN"} data-lang={initialLang}>
@@ -156,7 +154,7 @@ export default function SiteShell({
           <SiteHeader />
           <main id="main-content" className="flex-1" tabIndex={-1}><RouteFrame>{children}</RouteFrame></main>
           <SupportWidget />
-          <SiteFooter shareKitPrice={shareKitPrice} />
+          <SiteFooter />
           <SupportBot />
           <StickyCTA />
           <PWA />

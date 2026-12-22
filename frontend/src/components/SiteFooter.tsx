@@ -1,6 +1,7 @@
 "use client";
 import { footerChannelLabels } from "@/lib/channel-status";
 
+import { useEffect, useState } from "react";
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
 import { useSession } from "@/lib/auth";
@@ -15,11 +16,36 @@ import {
 
 /* The vendor link used to print a typed-in price. That figure is the one-day
    share kit, not a directory listing, and it goes stale the moment a package
-   price changes, so it is read from the same public packages payload the vendor
-   page uses. Cached per session; a failed read shows the link without a price
-   rather than a guess. */
-export default function SiteFooter({ shareKitPrice = null }: { shareKitPrice?: number | null }) {
+   price changes, so it comes from the same public packages payload the vendor
+   page uses - but in the BROWSER, not at build time.
+
+   This footer is in the root layout, so a server read here ran once per
+   prerendered route in the locale: a read that timed out at build time dropped
+   the price out of every page's footer at once, and made two builds of one
+   commit differ. The label is static and true whatever the catalogue says
+   ("Vendor promo kits"); only the mutable number travels with the client. A
+   failed read therefore leaves the label, which is the honest state, and no
+   prerendered byte depends on backend availability. */
+export default function SiteFooter() {
+  const [kitPrice, setKitPrice] = useState<number | null>(null);
   const { lang } = useLang();
+  /* The one-day share kit price, resolved in the browser. Nothing here reaches the
+     prerendered HTML: the link reads "Vendor promo kits" in the bytes and the number is
+     added when the payload arrives. The read is public, so no credentials and no cache
+     of a member's data is involved; a failure leaves the label alone. */
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/vendors/packages")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { packages?: { code?: string; price?: number | string }[] } | null) => {
+        if (!alive) return;
+        const kit = (data?.packages || []).find((p) => p?.code === "V_SINGLE_POST");
+        const price = Number(kit?.price);
+        if (Number.isFinite(price) && price > 0) setKitPrice(price);
+      })
+      .catch(() => { /* the label stands on its own */ });
+    return () => { alive = false; };
+  }, []);
   const te = lang === "te";
   // A signed-in member is not a prospective registrant; their footer entry
   // points at the account page instead of "Register (FREE)".
@@ -67,8 +93,8 @@ export default function SiteFooter({ shareKitPrice = null }: { shareKitPrice?: n
         { href: "/channels", teL: "రిజిస్టర్ అయిన ఛానళ్ల వివరాలు", enL: "Channels we list" },
         { href: "/vendors", teL: "పెళ్లి సేవల వ్యాపారులు (18 రకాలు)", enL: "Wedding Vendors (18 categories)" },
         { href: "/vendors/register",
-          teL: shareKitPrice ? `వ్యాపారులకు ఒకరోజు ప్రచార కిట్ — ₹${shareKitPrice}` : "వ్యాపారులకు ప్రచార కిట్",
-          enL: shareKitPrice ? `Vendor one-day promo kit — ₹${shareKitPrice}` : "Vendor promo kits" },
+          teL: kitPrice ? `వ్యాపారులకు ఒకరోజు ప్రచార కిట్ — ₹${kitPrice}` : "వ్యాపారులకు ప్రచార కిట్",
+          enL: kitPrice ? `Vendor one-day promo kit — ₹${kitPrice}` : "Vendor promo kits" },
       ],
     },
   ];

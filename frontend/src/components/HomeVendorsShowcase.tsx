@@ -66,12 +66,14 @@ const CATEGORY_CHIPS = [
   { key: "wedding_planner", label_te: "ప్లానర్స్", label_en: "Planners" },
 ];
 
-export default function HomeVendorsShowcase({ initialEmpty = null }: { initialEmpty?: boolean | null } = {}) {
+export default function HomeVendorsShowcase({ initialEmpty = true }: { initialEmpty?: boolean | null } = {}) {
   const { lang } = useLang();
   const te = lang === "te";
   const [vendors, setVendors] = useState<Vendor[]>([]);
-  // A server-confirmed empty directory is the truthful first paint: no skeletons, and the
-  // honest empty state is in the HTML rather than arriving after a browser fetch.
+  // The empty state is the DEFAULT first paint, not a fallback for a failed read. The shell
+  // always says "No vendor listings yet" and the browser replaces it with real listings when a
+  // read succeeds, so the prerendered bytes are the same whether the backend answered at build
+  // time or not. That is the whole point: no store-derived state in the static HTML.
   const [loading, setLoading] = useState(initialEmpty !== true);
   const [activeCat, setActiveCat] = useState<string>("all");
 

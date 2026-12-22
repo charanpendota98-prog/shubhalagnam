@@ -72,7 +72,7 @@ function parseChildrenCount(value?: string | null): number | null {
   return match ? Number(match[0]) : null;
 }
 
-export default function SecondMarriagePage({ initialEmpty = null }: { initialEmpty?: boolean | null } = {}) {
+export default function SecondMarriagePage({ initialEmpty = true }: { initialEmpty?: boolean | null } = {}) {
   const { lang } = useLang();
   const te = lang === "te";
   const profileText = (value: unknown, fallback = "") => {

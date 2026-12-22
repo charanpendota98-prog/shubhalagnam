@@ -1,72 +1,41 @@
 /**
- * The footer's share kit price belongs in the served HTML.
+ * The footer's share-kit price: the label is in the bytes, the number is not.
  *
- * Measured on live ba9a4b5e at 390 and 1280, on /, /contact, /en and /en/contact: the served
- * bytes carried "వ్యాపారులకు ప్రచార కిట్" / "Vendor promo kits", and the rendered page carried
- * "వ్యాపారులకు ఒకరోజు ప్రచార కిట్ — ₹149" / "Vendor one-day promo kit — ₹149". Two labels for one
- * product, and a price a no-JS visitor and a crawler never saw.
- *
- * The loader is tested for real - it is called with a stubbed fetch - and the wiring is tested at
- * the source level, because the wiring is what decides whether the number reaches the bytes.
+ * WHAT THIS FILE USED TO ASSERT, AND WHY IT CHANGED. It imported loadShareKitPrice and
+ * required it to return 149 from a synthetic payload, because both layouts awaited it and the
+ * number was baked into the footer of every prerendered page. That made one timed-out read
+ * change the footer of every route in the locale at once, and made two builds of one commit
+ * differ by the price. The label is static and true whatever the catalogue says, so it stays
+ * in the bytes; the mutable number is resolved in the browser. This asserts the split, and
+ * that no layout reads the store any more.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadShareKitPrice } from '../src/lib/share-kit-price.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-const stub = (payload, ok = true) => {
-  const real = globalThis.fetch;
-  globalThis.fetch = async () => ({ ok, json: async () => payload });
-  return () => { globalThis.fetch = real; };
-};
-
-test('the price is read from the packages payload, not typed in', async () => {
-  const restore = stub({ packages: [{ code: 'V_SINGLE_POST', price: 149 }, { code: 'V_BASIC', price: 499 }] });
-  try {
-    assert.equal(await loadShareKitPrice('http://synthetic'), 149);
-  } finally { restore(); }
-});
-
-test('the price follows the catalogue when it moves', async () => {
-  const restore = stub({ packages: [{ code: 'V_SINGLE_POST', price: 199 }] });
-  try {
-    assert.equal(await loadShareKitPrice('http://synthetic'), 199);
-  } finally { restore(); }
-});
-
-test('no price rather than a guess when the read fails or the kit is absent', async () => {
-  for (const [payload, ok] of [[null, false], [{ packages: [] }, true], [{ packages: [{ code: 'V_BASIC', price: 499 }] }, true], [{ packages: [{ code: 'V_SINGLE_POST', price: 'free' }] }, true], [{ packages: [{ code: 'V_SINGLE_POST', price: 0 }] }, true]]) {
-    const restore = stub(payload, ok);
-    try {
-      assert.equal(await loadShareKitPrice('http://synthetic'), null);
-    } finally { restore(); }
-  }
-  const real = globalThis.fetch;
-  globalThis.fetch = async () => { throw new Error('synthetic network'); };
-  try {
-    assert.equal(await loadShareKitPrice('http://synthetic'), null);
-  } finally { globalThis.fetch = real; }
-});
-
-test('the footer takes the price as a prop and does not fetch it in the browser', () => {
-  const footer = read('src/components/SiteFooter.tsx');
-  assert.match(footer, /shareKitPrice/, 'the footer must accept the resolved price');
-  assert.doesNotMatch(footer, /fetch\(\s*["']\/api\/vendors\/packages/, 'the footer must not fetch the price in the browser');
-  assert.doesNotMatch(footer, /useEffect/, 'the price must not arrive in an effect after hydration');
-});
-
-test('both layouts resolve the price on the server and pass it down', () => {
+test('no layout resolves the price on the server', () => {
   for (const rel of ['src/app/(telugu)/layout.tsx', 'src/app/(english)/layout.tsx']) {
-    const src = read(rel);
-    assert.match(src, /loadShareKitPrice/, `${rel} must resolve the price on the server`);
-    assert.match(src, /await loadShareKitPrice\(\)/, `${rel} must await it before rendering`);
-    assert.match(src, /shareKitPrice=\{shareKitPrice\}/, `${rel} must pass it to the shell`);
-    assert.match(src, /export default async function Layout/, `${rel} must be an async server component`);
+    const layout = read(rel);
+    assert.doesNotMatch(layout, /loadShareKitPrice/, `${rel} must not read the catalogue`);
+    assert.doesNotMatch(layout, /shareKitPrice=/, `${rel} must not pass a price down`);
+    assert.doesNotMatch(layout, /await /, `${rel} must await nothing: it is prerendered for every route in the locale`);
   }
-  const shell = read('src/components/StaticLocaleShell.tsx');
-  assert.match(shell, /shareKitPrice=\{shareKitPrice\}/, 'the shell must pass the price to the footer');
+});
+
+test('the footer carries the static label in the shell', () => {
+  const footer = read('src/components/SiteFooter.tsx');
+  assert.match(footer, /"Vendor promo kits"/, 'the label without a price must be the fallback the shell renders');
+  assert.match(footer, /"వ్యాపారులకు ప్రచార కిట్"/, 'the Telugu label must be there too');
+});
+
+test('the number arrives in the browser and a failure leaves the label alone', () => {
+  const footer = read('src/components/SiteFooter.tsx');
+  assert.match(footer, /fetch\("\/api\/vendors\/packages"\)/, 'the price must be resolved in the browser');
+  assert.match(footer, /V_SINGLE_POST/, 'it must come from the catalogue, not a typed-in figure');
+  assert.match(footer, /catch\(/, 'a failed read must not throw away the label');
+  assert.doesNotMatch(footer, /shareKitPrice/, 'no server-resolved price prop may survive');
 });
