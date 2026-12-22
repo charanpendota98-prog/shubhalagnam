@@ -228,6 +228,21 @@ class SubCommunityLabelTests(unittest.TestCase):
         """
         self.assertEqual(names_fingerprint(), NAMES_FINGERPRINT,
                          "a sub-community name changed; if that was deliberate, update NAMES_FINGERPRINT")
+    def test_the_frontend_composed_set_is_the_same_set(self) -> None:
+        """COMPOSED decides what a share card may print, so it exists on both sides.
+
+        The label map has a parity test; this set did not, and it drifted the first time
+        a row left it: three rows came out of the backend set on 22 December and the
+        frontend copy kept them. Nothing failed, because a stale entry here only makes
+        the card refuse a name the backend would allow. The two sets are compared by
+        name now, so the next removal has to happen twice or not at all.
+        """
+        source = FRONTEND_MAP.read_text(encoding="utf-8")
+        start = source.index("export const COMPOSED: ReadonlySet<string> = new Set([")
+        body = source[start:].split("]);", 1)[0]
+        names = set(re.findall(r'^\s*"([^"]+)",', body, flags=re.MULTILINE))
+        self.assertEqual(sorted(names), sorted(L.COMPOSED),
+                         "the frontend COMPOSED set and the backend one disagree")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
