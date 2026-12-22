@@ -36,7 +36,18 @@ for(const lang of ['en','te'])for(const width of [320,390,1280])test(`retry vali
  await expect(page.locator('h2[aria-live]')).toContainText('1');await page.screenshot({path:`artifacts/match-read-integrity/valid-${lang}-${width}.png`});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
  // A reload with a real empty result must still be distinct from failure.
- mode='empty';await page.reload();await expect(page.locator('h2[aria-live]')).toContainText(lang==='te'?'సరిపోలే ప్రొఫైల్స్ ఏవీ లభించలేదు':'No matching profiles found');await expect(page.getByRole('heading',{name:lang==='te'?'మీ ఫిల్టర్లకు సరిపోయే ప్రొఫైల్స్ ఇప్పుడు లేవు':'No profiles match your filters yet'})).toBeVisible();
+ // The zero-state copy is asserted PRESENT and the failure state ABSENT, not just present:
+ // presence alone would pass on a page that rendered an error under the heading, which is the
+ // confusion this test exists to catch. The retry button only exists in the failure state.
+ // FOLLOW-UP, not this change: when the degraded-read-state branch lands, move this anchor to
+ // the data-read-state marker. That marker IS the empty-versus-degraded distinction and a test
+ // can read it without parsing copy; this pair is the best anchor available today.
+ mode='empty';await page.reload();
+ const emptyHeading=page.locator('h2[aria-live]');
+ await expect(emptyHeading).toContainText(lang==='te'?'సరిపోలే ప్రొఫైల్స్ ఏవీ లభించలేదు':'No matching profiles found');
+ await expect(emptyHeading).not.toContainText(lang==='te'?'ప్రొఫైళ్లను లోడ్ చేయలేకపోయాం':'Could not load profiles');
+ await expect(page.getByRole('button',{name:lang==='te'?'మళ్లీ ప్రయత్నించండి':'Try again',exact:true})).toBeHidden();
+ await expect(page.getByRole('heading',{name:lang==='te'?'మీ ఫిల్టర్లకు సరిపోయే ప్రొఫైల్స్ ఇప్పుడు లేవు':'No profiles match your filters yet'})).toBeVisible();
 });
 test('bad append preserves prior cards and retries requested offset',async({page})=>{
  let fail=true;const offsets:number[]=[];const rows=Array.from({length:24},(_,i)=>profile(`TEST-SEARCH-${i}`));
