@@ -10,6 +10,7 @@ import { TelegramIcon, WhatsAppIcon } from "@/components/BrandIcons";
 import { useLang } from "@/lib/lang";
 import { stateFullName } from "@/lib/telugu-data";
 import { resolveChannelLinks, useChannelDirectoryLinks } from "@/lib/channel-links";
+import { readStateAttrs, snapshotState } from "@/lib/read-state.mjs";
 
 type Caste = {
   key: string; name: string; split?: boolean;
@@ -120,7 +121,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
             <h2 id="community-now" className="text-lg font-bold text-maroon">
               {te ? <>ఇప్పుడు ఇక్కడ ఏమి ఉంది?</> : <>What is here right now</>}
             </h2>
-            <p className="mt-1 text-[13px] text-gray-700 telugu">
+            <p className="mt-1 text-[13px] text-gray-700 telugu" {...(snapshotState(snapshot) === "degraded" ? readStateAttrs("community-count") : {})}>
               {snapshot
                 ? snapshot.total > 0
                   ? (te ? <><b>{snapshot.total}</b> ఆమోదించిన ప్రొఫైళ్లు ఈ సమాజంలో నమోదు ఉన్నాయి{district ? ` (${district.name})` : ""}.</>

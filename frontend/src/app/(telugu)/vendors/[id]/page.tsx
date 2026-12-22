@@ -16,6 +16,7 @@ import { useLang } from "@/lib/lang";
 import { apiDisplayMessage, getVendorToken, setVendorToken, readApiJson} from "@/lib/api";
 import { safeWhatsAppPhoneLink, whatsappPhoneLink } from "@/lib/wa";
 import VendorVerifiedReviews from "@/components/VendorVerifiedReviews";
+import { readStateAttrs } from "@/lib/read-state.mjs";
 
 export default function VendorDetailPage() {
   const routeParams = useParams();
@@ -26,6 +27,9 @@ export default function VendorDetailPage() {
   const [dash, setDash] = useState<any>(null);
   const [promo, setPromo] = useState<any>(null);
   const [err, setErr] = useState("");
+  // "Vendor not found" is a real answer; "could not be confirmed" is a failed read.
+  // Only the second is degraded and carries the marker.
+  const [errDegraded, setErrDegraded] = useState(false);
   const [lead, setLead] = useState({ name: "", phone: "", district: "", event_date: "", budget: "", message: "" });
   const [leadRes, setLeadRes] = useState<any>(null);
   const [busy, setBusy] = useState(false);
@@ -42,10 +46,10 @@ export default function VendorDetailPage() {
     fetch(`/api/vendors/${encodeURIComponent(id)}`).then(async r => {
       const d = await readApiJson(r);
       if (!active) return;
-      if (r.status === 404) { setErr(te ? "Vendor దొరకలేదు" : "Vendor not found"); return; }
+      if (r.status === 404) { setErrDegraded(false); setErr(te ? "Vendor దొరకలేదు" : "Vendor not found"); return; }
       if (!r.ok || !d?.success || !d.vendor) throw new Error("Unavailable");
       setData(d);
-    }).catch(() => { if (active) setErr(te ? "Vendor వివరాలు కన్ఫర్మ్ చేయలేకపోయాం" : "Vendor details could not be confirmed"); });
+    }).catch(() => { if (active) { setErrDegraded(true); setErr(te ? "Vendor వివరాలు కన్ఫర్మ్ చేయలేకపోయాం" : "Vendor details could not be confirmed"); } });
     // 🐞 FIX: vendor dashboard (impressions/clicks/leads) public ga chupinchakoodadu — vendor token kavali
     const vtok = getVendorToken();
     if (vtok) {
@@ -166,7 +170,7 @@ export default function VendorDetailPage() {
   if (err) {
     return (
       <div className="mv-partner-workspace min-h-dvh bg-cream flex items-center justify-center px-4">
-        <div className="bg-white rounded-3xl border border-gold/30 p-6 text-center max-w-md">
+        <div className="bg-white rounded-3xl border border-gold/30 p-6 text-center max-w-md" {...(errDegraded ? readStateAttrs("vendor") : {})}>
           <div className="text-4xl"><Search aria-hidden="true" className="mx-auto h-10 w-10" /></div>
           <h1 className="mt-2 text-xl font-bold text-maroon">{te ? "Vendor వివరాలు" : "Vendor details"}</h1><p role="alert" className="mt-2 font-bold text-maroon">⚠️ {err}</p><button type="button" onClick={() => setAttempt(n => n + 1)} className="mt-3 block font-bold underline">{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button>
           <Link href="/vendors" className="mt-3 inline-block gold-gradient text-maroon font-bold text-[12px] px-4 py-2.5 rounded-xl">
