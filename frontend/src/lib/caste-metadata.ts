@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { parseSlug } from "./seo-pages";
+import { buildSlug, parseSlug } from "./seo-pages";
 import { SITE_CONFIG } from "./site-config";
 
 type MetadataLang = "te" | "en";
@@ -26,7 +26,10 @@ export function buildCasteMetadata(slug: string, lang: MetadataLang): Metadata {
   const description = lang === "te"
     ? `${caste.name} ${roleTe} ప్రొఫైల్స్ | ${placeTe}. మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం. ప్లాన్ ధరలు /pricing లో ఉన్నాయి.`
     : `${caste.name} ${role} profiles in ${placeEn}. The first 3 interest requests are free. Plan prices are on the pricing page.`;
-  const path = `/castes/${encodeURIComponent(slug)}`;
+  // Canonical and hreflang come from the catalogue, not from the address that was
+  // requested. A renamed community answers under its new slug even if an old one
+  // reaches the page, so no page declares itself canonical at a URL that redirects.
+  const path = `/castes/${encodeURIComponent(buildSlug(caste.key, role, district?.slug))}`;
   const canonical = lang === "en" ? `/en${path}` : path;
   return {
     title,
