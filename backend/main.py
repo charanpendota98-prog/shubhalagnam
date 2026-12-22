@@ -5565,6 +5565,32 @@ def _must_have_that_matches_nobody(user: dict, must_have) -> str:
     return ""
 
 
+def _preference_list_status(key: str, listed: str, want: List[str]) -> str:
+    """met / not_met / unknown for one list preference, read the same way the fit
+    engine reads it so the two cannot disagree about whether a degree or a job is
+    on the member's list. A blank candidate value is unknown, never not_met: a
+    blank is a fact about the record, not about the person."""
+    if not str(listed or "").strip():
+        return "unknown"
+    _status = ""
+    try:
+        import match_fit as _MF
+        if key == "educations":
+            _status = _MF.MODELS.educations_match(listed, want)
+        elif key == "jobs":
+            _status = _MF.MODELS.jobs_match(listed, want)
+    except Exception:
+        _status = ""
+    if _status == "met":
+        return "met"
+    if _status == "unknown":
+        return "unknown"
+    if _status == "differs":
+        return "not_met"
+    _folded = str(listed).strip().casefold()
+    return "met" if any(_folded == str(_value).strip().casefold() for _value in want) else "not_met"
+
+
 def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict) -> tuple:
     """Apply explicit hard filters and return factual preference checks, never a score.
 
@@ -5675,6 +5701,38 @@ def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict
 
     # Diet is a factual check against the candidate's own self-declared diet;
     # an unset candidate diet stays unknown (never inferred) and earns no check.
+    # Ranking signals, never gates. Education, job, mother tongue and family type
+    # are what a Telugu family weighs; they are not a reason to make a profile
+    # invisible, and the fit engine does not gate on them either - only age,
+    # castes and marital_statuses carry gate=True in match_fit.FIELDS. These
+    # checks exist so the member's choice is compared and shown, and so a list can
+    # rank by how many are met. Adding gate=True to any of them, or letting a
+    # not_met here remove a profile, would silently shorten fourteen members'
+    # lists; this comment is what stands in the way of that.
+    for _key, _profile_key, _label, _label_te in (
+        ("educations", "education", "Education", "చదువు"),
+        ("jobs", "job", "Job", "ఉద్యోగం"),
+        ("mother_tongues", "mother_tongue", "Mother tongue", "మాతృభాష"),
+        ("family_types", "family_type", "Family type", "కుటుంబ రకం"),
+    ):
+        _want = values(_key)
+        if not _want:
+            continue
+        _listed = str(candidate.get(_profile_key) or "").strip()
+        _status = _preference_list_status(_key, _listed, _want)
+        if _status == "unknown" or not _listed:
+            add_check(_key, _label, "unknown",
+                      f"{_label} is not listed on this profile, so it was not compared.",
+                      f"{_label_te} ఈ ప్రొఫైల్‌లో ఇవ్వలేదు, పోల్చలేదు.")
+            continue
+        if _status == "met":
+            add_check(_key, _label, True, f"Candidate lists {_listed}.",
+                      f"అభ్యర్థి {_listed} అని ఇచ్చారు.")
+        else:
+            add_check(_key, _label, False,
+                      f"Candidate lists {_listed}; the member asked for {', '.join(_want)}.",
+                      f"అభ్యర్థి {_listed}; సభ్యుడు {', '.join(_want)} కోరారు.")
+
     pref_diet = str(prefs.get("diet") or "").strip()
     cand_diet = str(candidate.get("diet") or "").strip()
     if pref_diet and pref_diet.casefold() not in {"any", "all", "ఏదైనా"} and cand_diet:
@@ -12395,7 +12453,15 @@ def advanced_search(
             # not_met. Inside the preferences means every stated check is met, so the
             # checks are read here rather than trusted to the eligibility flag.
             _checks = [_chk for _chk in _checks if isinstance(_chk, dict)]
-            _missed = [_chk for _chk in _checks if _chk.get("status") == "not_met"]
+            # Only the gate choices decide whether a profile is inside the member's
+            # preferences: age, community and marital status, the same three the fit
+            # engine gates on. Everything else - education, job, mother tongue,
+            # family type, diet, height, salary - ranks and explains and never
+            # removes, so a member who lists MBBS still sees the B.Com profile,
+            # lower down, with the reason shown.
+            _GATE_CHECK_KEYS = {"age", "caste", "marital_status"}
+            _missed = [_chk for _chk in _checks
+                       if _chk.get("key") in _GATE_CHECK_KEYS and _chk.get("status") == "not_met"]
             if _ok and not _missed:
                 inside_prefs.append(_candidate)
                 prefs_met[str(_candidate.get("tsap_id") or "").strip().upper()] = sum(
