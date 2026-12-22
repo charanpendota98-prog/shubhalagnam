@@ -43,6 +43,10 @@ test("the two directory surfaces use the marker, so it cannot be dropped silentl
   assert.match(caste, /snapshotState\(snapshot\) === "degraded" \? readStateAttrs\("community-count"\)/);
   const home = readFileSync(new URL("../src/components/HomeVendorsShowcase.tsx", import.meta.url), "utf8");
   assert.match(home, /readStateAttrs\("home-vendors"\)/);
+  // #749 made the served bytes independent of the backend, so the marker must follow the
+  // BROWSER's answer: set on a failed fetch, cleared on a successful one, never baked in.
+  assert.match(home, /if \(!controller\.signal\.aborted\) setServerDegraded\(true\)/);
+  assert.match(home, /setVendors\(data\.vendors\);\s*\n\s*setServerDegraded\(false\)/);
 });
 
 test("the profile surfaces mark a failed read and not a real 404", () => {

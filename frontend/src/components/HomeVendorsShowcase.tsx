@@ -76,9 +76,14 @@ export default function HomeVendorsShowcase({ initialEmpty = true }: { initialEm
   // read succeeds, so the prerendered bytes are the same whether the backend answered at build
   // time or not. That is the whole point: no store-derived state in the static HTML.
   const [loading, setLoading] = useState(initialEmpty !== true);
-  // The server could not read the directory (null): the marker goes into the served HTML so a
-  // check can tell a degraded first paint from a real empty one. It clears if the browser fetch
-  // recovers the listings, because at that point the page is no longer degraded.
+  // #749 removed the server read from this component's caller: the shell is the empty state and
+  // the browser fills it, so the prerendered bytes no longer depend on the backend. That makes the
+  // BUILD-time state byte-identical by construction - and it leaves the RUNTIME case as the
+  // dishonest one, where a failed fetch would leave "No vendor listings yet" standing: a claim
+  // about the directory made by a read that never happened. So the marker follows the browser's
+  // answer: absent from the served bytes, set when the fetch fails, cleared when it succeeds. A
+  // caller passing null explicitly is still degraded from the first paint, which keeps the prop's
+  // three states meaningful.
   const [serverDegraded, setServerDegraded] = useState(initialEmpty === null);
   const [activeCat, setActiveCat] = useState<string>("all");
 
@@ -94,7 +99,9 @@ export default function HomeVendorsShowcase({ initialEmpty = true }: { initialEm
           setServerDegraded(false);
         }
       } catch {
-        // API/offline: keep the empty state; never fabricate vendor cards.
+        // API/offline: never fabricate vendor cards, and do not let the empty state speak for a
+        // read that failed - mark it and say so.
+        if (!controller.signal.aborted) setServerDegraded(true);
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -199,11 +206,17 @@ export default function HomeVendorsShowcase({ initialEmpty = true }: { initialEm
                 <path d="M16 40c0 4 3.6 7 8 7s8-3 8-7M32 40c0 4 3.6 7 8 7s8-3 8-7M48 40c0 4 3.6 7 8 7s8-3 8-7M64 40c0 4 3.6 7 8 7s8-3 8-7" stroke="currentColor" strokeWidth="1.4" opacity="0.55" />
                 <circle cx="48" cy="18" r="2.6" fill="#D4AF37" />
               </svg>
-              <p className="ds-empty__title">{vendors.length === 0
+              <p className="ds-empty__title">{serverDegraded
+                ? (te ? "వెండర్ల జాబితా ఇప్పుడు లోడ్ కాలేదు" : "The vendor listings could not be loaded just now")
+                : vendors.length === 0
                 ? (te ? "ఇంకా ఎలాంటి జాబితా లేదు" : "No vendor listings yet")
                 : (te ? "ఈ ఎంపికకు ఇంకా జాబితా ఏదీ లేదు" : "No listings in this category yet")}</p>
               <p className="ds-empty__text">
-                {vendors.length === 0
+                {serverDegraded
+                  ? (te
+                    ? "ఇది జాబితా లేదు అని కాదు — ఇప్పుడు చదవలేకపోయాం. కొద్దిసేపటి తర్వాత ప్రయత్నించండి."
+                    : "This does not mean there are none - the list could not be read just now. Please try again in a moment.")
+                  : vendors.length === 0
                   ? (te
                     ? "వెండర్లు పంపిన జాబితాలు మాత్రమే ఇక్కడ కనిపిస్తాయి. మొత్తం డైరెక్టరీని చూడండి లేదా మీ వ్యాపారాన్ని యాడ్ చేయండి."
                     : "Only vendor-submitted listings appear here. View the whole directory, or add your own business.")
