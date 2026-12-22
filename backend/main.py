@@ -12907,7 +12907,12 @@ def advanced_search(
 
     items = [u for u in DB_USERS if _is_approved_profile(u)]
     if viewer_id:
-        items = [u for u in items if not safety.is_blocked(viewer_id, u.get("tsap_id", ""), DB_BLOCKS)]
+        # Nobody is a match for themselves. This list started from every approved
+        # member and removed blocked profiles, but never removed the viewer - so a
+        # signed-in member could find their own card in their matches.
+        items = [u for u in items
+                 if str(u.get("tsap_id", "")).strip().upper() != viewer_id
+                 and not safety.is_blocked(viewer_id, u.get("tsap_id", ""), DB_BLOCKS)]
     else:
         items = [u for u in items if not u.get("is_banned")]
     if gender:
