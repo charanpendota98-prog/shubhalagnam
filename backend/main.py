@@ -3984,6 +3984,27 @@ def _registration_recovery_response(user: Dict[str, Any]) -> RegisterResponse:
     )
 
 
+def _closed_account_refusal(existing: Optional[Dict]) -> Optional[HTTPException]:
+    """The refusal for a number whose account is closed, or None when it is not.
+
+    A closed account keeps its number, and that is what stops the same person
+    registering again behind it. Telling someone whose account is closed that "a
+    profile already exists, please log in" sends them to a door without the
+    instruction that opens it, so this case says what happened and what to do.
+    """
+    if not isinstance(existing, dict):
+        return None
+    closed = (str(existing.get("status") or "").strip().lower() == "deleted"
+              or existing.get("is_active") is False)
+    if not closed:
+        return None
+    return HTTPException(409, {
+        "reason": "account_closed",
+        "message_en": "This number's account is closed. Sign in with your phone and password to restore it, or contact support.",
+        "message_te": "ఈ నంబర్ ఖాతా మూసివేయబడింది. ఫోన్, పాస్‌వర్డ్‌తో సైన్ ఇన్ అయి తిరిగి పొందవచ్చు, లేదా support ను సంప్రదించండి.",
+    })
+
+
 def _early_registration_recovery(phone_value: str, password_value: str, registration_key_value: str):
     """Recover a committed registration before requiring the upload again.
 
@@ -4436,6 +4457,12 @@ async def register(
                         and registration_key_hash
                         and hmac.compare_digest(str(_existing_phone_user.get("registration_key_hash") or ""), registration_key_hash)):
                     return _registration_recovery_response(_existing_phone_user)
+                # A closed account keeps its number, which is what stops the same
+                # person registering again behind it. The refusal is built by one
+                # helper so the wording and the rule are testable on their own.
+                _closed_refusal = _closed_account_refusal(_existing_phone_user)
+                if _closed_refusal is not None:
+                    raise _closed_refusal
                 abuse_log("duplicate_phone_register", phone[:3] + "****")
                 abuse_count("duplicate_phone_registers")
                 raise HTTPException(409, "📱 ఈ ఫోన్ నంబర్‌తో ప్రొఫైల్ ఇప్పటికే నమోదై ఉంది (already account exists with this mobile number). ఒకే వ్యక్తి ఒకే ప్రొఫైల్ నమోదు చేయగలరు — దయచేసి లాగిన్ అవ్వండి.")
@@ -6561,6 +6588,28 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
               + (" Contact you had already accepted ends here for good: showing your profile again will not bring that connection back."
                  if contact_was_revoked else "")
               + " Copies already saved or shared outside the service cannot be recalled.")
+    if ends_session:
+        # Closing an account and hiding a profile are different acts, so they do not
+        # share a receipt. The retention sentence is the one the member must read:
+        # this route closes the account, it does not erase the records, and the copy
+        # must not imply that it does.
+        msg = ("✅ %s గారు, మీ ఖాతా మూసివేయబడింది. మీ ప్రొఫైల్ సైట్ నుంచి తీసేశాం, అన్ని పరికరాల్లోనూ సైన్ అవుట్ "
+               "అయింది, మీరు ఇంతకు ముందు అంగీకరించిన సంప్రదింపు అనుమతి రద్దు అయింది. మీ పేరు, ఫోన్, ఫొటోలు, "
+               "రికార్డులు మా దగ్గర ఉంచుతాం; అవి తొలగించాలంటే /privacy లోని గోప్యత సంప్రదింపు వివరాలను "
+               "ఉపయోగించండి. ఈ నంబర్‌తో కొత్త ఖాతా తెరవలేరు — ఫోన్, పాస్‌వర్డ్‌తో సైన్ ఇన్ అయి తిరిగి "
+               "పొందవచ్చు, లేదా support ను సంప్రదించండి." % str(user.get("full_name") or ""))
+        msg_en = ("Your account is closed. Your profile is off the site, every device is signed out, and contact "
+                  "access you had accepted is revoked. We keep your name, phone, photographs and records, and the "
+                  "privacy contact on /privacy is how you ask for those to be erased. This number cannot be used to "
+                  "register a new account while this one is closed: sign in with your phone and password to restore "
+                  "it, or contact support.")
+        if contact_was_revoked:
+            msg += (" మీరు ఆమోదించిన సంప్రదింపు అనుమతి ఇకపై ఉండదు — తరువాత ప్రొఫైల్ మళ్లీ చూపించినా "
+                    "ఆ సంబంధం తిరిగి రాదు.")
+            msg_en += (" Contact you had already accepted ends here for good: restoring the account will not bring "
+                       "that connection back.")
+        msg += " బయట save చేసిన copies ను తిరిగి తీసుకోలేము."
+        msg_en += " Copies already saved or shared outside the service cannot be recalled."
 
     # Revoke consent, end every session, then persist - in that order, inside one
     # try, so any failure before the deletion is durable rolls back to the member
@@ -6600,6 +6649,7 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
         "message_en": msg_en,
         "profile_visibility": "hidden",
         "intent": intent,
+        "account_status": "closed" if ends_session else "hidden",
         "session_ended": session_ended,
         "contact_access_revoked": contact_was_revoked,
         "is_married": is_married_here or is_married_offline,
