@@ -42,21 +42,21 @@ CASTE_TELUGU: Dict[str, str] = {
     "reddy": "రెడ్డి", "kamma": "కమ్మ", "kapu": "కాపు", "velama": "వెలమ", "vysya": "వైశ్య",
     "brahmin": "బ్రాహ్మణ", "raju": "రాజు", "yadav": "యాదవ",
     "padmashali": "పద్మశాలి", "munnuru_kapu": "మున్నూరు కాపు", "balija": "బలిజ", "telaga": "తెలగ",
-    "koppula_velama": "కొప్పుల వెలమ", "kalinga": "కళింగ", "boya": "బోయ", "kuruba": "కురుబ",
+    "koppula_velama": "కొప్పుల వెలమ", "kalinga": "కాళింగ", "boya": "బోయ", "kuruba": "కురుబ",
     "uppara": "ఉప్పర", "vaddera": "వడ్డెర", "mangali": "మంగలి",
-    "viswakarma": "విశ్వకర్మ", "kummara": "కుమ్మరి", "gandla": "గండ్ల", "devanga": "దేవాంగ",
-    "srisayana": "శ్రీసాయన", "jangam": "జంగం", "jogi": "జోగి", "dasari": "దాసరి",
-    "bhatraju": "భట్రాజు", "gavara": "గవర", "bestha": "బెస్త", "jalari": "జలరి",
-    "vadabalija": "వడబలిజ", "mala": "మాల", "madiga": "మాదిగ", "adi_andhra": "ఆది ఆంధ్ర",
+    "viswakarma": "విశ్వకర్మ", "kummara": "కుమ్మర", "gandla": "గాండ్ల", "devanga": "దేవాంగ",
+    "srisayana": "శ్రీశయన", "jangam": "జంగం", "jogi": "జోగి", "dasari": "దాసరి",
+    "bhatraju": "భట్రాజు", "gavara": "గవర", "bestha": "బెస్త", "jalari": "జాలరి",
+    "vadabalija": "వాడబలిజ", "mala": "మాల", "madiga": "మాదిగ", "adi_andhra": "ఆది ఆంధ్ర",
     "sc_others": "SC ఇతరులు", "lambada": "లంబాడ", "koya": "కోయ", "gond": "గోండ్",
     "st_others": "ST ఇతరులు",
     # ---- clusters (wave 8 restructure) ----
     "kapu_family": "కాపు • బలిజ • తెలగ", "yadava_goud": "యాదవ • గొల్ల",
     "goud": "గౌడ", "kuruma": "కురుమ", "rajaka": "రజక", "kummari": "కుమ్మరి", "perika": "పెరిక",
-    "viswabrahmana": "విశ్వబ్రహ్మణ", "raju_kshatriya": "రాజు • క్షత్రియ",
+    "viswabrahmana": "విశ్వబ్రాహ్మణ", "raju_kshatriya": "రాజు • క్షత్రియ",
     "padmashali_weavers": "పద్మశాలి • దేవాంగ", "mudiraj": "ముదిరాజ • తెనుగొల్ల",
     "lambada_banjara": "లంబాడ • బంజార", "others_bc": "ఇతర BC కులాలు",
-    "others_sc": "ఇతర SC కులాలు", "others_st": "ఇతర ST కులాలు",
+    "others_sc": "ఇతర SC కులాలు", "others_st": "ఇతర ST తెగలు",
 }
 
 # ------------------------------------------------------------------ title parts

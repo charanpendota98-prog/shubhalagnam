@@ -10,6 +10,7 @@
  *               /castes/mala-bride-warangal
  */
 import { ALL_CHANNELS } from "./channels";
+import { canonicalKeyFor, publicSlugFor } from "./public-slugs.mjs";
 
 // emoji/glyphs teesi plain name (TS target tho compatible regex — \p{L} es6+ kavali)
 const stripEmoji = (s: string) =>
@@ -142,14 +143,20 @@ export const DISTRICTS: DistrictInfo[] = [
 export type Role = "bride" | "groom";
 
 export function buildSlug(casteKey: string, role: Role, districtSlug?: string) {
-  return districtSlug ? `${casteKey}-${role}-${districtSlug}` : `${casteKey}-${role}`;
+  // The address uses the community's public slug, not necessarily its channel key
+  // (lib/public-slugs.mjs explains the one place they differ and why the key stays).
+  const slug = publicSlugFor(casteKey);
+  return districtSlug ? `${slug}-${role}-${districtSlug}` : `${slug}-${role}`;
 }
 
 export function parseSlug(slug: string): { caste: CasteInfo; role: Role; district?: DistrictInfo } | null {
   const parts = (slug || "").toLowerCase().split("-").filter(Boolean);
   const roleIdx = parts.findIndex((p) => p === "bride" || p === "groom");
   if (roleIdx <= 0) return null;
-  const casteKey = parts.slice(0, roleIdx).join("_");
+  // A renamed slug resolves back to its channel key; the old slug still parses, so a
+  // missed redirect renders the right page with the new slug as its canonical instead
+  // of 404ing a URL that was live for months.
+  const casteKey = canonicalKeyFor(parts.slice(0, roleIdx).join("_"));
   const role = parts[roleIdx] as Role;
   const districtSlug = parts.slice(roleIdx + 1).join("-");
   const caste = CASTES.find((c) => c.key === casteKey || c.key.replace(/_/g, "-") === parts.slice(0, roleIdx).join("-"));
