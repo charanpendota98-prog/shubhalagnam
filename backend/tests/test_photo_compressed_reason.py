@@ -60,7 +60,7 @@ def _sharp_but_low_density(quality: int = 55) -> bytes:
     return buffer.getvalue()
 
 
-def _genuinely_blurry() -> bytes:
+def _genuinely_blurry(quality: int = 98) -> bytes:
     """Out of focus with real contrast: soft gradients and shapes, no fine detail.
 
     It has to clear the flat check (a uniform image is FLAT, a different defect) and
@@ -79,7 +79,10 @@ def _genuinely_blurry() -> bytes:
     draw.ellipse([110, 900, 970, 1430], fill=(120, 100, 96))
     image = image.filter(ImageFilter.GaussianBlur(1.2))
     buffer = io.BytesIO()
-    image.save(buffer, "JPEG", quality=92)
+    # Quality matters to what this fixture tests: at q92 the file is small enough to
+    # trip the density gate as well, which makes it the both-low case below. The
+    # default here keeps density healthy so this is a pure focus fixture.
+    image.save(buffer, "JPEG", quality=quality)
     return buffer.getvalue()
 
 
@@ -103,7 +106,8 @@ def test_a_compressed_photo_gets_its_own_reason_and_sentence():
     # second line is what keeps this guard honest: if the blur message stopped using
     # మసక, the first assertion would pass while saying nothing.
     assert "మసక" not in telugu, "a compressed photo must not be called blurry in Telugu either"
-    assert "మసక" in PV.REASONS["BLURRY"][1], "the blur message is the word this guard is watching for"
+    assert "ఫోకస్" not in telugu, "a compressed photo must not be told it is out of focus either"
+    assert "ఫోకస్" in PV.REASONS["BLURRY"][1], "the focus message is the phrase this guard is watching for"
     assert "డాక్యుమెంట్" in telugu and "గ్యాలరీ" in telugu, "the Telugu must offer the same routes as the English"
     assert any("\u0c00" <= ch <= "\u0c7f" for ch in telugu), "the Telugu message must be Telugu"
     # Everyday Telugu, not romanized: the only Latin characters allowed are the brand name.
@@ -115,12 +119,59 @@ def test_a_blurry_photo_still_gets_the_blur_reason():
     verdict = PV.validate_photo(_genuinely_blurry(), "blur.jpg")
     assert verdict["reason"] == "BLURRY", verdict
     assert verdict["checks"]["reject_cause"] == "focus"
-    assert verdict["reason"] != PV.REASONS["COMPRESSED"] and "blurry" in verdict["en"].lower()
+    assert verdict["checks"]["jpeg_density"] >= PV.JPEG_DENSITY, "this fixture must pass the density gate for the test to mean anything"
+    # The message has to tell the member what to do about it, not just name the fault.
+    english = verdict["en"].lower()
+    assert "out of focus" in english, verdict["en"]
+    for step in ("daylight", "steady", "face", "different photo"):
+        assert step in english, (step, verdict["en"])
+    assert not re.search(r"\b(will work|guaranteed|definitely|should work)\b", english), verdict["en"]
+    telugu = verdict["te"]
+    assert "ఫోకస్" in telugu and "వెలుతురు" in telugu and "ముఖం" in telugu, telugu
+    assert not re.search(r"[A-Za-z]", telugu), telugu
 
 
-def test_the_two_reasons_are_different_strings_with_different_messages():
-    assert PV.REASONS["BLURRY"][0] != PV.REASONS["COMPRESSED"][0]
-    assert PV.REASONS["BLURRY"][1] != PV.REASONS["COMPRESSED"][1]
+def test_the_same_blurry_pixels_get_a_different_message_by_journey():
+    """Identical focus, two file qualities: the journey decides which sentence is true."""
+    soft_high = PV.validate_photo(_genuinely_blurry(98), "a.jpg")
+    soft_low = PV.validate_photo(_genuinely_blurry(92), "b.jpg")
+    assert soft_high["checks"]["blur_score"] == soft_low["checks"]["blur_score"]
+    assert soft_high["reason"] == "BLURRY", soft_high
+    assert soft_low["reason"] == "LOW_DETAIL", soft_low
+
+
+def test_both_signals_low_blames_neither_cause():
+    """A blurred photo also compresses small, so "both low" cannot name one cause."""
+    verdict = PV.validate_photo(_genuinely_blurry(92), "low.jpg")
+    assert verdict["reason"] == "LOW_DETAIL", verdict
+    assert verdict["checks"]["reject_cause"] == "detail"
+    assert verdict["checks"]["blur_score"] < PV.BLUR_VAR
+    assert verdict["checks"]["jpeg_density"] < PV.JPEG_DENSITY
+    english = verdict["en"].lower()
+    # Offered as possibilities, never as a fact about the member's upload.
+    assert "may have been compressed" in english, verdict["en"]
+    assert "may be out of focus" in english, verdict["en"]
+    assert "gallery" in english and "new photo" in english, verdict["en"]
+    assert not re.search(r"\b(was compressed|definitely|guaranteed)\b", english), verdict["en"]
+    telugu = verdict["te"]
+    assert "ఉండవచ్చు" in telugu, "Telugu must offer the causes as possibilities too"
+    assert not re.search(r"[A-Za-z]", telugu), telugu
+
+
+def test_the_three_reasons_are_different_strings_with_different_messages():
+    en = [PV.REASONS[k][0] for k in ("BLURRY", "COMPRESSED", "LOW_DETAIL")]
+    te = [PV.REASONS[k][1] for k in ("BLURRY", "COMPRESSED", "LOW_DETAIL")]
+    assert len(set(en)) == 3 and len(set(te)) == 3
+
+
+def test_every_reason_the_validator_can_return_reaches_the_photo_card():
+    """A rejection shown in the page banner instead of on the photo card is a bug the
+    member pays for: the sentence about their photo appears away from their photo.
+    COMPRESSED was missing from this list until it was checked, and it is the reason
+    whose message is the most useful one we have."""
+    page = (HERE.parent / "frontend/src/app/(telugu)/register/page-client.tsx").read_text(encoding="utf-8")
+    missing = [code for code in PV.REASONS if code != "OK" and f'"{code}"' not in page]
+    assert not missing, f"reasons the validator can return but the photo card does not handle: {missing}"
 
 
 def test_the_registration_endpoint_tells_the_member_their_photo_was_compressed():
