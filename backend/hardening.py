@@ -29,7 +29,7 @@ import threading
 import time
 from collections import deque
 from datetime import datetime, timedelta
-from typing import Any, Deque, Dict, Iterable, List, Optional, Tuple
+from typing import Any, Callable, Deque, Dict, Iterable, List, Optional, Tuple
 import sys
 import os
 
@@ -290,6 +290,17 @@ def token_version(tsap_id: str) -> int:
         return int(_TOKEN_VERSIONS.get(tid, 0))
 
 
+# Notified with the member id after a token-version bump is durably saved. Set by main at
+# startup (set_token_version_observer); None means nobody is caching a parity result.
+_TOKEN_VERSION_OBSERVER: Optional[Callable[[str], None]] = None
+
+
+def set_token_version_observer(observer: Optional[Callable[[str], None]]) -> None:
+    """Register what to tell after a token-version bump. One observer, by design."""
+    global _TOKEN_VERSION_OBSERVER
+    _TOKEN_VERSION_OBSERVER = observer
+
+
 def revoke_all_tokens(tsap_id: str) -> int:
     """🔐 Force-logout every device/session for this user: bump their token
     version so every token issued before this call stops verifying,
@@ -310,7 +321,18 @@ def revoke_all_tokens(tsap_id: str) -> int:
             else:
                 _TOKEN_VERSIONS.pop(tid, None)
             raise
-        return _TOKEN_VERSIONS[tid]
+        version = _TOKEN_VERSIONS[tid]
+    # A token-version change moves what the identity parity check compares, so anything
+    # caching a parity result has to hear about it. The observer is registered by main at
+    # startup rather than imported here: every module that caches a parity result imports
+    # this one, so importing back would be a cycle. Called outside the lock and after the
+    # durable write, so a failing observer can neither deadlock the bump nor undo it.
+    if _TOKEN_VERSION_OBSERVER is not None:
+        try:
+            _TOKEN_VERSION_OBSERVER(tid)
+        except Exception:
+            pass
+    return version
 
 
 def sign_token(tsap_id: str, ttl_seconds: int = TOKEN_TTL_SECONDS, scope: str = "user") -> str:

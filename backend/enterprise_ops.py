@@ -933,6 +933,137 @@ def status_snapshot_version() -> int:
         return int(_STATUS_SNAPSHOT["version"])
 
 
+# --- the facts the report is built from, derived only when they can have changed ----
+#
+# A build needs two facts from the store: whether the JSON members and the SQL shadow
+# agree (the parity check, which reads every member) and how many profiles the search
+# projection holds (one COUNT). Re-deriving both on every refresh made the cost of a
+# refresh grow with the member list, although the answer changes only when a member is
+# written. Nothing else in the report depends on the store.
+#
+# Every path that writes members on this site ends in one of three places - the two
+# rebuilds in main._persist_core_state and the registration path, and the admin
+# search-v2 rebuild - and each of them calls note_store_mutation() first. A generation
+# counter bumped there is enough to know whether a cached pair is still current: same
+# generation and inside the backstop window means the cached pair is what a full
+# derivation would have produced. A path that writes without bumping is caught by the
+# backstop, which re-derives both facts from the store on its own interval whatever the
+# counter says. A cold process derives on the first call rather than serving an
+# aggregate it never built.
+_STATUS_FACTS: Dict[str, Any] = {
+    "parity_ok": None,        # None = cold: nothing has been derived in this process yet
+    "indexed_profiles": None,
+    "generation": -1,         # store generation the pair was derived from
+    "derived_at": 0.0,        # time.monotonic() of the last full derivation
+}
+_STATUS_FACTS_LOCK = threading.Lock()
+_STORE_GENERATION = 0
+
+
+def _full_reconcile_seconds() -> int:
+    """How long a derived pair may be served before it is re-derived regardless.
+
+    Read at call time so a deployment (or a test) can change it without a restart. Unset
+    means one refresh interval, so a mutation that never bumped the counter is repaired
+    within one tick rather than never. 0 means every refresh derives.
+    """
+    raw = os.getenv("STATUS_FULL_RECONCILE_SECONDS", "").strip()
+    if raw:
+        try:
+            return max(0, int(raw))
+        except ValueError:
+            pass
+    return max(0, int(STATUS_REFRESH_SECONDS or 0))
+
+
+def note_store_mutation() -> int:
+    """Record that member state was written.
+
+    Cheap, in-process, and the only signal the cached facts need: the next refresh
+    re-derives instead of trusting its cache. Called before the writes, so a failure
+    halfway still leaves the cache cold.
+    """
+    global _STORE_GENERATION
+    with _STATUS_FACTS_LOCK:
+        _STORE_GENERATION += 1
+        return _STORE_GENERATION
+
+
+def store_generation() -> int:
+    with _STATUS_FACTS_LOCK:
+        return int(_STORE_GENERATION)
+
+
+def reset_status_facts() -> None:
+    """Forget the derived pair (a restore replaces the store under the process)."""
+    global _STORE_GENERATION
+    with _STATUS_FACTS_LOCK:
+        _STATUS_FACTS.update(
+            {"parity_ok": None, "indexed_profiles": None, "generation": -1, "derived_at": 0.0}
+        )
+        _STORE_GENERATION = 0
+
+
+def status_facts(
+    *,
+    users: List[Dict[str, Any]],
+    token_version_fn: Optional[Callable[[str], int]],
+    count_fn: Callable[[], int],
+) -> Dict[str, Any]:
+    """The two store facts the public report needs, derived only when they can have changed.
+
+    Same generation and inside the backstop window: return the cached pair without
+    touching the store. Otherwise derive both in full and cache them. `derived` says
+    which happened, so a test can tell a cache hit from a derivation without a clock.
+
+    Every fact the report carries, and what makes it change - a fact whose invalidation
+    cannot be stated is not cached here, and is re-derived on every build:
+
+      fact                        invalidated by
+      sql_parity_ok               note_store_mutation() on every member-write path;
+                                  a token-version revocation is NOT a bump, so a parity
+                                  change caused by one is repaired by the backstop only
+      indexed_profiles            the same bumps (the projection is rebuilt beside them)
+      ai_assist_triage            not cached: re-read from the enterprise state each build
+      providers_honest_state      not cached: environment, changes on deploy only
+      slo                         not cached: an in-process ring buffer that moves per request
+      last_dr_drill               not cached: re-read from the enterprise state each build
+      architecture, api_gateway   constants
+      checked_at                  the clock, per build
+
+    The report as a whole is itself cached one layer up (_STATUS_SNAPSHOT), refreshed by
+    the write paths and by the timer; checked_at is published on the page, so a figure
+    that is a few seconds old says so.
+    """
+    now = time.monotonic()
+    with _STATUS_FACTS_LOCK:
+        gen = _STORE_GENERATION
+        cached = dict(_STATUS_FACTS)
+    backstop = _full_reconcile_seconds()
+    warm = cached["parity_ok"] is not None and cached["indexed_profiles"] is not None
+    inside_backstop = backstop > 0 and (now - float(cached["derived_at"] or 0.0)) < backstop
+    if warm and cached["generation"] == gen and inside_backstop:
+        return {
+            "sql_parity_ok": bool(cached["parity_ok"]),
+            "indexed_profiles": int(cached["indexed_profiles"]),
+            "derived": "cached",
+        }
+
+    parity = IDENTITY_REPO.reconcile(users, token_version_fn=token_version_fn)
+    parity_ok = bool(parity.get("parity_ok"))
+    indexed = int(count_fn())
+    with _STATUS_FACTS_LOCK:
+        _STATUS_FACTS.update(
+            {
+                "parity_ok": parity_ok,
+                "indexed_profiles": indexed,
+                "generation": gen,
+                "derived_at": now,
+            }
+        )
+    return {"sql_parity_ok": parity_ok, "indexed_profiles": indexed, "derived": "full"}
+
+
 def ensure_status_refresher(build_kwargs: Callable[[], Dict[str, Any]]) -> None:
     """Start the one background refresher. Idempotent; a no-op when the timer is off."""
     global _STATUS_REFRESHER

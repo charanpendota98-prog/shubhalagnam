@@ -122,7 +122,7 @@ from hardening import (
     ADMIN_KEY as TSAP_ADMIN_KEY, NAME_RE, PHONE_RE, dev_mode,
     TOKEN_VERSIONS_PATH, TOKEN_TTL_SECONDS, MEMBER_COOKIE_SESSIONS, MEMBER_SESSION_COOKIE, PRODUCTION,
     MEMBER_CSRF_COOKIE, member_cookie_is_used, member_csrf_valid,
-    SEARCH_READ_LIMITS,
+    SEARCH_READ_LIMITS, set_token_version_observer,
 )
 import production_gates as PRODUCTION_GATES
 import auth_policy as AUTH_POLICY
@@ -3749,13 +3749,18 @@ def _persist_core_state():
                                               VERIFIED_PHONES, DB_VIEWS, DB_SAVES, DB_DIGEST, DB_REPORTS, DB_BLOCKS), force=True)
         if saved:
             try:
+                # A write is the one thing that can change the status page's figures, so
+                # it is the one thing that invalidates the facts they are derived from.
+                # Bumped before the writes: a failure halfway still leaves the cache cold.
+                EOPS.note_store_mutation()
                 IDENTITY_REPO.sync_from_users(DB_USERS, token_version_fn=token_version)
                 ESQL.sync_interests_and_blocks(DB_INTERESTS, DB_BLOCKS)
                 ESQL.sync_payment_orders(DB_PAYMENTS)
-                ESQL.rebuild_search_projection(DB_USERS, ECOSYSTEM3.parse_salary_bounds_inr)
+                indexed = ESQL.rebuild_search_projection(DB_USERS, ECOSYSTEM3.parse_salary_bounds_inr)
                 # The public status page reads a snapshot; a rebuild is the moment its
                 # figures can change, so refresh it here rather than on a visitor's view.
-                EOPS.refresh_public_status(indexed_profiles=ESQL.count_search_projection())
+                # The rebuild already returns the row count the COUNT would read.
+                EOPS.refresh_public_status(indexed_profiles=indexed)
             except Exception:
                 pass
         return saved
@@ -4695,14 +4700,15 @@ async def register(
                 charge_success_quota(request, "register", _quota_reservation)
                 _quota_reservation = None
             try:
+                EOPS.note_store_mutation()
                 IDENTITY_REPO.sync_from_users(DB_USERS, token_version_fn=token_version)
                 ESQL.inspect_and_quarantine_image(tsap_id, photo_name, photo_data)
                 if registration_key:
                     ESQL.record_idempotency(registration_key, phone, tsap_id, {"tsap_id": tsap_id, "status": "registered"})
-                ESQL.rebuild_search_projection(DB_USERS, ECOSYSTEM3.parse_salary_bounds_inr)
+                indexed = ESQL.rebuild_search_projection(DB_USERS, ECOSYSTEM3.parse_salary_bounds_inr)
                 # The public status page reads a snapshot; a rebuild is the moment its
                 # figures can change, so refresh it here rather than on a visitor's view.
-                EOPS.refresh_public_status(indexed_profiles=ESQL.count_search_projection())
+                EOPS.refresh_public_status(indexed_profiles=indexed)
             except Exception:
                 pass
     finally:
@@ -17715,3 +17721,9 @@ app.include_router(build_phase2_router(_MODULAR_ROUTER_CTX))
 app.include_router(build_enterprise_router(_MODULAR_ROUTER_CTX))
 app.include_router(build_support_bot_router(_MODULAR_ROUTER_CTX))
 app.include_router(build_profile_grants_router(_MODULAR_ROUTER_CTX))
+
+# A token-version bump changes what the identity parity check compares, so the
+# status report's cached pair must be invalidated when one happens. hardening cannot
+# import enterprise_ops (enterprise_ops imports hardening's siblings and would come
+# back here), so main registers the observer once, at startup.
+set_token_version_observer(lambda _tid: EOPS.note_store_mutation())

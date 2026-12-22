@@ -253,6 +253,7 @@ def build_enterprise_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRout
         require_admin(request, staff_ok=True)
         st = get_state()
         ESQL.sync_interests_and_blocks(st["interests"], st["blocks"])
+        EOPS.note_store_mutation()
         cnt = ESQL.rebuild_search_projection(st["users"], ECOSYSTEM3.parse_salary_bounds_inr)
         try:
             EOPS.refresh_public_status(indexed_profiles=cnt)
@@ -476,12 +477,20 @@ def build_enterprise_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRout
         reason this endpoint ever looked at the store. It does not write, and it no longer
         runs on a visitor's request: the refresher below runs it on a timer, and the write
         paths refresh the snapshot directly when they rebuild the projection.
+
+        It also no longer runs on every tick. Both facts are derived together, cached
+        against the store's generation, and re-derived only when a write bumped that
+        generation or the backstop interval elapsed (enterprise_ops.status_facts).
         """
         st = get_state()
-        parity = IDENTITY_REPO.reconcile(st["users"], token_version_fn=token_version)
+        facts = EOPS.status_facts(
+            users=st["users"],
+            token_version_fn=token_version,
+            count_fn=ESQL.count_search_projection,
+        )
         return {
-            "sql_parity_ok": bool(parity.get("parity_ok")),
-            "indexed_profiles": ESQL.count_search_projection(),
+            "sql_parity_ok": facts["sql_parity_ok"],
+            "indexed_profiles": facts["indexed_profiles"],
         }
 
     @router.get("/api/status")
