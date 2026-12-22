@@ -118,6 +118,117 @@ jobs:
         run: python -m pip install -r backend/requirements-test.txt
       - name: Compile application and tests
         run: python -m py_compile backend/main.py backend/*.py
+      # The phone-digest migration is the one schema change that has to work on two
+      # different database shapes: a live database built from the ORIGINAL 001/002,
+      # where it does the work, and a fresh one built from the edited files, where it
+      # is already a no-op. This proves both, and never passes --apply, so the gate
+      # cannot write anything. It lives in this job on purpose: a new job would cost
+      # every run in the queue a runner slot, and this step takes seconds.
+      #
+      # It also tests the script's own guards, because a gate step that hits an
+      # argparse usage error and calls it a failure gets deleted within a week: no
+      # MANA_VIVAHA_IDENTITY_DB must exit non-zero with its own message, and a missing
+      # direction must exit non-zero rather than silently doing nothing.
+      - name: Migration 004 dry run on both database shapes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os, pathlib, sqlite3, subprocess, sys, tempfile
+
+          SCRIPT = "backend/migrations/004_phone_hash_privacy.py"
+          root = pathlib.Path(".").resolve()
+
+          def run(db, *extra, env_db=True):
+              env = dict(os.environ)
+              env.pop("MANA_VIVAHA_STATE_DIR", None)
+              env.pop("MANA_VIVAHA_IDENTITY_DB", None)
+              if env_db:
+                  env["MANA_VIVAHA_IDENTITY_DB"] = str(db)
+              proc = subprocess.run([sys.executable, SCRIPT, *extra], cwd=root,
+                                    capture_output=True, text=True, env=env)
+              return proc.returncode, (proc.stdout or "") + (proc.stderr or "")
+
+          def cols(db, table):
+              conn = sqlite3.connect(db)
+              try:
+                  return [r[1] for r in conn.execute("pragma table_info(%s)" % table)]
+              finally:
+                  conn.close()
+
+          def fresh_db(path):
+              # Schema from the migrations as they exist in this checkout.
+              conn = sqlite3.connect(path)
+              for name in ("001_phase2_identity.sql", "002_phase3_to_12_enterprise.sql"):
+                  conn.executescript((root / "backend/migrations" / name).read_text())
+              conn.commit()
+              conn.close()
+
+          def live_db(path):
+              # The shape a database built before this change is in: otp_challenges
+              # carries phone_hash and its index, registration_idempotency does not
+              # carry phone_hmac. Only the two tables the migration inspects.
+              conn = sqlite3.connect(path)
+              conn.executescript(
+                  "CREATE TABLE otp_challenges (challenge_id TEXT PRIMARY KEY, phone_hash TEXT,"
+                  " purpose TEXT, attempts INTEGER DEFAULT 0, created_at TEXT, expires_at TEXT,"
+                  " consumed_at TEXT);"
+                  "CREATE INDEX idx_otp_challenges_phone_hash ON otp_challenges(phone_hash);"
+                  "CREATE TABLE registration_idempotency (idem_key TEXT PRIMARY KEY,"
+                  " phone_hash TEXT, tsap_id TEXT, response_json TEXT, created_at TEXT,"
+                  " expires_at TEXT);")
+              conn.commit()
+              conn.close()
+
+          problems = []
+
+          def expect(label, cond, detail):
+              print(("ok   " if cond else "FAIL ") + label + ("" if cond else " -- " + str(detail)))
+              if not cond:
+                  problems.append(label)
+
+          with tempfile.TemporaryDirectory() as tmp:
+              fresh = os.path.join(tmp, "fresh.sqlite3")
+              fresh_db(fresh)
+              code, out = run(fresh, "up")
+              print("--- fresh database ---")
+              print(out.rstrip())
+              expect("fresh db: exit 0", code == 0, "exit %s" % code)
+              expect("fresh db: phone_hash absent",
+                     "otp_challenges.phone_hash present: False" in out, out)
+              expect("fresh db: phone_hmac present",
+                     "registration_idempotency.phone_hmac present: True" in out, out)
+              expect("fresh db: nothing written", "nothing written" in out, out)
+
+              live = os.path.join(tmp, "live.sqlite3")
+              live_db(live)
+              before = (cols(live, "otp_challenges"), cols(live, "registration_idempotency"))
+              code, out = run(live, "up")
+              print("--- live-shaped database ---")
+              print(out.rstrip())
+              after = (cols(live, "otp_challenges"), cols(live, "registration_idempotency"))
+              expect("live db: exit 0", code == 0, "exit %s" % code)
+              expect("live db: phone_hash present",
+                     "otp_challenges.phone_hash present: True" in out, out)
+              expect("live db: index present",
+                     "idx_otp_challenges_phone_hash present: True" in out, out)
+              expect("live db: phone_hmac absent",
+                     "registration_idempotency.phone_hmac present: False" in out, out)
+              expect("live db: dry run wrote nothing", before == after,
+                     "schema changed: %s -> %s" % (before, after))
+
+              code, out = run(live, "up", env_db=False)
+              expect("no MANA_VIVAHA_IDENTITY_DB: refuses",
+                     code != 0 and "MANA_VIVAHA" in out, "exit %s: %s" % (code, out[:200]))
+              code, out = run(live)
+              expect("missing direction: refuses", code != 0, "exit %s: %s" % (code, out[:200]))
+
+          if problems:
+              print("\n".join(["FAILED: " + p for p in problems]))
+              sys.exit(1)
+          print("migration 004: both database shapes and both guards behave")
+          PY
+
       - name: Run every backend test script in an isolated process
         working-directory: backend
         shell: bash
