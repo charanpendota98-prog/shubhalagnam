@@ -185,7 +185,7 @@ export default function PrivacyPage() {
           {te ? (
             <>
               <li><b>చూడటం / సరిచేయడం:</b> మీ profile ఎప్పుడైనా edit చెయ్యొచ్చు (support తో లేదా admin తో).</li>
-              <li><b>మూసివేత:</b> ప్రొఫైల్ మూసివేస్తే అది వెంటనే public search నుంచి, directories నుంచి తొలగిపోతుంది, మీరు పంపిన లేదా అందుకున్న requests వెనక్కి తీసుకోబడతాయి, ఇచ్చిపుచ్చుకున్న సంప్రదింపులు ముగుస్తాయి; మీ రికార్డ్, మీరు అప్‌లోడ్ చేసిన ఫోటో ఫైళ్లు, చెల్లింపు మరియు audit రికార్డులు ఉంచబడతాయి. మళ్లీ sign in చేసి, ప్రొఫైల్‌ను తిరిగి చూపించుకోవచ్చు; ముగిసిన సంప్రదింపులు తిరిగి రావు.</li>
+              <li><b>మూసివేత:</b> ప్రొఫైల్ మూసివేస్తే అది వెంటనే public search నుంచి, directories నుంచి తొలగిపోతుంది, మీరు పంపిన లేదా అందుకున్న requests వెనక్కి తీసుకోబడతాయి, ఇచ్చిపుచ్చుకున్న సంప్రదింపులు ముగుస్తాయి. <b>మీ పేరు, ఫోన్, ఫొటోలు, రికార్డులు మా దగ్గర ఉంచుతాం</b> — చెల్లింపు మరియు audit రికార్డులతో సహా; అవి తొలగించాలంటే క్రింద ఉన్న గోప్యత సంప్రదింపు వివరాలను ఉపయోగించండి. ఫోన్, పాస్‌వర్డ్‌తో సైన్ ఇన్ అయి ప్రొఫైల్‌ను తిరిగి పొందవచ్చు; ఖాతా మూసి ఉన్నప్పుడు ఆ నంబర్‌తో కొత్త ఖాతా తెరవలేరు, ముగిసిన సంప్రదింపులు తిరిగి రావు.</li>
               <li><b>Erasure:</b> డేటాను పూర్తిగా తొలగించాలంటే క్రింది privacy contact కి <b>erasure request</b> పంపండి — మా support దాన్ని చేతితో చేస్తుంది: మొదట identity verify చేసి, చట్టం ప్రకారం process చేస్తాం; fixed completion time హామీ లేదు, మరియు తొలగించిన తర్వాత వెనక్కి తీసుకోలేరు. సభ్యుడు తనంతట erasure చేసుకునే మార్గం ఇప్పుడు లేదు.</li>
               <li><b>సమ్మతి వెనక్కి తీసుకోవడం:</b> channels/WhatsApp sharing ఆపించొచ్చు (కానీ అప్పుడు service reach తక్కువ అవుతుంది).</li>
               <li><b>మార్కెటింగ్ మెసేజ్‌లు ఆపేయడం:</b> support కి చెప్పండి — ఆపేస్తాం. ఇప్పుడు automatic keyword ఆప్షన్ లేదు.</li>
@@ -193,7 +193,7 @@ export default function PrivacyPage() {
           ) : (
             <>
               <li><b>View / correct:</b> you can edit your profile anytime (with support or admin help).</li>
-              <li><b>Close:</b> closing your profile takes it out of public search and the directories immediately, withdraws requests you had open, and ends contacts you had accepted; your record, the photo files you uploaded, and your payment and audit records are kept. You can sign in again and show your profile again; contacts that were ended do not come back.</li>
+              <li><b>Close:</b> closing your profile takes it out of public search and the directories immediately, withdraws requests you had open, and ends contacts you had accepted. <b>We keep your name, phone, photographs and records</b>, including your payment and audit records; the privacy contact below is how you ask for those to be erased. You can sign in again with your phone and password to restore the profile; while it is closed, that number cannot be used to register a new account, and contacts that were ended do not come back.</li>
               <li><b>Erase:</b> to have the data itself erased, send an <b>erasure request</b> to the privacy contact below. Our support does it by hand: we verify identity first and process it under applicable law, no fixed completion time is promised, and erasure cannot be undone. There is no self-service erase.</li>
               <li><b>Consent withdraw:</b> you can stop channels/WhatsApp sharing (but service reach drops then).</li>
               <li><b>Marketing opt-out:</b> tell support and we stop the messages. There is no automatic keyword opt-out today.</li>
