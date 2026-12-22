@@ -49,7 +49,7 @@ OTHER = "LGR-ERASE-002"
 NAME = "Ledger Proof Person"
 PHONE = "9100022221"
 EMAIL = "ledger.proof@test.invalid"
-HASH = "pbkdf2$ledger$fedcba9876543210"
+HASH = "pbkdf2$ledger$test-fake-fedcba9876543210"
 NOTE = "SECRET-LEDGER-NOTE"
 
 PASS, FAIL = [], []
@@ -64,7 +64,7 @@ def member(tsap_id: str, name: str, gender: str, phone: str) -> dict:
     return {
         "tsap_id": tsap_id, "full_name": name, "gender": gender, "age": 30,
         "phone": phone, "email": EMAIL if tsap_id == TID else "other@test.invalid",
-        "email_verified": True, "password_hash": HASH if tsap_id == TID else "pbkdf2$x$other",
+        "email_verified": True, "password_hash": HASH if tsap_id == TID else "pbkdf2$x$test-fake-other",
         "status": "approved", "is_approved": True, "is_active": True, "is_banned": False,
         "credits": 3, "plan": "FREE", "wallet": 0, "caste": "Reddy", "district": "Hyderabad",
         "state": "TS", "education": "B.Tech", "job": "Engineer", "height": "5'7\"",

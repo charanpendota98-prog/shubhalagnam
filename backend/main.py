@@ -17254,6 +17254,12 @@ def _rebind_core_from_store() -> bool:
         DB_REPORTS.extend(_snap.get("reports", []) or [])
         DB_BLOCKS.clear()
         DB_BLOCKS.extend(_snap.get("blocks", []) or [])
+        # The id and phone indexes are built from these lists and were left pointing at
+        # the pre-restore objects: the restore reported success, the files on disk were
+        # right, and every lookup kept serving a world that no longer existed until the
+        # next restart. Rebuilt here, inside the same lock, so the index and the lists
+        # can never disagree.
+        _reindex_users()
     return True
 
 

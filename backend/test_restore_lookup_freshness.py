@@ -58,7 +58,7 @@ def member() -> dict:
     return {
         "tsap_id": TID, "full_name": NAME_AT_SNAPSHOT, "gender": "Groom", "age": 31,
         "phone": PHONE_AT_SNAPSHOT, "email": "restore.fresh@test.invalid",
-        "email_verified": True, "password_hash": "pbkdf2$restore$1111111111111111",
+        "email_verified": True, "password_hash": "pbkdf2$restore$test-fake-1111111111111111",
         "status": "approved", "is_approved": True, "is_active": True, "is_banned": False,
         "credits": 3, "plan": "FREE", "wallet": 0, "caste": "Reddy", "district": "Hyderabad",
         "state": "TS", "education": "B.Tech", "job": "Engineer", "height": "5'7\"",
