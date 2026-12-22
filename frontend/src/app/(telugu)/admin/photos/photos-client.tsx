@@ -17,6 +17,9 @@ import ProtectedImage from "@/components/ProtectedImage";
 type Item = {
   kind: string; revision: string; tsap_id: string; name: string; url: string;
   checks: Record<string, unknown>; at: string;
+  // What the text screen saw, in the reviewer's language. Empty when nothing was
+  // seen or the screen could not read the photo: the row then shows nothing.
+  text_hint_en?: string; text_hint_te?: string; text_hint_kind?: string;
 };
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -179,6 +182,7 @@ export default function AdminPhotosPage() {
           const k = it.tsap_id + it.kind;
           const checks = it.checks || {};
           const source = asRecord(checks.photo_source);
+          const textHint = te ? text(it.text_hint_te) : text(it.text_hint_en);
           const dup = asRecord(checks.photo_duplicate);
           const sourceBand = text(source?.band).toLowerCase();
           // CAMERA_EXIF and NO_EXIF are restraint, not findings: printing them would read as suspicion.
@@ -248,6 +252,18 @@ export default function AdminPhotosPage() {
                         )}
                       </dd>
                     </div>
+                    {textHint ? (
+                      <div>
+                        <dt className="inline font-semibold text-gray-700">{te ? "ఫోటోలో అక్షరాలు" : "Text in the photo"}:{" "}</dt>
+                        <dd className="inline">
+                          {textHint}{" "}
+                          {/* The reviewer keeps the last word, and the screen has to say so. */}
+                          <span className="text-gray-500">
+                            {te ? "(ఇది సూచన మాత్రమే — నిర్ణయం మీదే.)" : "(a hint only - you decide.)"}
+                          </span>
+                        </dd>
+                      </div>
+                    ) : null}
                   </dl>
                   <div className="mt-2 flex gap-2">
                     <button type="button" disabled={!!busy || status !== "ready"} onClick={() => void review(it, "approved")}

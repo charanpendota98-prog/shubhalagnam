@@ -16,6 +16,7 @@ import subprocess
 import sys
 import threading
 
+import photo_burnin
 import photo_gate
 
 _MODEL = Path(__file__).parent / 'models/text_detection_ppocr/text_detection_en_ppocrv3_2023may.onnx'
@@ -139,22 +140,76 @@ def check_photo_text(data: bytes) -> dict:
                 prominent.append({'area_pct': rw * rh * 100.0 / frame, 'blobs': blobs})
         checks = {'text_screen': 'done', 'text_regions': len(prominent),
                   'text_area_pct': round(sum(r['area_pct'] for r in prominent), 1)}
+        # What was seen and where, for a reviewer's eye. Returned BESIDE the
+        # checks, never inside them: these checks travel back to the member in a
+        # rejection body and into the member-readable photo_checks on success, and
+        # this is staff evidence about the photo. It is a hint, so a payload the
+        # rule cannot read yields no hint at all rather than a finding.
+        hint = photo_burnin.classify({'regions': regions, 'w': width, 'h': height})
         if not prominent:
             return {'ok': True, 'reason': 'TEXT_OK',
                     'en': 'No prominent overlaid text detected; staff review is still required.',
-                    'te': 'పెద్ద అక్షరాలు కనిపించలేదు; సిబ్బంది రివ్యూ ఇంకా అవసరం.', 'checks': checks}
+                    'te': 'పెద్ద అక్షరాలు కనిపించలేదు; సిబ్బంది రివ్యూ ఇంకా అవసరం.', 'checks': checks,
+                    'hint': hint}
         checks['needs_review'] = True
         if any(r['blobs'] >= _TEXT_MIN_BLOBS for r in prominent):
             return _reject(checks)
         # Uncertain region (pattern, emblem, single motif): never auto-reject.
         return {'ok': True, 'reason': 'TEXT_REVIEW',
                 'en': 'A marking was detected; staff will review the photo.',
-                'te': 'ఒక గుర్తు కనిపించింది; సిబ్బంది ఫోటోను రివ్యూ చేస్తారు.', 'checks': checks}
+                'te': 'ఒక గుర్తు కనిపించింది; సిబ్బంది ఫోటోను రివ్యూ చేస్తారు.', 'checks': checks,
+                'hint': hint}
     except (OSError, ValueError, TypeError, subprocess.TimeoutExpired, json.JSONDecodeError):
         return _defer('engine_error')
     finally:
         photo_gate.release_photo_gate(fd)
         _GATE.release()
+
+
+def _detect(image) -> dict:
+    """Detect text-like regions in a decoded BGR image.
+
+    One implementation for both callers: the upload gate runs it in a child
+    process, and the review-side rule (photo_burnin) runs it in process over a
+    stored file. Each region carries where it is and what shape it has, because
+    a reviewer needs to be told where to look and a rule cannot classify a
+    region it cannot place. Nothing here reads a character.
+    """
+    import cv2
+    import numpy as np
+    vendor = Path(__file__).parent / 'vendor'
+    if vendor.is_dir():
+        sys.path.insert(0, str(vendor))
+    cv2.setNumThreads(1)
+    h, w = image.shape[:2]
+    model = cv2.dnn_TextDetectionModel_DB(str(_MODEL))
+    model.setBinaryThreshold(0.3)
+    model.setPolygonThreshold(0.5)
+    model.setUnclipRatio(2.0)
+    model.setMaxCandidates(200)
+    model.setInputSize((512, 512))
+    model.setInputMean((123.675, 116.28, 103.53))
+    model.setInputScale(1.0 / 255 / np.array([.229, .224, .225]))
+    model.setInputSwapRB(False)
+    boxes, scores = model.detect(image)
+    regions = []
+    if boxes is not None:
+        gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+        for box, score in list(zip(boxes, scores))[:24]:
+            _, (rw, rh), _ = cv2.minAreaRect(box.astype(np.float32))
+            x0, y0 = int(box[:, 0].min()), int(box[:, 1].min())
+            x1, y1 = int(box[:, 0].max()), int(box[:, 1].max())
+            x0, y0 = max(0, x0), max(0, y0)
+            x1, y1 = min(w, x1), min(h, y1)
+            blobs = 0
+            crop = gray[y0:y1, x0:x1]
+            if crop.size:
+                th = cv2.threshold(crop, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
+                blobs = max(cv2.connectedComponents(th)[0], cv2.connectedComponents(255 - th)[0]) - 1
+            regions.append({'score': round(float(score), 4), 'w': round(float(rw), 1),
+                            'h': round(float(rh), 1), 'blobs': max(0, min(5000, blobs)),
+                            'x': x0, 'y': y0, 'x1': x1, 'y1': y1})
+    return {'regions': regions, 'w': int(w), 'h': int(h)}
 
 
 def _worker():
@@ -188,24 +243,7 @@ def _worker():
     model.setInputMean((123.675, 116.28, 103.53))
     model.setInputScale(1.0 / 255 / np.array([.229, .224, .225]))
     model.setInputSwapRB(False)
-    boxes, scores = model.detect(image)
-    regions = []
-    if boxes is not None:
-        gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-        for box, score in list(zip(boxes, scores))[:24]:
-            _, (rw, rh), _ = cv2.minAreaRect(box.astype(np.float32))
-            x0, y0 = int(box[:, 0].min()), int(box[:, 1].min())
-            x1, y1 = int(box[:, 0].max()), int(box[:, 1].max())
-            x0, y0 = max(0, x0), max(0, y0)
-            x1, y1 = min(w, x1), min(h, y1)
-            blobs = 0
-            crop = gray[y0:y1, x0:x1]
-            if crop.size:
-                th = cv2.threshold(crop, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
-                blobs = max(cv2.connectedComponents(th)[0], cv2.connectedComponents(255 - th)[0]) - 1
-            regions.append({'score': round(float(score), 4), 'w': round(float(rw), 1),
-                            'h': round(float(rh), 1), 'blobs': max(0, min(5000, blobs))})
-    print(json.dumps({'regions': regions, 'w': int(w), 'h': int(h)}))
+    print(json.dumps(_detect(image)))
 
 
 if __name__ == '__main__' and sys.argv[1:] == ['--worker']:
