@@ -245,6 +245,18 @@ class SubCommunityLabelTests(unittest.TestCase):
         names = set(re.findall(r'^\s*"([^"]+)",', body, flags=re.MULTILINE))
         self.assertEqual(sorted(names), sorted(L.COMPOSED),
                          "the frontend COMPOSED set and the backend one disagree")
+    def test_every_telugu_row_cites_its_source(self) -> None:
+        """A source that lives only in a register is a source the next person will not check.
+
+        Until 22 December the register carried the attribution for most rows and the map
+        carried it for 32, so a reader opening the map alone could verify one row in five.
+        Every Telugu row now names its source id in the comment beside it, and this fails
+        if a row loses it, which is what happens when a row is edited in a hurry.
+        """
+        cited = set(re.findall(r'^\s*"([^"]+)": "[^"]*",\s*#\s*S\d+', MAP_SOURCE, flags=re.MULTILINE))
+        uncited = sorted(value for parent, value in L.ALL_VALUES
+                         if L.telugu_for(parent, value) != value and value not in cited)
+        self.assertEqual(uncited, [], "Telugu rows with no source id in their comment: %s" % uncited)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
