@@ -288,3 +288,31 @@ own assertions. Concretely, on this box:
 - treat the first run after starting a server as warm-up, not data.
 A number produced on a loaded box is not a smaller number, it is a different
 quantity. Report the load average next to the figure, or do not report the figure.
+
+### 24. A fixture another test can collide with is shared mutable state
+
+**Status: Convention (not CI-enforced).**
+
+**Symptom.** A new photo test registered a member with phone `9876540001`. The full
+photo-and-registration selection went red on
+`test_register_message_truth::test_a_draft_registration_is_not_told_it_was_sent_for_review`,
+a file the change never touched. That test passes on its own and passes on the base
+commit, because the collision only exists when both files run in the same process
+against the same store.
+**Cause.** The fixture picked a phone number two other test files already used, and the
+registration store is shared across the process. A duplicate phone changes what the
+second registration does, so the failure lands on whichever test runs second - which is
+a test that has nothing to do with the change, in a file the author never opened.
+**Rule.** A test owns its own fixtures, its own store and its own cleanup the way it owns
+its assertions: a value another test can collide with is shared mutable state with a test
+wrapped round it. Before adding a fixture identity - a phone, an email, an id, a path -
+grep the suite for it. A red that appears only in the full selection and not on the base
+commit is a collision until proven otherwise, and a red in a file the change did not touch
+is the hardest kind to attribute honestly: the cheap move is to call it pre-existing and
+merge over it, and the cheap move is wrong.
+
+Two other instances of the same class from the same evening, recorded by the lanes that
+hit them: a measurement harness that leaked 107 Chrome processes and then measured its own
+load, and a deploy check that measured a warm tree, read zero added files, and would have
+justified the wrong check. All three report a state that is not the state of the thing
+they claim to measure.
