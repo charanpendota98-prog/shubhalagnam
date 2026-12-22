@@ -29,7 +29,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
     "Adi Andhra": {
         "Adi Dravida": "ఆది ద్రవిడ",
         "Arundhatiya": "అరుంధతీయ",
-        "Arwa Mala": "అరవమాల",  # open: sources disagree, English until the owner answers
+        "Arwa Mala": "అరవమాల",  # AP SC list entry 56; the 1950 SC order writes ఆర్వ మాల
         "Relli": "రెల్లి",
     },
     "Are Katika": {
@@ -40,7 +40,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Arya Vysya": "ఆర్య వైశ్య",
         "Beri Vysya": "బేరి వైశ్య",
         "Kalinga Vysya": "కళింగ వైశ్య",
-        "Kanyaka Parameswari": "కన్యకా పరమేశ్వరి",  # no Telugu source yet
+        "Kanyaka Parameswari": "కన్యకా పరమేశ్వరి",  # the community's own kuladevatha, written in Telugu by the community
         "Komati": "కోమటి",
         "Sadhu Chetty": "సాధు చెట్టి",
         "Trivarnika Vysya": "Trivarnika Vysya",  # no Telugu source yet
@@ -78,12 +78,12 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Karnakammalu": "కరణకమ్ములు",
         "Madhwa": "మధ్వ",
         "Niyogi Brahmin (Aruvela)": "ఆరువెల నియోగి",
-        "Niyogi Brahmin (Nandavarika)": "Niyogi Brahmin (Nandavarika)",  # no Telugu source yet
+        "Niyogi Brahmin (Nandavarika)": "నందవరీక నియోగి",  # composed; te.wikipedia నందవారికులు writes నందవరీక నియోగ బ్రాహ్మణులు
         "Niyogi Brahmin (Prathamasaki)": "ప్రథమశాఖి",
         "Sistla": "Sistla",  # no Telugu source yet
         "Smartha": "స్మార్త",
         "Sri Vaishnava (Iyengar)": "శ్రీ వైష్ణవ",
-        "Vaidiki Brahmin (Kasalanadu)": "కాసనాట్లు",  # open: sources disagree, English until the owner answers
+        "Vaidiki Brahmin (Kasalanadu)": "కాసనాట్లు",  # Auchithyam's primary form; it also prints కోసలనాడు
         "Vaidiki Brahmin (Mulakanadu)": "ములకనాడు వైదిక బ్రాహ్మణ",  # composed: branch + parent, our construction
         "Vaidiki Brahmin (Telaganya)": "తెలగాణ్య వైదిక బ్రాహ్మణ",  # composed: branch + parent, our construction
         "Vaidiki Brahmin (Velanadu)": "వేలనాడు వైదిక బ్రాహ్మణ",  # composed: branch + parent, our construction
@@ -124,7 +124,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Veerasaiva Jangam": "వీరశైవ జంగం",
     },
     "Kalinga": {
-        "Buragam Kalinga": "బోరగాన కాళింగ",  # open: sources disagree, English until the owner answers
+        "Buragam Kalinga": "బోరగాన కాళింగ",  # AP BC list writes బోరగాన కాళింగ
         "Pandava Kalinga": "Pandava Kalinga",  # no Telugu source yet
     },
     "Kamma": {
@@ -145,26 +145,26 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Koppula Velama": "కొప్పుల వెలమ",
     },
     "Koya": {
-        "Gutti Koya": "గుత్తికోయ",  # open: sources disagree, English until the owner answers
+        "Gutti Koya": "గుత్తికోయ",  # BBC Telugu writes గుత్తికోయలు; the AP ST list writes కొట్టు కోయ
         "Koitur": "Koitur",  # no Telugu source yet
         "Raja Koya": "రాచకోయ",
     },
     "Kummara": {
         "Kulala": "కులాల",
-        "Kumbhar": "కుమ్మరి",  # no Telugu source yet
+        "Kumbhar": "కుమ్మరి",  # AP BC list and te.wikipedia కుమ్మరి (కులం)
         "Salivahana": "శాలివాహన",
     },
     "Kuruba": {
         "Gorrela Kuruba": "గొర్రెల కురుబ",
         "Hattikankana": "Hattikankana",  # no Telugu source yet
-        "Kuruva": "Kuruva",  # no Telugu source yet
+        "Kuruva": "కురువ",  # Andhra Jyothy, 8 Jun 2026: కురువ and కురుబ named as two social groups
         "Unnikankana": "Unnikankana",  # no Telugu source yet
     },
     "Lambada": {
         "Banjara": "బంజార",
-        "Gor": "Gor",  # no Telugu source yet
+        "Gor": "గోర్",  # te.wikipedia బంజారాల చరిత్ర సంస్కృతి, section గోర్ బంజారా
         "Lambadi": "లంబాడీ",
-        "Lambani": "Lambani",  # no Telugu source yet
+        "Lambani": "లంబాణి",  # same article: కర్నాటకలో లంబాణి/లంబాణీలు
         "Sugali": "సుగాలి",
     },
     "Lingayat": {
@@ -227,7 +227,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
     "Rajaka": {
         "Chakali": "చాకలి",
         "Dhobi": "Dhobi",  # open: sources disagree, English until the owner answers
-        "Madivala": "మడివాల",  # no Telugu source yet
+        "Madivala": "మడివాల",  # Andhra Jyothy, the Rajaka deity of that name
     },
     "Raju": {
         "Chandra Vamsam": "చంద్రవంశం",
@@ -238,12 +238,12 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
     },
     "Reddy": {
         "Ayodhyanagar Reddy": "అయోధ్య రెడ్డి",
-        "Chitteti Reddy": "చిట్టెపు",  # open: sources disagree, English until the owner answers
-        "Deshathi Reddy": "దేసట్టి",  # open: sources disagree, English until the owner answers
+        "Chitteti Reddy": "చిట్టెపు",  # Auchithyam writes చిట్టెపు; చిట్టేటి circulates with no named source
+        "Deshathi Reddy": "దేసట్టి",  # Auchithyam writes దేసట్టి; greatreddys writes దేసటి
         "Ganjam Reddy": "Ganjam Reddy",  # no Telugu source yet
         "Gudati Reddy": "గుడాటి రెడ్డి",  # composed: branch + parent, our construction
         "Konda Reddy": "కొండ రెడ్డి",
-        "Motati Reddy": "మోటాటి",  # open: sources disagree, English until the owner answers
+        "Motati Reddy": "మోటాటి",  # Auchithyam prints both మొటాటి and మోటాటి; greatreddys only మోటాటి
         "Neravati Reddy": "Neravati Reddy",  # open: sources disagree, English until the owner answers
         "Pakanati Reddy": "పాకనాటి రెడ్డి",  # composed: branch + parent, our construction
         "Pedakanti Reddy": "పెడకంటి రెడ్డి",  # composed: branch + parent, our construction
@@ -252,7 +252,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Velnati Reddy": "వెలనాటి రెడ్డి",  # composed: branch + parent, our construction
     },
     "SC Others": {
-        "Bindla": "బైండ్ల",  # open: sources disagree, English until the owner answers
+        "Bindla": "బైండ్ల",  # AP SC list entry 52
         "Chamar": "చమర్",
         "Dandasi": "దండాసి",
         "Samban": "Samban",  # no Telugu source yet
@@ -304,7 +304,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Viswabrahmana": "విశ్వబ్రాహ్మణ",
     },
     "Yadava": {
-        "Ala Golla": "Ala Golla",  # no Telugu source yet
+        "Ala Golla": "ఆల గొల్ల",  # te.wikipedia యాదవ, ప్రధాన యాదవ వంశాలు
         "Golla": "గొల్ల",
         "Gopala": "Gopala",  # no Telugu source yet
         "Karna Golla": "కర్ణ గొల్ల",
@@ -316,6 +316,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
 
 #: Rows that are branch plus parent, joined by us rather than quoted from a source.
 COMPOSED: FrozenSet[str] = frozenset({
+    "Niyogi Brahmin (Nandavarika)",
     "Vaidiki Brahmin (Kasalanadu)",
     "Vaidiki Brahmin (Mulakanadu)",
     "Vaidiki Brahmin (Telaganya)",

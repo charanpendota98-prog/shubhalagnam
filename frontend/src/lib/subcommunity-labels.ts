@@ -8,7 +8,7 @@
  *
  * Three rules, in order:
  *   1. A row with a Telugu value prints it.
- *   2. A row that is still its own English label prints English. 37 of 192 values
+ *   2. A row that is still its own English label prints English. 32 of 192 values
  *      have no acceptable Telugu source yet, and a blank or a guess would be worse.
  *   3. A composed row (branch plus parent, joined by us) prints English on a surface
  *      that leaves the site, unless the caller says otherwise. A share card that
@@ -69,7 +69,7 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
     "Karnakammalu": "కరణకమ్ములు",
     "Madhwa": "మధ్వ",
     "Niyogi Brahmin (Aruvela)": "ఆరువెల నియోగి",
-    "Niyogi Brahmin (Nandavarika)": "Niyogi Brahmin (Nandavarika)",
+    "Niyogi Brahmin (Nandavarika)": "నందవరీక నియోగి",
     "Niyogi Brahmin (Prathamasaki)": "ప్రథమశాఖి",
     "Sistla": "Sistla",
     "Smartha": "స్మార్త",
@@ -148,14 +148,14 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
   "Kuruba": {
     "Gorrela Kuruba": "గొర్రెల కురుబ",
     "Hattikankana": "Hattikankana",
-    "Kuruva": "Kuruva",
+    "Kuruva": "కురువ",
     "Unnikankana": "Unnikankana",
   },
   "Lambada": {
     "Banjara": "బంజార",
-    "Gor": "Gor",
+    "Gor": "గోర్",
     "Lambadi": "లంబాడీ",
-    "Lambani": "Lambani",
+    "Lambani": "లంబాణి",
     "Sugali": "సుగాలి",
   },
   "Lingayat": {
@@ -295,7 +295,7 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
     "Viswabrahmana": "విశ్వబ్రాహ్మణ",
   },
   "Yadava": {
-    "Ala Golla": "Ala Golla",
+    "Ala Golla": "ఆల గొల్ల",
     "Golla": "గొల్ల",
     "Gopala": "Gopala",
     "Karna Golla": "కర్ణ గొల్ల",
@@ -307,6 +307,7 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
 
 /** Rows that are branch plus parent, joined by us rather than quoted from a source. */
 export const COMPOSED: ReadonlySet<string> = new Set([
+  "Niyogi Brahmin (Nandavarika)",
   "Vaidiki Brahmin (Kasalanadu)",
   "Vaidiki Brahmin (Mulakanadu)",
   "Vaidiki Brahmin (Telaganya)",
