@@ -196,6 +196,14 @@ export default function SupportBot() {
   // textarea on /lagna-patrika and over the advance-money warning on /porutham.
   // Nothing that opens help may cover the page it is helping with.
   //
+  // It was pinned back to `fixed` for a while so it stayed in view, and that
+  // re-opened the same defect on every page whose text scrolls under it: on
+  // /about at 390 it covered 2,715 CSS px2 of a Telugu paragraph, and in English
+  // 2,301. In-flow it overlaps nothing at any scroll position, measured
+  // document-wide, because it cannot: it is part of the page, not above it.
+  // If it ever needs to be visible mid-scroll again, the answer is a slot in the
+  // bottom bar (chrome, opaque) and not a floating pill over the copy.
+  //
   // Whether the bot is on is only known after a config round trip, so the slot
   // is in the first paint either way and the button fills it when the answer
   // arrives. Before this, the whole block mounted late and pushed the footer
@@ -215,8 +223,8 @@ export default function SupportBot() {
         ref={launcherRef}
         onClick={() => setOpen(true)}
         aria-label={te ? "హెల్ప్ chat తెరవండి" : "Open help chat"}
-        style={{backgroundColor:"#7a1f3d",color:"#fff",bottom:"calc(var(--bottom-nav-h, 0px) + 1rem)",right:"1rem"}}
-        className="focus-brand fixed z-[65] inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2 text-sm font-bold shadow-sm"
+        style={{backgroundColor:"#7a1f3d",color:"#fff"}}
+        className="focus-brand inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2 text-sm font-bold shadow-sm"
       >
         <span aria-hidden="true">?</span>
         {title}
