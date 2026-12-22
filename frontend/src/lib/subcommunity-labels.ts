@@ -8,7 +8,7 @@
  *
  * Three rules, in order:
  *   1. A row with a Telugu value prints it.
- *   2. A row that is still its own English label prints English. 42 of 192 values
+ *   2. A row that is still its own English label prints English. 37 of 192 values
  *      have no acceptable Telugu source yet, and a blank or a guess would be worse.
  *   3. A composed row (branch plus parent, joined by us) prints English on a surface
  *      that leaves the site, unless the caller says otherwise. A share card that
@@ -115,7 +115,7 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
     "Veerasaiva Jangam": "వీరశైవ జంగం",
   },
   "Kalinga": {
-    "Buragam Kalinga": "Buragam Kalinga",
+    "Buragam Kalinga": "బోరగాన కాళింగ",
     "Pandava Kalinga": "Pandava Kalinga",
   },
   "Kamma": {
@@ -136,7 +136,7 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
     "Koppula Velama": "కొప్పుల వెలమ",
   },
   "Koya": {
-    "Gutti Koya": "Gutti Koya",
+    "Gutti Koya": "గుత్తికోయ",
     "Koitur": "Koitur",
     "Raja Koya": "రాచకోయ",
   },
@@ -229,12 +229,12 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
   },
   "Reddy": {
     "Ayodhyanagar Reddy": "అయోధ్య రెడ్డి",
-    "Chitteti Reddy": "Chitteti Reddy",
-    "Deshathi Reddy": "Deshathi Reddy",
+    "Chitteti Reddy": "చిట్టెపు",
+    "Deshathi Reddy": "దేసట్టి",
     "Ganjam Reddy": "Ganjam Reddy",
     "Gudati Reddy": "గుడాటి రెడ్డి",
     "Konda Reddy": "కొండ రెడ్డి",
-    "Motati Reddy": "Motati Reddy",
+    "Motati Reddy": "మోటాటి",
     "Neravati Reddy": "Neravati Reddy",
     "Pakanati Reddy": "పాకనాటి రెడ్డి",
     "Pedakanti Reddy": "పెడకంటి రెడ్డి",
