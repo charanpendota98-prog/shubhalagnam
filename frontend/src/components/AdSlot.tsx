@@ -6,6 +6,7 @@ import { apiDisplayMessage, readApiJson } from "@/lib/api";
  * No ad → house promo (khaali vaddu, revenue + UX).
  */
 import { useEffect, useState } from "react";
+import { Store } from "lucide-react";
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
 
@@ -51,7 +52,7 @@ export default function AdSlot({ slot, district = "", state = "", className = ""
     return (
       <div className={`rounded-2xl border border-amber-200/80 bg-gradient-to-r from-amber-50/90 via-orange-50/80 to-amber-50/90 px-4 py-2.5 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left ${className}`}>
         <div className="flex items-center gap-2">
-          <span className="text-base">🏪</span>
+          <Store size={16} aria-hidden="true" />
           <p className="text-xs font-bold text-[#7A0C2E]">
             {te ? "మీ Business కి Wedding-Season Customers కావాలా?" : "Want wedding-season customers for your business?"}
             <span className="hidden md:inline font-normal text-gray-600 text-[11px] ml-2">
