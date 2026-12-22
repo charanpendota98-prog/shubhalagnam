@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "rule": "Only terms explicitly listed here are checked. The canonical form is a recorded decision, never inferred from frequency. A term deliberately kept in Latin uses a Latin canonical_form in its row, with a reason.",
+  "terms": [
+    {
+      "term": "login",
+      "forms": ["లాగిన్", "login"],
+      "canonical_form": "లాగిన్",
+      "decision": {
+        "decided_by": "Assistant recommendation",
+        "decided_at": "2026-12-22",
+        "basis": "The assistant chooses the Telugu-script form already used by the Telugu-site header as the consistent rendering for Telugu UI. This is a reversible project default, not a claim that Cherry explicitly confirmed this spelling. Corpus counts are evidence, not the deciding rule."
+      },
+      "counts_at_snapshot": [
+        { "form": "లాగిన్", "count": 99 },
+        { "form": "login", "count": 18 }
+      ],
+      "snapshot_scope": "Original tokenizer on 2026-12-22: te slots were included only when they contained a Telugu codepoint; this raw count includes login tokens in route strings.",
+      "counts_all_te_slots_before_fix": [
+        { "form": "లాగిన్", "count": 100 },
+        { "form": "login", "count": 20 }
+      ],
+      "all_te_slots_before_fix_at": "2026-12-22",
+      "all_te_slots_before_fix_source_commit": "5ad8e5745551342c91bdb63ca385a75b972e489d",
+      "all_te_slots_before_fix_scope": "Every declared Te-side value, including text-only and interpolated template values; Latin comparison is case-insensitive and slash-prefixed route segments are excluded.",
+      "evidence_scopes": [
+        {
+          "label": "/matches",
+          "file": "src/app/(telugu)/matches/page-client.tsx",
+          "counts_at_snapshot": [
+            { "form": "లాగిన్", "count": 8 },
+            { "form": "login", "count": 7 }
+          ],
+          "counts_all_te_slots_before_fix": [
+            { "form": "లాగిన్", "count": 8 },
+            { "form": "login", "count": 9 }
+          ]
+        }
+      ],
+      "counted_at": "2026-12-22",
+      "source_commit": "5ad8e5745551342c91bdb63ca385a75b972e489d",
+      "scope": "Current checker: every declared Te slot value and Telugu metadata, case-insensitive Latin forms; slash-prefixed route tokens are excluded from copy counts. Historical counts_at_snapshot use snapshot_scope."
+    }
+  ]
+}

@@ -253,7 +253,7 @@ export default function MatchesPage() {
         setSaveNotice({
           tone: "error",
           text: needsLogin
-            ? (te ? "మీ షార్ట్‌లిస్ట్ చూడటానికి మళ్లీ login చేయండి." : "Sign in again to load your shortlist.")
+            ? (te ? "మీ షార్ట్‌లిస్ట్ చూడటానికి మళ్లీ లాగిన్ చేయండి." : "Sign in again to load your shortlist.")
             : (te ? "షార్ట్‌లిస్ట్ లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Could not load your shortlist. Please retry."),
           needsLogin,
           canRetry: !needsLogin,
@@ -297,7 +297,7 @@ export default function MatchesPage() {
           setSavedSearchNotice({
             tone: "error",
             text: errorTelugu || (needsLogin
-              ? (te ? "సేవ్ చేసిన searches చూడటానికి మళ్లీ login చేయండి." : "Sign in again to load saved searches.")
+              ? (te ? "సేవ్ చేసిన searches చూడటానికి మళ్లీ లాగిన్ చేయండి." : "Sign in again to load saved searches.")
               : (te ? "Saved searches లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Could not load saved searches. Please retry.")),
             canRetry: !needsLogin,
           });
@@ -886,7 +886,7 @@ export default function MatchesPage() {
         setSavedSearchNotice({
           tone: "error",
           text: errorTelugu || (needsLogin
-            ? (te ? "మళ్లీ login చేసి ప్రయత్నించండి." : "Sign in again and retry.")
+            ? (te ? "మళ్లీ లాగిన్ చేసి ప్రయత్నించండి." : "Sign in again and retry.")
             : apiDisplayMessage(data, te, te ? "Searchను save చేయలేకపోయాం." : "Could not save this search.")),
         });
         return;
@@ -1009,7 +1009,7 @@ export default function MatchesPage() {
     if (!sessionReady || !myTsapId || !sessionAuthenticated) {
       setSaveNotice({
         tone: "error",
-        text: te ? "ప్రొఫైల్‌ను షార్ట్‌లిస్ట్ చేయడానికి ముందుగా login చేయండి." : "Sign in to add profiles to your shortlist.",
+        text: te ? "ప్రొఫైల్‌ను షార్ట్‌లిస్ట్ చేయడానికి ముందుగా లాగిన్ చేయండి." : "Sign in to add profiles to your shortlist.",
         needsLogin: true,
       });
       return;
@@ -1038,7 +1038,7 @@ export default function MatchesPage() {
       if (needsLogin) {
         setSaveNotice({
           tone: "error",
-          text: te ? "షార్ట్‌లిస్ట్ నవీకరించడానికి మళ్లీ login చేయండి." : "Sign in again to update your shortlist.",
+          text: te ? "షార్ట్‌లిస్ట్ నవీకరించడానికి మళ్లీ లాగిన్ చేయండి." : "Sign in again to update your shortlist.",
           needsLogin: true,
         });
         return;
@@ -1809,7 +1809,7 @@ export default function MatchesPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   {saveNotice.needsLogin && (
                     <Link href="/login" className="rounded-lg border border-current px-3 py-1.5 text-xs font-bold underline-offset-2 hover:underline">
-                      {te ? "Login" : "Log in"}
+                      {te ? "లాగిన్" : "Log in"}
                     </Link>
                   )}
                   {saveNotice.showShortlist && (
@@ -2156,7 +2156,7 @@ export default function MatchesPage() {
                     </button>
                   ) : (
                     <Link href="/login?next=%2Fmatches" className="inline-flex min-h-11 items-center rounded-xl border border-maroon/30 px-3.5 text-xs font-bold text-maroon">
-                      {te ? "సేవ్ చేయడానికి login" : "Sign in to save"}
+                      {te ? "సేవ్ చేయడానికి లాగిన్" : "Sign in to save"}
                     </Link>
                   )}
                   <button
@@ -2210,8 +2210,8 @@ export default function MatchesPage() {
                     <p className="text-sm text-slate-500">{te ? "Saved searches లోడ్ అవుతున్నాయి…" : "Loading saved searches…"}</p>
                   ) : !myTsapId || !sessionAuthenticated ? (
                     <div className="rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
-                      <p>{te ? "Saved searches మీ ఖాతా‌లోనే ఉంటాయి. వాటిని చూడటానికి login చేయండి." : "Saved searches are private to your account. Sign in to view them."}</p>
-                      <Link href="/login?next=%2Fmatches" className="mt-2 inline-flex min-h-11 items-center font-bold text-maroon underline">{te ? "Login" : "Sign in"}</Link>
+                      <p>{te ? "Saved searches మీ ఖాతా‌లోనే ఉంటాయి. వాటిని చూడటానికి లాగిన్ చేయండి." : "Saved searches are private to your account. Sign in to view them."}</p>
+                      <Link href="/login?next=%2Fmatches" className="mt-2 inline-flex min-h-11 items-center font-bold text-maroon underline">{te ? "లాగిన్" : "Sign in"}</Link>
                     </div>
                   ) : savedSearchesLoadError ? (
                     <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{te ? "Saved searches లోడ్ కాలేదు. పై Retry బటన్ ఉపయోగించండి." : "Saved searches could not be loaded. Use the Retry button above."}</p>

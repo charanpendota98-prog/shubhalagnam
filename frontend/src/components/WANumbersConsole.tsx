@@ -41,7 +41,7 @@ function authLabel(auth: AuthState | undefined, te: boolean): string {
   if (auth.qr_available) return te ? "📷 QR రెడీగా ఉంది" : "📷 QR ready";
   if (auth.state === "logged_out") return te ? "🔒 Logged out" : "🔒 Logged out";
   if (auth.error_code) return te ? "⚠️ Bridge status అందుబాటులో లేదు" : "⚠️ Bridge status unavailable";
-  return te ? "⏳ Login అవసరం" : "⏳ Login required";
+  return te ? "⏳ లాగిన్ అవసరం" : "⏳ Login required";
 }
 
 export default function WANumbersConsole({ controlCsrf = "" }: { controlCsrf?: string }) {
@@ -222,7 +222,7 @@ export default function WANumbersConsole({ controlCsrf = "" }: { controlCsrf?: s
               </div>
               {!auth?.connected && !n.paused ? (
                 <div className="mt-2 rounded-lg border border-indigo-100 bg-indigo-50/60 p-2">
-                  <div className="text-[11px] font-bold text-indigo-900">🔐 {te ? "QR లేదా pairing-code login" : "QR or pairing-code login"}</div>
+                  <div className="text-[11px] font-bold text-indigo-900">🔐 {te ? "QR లేదా pairing-code లాగిన్" : "QR or pairing-code login"}</div>
                   <div className="mt-1 flex flex-wrap gap-2">
                     <input type="tel" inputMode="tel" autoComplete="off" value={phoneByName[name] || ""} onChange={(e) => setPhoneByName((current) => ({ ...current, [name]: e.target.value }))} placeholder={te ? "+91... authorized number" : "+countrycode authorized number"} aria-label={te ? `${name} pairing phone` : `${name} pairing phone`} className="min-h-10 min-w-[180px] flex-1 rounded-lg border border-indigo-200 px-2 text-base sm:text-xs" />
                     <button type="button" disabled={isBusy} onClick={() => void requestPairing(name)} className="min-h-10 rounded-lg bg-indigo-700 px-3 py-1.5 font-bold text-white disabled:opacity-50">🔢 {te ? "Code అడగండి" : "Request code"}</button>
@@ -230,7 +230,7 @@ export default function WANumbersConsole({ controlCsrf = "" }: { controlCsrf?: s
                   {pairing ? <div className="mt-2 rounded-lg bg-white p-2 text-center"><span className="text-[10px] text-slate-500">{te ? "ఈ viewలో మాత్రమే code" : "Code shown only in this view"}</span><output className="mt-0.5 block font-mono text-xl font-black tracking-[0.3em] text-indigo-900" aria-live="polite">{pairing}</output><button type="button" onClick={() => { void navigator.clipboard?.writeText(pairing); setFlash(te ? "📋 Code కాపీ అయింది; historyలో స్టోరేజ్ చేయలేదు." : "📋 Code copied; it is not stored in history."); }} className="mt-1 min-h-9 rounded-lg border border-indigo-200 px-3 text-xs font-bold">📋 {te ? "కాపీ" : "Copy"}</button></div> : null}
                 </div>
               ) : null}
-              {qr ? <div className="mt-2 rounded-lg border border-indigo-100 bg-white p-2 text-center"><img src={qr} alt={te ? `${name} WhatsApp login QR` : `${name} WhatsApp login QR`} className="mx-auto h-52 w-52" /><p className="mt-1 text-[10px] text-slate-500">{te ? "Scan పూర్తయ్యే వరకు refresh చేయండి." : "Refresh auth status after scanning."}</p></div> : null}
+              {qr ? <div className="mt-2 rounded-lg border border-indigo-100 bg-white p-2 text-center"><img src={qr} alt={te ? `${name} WhatsApp లాగిన్ QR` : `${name} WhatsApp login QR`} className="mx-auto h-52 w-52" /><p className="mt-1 text-[10px] text-slate-500">{te ? "Scan పూర్తయ్యే వరకు refresh చేయండి." : "Refresh auth status after scanning."}</p></div> : null}
             </div>
           );
         })}

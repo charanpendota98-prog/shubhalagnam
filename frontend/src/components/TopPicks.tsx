@@ -33,7 +33,7 @@ export default function TopPicks() {
       <div className="mb-4 rounded-2xl border border-gold/30 bg-white p-4 text-[13px]">
         <p className="font-bold text-maroon">⭐ {te ? "పరిశీలించడానికి profiles" : "Profiles to review"}</p>
         <p className="mt-1 text-gray-600">
-          {te ? "Login చేస్తే approved profiles చూడవచ్చు. Compatibility score లెక్కించము; సభ్యులు ఇచ్చిన వివరాలను స్వతంత్రంగా చెక్ చేయండి." : "Sign in to view approved profiles. No compatibility score is calculated; review member-provided details independently."}{" "}
+          {te ? "లాగిన్ చేస్తే approved profiles చూడవచ్చు. Compatibility score లెక్కించము; సభ్యులు ఇచ్చిన వివరాలను స్వతంత్రంగా చెక్ చేయండి." : "Sign in to view approved profiles. No compatibility score is calculated; review member-provided details independently."}{" "}
           <Link href="/login" className="font-bold text-maroon underline">{te ? "లాగిన్" : "Login"}</Link>
         </p>
       </div>

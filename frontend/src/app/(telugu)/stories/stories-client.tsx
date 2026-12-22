@@ -57,7 +57,7 @@ export default function StoriesClient() {
 
   async function submit() {
     const tid = myId();
-    if (!tid) { setMsg(te ? "🔒 ముందు login/register చెయ్యండి — అప్పుడు story పంపొచ్చు" : "🔒 Login/register first — then you can send a story"); return; }
+    if (!tid) { setMsg(te ? "🔒 ముందు లాగిన్/register చెయ్యండి — అప్పుడు story పంపొచ్చు" : "🔒 Login/register first — then you can send a story"); return; }
     if (form.text.trim().length < 20) { setMsg(te ? "⚠️ Story కొంచెం పెద్దగా రాయండి (20+ letters)" : "⚠️ Write a slightly longer story (20+ letters)"); return; }
     setSending(true);
     const r = await apiPost<{ message_telugu?: string; message_en?: string }>("/api/stories/submit", { tsap_id: tid, ...form });
