@@ -2,6 +2,7 @@ import {execFileSync} from "node:child_process";
 import {readdirSync, statSync} from "node:fs";
 import {dirname, join} from "node:path";
 import {fileURLToPath} from "node:url";
+import {renamedSlugs} from "./src/lib/public-slugs.mjs";
 
 /**
  * The release this build actually came from, baked in at build time.
@@ -161,9 +162,26 @@ const nextConfig = {
   // R14 FIX: /remarriage పాత client-side hack (component render + JS router.replace)
   // తీసేసి config-level 308 permanent redirect పెట్టాం — ఇది edge/server layer లోనే
   // నిజమైన HTTP redirect header పంపుతుంది (curl/crawlers/browsers అందరికీ ఒకేలా పనిచేస్తుంది).
+  //
+  // COMMUNITY SLUG RENAMES. A community whose public slug changed keeps its old address
+  // answering a permanent redirect rather than a 404, in both locales and for every role
+  // and district page under it: `:rest` carries the `-bride`, `-groom`, `-bride-hyderabad`
+  // tail across unchanged, so one rule per locale covers the whole family. 301 rather than
+  // the 308 `permanent: true` produces: this is an address move, 301 is what every crawler,
+  // old link and bookmark already knows how to follow, and the verification for this change
+  // asks for exactly that status. The list comes from lib/public-slugs.mjs, the same map
+  // the pages are built from, so a redirect cannot disagree with the slug in the sitemap.
   async redirects() {
+    const renames = renamedSlugs().flatMap(({from, to}) =>
+      ["", "/en"].map((prefix) => ({
+        source: `${prefix}/castes/${from}-:rest`,
+        destination: `${prefix}/castes/${to}-:rest`,
+        statusCode: 301,
+      })),
+    );
     return [
       { source: '/remarriage', destination: '/second-marriage', permanent: true },
+      ...renames,
     ];
   },
 

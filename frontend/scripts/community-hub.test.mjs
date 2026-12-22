@@ -175,14 +175,19 @@ const ALIAS_CASES = [
   ["Perika", "perika"],
   ["Rajaka", "rajaka"],
   ["Goud", "goud"],
+  ["Settibalija", "goud"],
 ];
 
 check("community spellings from the form reach their real hub", () => {
+  // The hub KEY and the page ADDRESS are not always the same string: the link must be
+  // built from the published slug, written out here rather than imported so the test
+  // states the expected address itself (src/lib/public-slugs.mjs holds the map).
+  const PUBLIC_SLUG = { yadava_goud: "yadava_golla" };
   for (const [community, expected] of ALIAS_CASES) {
     const result = communityHubPath({ community, gender: "Groom", hubs: REAL_HUBS });
     eq(result.hubKey, expected, `${community} did not reach ${expected}`);
     eq(result.matched, true, `${community} was not matched`);
-    eq(result.href, `/castes/${expected}-groom`, `${community} produced a wrong link`);
+    eq(result.href, `/castes/${PUBLIC_SLUG[expected] || expected}-groom`, `${community} produced a wrong link`);
   }
 });
 

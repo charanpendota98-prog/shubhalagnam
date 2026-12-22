@@ -502,7 +502,14 @@ CASTE_ALIASES = {
     "goud": "goud", "gouda": "goud", "ediga": "goud", "gamalla": "goud", "idiga": "goud",
     "goundla": "goud", "kalalee": "goud",
     "yadav": "yadava_goud", "yadava": "yadava_goud", "golla": "yadava_goud", "golla(yadava)": "yadava_goud",
-    "settibalija": "yadava_goud",
+    # Settibalija is a Goud sub-community, not a Yadava/Golla one: community_catalog.json
+    # lists "Settibalija Goud" under Goud, and where the code disagrees with the catalogue
+    # the catalogue is the data of record. This entry used to point at yadava_goud, which
+    # filed those members under a community the catalogue does not put them in. Both the
+    # spelling the form sends and the spelling the catalogue carries resolve to Goud. The
+    # Balija names above stay on Kapu, which is right for them: this one only looks like
+    # them.
+    "settibalija": "goud", "settibalija goud": "goud",
     "kuruma": "kuruma", "kuruba": "kuruma", "kuruba(golla)": "kuruma", "kuruva": "kuruma", "gorrela": "kuruma",
     "viswakarma": "viswabrahmana", "viswabrahmin": "viswabrahmana", "viswabrahmana": "viswabrahmana",
     "kamsali": "viswabrahmana", "kammari": "viswabrahmana", "kanchari": "viswabrahmana",

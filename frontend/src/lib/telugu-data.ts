@@ -769,7 +769,7 @@ export const CASTES_DETAILED: CasteInfo[] = [
     subcastes: ["Veerasaiva Lingayat", "Panchamasali", "Banajiga", "Sadar", "Lingayat (Any)"]
   },
   {
-    en: "Are Katika", te: "ఆరే కటిక", display: "ఆరే కటిక (Are Katika / Katika)",
+    en: "Are Katika", te: "ఆరెకటిక", display: "ఆరెకటిక (Are Katika / Katika)",
     subcastes: ["Suryavamsi Katika", "Are Katika", "Katika (Any)"]
   },
   {
@@ -988,7 +988,7 @@ export const CASTE_NAMES = {
     "Other / self-described": "ఇతర / స్వయంగా పేర్కొన్న సమాజం",
     "Adi Andhra": "ఆది ఆంధ్ర",
     "Agnikula Kshatriya": "అగ్నికుల క్షత్రియ",
-    "Are Katika": "ఆరే కటిక",
+    "Are Katika": "ఆరెకటిక",
     "Arya Vysya": "ఆర్య వైశ్య",
     "Balija": "బలిజ",
     "Bengali": "బెంగాలీ",

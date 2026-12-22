@@ -1,0 +1,178 @@
+"""Every sub-community the catalogue offers has exactly one row in the Telugu map.
+
+The defect this guards is not a wrong name, it is a missing one: a sub-community can
+be added to community_catalog.json in English and nothing anywhere says its Telugu
+form was never written, so the card prints English beside a Telugu caste for years
+and no one notices. Counting is what found the three duplicate caste keys, and
+counting is what has to run on every change, because the next one will not be found
+by reading.
+
+The map is keyed by parent as well as value because three values appear under two
+parents (Koppula Velama, Raju (Any), Velama (Any)). Keying on the value alone drops
+one of them silently, which is the same class of defect as a duplicate key.
+
+Run: python backend/test_subcommunity_labels.py
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+import unittest
+from collections import Counter
+from pathlib import Path
+
+BACKEND_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(BACKEND_DIR))
+
+import subcommunity_labels as L  # noqa: E402
+
+CATALOGUE = BACKEND_DIR / "community_catalog.json"
+MAP_SOURCE = (BACKEND_DIR / "subcommunity_labels.py").read_text(encoding="utf-8")
+FRONTEND_MAP = BACKEND_DIR.parent / "frontend" / "src" / "lib" / "subcommunity-labels.ts"
+TELUGU = re.compile(r"[\u0C00-\u0C7F]")
+
+
+def catalogue_pairs():
+    """(parent, value) for every Hindu sub-community the catalogue offers."""
+    data = json.loads(CATALOGUE.read_text(encoding="utf-8"))
+    return [
+        (parent, value)
+        for parent, values in (data.get("hindu_subcastes") or {}).items()
+        for value in values
+    ]
+
+
+def map_body() -> str:
+    start = MAP_SOURCE.index("SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {")
+    return MAP_SOURCE[start:].split("\n}\n", 1)[0]
+
+
+def declared_pairs():
+    """(parent, value) as written in the source, so a duplicate is still visible."""
+    pairs, parent = [], None
+    for line in map_body().splitlines():
+        stripped = line.strip()
+        if re.fullmatch(r'"[^"]+": \{', stripped):
+            parent = stripped.split('":')[0].strip('"')
+        elif re.fullmatch(r'"[^"]+": "[^"]*",.*', stripped) and parent:
+            pairs.append((parent, stripped.split('"')[1]))
+    return pairs
+
+
+class SubCommunityLabelTests(unittest.TestCase):
+    def test_every_catalogue_value_has_a_row_and_every_row_is_a_catalogue_value(self) -> None:
+        expected = {pair for pair in catalogue_pairs() if pair[1] not in L.PREFERENCE_LABELS}
+        actual = set(declared_pairs())
+        self.assertEqual(sorted(expected - actual), [], "catalogue values with no Telugu row")
+        self.assertEqual(sorted(actual - expected), [], "map rows that are not catalogue values")
+
+    def test_no_value_is_declared_twice(self) -> None:
+        duplicates = sorted(p for p, n in Counter(declared_pairs()).items() if n > 1)
+        self.assertEqual(duplicates, [], "declared more than once in SUBCASTE_TELUGU: %s" % duplicates)
+
+    def test_the_catalogue_itself_declares_no_value_twice(self) -> None:
+        """JSON.parse keeps the last duplicate silently, so read the raw text, not the dict."""
+        raw = CATALOGUE.read_text(encoding="utf-8")
+        start = raw.index('"hindu_subcastes"')
+        body = raw[start:].split("\n  }", 1)[0]
+        pairs, parent = [], None
+        for line in body.splitlines():
+            stripped = line.strip()
+            if re.fullmatch(r'"[^"]+": \[', stripped):
+                parent = stripped.split('":')[0].strip('"')
+                continue
+            if stripped.startswith("]"):
+                parent = None
+                continue
+            if parent and re.fullmatch(r'"[^"]+",?', stripped):
+                pairs.append((parent, stripped.strip(",").strip('"')))
+        # A value may legitimately sit under two parents (Koppula Velama, Raju (Any),
+        # Velama (Any)); what must never happen is the same value twice under one parent.
+        duplicates = sorted(p for p, n in Counter(pairs).items() if n > 1)
+        self.assertEqual(duplicates, [], "declared twice under one parent in hindu_subcastes: %s" % duplicates)
+
+    def test_every_row_prints_something_and_telugu_rows_are_telugu(self) -> None:
+        for parent, subcaste in sorted(L.ALL_VALUES):
+            printed = L.telugu_for(parent, subcaste)
+            self.assertTrue(printed.strip(), "%s / %s prints nothing" % (parent, subcaste))
+            if printed != subcaste:
+                self.assertTrue(
+                    TELUGU.search(printed),
+                    "%s / %s maps to a non-Telugu value: %r" % (parent, subcaste, printed),
+                )
+
+    def test_unsourced_is_exactly_the_rows_still_in_english(self) -> None:
+        english = {(p, s) for p, s in L.ALL_VALUES if L.telugu_for(p, s) == s}
+        self.assertEqual(sorted(L.UNSOURCED), sorted(english))
+
+    def test_composed_rows_are_rows_that_exist(self) -> None:
+        names = {s for _, s in L.ALL_VALUES}
+        self.assertEqual(sorted(L.COMPOSED - names), [], "COMPOSED names a row that does not exist")
+
+    def test_preference_labels_are_catalogue_values_and_are_not_in_the_map(self) -> None:
+        catalogue_values = {v for _, v in catalogue_pairs()}
+        self.assertEqual(sorted(L.PREFERENCE_LABELS - catalogue_values), [],
+                         "PREFERENCE_LABELS names a value the catalogue does not carry")
+        mapped = {s for _, s in L.ALL_VALUES}
+        self.assertEqual(sorted(L.PREFERENCE_LABELS & mapped), [],
+                         "a preference label is also a mapped community name")
+
+    def test_no_two_communities_share_a_telugu_name_by_accident(self) -> None:
+        """One Telugu name for two communities is a silent merge.
+
+        The map is keyed by (parent, value), so a row copied from its neighbour and left
+        behind would name one community with another's word, and every count would stay
+        the same. Three pairs share a name because they are one name spelled two ways,
+        or two labels for one idea; SHARED_NAMES declares them, and anything else that
+        shares a name is a defect rather than a decision.
+
+        Composed rows are excluded because their name is branch plus parent by
+        construction, and unsourced rows because they print their own English value.
+        """
+        by_name: dict[str, set[str]] = {}
+        for parent, value in sorted(L.ALL_VALUES):
+            printed = L.telugu_for(parent, value)
+            if printed == value or value in L.COMPOSED:
+                continue
+            by_name.setdefault(printed, set()).add(value)
+
+        shared = {name: tuple(sorted(values)) for name, values in by_name.items() if len(values) > 1}
+        self.assertEqual(shared, dict(L.SHARED_NAMES),
+                         "a Telugu name is shared by communities that are not declared as one name")
+
+    def test_the_frontend_copy_is_the_same_map(self) -> None:
+        """The card is rendered by the frontend, so there are two copies.
+
+        Two copies is how the backend and frontend caste maps came to disagree in ten
+        places. This one cannot: the frontend file is compared to this map row by row,
+        and a row edited on one side alone fails here.
+        """
+        source = FRONTEND_MAP.read_text(encoding="utf-8")
+        start = source.index("SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {")
+        body = source[start:].split("\n};", 1)[0]
+        pairs, parent = {}, None
+        for line in body.splitlines():
+            stripped = line.strip()
+            match = re.fullmatch(r'"([^"]+)": \{', stripped)
+            if match:
+                parent = match.group(1)
+                continue
+            match = re.fullmatch(r'"([^"]+)": "([^"]*)",', stripped)
+            if parent and match:
+                pairs[(parent, match.group(1))] = match.group(2)
+        backend_pairs = {(p, s): L.telugu_for(p, s) for p, s in L.ALL_VALUES}
+        missing = sorted(set(backend_pairs) - set(pairs))
+        extra = sorted(set(pairs) - set(backend_pairs))
+        self.assertEqual(missing, [], "rows the frontend map is missing: %s" % missing)
+        self.assertEqual(extra, [], "rows only the frontend map has: %s" % extra)
+        differing = sorted(
+            (key, backend_pairs[key], pairs[key])
+            for key in backend_pairs
+            if pairs.get(key) != backend_pairs[key]
+        )
+        self.assertEqual(differing, [], "rows the two maps disagree on: %s" % differing)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

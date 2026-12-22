@@ -7,6 +7,8 @@
  * `matched: false` flag to write honest copy with.
  */
 
+import { publicSlugFor } from "./public-slugs.mjs";
+
 /** @typedef {{ key: string, name?: string }} Hub */
 
 /**
@@ -35,7 +37,10 @@ export const HUB_ALIASES = Object.freeze({
   banjara: "lambada_banjara",
   kshatriya: "raju_kshatriya",
   raju: "raju_kshatriya",
-  settibalija: "kapu",
+  // A Goud sub-community (community_catalog.json: "Settibalija Goud" under Goud), not a
+  // Balija name, even though it reads like one. It pointed at kapu, disagreeing with the
+  // catalogue and with the backend resolver.
+  settibalija: "goud",
   // Communities the registry covers inside a combined "other" channel — they
   // reach that channel's page rather than losing their group link entirely.
   srisayana: "others_bc",
@@ -174,7 +179,9 @@ export function communityHubPath({ community, gender, hubs = [], fallback = "/ca
   }
   const hubKey = String(hit.key || "");
   return {
-    href: `/castes/${hubKey}-${role}`,
+    // The member's link must use the address the page is actually published at, not the
+    // channel key: they are the same for every community but one (lib/public-slugs.mjs).
+    href: `/castes/${publicSlugFor(hubKey)}-${role}`,
     hubKey,
     hubName: String(hit.name || hubKey),
     role,

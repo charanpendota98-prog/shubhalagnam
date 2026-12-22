@@ -19,6 +19,7 @@ import Link from "@/components/LocaleLink";
 import Image from "next/image";
 import { Baby, Bell, Bookmark, Briefcase, Building2, Cake, Camera, ChevronRight, ClipboardList, Crown, Eye, FileText, Gem, Globe, Globe2, Heart, House, IdCard, IndianRupee, Landmark, Languages, Laptop, LoaderCircle, Lock, LogIn, MapPin, Moon, Phone, Search, SlidersHorizontal, Star, Target, UserRound, Waves, X } from "lucide-react";
 import { WhatsAppIcon } from "@/components/BrandIcons";
+import { subcommunityLabel } from "@/lib/subcommunity-labels";
 import {
   CASTES,
   CASTE_SUBCASTES,
@@ -1097,7 +1098,7 @@ export default function MatchesPage() {
     const isSaving = savingId === profileId;
     const photo = row.photo_url || (Array.isArray(row.photo_urls) && row.photo_urls[0]) || "";
     const caste = te ? (CASTE_TELUGU[row.caste] || row.caste || "") : displayProfileValue(row.caste);
-    const subCaste = displayProfileValue(row.sub_caste);
+    const subCaste = subcommunityLabel(row.caste, row.sub_caste, { telugu: te }) || displayProfileValue(row.sub_caste);
     const education = displayProfileValue(row.education);
     const job = displayProfileValue(row.job);
     const district = te ? (DISTRICT_TELUGU[row.district] || row.district || "") : displayProfileValue(row.district);
