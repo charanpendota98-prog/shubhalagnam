@@ -24,19 +24,29 @@ permissions:
   contents: read
 
 concurrency:
-  # One group per PR head or per main commit, and a new push QUEUES behind a run that is
-  # still in flight instead of cancelling it.
+  # cancel-in-progress is already in use in this repo, on this runner pool, with these shards:
+  # backend-triage.yml sets it true on its per-ref group, and on 2026-12-22 it cancelled
+  # 51026892005 and started 51027576400 for the same ref without anyone asking. So the mechanism
+  # is proved here, in production, not just documented by GitHub.
   #
-  # It used to cancel on every non-main ref. That reads as a saving of CI minutes, but it
-  # cancels in the middle of the eight browser shards, and the QA aggregate then refuses to
-  # call a cancelled shard a success, correctly. So a superseding push manufactured a red
-  # aggregate that had nothing to do with the code, on the run that was already halfway
-  # through answering the question. Seen on 6e6c9c71: shards 2, 4 and 5 cancelled and the
-  # aggregate red while every completed shard was green.
-  # Cancelling on purpose is a separate, explicit decision; it should not be the accidental
-  # consequence of pushing.
+  # What it buys, in slots actually lost on 2026-12-22: three quality-gates runs held a runner
+  # to answer a question about a sha that had already been replaced - 51020035326 for 50ab82b5
+  # (replaced by 5389eed7), 51024415866 for 8f0d53c1 (replaced by c7887cd0), and 51026891998 for
+  # bda2c672 (replaced by e2ab5585). None could be cancelled by hand: the token has no
+  # actions:write. A force-push would have reclaimed each of them at the moment it landed.
+  #
+  # The cost, stated rather than hidden, and the reason the flag was off before. Cancelling lands
+  # in the middle of the eight browser shards, and the QA aggregate refuses to call a cancelled
+  # shard a success, so the cancelled run ends RED. Seen on 6e6c9c71: shards 2, 4 and 5
+  # cancelled, aggregate red, every completed shard green. That red is honest - a run that did
+  # not finish is not a pass - and it lands on the replaced sha, never on the head being reviewed.
+  #
+  # What it does NOT do: the group is already keyed on the ref, so nothing changes between two
+  # different PRs. They never shared a group and they still do not; what serialises them is
+  # runner capacity, and that is the merge-queue question, which is separate. main is keyed on
+  # the sha, so two pushes to main never cancel each other.
   group: quality-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   backend:
