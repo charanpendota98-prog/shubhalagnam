@@ -851,19 +851,20 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
-  # WHY THIS JOB EXISTS, for whoever finds it later and wonders why four jobs do no work.
-  # Branch protection on main lists the eleven required contexts, four of which are
+  # WHY THIS JOB EXISTS, for whoever finds it and wonders why four jobs do no work.
+  # Branch protection on main lists eleven required contexts, four of them
   # "Responsive viewport checks (shard N of 4)". The browser gate was split from four shards
-  # into eight and the protection rule was never updated, so those four names were never
-  # produced by any run and no pull request could merge. The rule cannot be edited right now,
-  # so the four names are produced here instead, each gating a pair of the real shards.
-  # "Shard 1 of 4" therefore means "the first half of the viewport checks passed", which is
-  # true. Retire these four jobs when the protection rule names the eight shards directly.
+  # into eight and the rule was never updated, so those four names were produced by no run
+  # and no pull request could merge. The rule cannot be edited right now, so the four names
+  # are produced here instead, each standing for a pair of the real shards: "shard 1 of 4"
+  # means "the first half of the viewport checks passed", which is true. Retire these four
+  # when the protection rule names the eight shards directly.
   #
-  # It must fail when either of its two shards fails, and when one is cancelled or skipped:
-  # a required check that never reports is the phantom this replaces. So the step reads the
-  # real conclusions from the run's job list and treats anything other than success as a
-  # failure, which is also why it runs under if: always() rather than only on success.
+  # It fails when either of its two shards fails, and when one is cancelled, skipped or
+  # never reported, because a required check that never reports is the phantom this
+  # replaces. So it reads the real conclusions out of the run's own job list and treats
+  # anything other than success as a failure, which is why it runs under if: always().
+  # gh run view is used rather than the paginated jobs API so there are no pages to miss.
   viewport-aggregate-1:
     name: Responsive viewport checks (shard 1 of 4)
     needs: [browser-visual]
@@ -877,52 +878,42 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN_ID: ${{ github.run_id }}
-          REPO: ${{ github.repository }}
           WANTED: "1 2"
         run: |
           python3 - <<'EOS'
           import json, os, subprocess, sys
-          repo, run_id = os.environ["REPO"], os.environ["RUN_ID"]
-          wanted = [f"Responsive viewport checks (shard {s} of 8)" for s in os.environ["WANTED"].split()]
-          out = subprocess.run(["gh","api","--paginate",f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100"],
+          run_id = os.environ["RUN_ID"]
+          wanted = ["Responsive viewport checks (shard %s of 8)" % s for s in os.environ["WANTED"].split()]
+          raw = subprocess.run(["gh", "run", "view", run_id, "--json", "jobs"],
                                capture_output=True, text=True, check=True).stdout
-          jobs = {}
-          for chunk in out.split("\n"):
-              pass
-          data = json.loads(out) if out.strip().startswith("{") else None
-          if data is None:
-              merged = {"jobs": []}
-              for obj in json.loads("[" + ",".join(x for x in out.splitlines() if x.strip()).rstrip(",") + "]"):
-                  merged["jobs"] += obj.get("jobs", [])
-              data = merged
-          for j in data["jobs"]:
-              jobs.setdefault(j.get("name",""), j.get("conclusion"))
-          bad = []
-          for name in wanted:
-              if name not in jobs:
-                  bad.append(f"{name} never reported")
-              elif jobs[name] != "success":
-                  bad.append(f"{name} concluded {jobs[name]}")
+          jobs = {j["name"]: j.get("conclusion") for j in json.loads(raw)["jobs"]}
+          present = sorted(n for n in jobs if n.startswith("Responsive viewport checks"))
+          missing = [n for n in wanted if n not in jobs]
+          if missing:
+              print("::error title=Responsive viewport checks::the shards this aggregate stands for never reported: "
+                    + ", ".join(missing) + " | names present in this run: " + (", ".join(present) or "none"))
+              sys.exit(1)
+          bad = ["%s concluded %s" % (n, jobs[n]) for n in wanted if jobs[n] != "success"]
           if bad:
-              for b in bad:
-                  print(f"::error title=Responsive viewport checks::{b}")
+              print("::error title=Responsive viewport checks::" + "; ".join(bad))
               sys.exit(1)
           print("both real shards succeeded: " + ", ".join(wanted))
           EOS
 
-  # WHY THIS JOB EXISTS, for whoever finds it later and wonders why four jobs do no work.
-  # Branch protection on main lists the eleven required contexts, four of which are
+  # WHY THIS JOB EXISTS, for whoever finds it and wonders why four jobs do no work.
+  # Branch protection on main lists eleven required contexts, four of them
   # "Responsive viewport checks (shard N of 4)". The browser gate was split from four shards
-  # into eight and the protection rule was never updated, so those four names were never
-  # produced by any run and no pull request could merge. The rule cannot be edited right now,
-  # so the four names are produced here instead, each gating a pair of the real shards.
-  # "Shard 1 of 4" therefore means "the first half of the viewport checks passed", which is
-  # true. Retire these four jobs when the protection rule names the eight shards directly.
+  # into eight and the rule was never updated, so those four names were produced by no run
+  # and no pull request could merge. The rule cannot be edited right now, so the four names
+  # are produced here instead, each standing for a pair of the real shards: "shard 1 of 4"
+  # means "the first half of the viewport checks passed", which is true. Retire these four
+  # when the protection rule names the eight shards directly.
   #
-  # It must fail when either of its two shards fails, and when one is cancelled or skipped:
-  # a required check that never reports is the phantom this replaces. So the step reads the
-  # real conclusions from the run's job list and treats anything other than success as a
-  # failure, which is also why it runs under if: always() rather than only on success.
+  # It fails when either of its two shards fails, and when one is cancelled, skipped or
+  # never reported, because a required check that never reports is the phantom this
+  # replaces. So it reads the real conclusions out of the run's own job list and treats
+  # anything other than success as a failure, which is why it runs under if: always().
+  # gh run view is used rather than the paginated jobs API so there are no pages to miss.
   viewport-aggregate-2:
     name: Responsive viewport checks (shard 2 of 4)
     needs: [browser-visual]
@@ -936,52 +927,42 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN_ID: ${{ github.run_id }}
-          REPO: ${{ github.repository }}
           WANTED: "3 4"
         run: |
           python3 - <<'EOS'
           import json, os, subprocess, sys
-          repo, run_id = os.environ["REPO"], os.environ["RUN_ID"]
-          wanted = [f"Responsive viewport checks (shard {s} of 8)" for s in os.environ["WANTED"].split()]
-          out = subprocess.run(["gh","api","--paginate",f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100"],
+          run_id = os.environ["RUN_ID"]
+          wanted = ["Responsive viewport checks (shard %s of 8)" % s for s in os.environ["WANTED"].split()]
+          raw = subprocess.run(["gh", "run", "view", run_id, "--json", "jobs"],
                                capture_output=True, text=True, check=True).stdout
-          jobs = {}
-          for chunk in out.split("\n"):
-              pass
-          data = json.loads(out) if out.strip().startswith("{") else None
-          if data is None:
-              merged = {"jobs": []}
-              for obj in json.loads("[" + ",".join(x for x in out.splitlines() if x.strip()).rstrip(",") + "]"):
-                  merged["jobs"] += obj.get("jobs", [])
-              data = merged
-          for j in data["jobs"]:
-              jobs.setdefault(j.get("name",""), j.get("conclusion"))
-          bad = []
-          for name in wanted:
-              if name not in jobs:
-                  bad.append(f"{name} never reported")
-              elif jobs[name] != "success":
-                  bad.append(f"{name} concluded {jobs[name]}")
+          jobs = {j["name"]: j.get("conclusion") for j in json.loads(raw)["jobs"]}
+          present = sorted(n for n in jobs if n.startswith("Responsive viewport checks"))
+          missing = [n for n in wanted if n not in jobs]
+          if missing:
+              print("::error title=Responsive viewport checks::the shards this aggregate stands for never reported: "
+                    + ", ".join(missing) + " | names present in this run: " + (", ".join(present) or "none"))
+              sys.exit(1)
+          bad = ["%s concluded %s" % (n, jobs[n]) for n in wanted if jobs[n] != "success"]
           if bad:
-              for b in bad:
-                  print(f"::error title=Responsive viewport checks::{b}")
+              print("::error title=Responsive viewport checks::" + "; ".join(bad))
               sys.exit(1)
           print("both real shards succeeded: " + ", ".join(wanted))
           EOS
 
-  # WHY THIS JOB EXISTS, for whoever finds it later and wonders why four jobs do no work.
-  # Branch protection on main lists the eleven required contexts, four of which are
+  # WHY THIS JOB EXISTS, for whoever finds it and wonders why four jobs do no work.
+  # Branch protection on main lists eleven required contexts, four of them
   # "Responsive viewport checks (shard N of 4)". The browser gate was split from four shards
-  # into eight and the protection rule was never updated, so those four names were never
-  # produced by any run and no pull request could merge. The rule cannot be edited right now,
-  # so the four names are produced here instead, each gating a pair of the real shards.
-  # "Shard 1 of 4" therefore means "the first half of the viewport checks passed", which is
-  # true. Retire these four jobs when the protection rule names the eight shards directly.
+  # into eight and the rule was never updated, so those four names were produced by no run
+  # and no pull request could merge. The rule cannot be edited right now, so the four names
+  # are produced here instead, each standing for a pair of the real shards: "shard 1 of 4"
+  # means "the first half of the viewport checks passed", which is true. Retire these four
+  # when the protection rule names the eight shards directly.
   #
-  # It must fail when either of its two shards fails, and when one is cancelled or skipped:
-  # a required check that never reports is the phantom this replaces. So the step reads the
-  # real conclusions from the run's job list and treats anything other than success as a
-  # failure, which is also why it runs under if: always() rather than only on success.
+  # It fails when either of its two shards fails, and when one is cancelled, skipped or
+  # never reported, because a required check that never reports is the phantom this
+  # replaces. So it reads the real conclusions out of the run's own job list and treats
+  # anything other than success as a failure, which is why it runs under if: always().
+  # gh run view is used rather than the paginated jobs API so there are no pages to miss.
   viewport-aggregate-3:
     name: Responsive viewport checks (shard 3 of 4)
     needs: [browser-visual]
@@ -995,52 +976,42 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN_ID: ${{ github.run_id }}
-          REPO: ${{ github.repository }}
           WANTED: "5 6"
         run: |
           python3 - <<'EOS'
           import json, os, subprocess, sys
-          repo, run_id = os.environ["REPO"], os.environ["RUN_ID"]
-          wanted = [f"Responsive viewport checks (shard {s} of 8)" for s in os.environ["WANTED"].split()]
-          out = subprocess.run(["gh","api","--paginate",f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100"],
+          run_id = os.environ["RUN_ID"]
+          wanted = ["Responsive viewport checks (shard %s of 8)" % s for s in os.environ["WANTED"].split()]
+          raw = subprocess.run(["gh", "run", "view", run_id, "--json", "jobs"],
                                capture_output=True, text=True, check=True).stdout
-          jobs = {}
-          for chunk in out.split("\n"):
-              pass
-          data = json.loads(out) if out.strip().startswith("{") else None
-          if data is None:
-              merged = {"jobs": []}
-              for obj in json.loads("[" + ",".join(x for x in out.splitlines() if x.strip()).rstrip(",") + "]"):
-                  merged["jobs"] += obj.get("jobs", [])
-              data = merged
-          for j in data["jobs"]:
-              jobs.setdefault(j.get("name",""), j.get("conclusion"))
-          bad = []
-          for name in wanted:
-              if name not in jobs:
-                  bad.append(f"{name} never reported")
-              elif jobs[name] != "success":
-                  bad.append(f"{name} concluded {jobs[name]}")
+          jobs = {j["name"]: j.get("conclusion") for j in json.loads(raw)["jobs"]}
+          present = sorted(n for n in jobs if n.startswith("Responsive viewport checks"))
+          missing = [n for n in wanted if n not in jobs]
+          if missing:
+              print("::error title=Responsive viewport checks::the shards this aggregate stands for never reported: "
+                    + ", ".join(missing) + " | names present in this run: " + (", ".join(present) or "none"))
+              sys.exit(1)
+          bad = ["%s concluded %s" % (n, jobs[n]) for n in wanted if jobs[n] != "success"]
           if bad:
-              for b in bad:
-                  print(f"::error title=Responsive viewport checks::{b}")
+              print("::error title=Responsive viewport checks::" + "; ".join(bad))
               sys.exit(1)
           print("both real shards succeeded: " + ", ".join(wanted))
           EOS
 
-  # WHY THIS JOB EXISTS, for whoever finds it later and wonders why four jobs do no work.
-  # Branch protection on main lists the eleven required contexts, four of which are
+  # WHY THIS JOB EXISTS, for whoever finds it and wonders why four jobs do no work.
+  # Branch protection on main lists eleven required contexts, four of them
   # "Responsive viewport checks (shard N of 4)". The browser gate was split from four shards
-  # into eight and the protection rule was never updated, so those four names were never
-  # produced by any run and no pull request could merge. The rule cannot be edited right now,
-  # so the four names are produced here instead, each gating a pair of the real shards.
-  # "Shard 1 of 4" therefore means "the first half of the viewport checks passed", which is
-  # true. Retire these four jobs when the protection rule names the eight shards directly.
+  # into eight and the rule was never updated, so those four names were produced by no run
+  # and no pull request could merge. The rule cannot be edited right now, so the four names
+  # are produced here instead, each standing for a pair of the real shards: "shard 1 of 4"
+  # means "the first half of the viewport checks passed", which is true. Retire these four
+  # when the protection rule names the eight shards directly.
   #
-  # It must fail when either of its two shards fails, and when one is cancelled or skipped:
-  # a required check that never reports is the phantom this replaces. So the step reads the
-  # real conclusions from the run's job list and treats anything other than success as a
-  # failure, which is also why it runs under if: always() rather than only on success.
+  # It fails when either of its two shards fails, and when one is cancelled, skipped or
+  # never reported, because a required check that never reports is the phantom this
+  # replaces. So it reads the real conclusions out of the run's own job list and treats
+  # anything other than success as a failure, which is why it runs under if: always().
+  # gh run view is used rather than the paginated jobs API so there are no pages to miss.
   viewport-aggregate-4:
     name: Responsive viewport checks (shard 4 of 4)
     needs: [browser-visual]
@@ -1054,35 +1025,24 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN_ID: ${{ github.run_id }}
-          REPO: ${{ github.repository }}
           WANTED: "7 8"
         run: |
           python3 - <<'EOS'
           import json, os, subprocess, sys
-          repo, run_id = os.environ["REPO"], os.environ["RUN_ID"]
-          wanted = [f"Responsive viewport checks (shard {s} of 8)" for s in os.environ["WANTED"].split()]
-          out = subprocess.run(["gh","api","--paginate",f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100"],
+          run_id = os.environ["RUN_ID"]
+          wanted = ["Responsive viewport checks (shard %s of 8)" % s for s in os.environ["WANTED"].split()]
+          raw = subprocess.run(["gh", "run", "view", run_id, "--json", "jobs"],
                                capture_output=True, text=True, check=True).stdout
-          jobs = {}
-          for chunk in out.split("\n"):
-              pass
-          data = json.loads(out) if out.strip().startswith("{") else None
-          if data is None:
-              merged = {"jobs": []}
-              for obj in json.loads("[" + ",".join(x for x in out.splitlines() if x.strip()).rstrip(",") + "]"):
-                  merged["jobs"] += obj.get("jobs", [])
-              data = merged
-          for j in data["jobs"]:
-              jobs.setdefault(j.get("name",""), j.get("conclusion"))
-          bad = []
-          for name in wanted:
-              if name not in jobs:
-                  bad.append(f"{name} never reported")
-              elif jobs[name] != "success":
-                  bad.append(f"{name} concluded {jobs[name]}")
+          jobs = {j["name"]: j.get("conclusion") for j in json.loads(raw)["jobs"]}
+          present = sorted(n for n in jobs if n.startswith("Responsive viewport checks"))
+          missing = [n for n in wanted if n not in jobs]
+          if missing:
+              print("::error title=Responsive viewport checks::the shards this aggregate stands for never reported: "
+                    + ", ".join(missing) + " | names present in this run: " + (", ".join(present) or "none"))
+              sys.exit(1)
+          bad = ["%s concluded %s" % (n, jobs[n]) for n in wanted if jobs[n] != "success"]
           if bad:
-              for b in bad:
-                  print(f"::error title=Responsive viewport checks::{b}")
+              print("::error title=Responsive viewport checks::" + "; ".join(bad))
               sys.exit(1)
           print("both real shards succeeded: " + ", ".join(wanted))
           EOS
