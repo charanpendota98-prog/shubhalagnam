@@ -494,7 +494,7 @@ export default function ProfileView() {
     <div class="grid">
       <div class="item"><div class="label">${e(copy.name)}</div><div class="val">${nameOrId}</div></div>
       <div class="item"><div class="label">${e(copy.ageHeight)}</div><div class="val">${ageValue} · ${field(profile.height)}</div></div>
-      <div class="item"><div class="label">${e(copy.community)}</div><div class="val">${field(profile.caste)} ${(() => { const sub = subcommunityLabel(profile.caste, profile.sub_caste, { telugu: te, allowComposed: false }); return sub ? `(${field(sub, "")})` : ""; })()}</div></div>
+      <div class="item"><div class="label">${e(copy.community)}</div><div class="val">${field(profile.caste)} ${(() => { const sub = subcommunityLabel(profile.caste, profile.sub_caste, { telugu: te }); return sub ? `(${field(sub, "")})` : ""; })()}</div></div>
       <div class="item"><div class="label">${e(copy.gothram)}</div><div class="val">${field(profile.gothram)}</div></div>
       <div class="item"><div class="label">${e(copy.starSign)}</div><div class="val">${field(profile.star)} / ${field(profile.rasi)}</div></div>
       <div class="item"><div class="label">${e(copy.education)}</div><div class="val">${field(profile.education)} ${field(profile.education_detail, "")}</div></div>
