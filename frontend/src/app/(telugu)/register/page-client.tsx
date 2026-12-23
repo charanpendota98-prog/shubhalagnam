@@ -1082,17 +1082,16 @@ function RequiredProfilePhoto({
  * The element is hidden the moment the page is ready, so on a fast connection it is a
  * quiet line under the button for a few hundred milliseconds, not a permanent caveat.
  */
-function NotReadyHint({ ready, held, te }: { ready: boolean; held: boolean; te: boolean }) {
+function NotReadyHint({ ready, te }: { ready: boolean; te: boolean }) {
   return (
     <p
       data-mv-not-ready="1"
       role="status"
-      style={{visibility: ready && !held ? "hidden" : "visible"}}
-      data-state={held ? "tapped" : undefined}
+      style={{visibility: ready ? "hidden" : "visible"}}
       className="text-center text-[11px] font-medium text-slate-500 leading-snug"
     >
-      <span data-hint="waiting">{te ? "ఫారమ్ ఇంకా సిద్ధమవుతోంది… కొద్దిసేపు ఆగండి." : "Preparing the form… one moment."}</span>
-      <span data-hint="tapped">{te ? "మీరు నొక్కినది నమోదు కాలేదు. ఫారమ్ ఇంకా సిద్ధం కాలేదు — కొద్దిసేపు ఆగి మళ్లీ నొక్కండి." : "That tap did not count — the form is not ready yet. Wait a moment, then tap again."}</span>
+      <span className="block" data-hint="waiting">{te ? "ఫారమ్ ఇంకా సిద్ధమవుతోంది… కొద్దిసేపు ఆగండి." : "Preparing the form… one moment."}</span>
+      <span className="block" data-hint="tapped">{te ? "మీరు నొక్కినది నమోదు కాలేదు. ఫారమ్ ఇంకా సిద్ధం కాలేదు — కొద్దిసేపు ఆగి మళ్లీ నొక్కండి." : "That tap did not count — the form is not ready yet. Wait a moment, then tap again."}</span>
     </p>
   );
 }
@@ -1140,7 +1139,6 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
    * which, on the phone this happens on, can be a second after the tap. Held for six
    * seconds and cleared the moment the member does anything with the live form.
    */
-  const [hintHeld, setHintHeld] = useState(false);
 
   /**
    * The server HTML carries a guard that swallows submit until this runs (page.tsx):
@@ -1149,10 +1147,6 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
    * the form live, so it must not move behind a condition, a timer or a transition.
    */
   useEffect(() => {
-    if ((window as any).__mvRegisterTapped) {
-      setHintHeld(true);
-      window.setTimeout(() => setHintHeld(false), 6000);
-    }
     setFormReady(true);
     (window as any).__mvRegisterFormReady = true;
     return () => { setFormReady(false); (window as any).__mvRegisterFormReady = false; };
@@ -1992,7 +1986,6 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
    */
   const onFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setHintHeld(false);
     if (busy || photoPreparing) return;
     if (regMode === "quick") { void executeSubmit(true); return; }
     if (step === 5) void executeSubmit(false);
@@ -3150,7 +3143,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               {/* Submit CTA */}
               {/* The form's default button: Enter in any field of quick registration
                   lands on the same call as this click. */}
-              <NotReadyHint ready={formReady} held={hintHeld} te={te} />
+              <NotReadyHint ready={formReady} te={te} />
               <button
                 type="submit"
                 disabled={busy || photoPreparing}
@@ -3824,7 +3817,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     </button>
                   ) : <div />}
 
-                  <NotReadyHint ready={formReady} held={hintHeld} te={te} />
+                  <NotReadyHint ready={formReady} te={te} />
                   <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center">
                     <button
                       type="button"

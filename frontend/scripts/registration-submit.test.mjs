@@ -52,19 +52,16 @@ test("a submit the pre-hydration guard cancels is answered, not swallowed", () =
     path.join(process.cwd(), "src/app/(telugu)/register/page.tsx"),
     "utf8",
   );
-  // The guard must still cancel the native GET, and must now say why.
+  // The guard must still cancel the native GET.
   assert.match(guard, /e\.preventDefault\(\)/);
-  assert.match(guard, /data-mv-not-ready/);
-  assert.match(guard, /hint\("tapped"\)/);
-  assert.match(guard, /__mvRegisterTapped=true/);
-  // Both sentences ship in the first response, so the answer needs no React and no timer.
+  assert.match(guard, /e\.stopPropagation\(\)/);
+  assert.match(guard, /__mvRegisterFormReady/);
+  // Both sentences ship in the first response, so the answer needs no React, no timer and
+  // no handler surviving: a script failure cannot turn the answer into silence.
   assert.match(source, /data-hint="waiting"/);
   assert.match(source, /data-hint="tapped"/);
-  // Invisible until it is worth showing, and held long enough to be read after hydration.
-  // Hidden by visibility rather than removed, so the reserved box keeps the CTA still.
-  assert.match(source, /visibility: ready && !held \? "hidden" : "visible"/);
-  assert.match(source, /const \[hintHeld, setHintHeld\] = useState\(false\)/);
-  // The answer is the default in the served HTML, and a script is what hides it.
-  assert.match(guard, /documentElement\.setAttribute\("data-mv-js"/);
-  assert.ok(!/data-hint="tapped" hidden/.test(source));
+  assert.ok(!/data-hint="tapped"[^>]*hidden/.test(source));
+  assert.ok(!/data-mv-js/.test(guard), "nothing may depend on a script to reveal the answer");
+  // The block goes away once the form is ready, and keeps its height so the CTA cannot move.
+  assert.match(source, /visibility: ready \? "hidden" : "visible"/);
 });
