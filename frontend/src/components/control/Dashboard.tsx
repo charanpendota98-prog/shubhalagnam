@@ -119,7 +119,34 @@ type QueueItem = {
   tsap_id: string; full_name: string; gender: string; age?: number;
   district: string; status: string; photo_status: string; created_at: string;
   duplicate_of?: string; duplicate_matched?: string[];
+  // One derived word per member, from the server: active, pending, banned or departed.
+  // The raw status string carries eight-plus values and "deleted" does not say whether an
+  // erasure is pending or done, so every surface labels from this and only falls back to
+  // the raw status when a row predates the field.
+  member_state?: string;
 };
+
+/** The word a staff member acts on. Departure and a ban are different things: a ban can
+ *  be appealed and lifted, a closed account cannot be acted on at all. */
+function memberStateWord(state: string, te: boolean): string {
+  switch (state) {
+    case "departed": return te ? "ఖాతా మూసివేయబడింది" : "Departed — account closed";
+    case "banned": return te ? "నిషేధం — అప్పీల్ చేయవచ్చు" : "Banned — can be appealed";
+    case "pending": return te ? "సమీక్ష కోసం వేచి ఉంది" : "Awaiting review";
+    case "active": return te ? "క్రియాశీలం" : "Active";
+    default: return state;
+  }
+}
+
+function memberStateTone(state: string): string {
+  switch (state) {
+    case "departed": return "border-slate-300 bg-slate-100 text-slate-700";
+    case "banned": return "border-rose-300 bg-rose-50 text-rose-900";
+    case "pending": return "border-amber-300 bg-amber-50 text-amber-900";
+    case "active": return "border-emerald-300 bg-emerald-50 text-emerald-900";
+    default: return "border-slate-200 bg-slate-50 text-slate-700";
+  }
+}
 type ReportItem = {
   report_id?: string; id?: string; target_id?: string; reporter_id?: string;
   category?: string; category_telugu?: string; category_en?: string; detail?: string; detail_en?: string; status?: string;
@@ -509,6 +536,15 @@ export default function Dashboard() {
         : "Private operations data could not be loaded. No member records are shown. Retry.");
     }
   }, [gotoLogin, te]);
+
+  // The counts, without the navigation. loadCore() is a loader AND a navigator: it sets the
+  // tab to Overview before it fetches anything, which is right when the console is being
+  // entered and wrong for every action taken from a list, because the list unmounts and the
+  // operator lands somewhere else. Splitting the two is what lets an action refresh the data
+  // it changed without moving the screen it was taken from.
+  const refreshCounts = useCallback(async () => {
+    try { setAn(await jget("/api/control/analytics")); } catch { /* counts are secondary */ }
+  }, []);
 
   const loadReviewQueue=useCallback(async(key:string,url:string,field:string,setRows:(rows:any[])=>void)=>{
     const id=(queueSequences.current[key]||0)+1;queueSequences.current[key]=id;
@@ -943,7 +979,7 @@ export default function Dashboard() {
       flash(te ? "⚠️ ఎగుమతి చేయడానికి ప్రొఫైళ్లు లేవు." : "⚠️ There are no profiles to export.");
       return;
     }
-    const headers = ["Profile_ID", "Full_Name", "Gender", "Age", "Caste", "Sub_Caste", "Education", "Job", "District", "State", "Phone", "Plan", "Recorded_Check_Type"];
+    const headers = ["Profile_ID", "Full_Name", "Gender", "Age", "Caste", "Sub_Caste", "Education", "Job", "District", "State", "Phone", "Plan", "Recorded_Check_Type", "Member_State"];
     const rows = list.map((p) => [
       csvCell(p.tsap_id),
       csvCell(p.full_name),
@@ -958,6 +994,9 @@ export default function Dashboard() {
       csvCell(p.phone),
       csvCell(p.plan || "Free"),
       csvCell(recordedCheckBadge(p, false)?.label || "None recorded"),
+      // The export keeps every row, so it says what each one is rather than dropping the
+      // ones the console will not act on.
+      csvCell(p.member_state || p.status || ""),
     ]);
     const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
     const encodedUri = encodeURI(csvContent);
@@ -991,7 +1030,7 @@ export default function Dashboard() {
       if (!r.ok) throw new Error(d.detail || d.reason || "fail");
       flash(apiDisplayMessage(d, te, te ? L.done : "Payout updated."));
       loadPayouts(pStatus);
-      loadCore();
+      refreshCounts();
     } catch (e: any) { flash(e?.message || L.failed); }
     finally { setBusyId(""); }
   }
@@ -1011,7 +1050,10 @@ export default function Dashboard() {
       if (!r.ok) throw new Error(d.detail || "fail");
       flash(d.message || L.done);
       setQueue((q) => q.filter((x) => x.tsap_id !== id));
-      loadCore();
+      // The row leaves the list from the server's own answer and the counts are re-read. The
+      // list is deliberately not re-fetched: loadQueue clears the rows before it fetches, which
+      // would empty the screen and lose the operator's scroll - the exact cost this fixes.
+      refreshCounts();
     } catch { flash(L.failed); }
     finally { setBusyId(""); }
   }
@@ -1032,7 +1074,7 @@ export default function Dashboard() {
       if (!r.ok) throw new Error(d.detail || "Could not resolve report");
       flash(d.action || L.done);
       await loadReports();
-      await loadCore();
+      refreshCounts();
     } catch (e: any) {
       flash(e?.message || L.failed);
     } finally {
@@ -1124,7 +1166,7 @@ export default function Dashboard() {
       if (!r.ok) throw new Error(d.detail || "fail");
       flash(d.message || L.done);
       loadSpotlights(spStatus);
-      loadCore();
+      refreshCounts();
     } catch (e: any) { flash(e?.message || L.failed); }
     finally { setBusyId(""); }
   }
@@ -1192,7 +1234,7 @@ export default function Dashboard() {
       const data = await readApiJson(r);
       if (!r.ok) throw new Error(data.detail || data.message_telugu || "Vendor review failed");
       flash(data.message_telugu || "Vendor listing updated.");
-      await Promise.all([loadVendors(), loadCore()]);
+      await Promise.all([loadVendors(), refreshCounts()]);
     } catch (error: any) {
       flash(error?.message || "Vendor review failed.");
     } finally {
@@ -2403,6 +2445,14 @@ export default function Dashboard() {
                             <td className="p-3.5 font-bold">
                               <div className="text-navy flex items-center gap-1.5">
                                 <span>{p.full_name}</span>
+                                {p.member_state ? (
+                                  <span
+                                    data-testid="member-state"
+                                    className={`rounded border px-1.5 py-0.2 text-[9px] font-black ${memberStateTone(p.member_state)}`}
+                                  >
+                                    {memberStateWord(p.member_state, te)}
+                                  </span>
+                                ) : null}
                                 {p.marital_status && p.marital_status !== "Pelli Kaledu" && (
                                   <span className="px-1.5 py-0.2 bg-purple-100 text-purple-800 text-[9px] font-black rounded">
                                     {tr("గతంలో వివాహమైన", "Previously married")}
@@ -2677,7 +2727,14 @@ export default function Dashboard() {
                             ✕ {L.reject}
                           </button>
                         </>
-                      ) : <span className="text-xs font-bold capitalize text-slate-500">{q.status}</span>}
+                      ) : (
+                        <span
+                          data-testid="member-state"
+                          className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${memberStateTone(q.member_state || "")}`}
+                        >
+                          {memberStateWord(q.member_state || q.status, te)}
+                        </span>
+                      )}
                     </div>
                   </div>
                 ))
