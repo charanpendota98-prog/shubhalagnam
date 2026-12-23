@@ -233,6 +233,49 @@ def media_files_for(tsap_id: str, media_dirs: dict) -> list:
     return found
 
 
+def _sanitized_id(tsap_id: str) -> str:
+    return "".join(ch for ch in str(tsap_id or "").strip().upper() if ch.isalnum() or ch in "-_")
+
+
+def erased_media_owner(filename: str, users: list, ledger_ids=()) -> str:
+    """Which erased account owns this media basename, or "" when none does.
+
+    An erased row keeps its id and nothing else, so the pointers that used to name the
+    bytes are gone by the time a file is asked for. Two facts still name the owner: every
+    writer prefixes an upload with the profile id (which is how ``media_files_for`` finds
+    the files to unlink), and a failed unlink leaves the basename queued on the row. The
+    ledger is the third, for an id whose row is no longer in the store at all.
+
+    The longest matching id wins, so a live MV1234 is never refused because an erased MV123
+    sits before it in the name. A name that matches nothing known is nobody's, which keeps
+    editorial media public.
+    """
+    name = os.path.basename(str(filename or "").strip())
+    if not name:
+        return ""
+    best_row, best_len = None, 0
+    for user in users or []:
+        if not isinstance(user, dict):
+            continue
+        tid = str(user.get("tsap_id") or "").strip().upper()
+        safe = _sanitized_id(tid)
+        if not safe:
+            continue
+        if is_erased(user):
+            queued = user.get("erasure_media_cleanup")
+            if isinstance(queued, list) and name in {os.path.basename(str(q)) for q in queued if str(q).strip()}:
+                return tid
+        if name.startswith(safe) and len(safe) > best_len:
+            best_row, best_len = user, len(safe)
+    if best_row is not None:
+        return str(best_row.get("tsap_id") or "").strip().upper() if is_erased(best_row) else ""
+    for tid in ledger_ids or ():
+        safe = _sanitized_id(tid)
+        if safe and name.startswith(safe):
+            return str(tid).strip().upper()
+    return ""
+
+
 def blank_interests(interests: list, tsap_id: str) -> dict:
     """Blank the person out of interest rows in both directions; keep the rows.
 

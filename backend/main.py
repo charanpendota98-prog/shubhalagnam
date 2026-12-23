@@ -2900,11 +2900,33 @@ def _regenerate_profile_card_locked(profile: Dict[str, Any]) -> bool:
 PUBLIC_PHOTO_CACHE_CONTROL = "public, max-age=300"
 
 
+def _refuse_erased_media(filename: str, message: str) -> None:
+    """Refuse a media file whose owner was erased, whoever is asking.
+
+    Erasure unlinks the bytes, but an unlink can fail, and once the row is blanked it no
+    longer points at the file, so nothing on the row would stop the file being served. What
+    still names the owner is the profile id every upload is prefixed with, the basenames a
+    failed unlink left queued, and the ledger for an id whose row is gone. Staff are refused
+    too: a moderation path is not a reason to hand back a photograph of somebody who asked
+    to be erased. The answer is the route's own not-found, so a refusal does not confirm
+    that the file ever existed.
+    """
+    try:
+        owner = ERASURE.erased_media_owner(filename, DB_USERS, ERASURE_LEDGER.erased_ids())
+    except Exception as exc:  # pragma: no cover - the check must not take the route down
+        print("[ERASURE] media ownership check failed for %s: %s" % (filename, str(exc)[:120]),
+              file=sys.stderr)
+        owner = ""
+    if owner:
+        raise HTTPException(404, message)
+
+
 @app.get("/photos/{filename}")
 def guarded_profile_photo(filename: str, request: Request):
     """Serve approved public profile photos; keep private, pending, and selfie media gated."""
     if not re.fullmatch(r"[A-Za-z0-9._-]{1,180}", filename) or ".." in filename:
         raise HTTPException(404, "Photo not found")
+    _refuse_erased_media(filename, "Photo not found")
     photo_owners, selfie_owners = [], []
     for profile in DB_USERS:
         if not isinstance(profile, dict):
@@ -3268,6 +3290,7 @@ def guarded_voice_intro(filename: str, request: Request):
     """
     if not re.fullmatch(r"[A-Za-z0-9._-]{1,180}", filename) or ".." in filename:
         raise HTTPException(404, "Voice intro not found")
+    _refuse_erased_media(filename, "Voice intro not found")
     owners = [u for u in DB_USERS
               if isinstance(u, dict) and _media_filename(u.get("voice_url"), "/voice/") == filename]
     # Voice intros are private-by-default (Cherry decision 2026-12-02): the member

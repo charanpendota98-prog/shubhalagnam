@@ -87,6 +87,7 @@ def record(tsap_id: str, erased_at: str = "", requested_at: str = "", source: st
     try:
         with _LOCK:
             _append(ledger_path(), entry)
+        _ID_CACHE["key"] = None
         return True
     except Exception as exc:  # pragma: no cover - a ledger write must not undo an erase
         print("[ERASURE-LEDGER] write failed for %s: %s" % (tid, str(exc)[:120]), file=os.sys.stderr)
@@ -119,6 +120,28 @@ def entries() -> List[Dict[str, Any]]:
     except OSError:
         return []
     return list(seen.values())
+
+
+_ID_CACHE: Dict[str, Any] = {"key": None, "ids": frozenset()}
+
+
+def erased_ids() -> frozenset:
+    """The ledgered ids, cached until the file changes.
+
+    A read path asks this per request, so it must not parse the file every time; one
+    stat decides whether the cached answer is still the file's answer.
+    """
+    path = ledger_path()
+    try:
+        stat = os.stat(path)
+        key = (path, stat.st_mtime_ns, stat.st_size)
+    except OSError:
+        _ID_CACHE["key"], _ID_CACHE["ids"] = None, frozenset()
+        return _ID_CACHE["ids"]
+    if _ID_CACHE["key"] != key:
+        _ID_CACHE["ids"] = frozenset(row["tsap_id"] for row in entries())
+        _ID_CACHE["key"] = key
+    return _ID_CACHE["ids"]
 
 
 def replay(users: List[Dict[str, Any]], erase_fn: Callable[..., Dict[str, Any]],
