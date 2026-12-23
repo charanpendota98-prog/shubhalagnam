@@ -6698,6 +6698,25 @@ def _update_user_profile(payload: dict, request: Request):
         )
     _reject_groom_homemaker(user.get("gender"), payload.get("job"), payload.get("work_type"))
 
+    # The three fields the account page asks for when a profile is missing them. Each is
+    # a preference key the matching engine reads, so a free-text value would sit in the
+    # record looking like an answer while matching nothing: validate against the same
+    # vocabulary the form offers.
+    _MARITAL_CANON = ["Pelli Kaledu", "Divorced", "Awaiting Divorce", "Separated", "Widow", "Widower"]
+    _MOTHER_TONGUES = ["Telugu", "Urdu", "Hindi", "Tamil", "Kannada", "English", "Other"]
+    _FAMILY_TYPES = ["Nuclear", "Joint"]
+    if "marital_status" in payload:
+        _ms_value = str(payload.get("marital_status") or "").strip()
+        if _ms_value and _ms_value not in _MARITAL_CANON:
+            raise HTTPException(400, "Marital status must be one of: " + ", ".join(_MARITAL_CANON))
+    if "mother_tongue" in payload:
+        _mt_value = str(payload.get("mother_tongue") or "").strip()
+        if _mt_value and _mt_value not in _MOTHER_TONGUES:
+            raise HTTPException(400, "Mother tongue must be one of: " + ", ".join(_MOTHER_TONGUES))
+    if "family_type" in payload:
+        _ft_value = str(payload.get("family_type") or "").strip()
+        if _ft_value and _ft_value not in _FAMILY_TYPES:
+            raise HTTPException(400, "Family type must be one of: " + ", ".join(_FAMILY_TYPES))
     updatable_fields = [
         "full_name", "dob", "birth_time", "height", "weight", "marital_status", "children", "caste",
         "sub_caste", "gothram", "star", "rasi", "dosham", "education", "education_detail",

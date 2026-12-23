@@ -23,6 +23,7 @@ import VisitDigest from "@/components/VisitDigest";
 const MemberEcosystemHub = dynamic(() => import("@/components/MemberEcosystemHub"), { ssr: false });
 const Phase2MemberWorkspace = dynamic(() => import("@/components/Phase2MemberWorkspace"), { ssr: false });
 import AuthGate from "@/components/AuthGate";
+import MatchFactsAsk from "@/components/MatchFactsAsk";
 import { useSession } from "@/lib/auth";
 import PushBell from "@/components/PushBell";
 import AccountEmailPanel from "@/components/AccountEmailPanel";
@@ -1238,6 +1239,8 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
           </div>
         )}
       </div>
+
+      <MatchFactsAsk />
 
       <form onSubmit={handleSave} className="mv-surface mv-surface__body space-y-6">
         {msg && <p ref={feedbackRef} role={msg.ok ? "status" : "alert"} className={`rounded-xl border p-3 text-sm ${msg.ok ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-rose-200 bg-rose-50 text-rose-900"}`}>{msg.text}</p>}
