@@ -1,10 +1,10 @@
 # Sub-community names with no Telugu source: the record of absence
 
-22 December 2026. This note exists so no future lane runs these searches again. It covers the thirty-five rows that print English.
+22 December 2026. This note exists so no future lane runs these searches again. It covers the thirty rows that print English.
 
 One of them is not waiting on a search: **Dhobi** is with Cherry, and it prints English until he answers. **Neravati** was decided on the tiebreak below and now prints Telugu.
 
-**An English word on a Telugu card is a visible gap. A wrong Telugu name is an invisible, public statement about who someone is.** That is why the count is thirty-five and not 0, and it is the first thing to read before filling anything in quickly.
+**An English word on a Telugu card is a visible gap. A wrong Telugu name is an invisible, public statement about who someone is.** That is why the count is thirty and not 0, and it is the first thing to read before filling anything in quickly.
 
 ## Why the count is one and not seven
 
@@ -42,7 +42,7 @@ The register these seven kinds come from is the S1 to S34 list in the sourced ta
 
 None of them prints these words as a community name. Where a hit existed it was one of the excluded kinds below.
 
-## The thirty-five
+## The thirty
 
 **This note does not list them, on purpose.** The map is the list - every row whose printed value equals its catalogue value - and the count is pinned by `test_the_counts_are_the_ones_the_register_records` in `backend/test_subcommunity_labels.py`. An enumerated copy here drifted from the map twice on 22 December, which is exactly the failure the rest of this work exists to stop.
 
@@ -50,16 +50,18 @@ They fall into three groups, and only one of them is a gap:
 
 - **Five whose name belongs to another language** (`NOT_TELUGU` in the map): Hatagar, Vaniyan, Vanniyar Raju, Namdev Darji, Shimpi. English is the correct form for those; a Telugu spelling would be our transliteration.
 - **One whose language is unestablished**: Silavanth. Thurston's Sīlavant, and nothing shows whether Telugu speakers use it. It prints English, and it is deliberately not in `NOT_TELUGU`, because that set claims the other language is established and this row only claims we have not verified it.
-- **Eight that were composed from a branch word and a community word, and were taken back to English on 23 December** (see the section below).
+- **Three that were composed from a branch word and a community word and are still English**: Vaidiki Brahmin (Mulakanadu), Vaidiki Brahmin (Venginadu) and Pokanati Reddy, none of which any source prints joined (see the section below).
 - **Twenty-one Telugu communities with no Telugu form found.** Seven of those are with Cherry (the six on the review list - Godachati Kamma, Madiga Dasari, Sadar, Sistla, Vaidiki Brahmin (Telaganya), Padma Velama - plus Dhobi), and fourteen have not been asked of anyone: Bant, Dhanujaya, Gampa Kamma, Ganjam Reddy, Gopala, Illuvellani Kamma, Kabbili, Mala Ayawaru, Pandava Kalinga, Penta Telaga, Raju Balija, Sadhu Balija, Samban, Sarindla.
 
 Four of the twenty-one are disputed rather than merely unfound, and the reason is beside each in the map: **Godachati Kamma** (a rendered list offers గొడజాతి in the position the English lists give Godachati, and nothing pairs the spellings), **Madiga Dasari** (Telugu papers write మాదిగ, దాసరి as two communities in one organisation's name, never the compound), **Sadar** (every Telugu hit is the Hyderabad Yadava festival సదర్, and the row sits under Lingayat), **Sistla** (a house name: the Telugu for it is the surname itself, and only name-meaning sites print it).
 
-## Four rows left this list on 23 December
+## Nine rows left this list on 23 December
 
 **Trivarnika Vysya** now prints త్రివర్ణిక వైశ్య from S14, the te.wikipedia ఆర్యవైశ్య article. It carries the community as its own section heading, and its population sentence calls them త్రివర్ణిక వైశ్యులు, so this is a name the source prints rather than one we built. It was already in the register for the neighbouring Arya Vysya rows; what was missing was the reading, not the source.
 
 **Hattikankana and Unnikankana** now print హత్తికంకణ and ఉన్నికంకణ from S41, సంచిక, 1 June 2018, "కొత్తరాతియుగం: తెలంగాణలో పశుపాలకవ్యవస్థ (కురుమ) సంస్కృతి" by శ్రీ రామోజు హరగోపాల్. It says the కురుమ/కురుబ community is divided into four ఉపకులాలు and prints "హత్తికంకణ కురుమ, ఉన్నికంకణ కురుమ" as the first two. Both rows leave `NOT_TELUGU`, the way Koitur and Muria left it: not by a decision, but because a Telugu source prints the Telugu form. The card prints the branch word alone, as the Nayak row does, and the comment beside each row quotes the phrase the article prints.
+
+**Five Reddy branches** now print గుడాటి రెడ్డి, పాకనాటి రెడ్డి, పెడకంటి రెడ్డి, వెలనాటి రెడ్డి and రేనాటి రెడ్డి, four of them from S10's prose and one from S11's group heading, after the article was read in full rather than skimmed for its branch list. పోకనాటి stays English because neither source joins it to రెడ్డి.
 
 That is the shape of the remaining rows: not a search nobody has run, but a source already in the register that a lane has not read closely enough. Anyone reopening this note should start from the register, not from the web.
 
@@ -69,7 +71,7 @@ On 23 December the map briefly printed nine joined names: six Reddy branches (Gu
 
 They are English again, and the rule that took them back is the rule for every future row: **two sourced words joined by us is still a name we made up.** A member does not ask whether the words are real, they ask whether that is what their community is called, and only a source printing the whole name answers that. **That last sentence was wrong for five of the six Reddy branches, and it was found out on 23 December by reading S10 in full rather than reading its word list.** The earlier lane checked that the article prints each branch word; it never checked whether it prints the branch joined to రెడ్డి. It does, as its own section headings - "(ఐ) గుడాటి రెడ్లు", "(ఏ) పాకనాటి రెడ్లు", "(ఎ) పెడకంటి రెడ్లు" - and in prose: "గుడాటి రెడ్డి శాఖ వారు నకిరేకల్, తుంగతుర్తి...", "పెడకంటి రెడ్డి శాఖకు చెందుతుంది", "కొందరు వెళ్లి వెలనాటి రెడ్లుగా". S11 prints "పాకనాటి, వెలనాటి, రేనాటి రెడ్లు". పోకనాటి has no joined form in either source.
 
-So five of the six qualify under the rule above and one does not, and the five are still English while that decision sits with the people who own it. The lesson is not that the revert was wrong; it is that "no source prints it" is a claim about a search that has to be described before anyone relies on it, and this one was a claim about a word list that nobody had read past.
+**All five print Telugu now, on the singular the prose uses, and పోకనాటి stays English.** Gudati, Pakanati and Pedakanti cite S10's prose and its heading form is quoted beside them, Velnati cites the phrase that names it joined to రెడ్లు, and Renati cites S11's group heading. పోకనాటి's comment says what was actually established: it appears only among bare branch names, and neither source joins it to రెడ్డి. The lesson is not that the revert was wrong; it is that "no source prints it" is a claim about a search that has to be described before anyone relies on it, and this one was a claim about a word list that nobody had read past.
 
 **Velanadu came back on its own source, later the same day.** S4, the బ్రాహ్మణ article, divides వైదీకీ బ్రాహ్మణులు into "వైదికి వెలనాడు/వెలనాట్లు, వేంగినాడు/వేంగినాడ్లు, ములకనాడు/ములకనాట్లు, కోసలనాడు/కోసలనాట్లు తదితర బ్రాహ్మణులు". వైదికి వెలనాడు is the article's own joined form, so that row prints it and cites S4. Mulakanadu and Venginadu appear in the same sentence only as bare branch words, and joining those would be our construction, so they stay English. One sentence, one row in and two rows out.
 

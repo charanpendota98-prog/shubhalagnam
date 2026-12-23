@@ -59,9 +59,9 @@ SOURCES: Dict[str, Tuple[str, str]] = {
 #: Sources that were read and decided something but are cited by no row, with the reason.
 #: A source that loses a tiebreak is still evidence: it is why a row reads the way it does.
 UNCITED_OK: FrozenSet[str] = frozenset({
-    # The named-author rule's losing source. It prints నేరేడు where Auchithyam (S10)
-    # prints నెరవాటి, and that comparison is why the row says నెరవాటి.
-    "S11",
+    # S11 left this set on 23 December: it is cited now, by రేనాటి రెడ్డి. It was listed
+    # here as the named-author rule's losing source, printing నేరేడు where Auchithyam (S10)
+    # prints నెరవాటి, and that comparison is still why the Neravati row says నెరవాటి.
     # The నందవారికులు article. It writes the longer నందవరీక నియోగ బ్రాహ్మణులు; the row
     # cites S35, which prints the shorter form the card uses.
     "S34",

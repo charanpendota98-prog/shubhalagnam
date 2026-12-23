@@ -43,9 +43,9 @@ TELUGU = re.compile(r"[\u0C00-\u0C7F]")
 #: Koitur), 161 -> 164; Telaganya went back to English on the composed rule, 164 -> 163;
 #: and Padma Velama went back, 163 -> 162, because nothing attests పద్మ for that
 #: community - the Velama page prints పద్మనాయక, which is a different compound.
-NAMES_FINGERPRINT = "4ab98854036bb17a5a1c49835963301cabc6e7416fc8ede76eef918a9d8d1a99"
+NAMES_FINGERPRINT = "4ea08dfb8d24dbec42ac9710babf4175b38828a0b1c8b51456f846d5043a12bf"
 MAP_ROWS = 192
-NAMED_ROWS = 157
+NAMED_ROWS = 162
 
 #: How many rows a native Telugu speaker has read. Zero on 23 December 2026: the map
 #: is complete and unreviewed, and that is the number to quote, not NAMED_ROWS.
@@ -53,15 +53,14 @@ NATIVE_READ_ROWS = 0
 
 #: The source id beside each row, as signed off. A row may change its id, but only in a
 #: commit that moves this hash too, which is what makes the change visible in review.
-SOURCE_ID_FINGERPRINT = "6c7ee3dad60936bb84784803597d83fe3a4033c2cf7822882ac9096de79514d1"
+SOURCE_ID_FINGERPRINT = "46f9940673f69b31379964ee8984239222d910f62e0ab0e7dc253dc94f5eacf1"
 ENGLISH_ROWS = (
     "Bant", "Dhanujaya", "Dhobi", "Gampa Kamma", "Ganjam Reddy", "Godachati Kamma",
-    "Gopala", "Gudati Reddy", "Hatagar", "Illuvellani Kamma", "Kabbili", "Madiga Dasari",
-    "Mala Ayawaru", "Namdev Darji", "Padma Velama", "Pakanati Reddy", "Pandava Kalinga",
-    "Pedakanti Reddy", "Penta Telaga", "Pokanati Reddy", "Raju Balija", "Renati Reddy",
-    "Sadar", "Sadhu Balija", "Samban", "Sarindla", "Shimpi", "Silavanth", "Sistla",
-    "Vaidiki Brahmin (Mulakanadu)", "Vaidiki Brahmin (Telaganya)", "Vaidiki Brahmin (Venginadu)",
-    "Vaniyan", "Vanniyar Raju", "Velnati Reddy",
+    "Gopala", "Hatagar", "Illuvellani Kamma", "Kabbili", "Madiga Dasari", "Mala Ayawaru",
+    "Namdev Darji", "Padma Velama", "Pandava Kalinga", "Penta Telaga", "Pokanati Reddy",
+    "Raju Balija", "Sadar", "Sadhu Balija", "Samban", "Sarindla", "Shimpi", "Silavanth",
+    "Sistla", "Vaidiki Brahmin (Mulakanadu)", "Vaidiki Brahmin (Telaganya)",
+    "Vaidiki Brahmin (Venginadu)", "Vaniyan", "Vanniyar Raju",
 )
 
 
