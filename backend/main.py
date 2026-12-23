@@ -455,7 +455,13 @@ def _clear_hidden_state(user: Dict[str, Any]) -> bool:
         user["is_approved"] = False
         user["approved"] = False
     for key in ("hidden_from_status", "hidden_from_is_approved", "hidden_from_approved",
-                "hidden_by", "hidden_at"):
+                "hidden_by", "hidden_at", "hidden_reason"):
+        # The reason a member was held is popped with the rest of the hold. A note explaining
+        # why someone was hidden, left on a record that says they are not hidden, is a latent
+        # disclosure for the first code that reads hidden_reason without checking hidden_by -
+        # and keeping an internal reason after its purpose is gone is retention without one.
+        # It is not lost: the caller writes it to the audit trail before this runs, which is
+        # where an internal decision about a member belongs.
         user.pop(key, None)
     return lands_listed
 
@@ -1057,13 +1063,17 @@ def control_profile_action(tsap_id: str, payload: dict, request: Request):
                 "message_en": "This profile is not on a site-team hold, so there is nothing to clear.",
                 "message_te": "ఈ ప్రొఫైల్‌పై సైట్ టీమ్ హోల్డ్ లేదు, తీసేయడానికి ఏమీ లేదు.",
             })
+        # Captured before the clear, because the clear takes the hold off the record.
+        released_reason = str(user.get("hidden_reason") or "")
+        released_by = str(user.get("hidden_by") or "")
         listed = _clear_hidden_state(user)
         if not _persist_core_state():
             user.clear()
             user.update(user_before)
             raise HTTPException(503, "The hold could not be cleared safely. Nothing was changed.")
         CONTROL_AUTH.audit("control_hold_release", item["username"], request,
-                           tsap_id=tsap_id, listed=bool(listed))
+                           tsap_id=tsap_id, listed=bool(listed),
+                           hidden_by=released_by, hidden_reason=released_reason)
         return {"success": True, "tsap_id": tsap_id, "status": user.get("status"),
                 "listed": bool(listed),
                 "message": ("Hold cleared; the profile is listed again." if listed
