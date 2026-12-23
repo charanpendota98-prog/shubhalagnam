@@ -2248,11 +2248,32 @@ def control_demand_matrix(request: Request):
     }
 
 
+# An account that is closed is not a live member: the member deleted it, or closed it
+# because they married, or the site team removed it. Lists that hand someone work to do,
+# or contact details to act on, must not present a closed record as a person to reach.
+#
+# Deliberately not part of this: is_active. A hide sets it false, and a hidden member is
+# not a closed one - they are still a member who may come back - so folding the flag in
+# here would quietly drop every hidden member from a contact list. Pending members never
+# have it set at all: nothing writes it except deletion (false) and restore (true), and the
+# rest of the code reads an absent value as active.
+CLOSED_MEMBER_STATUSES = frozenset({"deleted", "married_fixed"})
+
+
+def _member_account_closed(user: Dict[str, Any]) -> bool:
+    user = user or {}
+    if str(user.get("status") or "").strip().lower() in CLOSED_MEMBER_STATUSES:
+        return True
+    return bool(user.get("is_banned"))
+
+
 @app.get("/api/control/high-intent-leads")
 def control_high_intent_leads(request: Request, limit: int = 50):
     """Owner-only access to unpaid-member contact details; does not imply purchase intent."""
     item = CONTROL_AUTH.require(request, roles=_CONTROL_OWNER_ROLES)
-    unpaid = [u for u in DB_USERS if not (u.get("is_premium") or str(u.get("plan", "FREE")).upper() not in ("FREE", "", "NONE"))]
+    unpaid = [u for u in DB_USERS
+              if not _member_account_closed(u)
+              and not (u.get("is_premium") or str(u.get("plan", "FREE")).upper() not in ("FREE", "", "NONE"))]
     unpaid.sort(key=lambda u: str(u.get("created_at", "")), reverse=True)
 
     rows = []
@@ -8184,15 +8205,21 @@ def _csv_response(header, rows, filename):
 def admin_export_users(request: Request):
     """📤 ADMIN — FULL profiles sheet (Excel-ready CSV, Telugu BOM tho)."""
     require_admin(request)
+    # The export is a record, so it keeps every row - but a file with no status column cannot
+    # answer "is this row a live member", which makes every analysis, support lookup and
+    # handover of it ambiguous at the row level. Status is appended last so nothing that reads
+    # the earlier columns by position moves.
     hdr = ["profile_id", "name", "gender", "age", "phone", "caste", "religion", "district", "state",
            "education", "job", "salary", "marital_status", "height", "star", "raasi", "created_at",
-           "credits", "plan", "wallet", "lifetime_earned", "phone_verified", "has_photo", "boost_until", "banned"]
+           "credits", "plan", "wallet", "lifetime_earned", "phone_verified", "has_photo", "boost_until", "banned",
+           "status"]
     rows = [[u.get("tsap_id"), u.get("full_name"), u.get("gender"), u.get("age"), u.get("phone"),
              u.get("caste"), u.get("religion"), u.get("district"), u.get("state"),
              u.get("education"), u.get("job"), u.get("salary"), u.get("marital_status"), u.get("height"),
              u.get("star"), u.get("raasi"), u.get("created_at"), u.get("credits"), u.get("plan"),
              u.get("wallet", 0), u.get("lifetime_earned", 0), bool(u.get("phone_verified")),
-             bool(u.get("photo_url") or u.get("photo_path")), u.get("boost_until", ""), bool(u.get("is_banned"))]
+             bool(u.get("photo_url") or u.get("photo_path")), u.get("boost_until", ""), bool(u.get("is_banned")),
+             str(u.get("status") or "")]
             for u in DB_USERS]
     return _csv_response(hdr, rows, "manavivaha_profiles.csv")
 
