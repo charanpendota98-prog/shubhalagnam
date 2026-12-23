@@ -37,7 +37,16 @@ type Req = {
   request_id: string; from_id: string; to_id: string; status: string;
   note?: string; note_en?: string; observations?: string[]; created_at?: string; credit_refunded?: boolean;
   requester?: any; profile?: any; requester_phone?: string; contact?: string; actions?: string[];
+  from_name?: string; to_name?: string;
+  counterpart_unavailable?: boolean;
 };
+
+// The other member hid their profile and this request never became a conversation.
+// The row keeps its record, its request id and the credit audit; the person in it
+// is not shown. Deliberately neutral about why: hiding is reversible, and a restore
+// puts the name back, so the label must not read as "deleted" or "removed".
+const unavailableLabel = (te: boolean) =>
+  te ? "ప్రొఫైల్ ఇప్పుడు అందుబాటులో లేదు" : "Profile no longer available";
 
 type RequestRead = "loading" | "ready" | "error";
 const record = (v: unknown): v is Record<string, any> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -530,11 +539,20 @@ export default function RequestsPage({ initialSession }: { initialSession?: Init
                   </div>
                   <div className="mt-2 grid md:grid-cols-2 gap-3">
                     <div>
-                      <div className="font-bold text-[15px] text-maroon">{it.requester?.full_name || (te ? "ప్రొఫైల్ పేరు ఇవ్వలేదు" : "Profile name not supplied")}{it.requester?.age ? ` (${it.requester.age}y)` : ""}</div>
+                      {/* On an accepted row the profile object is blanked because the contact is
+                        withdrawn, but the row's own name field still holds the person the
+                        member is connected to. Show that, not a fallback: a connection whose
+                        heading says "Profile name not supplied" reads as a second kind of
+                        unavailable next to a masked row. The fallback stays for the case where
+                        the name genuinely is not there. */}
+                    <div className="font-bold text-[15px] text-maroon">{it.counterpart_unavailable ? unavailableLabel(te) : <>{it.requester?.full_name || it.from_name || (te ? "ప్రొఫైల్ పేరు ఇవ్వలేదు" : "Profile name not supplied")}{it.requester?.age ? ` (${it.requester.age}y)` : ""}</>}</div>
                       <p className="mt-1 font-mono text-[11px] text-slate-600">{it.from_id}</p>
-                      <RequestProfileFacts profile={it.requester} te={te} />
+                      {it.counterpart_unavailable ? null : (
+                        <RequestProfileFacts profile={it.requester} te={te}
+                          withheld={!it.requester || Object.keys(it.requester).length === 0} />
+                      )}
                       <SafetyActions targetId={it.from_id} compact />
-                      {(te ? it.note : apiDisplayMessage({ message_en: it.note_en, message: it.note }, false, "")) ? <div className="mt-2 text-[12px] bg-cream border border-gold/30 rounded-xl p-2"> &ldquo;{te ? it.note : apiDisplayMessage({ message_en: it.note_en, message: it.note }, false, "")}&rdquo;</div> : null}
+                      {!it.counterpart_unavailable && (te ? it.note : apiDisplayMessage({ message_en: it.note_en, message: it.note }, false, "")) ? <div className="mt-2 text-[12px] bg-cream border border-gold/30 rounded-xl p-2"> &ldquo;{te ? it.note : apiDisplayMessage({ message_en: it.note_en, message: it.note }, false, "")}&rdquo;</div> : null}
                     </div>
                     <div>
                       {it.observations?.length ? (
@@ -572,9 +590,11 @@ export default function RequestsPage({ initialSession }: { initialSession?: Init
                             {it.status === "declined" ? (it.credit_refunded ? (te ? "ఆసక్తి రిక్వెస్ట్ డిక్లైన్ అయింది. 1 క్రెడిట్ తిరిగి వచ్చింది" : "Interest declined • 1 credit returned") : (te ? "ఆసక్తి రిక్వెస్ట్ డిక్లైన్ అయింది" : "Interest declined")) : it.status === "expired" ? (it.credit_refunded ? (te ? "ఎక్స్‌పైరీ అయింది. 1 క్రెడిట్ తిరిగి వచ్చింది" : "Expired • 1 credit returned") : (te ? "ఎక్స్‌పైరీ అయింది" : "Expired")) : te ? `ఈ రిక్వెస్ట్: ${it.status}` : `This request: ${it.status}`}
                           </div>
                         )}
-                        <Link href={`/search/${it.from_id}`} className="text-[13px] font-bold text-maroon hover:underline px-2 py-2 flex items-center">
-                          {te ? "పూర్తి ప్రొఫైల్ చూడండి →" : "View Full Profile →"}
-                        </Link>
+                        {it.counterpart_unavailable ? null : (
+                          <Link href={`/search/${it.from_id}`} className="text-[13px] font-bold text-maroon hover:underline px-2 py-2 flex items-center">
+                            {te ? "పూర్తి ప్రొఫైల్ చూడండి →" : "View Full Profile →"}
+                          </Link>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -597,13 +617,15 @@ export default function RequestsPage({ initialSession }: { initialSession?: Init
                   <div className="min-w-0 w-full sm:w-auto sm:flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       {chip(it.status)}
-                      <span className="font-bold text-[14px] text-maroon">{it.profile?.full_name || (te ? "ప్రొఫైల్ పేరు ఇవ్వలేదు" : "Profile name not supplied")}{it.profile?.age ? ` (${it.profile.age}y)` : ""}</span>
+                      <span className="font-bold text-[14px] text-maroon">{it.counterpart_unavailable ? unavailableLabel(te) : <>{it.profile?.full_name || it.to_name || (te ? "ప్రొఫైల్ పేరు ఇవ్వలేదు" : "Profile name not supplied")}{it.profile?.age ? ` (${it.profile.age}y)` : ""}</>}</span>
                       <span className="text-[11px] text-gray-500 font-mono">{it.to_id}</span>
                       {it.credit_refunded && <span className="text-[10px] font-bold text-emerald-700">↩ {te ? "1 క్రెడిట్ తిరిగి" : "1 credit returned"}</span>}
                     </div>
-                    <div className="text-[12px] text-gray-600 mt-1">
-                      {[profileField(it.profile?.education), profileField(it.profile?.job), profileField(it.profile?.district) ? ` ${profileField(it.profile?.district)}` : "", it.profile?.state ? stateFullName(it.profile.state, te) : "", profileField(it.profile?.caste) ? ` ${profileField(it.profile?.caste)}` : ""].filter(Boolean).join(" • ")}
-                    </div>
+                    {it.counterpart_unavailable ? null : (
+                      <div className="text-[12px] text-gray-600 mt-1">
+                        {[profileField(it.profile?.education), profileField(it.profile?.job), profileField(it.profile?.district) ? ` ${profileField(it.profile?.district)}` : "", it.profile?.state ? stateFullName(it.profile.state, te) : "", profileField(it.profile?.caste) ? ` ${profileField(it.profile?.caste)}` : ""].filter(Boolean).join(" • ")}
+                      </div>
+                    )}
                   </div>
                   <div className="min-w-0 text-left sm:text-right">
                     <div className="text-[10px] font-bold uppercase tracking-wide text-gray-500">
@@ -614,9 +636,11 @@ export default function RequestsPage({ initialSession }: { initialSession?: Init
                     </div>
                   </div>
                   <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-                    <Link href={`/search/${it.to_id}`} className="mv-btn mv-btn--secondary min-h-11">
-                      {te ? "ప్రొఫైల్ →" : "Profile →"}
-                    </Link>
+                    {it.counterpart_unavailable ? null : (
+                      <Link href={`/search/${it.to_id}`} className="mv-btn mv-btn--secondary min-h-11">
+                        {te ? "ప్రొఫైల్ →" : "Profile →"}
+                      </Link>
+                    )}
                     {it.status === "pending" && (
                       <button
                         type="button"
@@ -1019,7 +1043,7 @@ function RequestReadState({ state, te, retry }: { state: RequestRead; te: boolea
   </div>;
 }
 
-function RequestProfileFacts({ profile, te }: { profile: Record<string, any> | null; te: boolean }) {
+function RequestProfileFacts({ profile, te, withheld = false }: { profile: Record<string, any> | null; te: boolean; withheld?: boolean }) {
   const field = (v: unknown) => {
     const raw = typeof v === "string" || typeof v === "number" ? String(v).trim() : "";
     if (!raw || raw === "—" || raw === "-" || raw.toLowerCase() === "not stated") return "";
@@ -1033,7 +1057,15 @@ function RequestProfileFacts({ profile, te }: { profile: Record<string, any> | n
     [p.star, field(p.rasi) ? `${te ? "రాశి" : "Moon sign"}: ${field(p.rasi)}` : ""],
   ].map(values => values.map(field).filter(Boolean).join(" · ")).filter(Boolean);
   const verification = ({ phone: te ? "ఫోన్ OTP: ఈ నంబర్ యూజ్‌ను మాత్రమే కన్ఫర్మ్ చేస్తుంది." : "Phone OTP: confirms access to this number only.", photo: te ? "పంపిన ఫోటో చెక్ మాత్రమే. ఐడీ వెరిఫికేషన్ కాదు." : "Submitted photo review only. Not an identity check.", id: te ? "గవర్నమెంట్ ID చెక్ స్టేటస్ మాత్రమే. ఇతర వివరాలు వెరిఫై చేయము." : "Government ID review status only. Other details are not verified." } as Record<string, string>)[p.verification_level];
-  return <div className="mt-1 text-[12px] leading-relaxed text-gray-600">{verification && <p className="text-[11px] text-emerald-800">{verification}</p>}{groups.length ? groups.map((line, i) => <p key={i}>{line}</p>) : <p>{te ? "ఈ ప్రొఫైల్‌లో ఇతర వివరాలు ఇవ్వలేదు." : "No other profile details were supplied."}</p>}</div>;
+  return <div className="mt-1 text-[12px] leading-relaxed text-gray-600">{verification && <p className="text-[11px] text-emerald-800">{verification}</p>}{groups.length ? groups.map((line, i) => <p key={i}>{line}</p>) : (
+    // A blank profile here is the site's own withholding: the member is connected,
+    // so the profile object is not serialized until the row is opened. Saying "no
+    // details were supplied" would blame the other person for a display choice and
+    // describe a real member as someone who filled in nothing.
+    <p>{withheld
+      ? (te ? "మిగిలిన వివరాలు వారి ప్రొఫైల్‌లో ఉన్నాయి." : "The rest of their details are on their profile.")
+      : (te ? "ఈ ప్రొఫైల్‌లో ఇతర వివరాలు ఇవ్వలేదు." : "No other profile details were supplied.")}</p>
+  )}</div>;
 }
 
 function SecondaryReadState({ state, te, label, retry }: { state: RequestRead; te: boolean; label: string; retry: () => void }) {

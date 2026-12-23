@@ -503,3 +503,63 @@ def record_otp_challenge(raw_phone: str, purpose: str = "login", ttl_seconds: in
         finally:
             conn.close()
     return cid
+
+
+def erase_member_rows(tsap_id: str, raw_phone: str = "") -> Dict[str, int]:
+    """Remove the person from the transactional identity slice.
+
+    The identity mirror holds name, phone, email and the password hash, plus a
+    session registry and hashed OTP challenges keyed by the phone. Erasure blanks
+    the mirror rows, ends every session, and deletes the phone-keyed challenge
+    rows, in one transaction. The row itself stays so the opaque account id and
+    its audit trail remain joinable; `upsert_member_from_dict` writes the same
+    blank values on the next core save.
+    """
+    tid = str(tsap_id or "").strip().upper()
+    if not tid:
+        return {"members": 0, "credentials": 0, "sessions": 0, "otp_challenges": 0}
+    norm = normalize_phone(raw_phone)
+    phone_hash = hashlib.sha256(norm.encode("utf-8")).hexdigest() if norm else ""
+    ensure_schema()
+    now = _utc_now()
+    counts = {"members": 0, "credentials": 0, "sessions": 0, "otp_challenges": 0}
+    with _LOCK:
+        conn = _connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE;")
+            cur = conn.execute(
+                """
+                UPDATE identity_members
+                   SET normalized_phone = NULL, email = NULL, full_name = '',
+                       gender = '', account_status = 'erased', updated_at = ?,
+                       json_checksum = ?
+                 WHERE tsap_id = ?
+                """,
+                (now, "erased:" + tid, tid),
+            )
+            counts["members"] = int(cur.rowcount or 0)
+            cur = conn.execute(
+                "UPDATE identity_credentials SET password_hash = '', updated_at = ? WHERE tsap_id = ?",
+                (now, tid),
+            )
+            counts["credentials"] = int(cur.rowcount or 0)
+            cur = conn.execute(
+                "UPDATE member_sessions SET revoked_at = ? WHERE tsap_id = ? AND revoked_at IS NULL",
+                (now, tid),
+            )
+            counts["sessions"] = int(cur.rowcount or 0)
+            if phone_hash:
+                cur = conn.execute(
+                    "DELETE FROM otp_challenges WHERE phone_hash = ?", (phone_hash,)
+                )
+                counts["otp_challenges"] = int(cur.rowcount or 0)
+            conn.execute("COMMIT;")
+        except Exception:
+            try:
+                conn.execute("ROLLBACK;")
+            except Exception:
+                pass
+            raise
+        finally:
+            conn.close()
+    return counts

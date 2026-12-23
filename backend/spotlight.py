@@ -378,3 +378,33 @@ def record_spotlight_interaction(promo_id: str, kind: str = "view") -> bool:
         item[key] = current + 1
         return _save_spotlights(items)
     return False
+
+
+def erase_member(tsap_id: str) -> Dict[str, int]:
+    """Take an erased member out of the paid spotlight placements.
+
+    A spotlight row is a copy of the profile (name, caste, education, job,
+    height, photo) made for a paid placement. The placement is not a financial
+    record the law requires, so the person is removed and the row is closed:
+    the promo id, the plan, the amount paid and its status stay so the money
+    still reconciles, and every field that describes the member is blanked.
+    """
+    tid = str(tsap_id or "").strip().upper()
+    if not tid:
+        return {"rows": 0}
+    items = _load_spotlights()
+    touched = 0
+    personal = ("full_name", "gender", "age", "caste", "subcaste", "district",
+                "education", "job", "height", "headline", "pitch_text",
+                "photo_url", "video_url", "badge_text", "badge_text_te")
+    for item in items:
+        if not isinstance(item, dict) or str(item.get("tsap_id") or "").upper() != tid:
+            continue
+        touched += 1
+        for field in personal:
+            item.pop(field, None)
+        item["status"] = "erased"
+        item["erased_at"] = datetime.utcnow().replace(microsecond=0).isoformat()
+    if touched and not _save_spotlights(items):
+        raise RuntimeError("spotlight store could not be saved after erasure")
+    return {"rows": touched}

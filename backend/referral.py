@@ -2019,3 +2019,41 @@ def referral_insights(user: Dict, all_users: List[Dict]) -> Dict:
         "note_en": "Everything here is computed from your own tracked invites. No other member's data is used.",
         "note_te": "ఇవన్నీ మీ ఆహ్వానాల డేటా నుంచే లెక్కించబడ్డాయి. ఇతరుల డేటా వాడలేదు.",
     }
+
+
+def erase_member(tsap_id: str) -> Dict[str, int]:
+    """Remove the person from the referral payout queue.
+
+    The rule is the money rule, in one sentence: money that moved keeps the name,
+    money that has not moved does not. A payout already paid is a completed
+    financial record, the same class as a payment received, so its payee stays for
+    the books; only the destination (UPI id or bank account) goes, because a
+    completed payment does not need one. A payout still pending is anonymised and
+    flagged, so no money disappears and no identity is kept for a payment that has
+    not happened. The row itself always stays: id, code, amount, status, UTR, dates.
+    """
+    tid = str(tsap_id or "").strip().upper()
+    if not tid:
+        return {"payouts": 0, "pending_anonymised": 0, "paid_kept": 0}
+    touched = pending = paid = 0
+    for row in PAYOUTS:
+        if not isinstance(row, dict) or str(row.get("tsap_id") or "").upper() != tid:
+            continue
+        touched += 1
+        status = str(row.get("status") or "").strip().lower()
+        moved = bool(str(row.get("utr") or "").strip()) or status in {
+            "paid", "completed", "processed", "settled"}
+        row["upi_id"] = ""
+        row["bank"] = {}
+        # The referral code is name-derived (first three letters of the name), so
+        # it is not an anonymous identifier and does not survive either.
+        row["code"] = ""
+        if moved:
+            paid += 1
+        else:
+            row["name"] = ""
+            row["payee_erased"] = True
+            pending += 1
+    if touched and not save_state().get("ok"):
+        raise RuntimeError("referral state could not be saved after erasure")
+    return {"payouts": touched, "pending_anonymised": pending, "paid_kept": paid}

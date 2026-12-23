@@ -47,29 +47,36 @@ def key_pair() -> tuple[str, str]:
     return b64urlencode(public_raw), b64urlencode(private_raw)
 
 
-def footer_support_address(footer: str, policy_facts: str) -> str | None:
-    """The support address the footer prints, or None when it could print a blank one.
+def footer_support_surface(footer: str, policy_facts: str) -> str:
+    """What the footer offers as support contact, and whether it is honest about it.
 
-    The invariant: the footer always shows a real support address, never an empty
-    string. That holds while the footer derives its address from the owner-supplied
-    SITE_CONFIG.supportEmail with the published policy address as the fallback, the
-    published address is itself a non-empty address literal, and the footer renders
-    that derived value as both the mailto target and the visible text. A footer that
-    prints the raw env value can print nothing, which is the state this catches.
+    The invariant since the 20 December 2026 hard bounce: no surface prints a support
+    address while none is verified to receive mail. With POLICY_SUPPORT_EMAIL empty the
+    footer must link to the Help centre route and print no address and no mailto:.
     """
     published = re.search(r'POLICY_SUPPORT_EMAIL\s*=\s*"([^"]*)"', policy_facts)
-    if not published or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", published.group(1)):
-        return None
-    if not re.search(
-        r"const\s+supportEmail\s*=\s*SITE_CONFIG\.supportEmail\s*\|\|\s*POLICY_SUPPORT_EMAIL\s*;",
-        footer,
-    ):
-        return None
-    if "mailto:${supportEmail}" not in footer:
-        return None
-    if ">{supportEmail}<" not in footer:
-        return None
-    return published.group(1)
+    if published is None:
+        return "missing-constant"
+    if published.group(1):
+        return "publishes:" + published.group(1)
+    route = re.search(r'SUPPORT_ROUTE\s*=\s*"([^"]*)"', policy_facts)
+    if route is None or not route.group(1).startswith("/"):
+        return "missing-route"
+    # A source-text check for the string "mailto:" cannot tell a verified address from
+    # a dead one, which is the only distinction that matters here: it would pass a
+    # footer that typed a different dead address, and fail the conditional render that
+    # is correct once an address exists. The rule is checked instead - no literal
+    # address, and any mailbox built from the resolved value behind its guard.
+    if re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", footer):
+        return "address-without-verification"
+    if "mailto:" in footer:
+        if "mailto:${supportAddress}" not in footer:
+            return "mailto-not-built-from-config"
+        if "{supportAddress ? (" not in footer:
+            return "mailto-without-guard"
+    if "href={SUPPORT_ROUTE}" not in footer:
+        return "no-route-link"
+    return "route:" + route.group(1)
 
 
 class VapidContactConfigurationTests(unittest.TestCase):
@@ -126,26 +133,58 @@ class FrontendContactConfigurationTests(unittest.TestCase):
         # Site-wide Organization/WebSite structured data lives in the root layout now;
         # the homepage emits only its own FAQ graph.
         layout = self.read("frontend/src/components/StaticLocaleShell.tsx")
-        self.assertIn("POLICY_SUPPORT_EMAIL ?", privacy)
-        self.assertIn("SITE_CONFIG.owner.location ?", privacy)
-        self.assertIn("!POLICY_SUPPORT_EMAIL ?", privacy)
-        self.assertIn("POLICY_SUPPORT_EMAIL ?", refund)
-        self.assertIn("SITE_CONFIG.owner.location ?", refund)
-        self.assertIn("!POLICY_SUPPORT_EMAIL ?", refund)
-        self.assertIn("POLICY_SUPPORT_EMAIL ?", terms)
+        # No surface may print a support address while none is verified to receive mail
+        # (manavivaha@gmail.com hard-bounced on 20 Dec 2026). Each links to the Help
+        # centre instead and renders no mailto: and no address literal.
         policy_facts = self.read("frontend/src/lib/policy-facts.ts")
-        # The footer must print a real address rather than suppress a blank row: it
-        # falls back to the published policy address, so it is never empty.
-        self.assertEqual(footer_support_address(footer, policy_facts), "manavivaha@gmail.com")
-        # Mutation cases: the check must fail if the footer goes back to the raw env
-        # value, if the published fallback is emptied, or if the derived value stops
-        # being what the link renders.
-        self.assertIsNone(footer_support_address(
-            footer.replace("SITE_CONFIG.supportEmail || POLICY_SUPPORT_EMAIL", "SITE_CONFIG.supportEmail"),
-            policy_facts,
-        ))
-        self.assertIsNone(footer_support_address(footer, 'export const POLICY_SUPPORT_EMAIL = "";'))
-        self.assertIsNone(footer_support_address(footer.replace(">{supportEmail}<", "><"), policy_facts))
+        self.assertIn('POLICY_SUPPORT_EMAIL = ""', policy_facts)
+        self.assertIn('SUPPORT_ROUTE = "/help"', policy_facts)
+        self.assertIn("VERIFIED_SUPPORT_ADDRESSES: string[] = []", policy_facts)
+        for name, source in (("privacy", privacy), ("refund", refund), ("terms", terms)):
+            self.assertIn("SUPPORT_ROUTE", source, name)
+            self.assertNotIn("mailto:", source, name)
+            self.assertIsNone(
+                re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", source), name
+            )
+        # The footer is the one surface that MAY print a mailbox, and only one that is
+        # configured and verified. Both halves of that rule are asserted here; the
+        # both-ways behaviour lives in frontend/scripts/footer-support.test.mjs, which
+        # runs in test:structure and needs no browser.
+        self.assertIn("SUPPORT_ROUTE", footer)
+        self.assertIsNone(
+            re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", footer),
+            "the footer types an address instead of resolving one",
+        )
+        self.assertIn("mailto:${supportAddress}", footer)
+        self.assertIn("{supportAddress ? (", footer)
+        self.assertIn("footerSupportAddress(", footer)
+        self.assertEqual(footer_support_surface(footer, policy_facts), "route:/help")
+        # Mutation cases: the check fails if the footer prints a mailto, prints an
+        # address literal, drops the route link, or republishes an address as policy.
+        self.assertEqual(
+            footer_support_surface(footer.replace("href={SUPPORT_ROUTE}", 'href="mailto:x@y.zz"'), policy_facts),
+            "address-without-verification",
+        )
+        self.assertEqual(
+            footer_support_surface(footer.replace("mailto:${supportAddress}", 'mailto:" + who + "'), policy_facts),
+            "mailto-not-built-from-config",
+        )
+        self.assertEqual(
+            footer_support_surface(footer.replace("{supportAddress ? (", "(true ? ("), policy_facts),
+            "mailto-without-guard",
+        )
+        self.assertEqual(
+            footer_support_surface(footer.replace("Help centre", "x@y.zz"), policy_facts),
+            "address-without-verification",
+        )
+        self.assertEqual(
+            footer_support_surface(footer.replace("href={SUPPORT_ROUTE}", 'href="/"'), policy_facts),
+            "no-route-link",
+        )
+        self.assertEqual(
+            footer_support_surface(footer, 'export const POLICY_SUPPORT_EMAIL = "manavivaha@gmail.com";'),
+            "publishes:manavivaha@gmail.com",
+        )
         self.assertIn("...(SUPPORT_EMAIL ? { email: SUPPORT_EMAIL } : {})", layout)
         self.assertIn("...(CONTACT_POINT ? { contactPoint: CONTACT_POINT } : {})", layout)
         self.assertNotIn("email: SITE_CONFIG.supportEmail,", home)
@@ -156,13 +195,9 @@ class FrontendContactConfigurationTests(unittest.TestCase):
             self.assertNotIn("areaServed", source)
         # Each page's stamp is its own: the Nov17 factual update (checkout unavailable,
         # verified contact) kept /refund's deadlines untouched, and 19 Dec 2026 restates
-        # the two grievance clocks /terms and /privacy carry. A page that re-dates a
-        # promise without changing it, or changes it without re-dating, fails here.
+        # the two grievance clocks /terms and /privacy carry.
         for source, stamped in ((terms, "19 Dec 2026"), (privacy, "19 Dec 2026"), (refund, "17 Nov 2026")):
             self.assertIn('const LAST_UPDATED = "%s";' % stamped, source)
-            self.assertIn('import { POLICY_SUPPORT_EMAIL }', source)
-        policy_facts = self.read("frontend/src/lib/policy-facts.ts")
-        self.assertIn('POLICY_SUPPORT_EMAIL = "manavivaha@gmail.com"', policy_facts)
 
     def test_visitor_analytics_are_pseudonymous_bounded_and_disclosed(self):
         growth = self.read("backend/growth.py")

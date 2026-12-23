@@ -845,3 +845,53 @@ def query_indexed_search_v2(
         "has_more": has_more,
         "etag": etag,
     }
+
+
+def erase_member_artifacts(tsap_id: str, raw_phone: str = "") -> Dict[str, int]:
+    """Remove this member's identity-bearing rows from the enterprise SQLite slice.
+
+    Deleted: the registration retry payload (it carries the registration draft
+    and the phone hash), the media quarantine ledger (uploaded file names and
+    hashes), notification outbox rows addressed to them, and contact grants in
+    either direction. Kept on purpose: payment orders and refund cases, which are
+    the financial record, joined to the account only by the opaque id.
+    """
+    tid = str(tsap_id or "").strip().upper()
+    if not tid:
+        return {}
+    norm = IDENTITY_REPO.normalize_phone(raw_phone)
+    phone_hash = hashlib.sha256(norm.encode("utf-8")).hexdigest() if norm else ""
+    ensure_enterprise_schema()
+    counts: Dict[str, int] = {}
+    with _LOCK:
+        conn = IDENTITY_REPO._connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE;")
+            if phone_hash:
+                cur = conn.execute(
+                    "DELETE FROM registration_idempotency WHERE tsap_id = ? OR phone_hash = ?",
+                    (tid, phone_hash),
+                )
+            else:
+                cur = conn.execute(
+                    "DELETE FROM registration_idempotency WHERE tsap_id = ?", (tid,)
+                )
+            counts["registration_idempotency"] = int(cur.rowcount or 0)
+            cur = conn.execute("DELETE FROM media_quarantine WHERE tsap_id = ?", (tid,))
+            counts["media_quarantine"] = int(cur.rowcount or 0)
+            cur = conn.execute("DELETE FROM notification_outbox WHERE recipient_id = ?", (tid,))
+            counts["notification_outbox"] = int(cur.rowcount or 0)
+            cur = conn.execute(
+                "DELETE FROM sql_contact_grants WHERE owner_id = ? OR viewer_id = ?", (tid, tid)
+            )
+            counts["sql_contact_grants"] = int(cur.rowcount or 0)
+            conn.execute("COMMIT;")
+        except Exception:
+            try:
+                conn.execute("ROLLBACK;")
+            except Exception:
+                pass
+            raise
+        finally:
+            conn.close()
+    return counts
