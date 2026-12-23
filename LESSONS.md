@@ -285,3 +285,13 @@ the page settles") and the dropped claim (shard 1 failing on the retrying
 **What each refusal actually was.** The `package.json` hash that would not reproduce exposed a `test:static` line naming a script that does not exist on either side - a gate that would have failed every future PR. The patch that would not apply exposed two lanes having created `frontend/tests/fixed-element-text-cover.spec.ts` with different contents, where whichever merge won would have deleted the other lane's coverage silently. The gate that reddened on its own guard was the rule doing its job on a branch that had listed every box script but one.
 
 **Rule.** When a tool refuses, treat the refusal as the finding before you treat it as an obstacle: read what it says, check the premise it contradicts, and report the disagreement rather than reconciling it. Its mirror, and the third form of the same rule on the same day: a GREEN that will not reproduce is also a finding, because a green nobody can reproduce is a green about something else.
+
+### 26. A test runner that runs nothing reports success
+
+**Status: Convention (not CI-enforced).**
+
+**Symptom.** `Ran 0 tests ... OK` is a green that is true about the runner and false about the code. A new backend test defined four module-level `test_*` functions and called `unittest.main()`, which collects none of them; run as a script it reported zero tests and exit 0, and the four assertions it contained were never invoked.
+
+**Cause.** The same shape as a guard whose allow-list grew, a checker that read the file the merge had replaced, and a probe that counted its own label as covered text: the instrument was working and the thing it measured was not the thing anyone thought.
+
+**Rule.** Run the suite the way the gate runs it as well as the way you run it, and assert the COUNT, not only that the tests passed. A suite that can report OK while running nothing can also lose a test without anyone noticing - so the file now carries a test that counts the suite's own test methods and fails when one disappears, proved by deleting one: `Ran 4 tests ... FAILED (failures=1)`.
