@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""A staff hide is the same hidden state as the member's own hide.
+"""A staff hide is a hold: the same hidden state as the member's own hide, but not theirs
+to lift.
 
 Measured on the merged base before this change, a staff hide through
 ``POST /api/moderation/resolve/{report_id}`` with ``action=hide`` wrote only
@@ -9,25 +10,25 @@ request rows still serialized their name and note to the other member because th
 keys on the deactivated status, and ``/api/user/restore-visibility`` answered 409 "not
 hidden, so there is nothing to restore". The automatic two-reporter flag did the same writes.
 
-This file holds the fix to that: one hidden state, whichever path hides the member.
+The fix is one hidden state, whichever path hides the member, plus one distinction: who hid
+them.
 
-* the write: ``safety.mark_hidden`` sets ``status="hidden"``, remembers the state restore
+* the write: ``safety.mark_hidden`` sets ``status="hidden"``, remembers the state a release
   should land on, marks the record inactive, and records who hid them;
-* the undo: the member's own restore route already understands that state, so they can put
-  their profile back themselves;
-* the notice: the account page reads the category (site team, or a report review) and never
-  the staff note.
-
-The staff note stays internal. A record the member closed themselves is not turned into a
-restorable hide, and a staff approval of a hidden record clears the bookkeeping it no longer
-describes.
+* the member's own hide stays self-restorable, because that one was their choice;
+* a site-team hold and the report-review flag are a hold: restore refuses them, the account
+  page offers a support ticket instead of a button, and only a staff action clears it;
+* staff can see holds in the console queue and clear them, because a state only staff can
+  clear and staff cannot list is a member stuck.
 
 Run with ``python test_staff_hide_is_member_hide.py``.
 """
 
+import json
 import os
 import sys
 import unittest
+from unittest.mock import patch
 
 os.environ["SECRET_KEY"] = "dev-secret-key-staff-hide"
 os.environ["ADMIN_KEY"] = "dev-admin-key"
@@ -43,16 +44,17 @@ from test_storage import isolate_test_stores  # noqa: E402
 
 isolate_test_stores("staff-hide-is-member-hide")
 
+import control_auth  # noqa: E402
 import hardening  # noqa: E402
 import main as M  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
-from unittest.mock import patch  # noqa: E402
 from hardening import sign_token  # noqa: E402
 
 client = TestClient(M.app)
 STAFF = {"X-Admin-Key": hardening.STAFF_KEY}
 ADMIN = {"X-Admin-Key": hardening.ADMIN_KEY}
 NOTE = "Synthetic private request note"
+CONTROL_PASSWORD = "Synthetic-control-pass-2026"
 
 
 def auth(tsap_id):
@@ -60,7 +62,12 @@ def auth(tsap_id):
 
 
 class StaffHideIsMemberHide(unittest.TestCase):
-    n = 0
+    @classmethod
+    def setUpClass(cls):
+        encoded = control_auth.password_hash(CONTROL_PASSWORD)
+        os.environ["CONTROL_ACCOUNTS_JSON"] = json.dumps(
+            {role: {"username": role, "password_hash": encoded}
+             for role in ("owner", "moderator", "support", "worker")})
 
     def setUp(self):
         self._users = list(M.DB_USERS)
@@ -93,6 +100,7 @@ class StaffHideIsMemberHide(unittest.TestCase):
         M.DB_INTERESTS[:] = self._interests
         M.DB_REPORTS[:] = self._reports
         M._reindex_users()
+        client.cookies.clear()
 
     # -- helpers ---------------------------------------------------------
     def member(self, tsap_id, name, gender, phone):
@@ -126,6 +134,12 @@ class StaffHideIsMemberHide(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         return response
 
+    def login(self, role):
+        response = client.post("/api/control/login", json={"username": role, "password": CONTROL_PASSWORD})
+        self.assertEqual(response.status_code, 200, response.text)
+        csrf = client.get("/api/control/me").json()["csrf"]
+        return {"X-Control-CSRF": csrf}
+
     def inbox_row(self, request_id):
         response = client.get("/api/interest/inbox/%s" % self.viewer, headers=auth(self.viewer))
         self.assertEqual(response.status_code, 200, response.text)
@@ -157,7 +171,8 @@ class StaffHideIsMemberHide(unittest.TestCase):
         self.assertTrue(record["hidden_at"])
         # The staff note stays on the record for staff, and is not the notice.
         self.assertEqual(record["hidden_reason"], "admin: Synthetic staff hide")
-        # The session the member was using survives, because restore is theirs to do.
+        # The session the member was using survives, because the record is still theirs to
+        # read; what ends is their ability to put it back in search themselves.
         own = client.get("/api/profile/%s" % self.hidden, headers=auth(self.hidden))
         self.assertEqual(own.status_code, 200, own.text)
 
@@ -177,11 +192,26 @@ class StaffHideIsMemberHide(unittest.TestCase):
         profile = own.json()["profile"]
         self.assertEqual(profile["status"], "hidden")
         self.assertEqual(profile["hidden_by"], "staff")
-        # The account page derives "hidden" from this, so it can say so.
+        # The account page derives "hidden" from this, and branches the notice on hidden_by.
         self.assertIn(profile["status"], ["hidden", "deleted", "married_fixed", "inactive"])
 
-    def test_the_member_can_restore_their_own_visibility(self):
+    # -- the hold --------------------------------------------------------
+    def test_a_site_team_hold_is_not_the_members_to_clear(self):
         self.staff_hide()
+        before = dict(self.record(self.hidden))
+        response = client.post("/api/user/restore-visibility", headers=auth(self.hidden),
+                               json={"tsap_id": self.hidden})
+        self.assertEqual(response.status_code, 403, response.text)
+        self.assertEqual(response.json()["detail"]["reason"], "HIDDEN_BY_SITE_TEAM")
+        self.assertIn("support", response.json()["detail"]["message_en"].lower())
+        self.assertEqual(dict(self.record(self.hidden)), before)
+        self.assert_masked(self.inbox_row("STAFF-IN"), "from_name")
+
+    def test_the_members_own_hide_is_still_restorable(self):
+        response = client.post("/api/user/delete-account", headers=auth(self.hidden),
+                               json={"tsap_id": self.hidden, "intent": "hide", "reason": "privacy_other"})
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(self.record(self.hidden)["hidden_by"], "member")
         restored = client.post("/api/user/restore-visibility", headers=auth(self.hidden),
                                json={"tsap_id": self.hidden})
         self.assertEqual(restored.status_code, 200, restored.text)
@@ -192,10 +222,47 @@ class StaffHideIsMemberHide(unittest.TestCase):
         for key in ("hidden_by", "hidden_from_status", "hidden_from_is_approved",
                     "hidden_from_approved", "hidden_at"):
             self.assertNotIn(key, record)
+
+    def test_a_moderator_sees_the_hold_in_the_console_and_clears_it(self):
+        self.staff_hide()
+        headers = self.login("moderator")
+        queue = client.get("/api/control/profile-queue?status=hidden", headers=headers)
+        self.assertEqual(queue.status_code, 200, queue.text)
+        rows = {row["tsap_id"]: row for row in queue.json()["items"]}
+        self.assertIn(self.hidden, rows)
+        self.assertEqual(rows[self.hidden]["hidden_by"], "staff")
+        self.assertEqual(rows[self.hidden]["hidden_reason"], "admin: Synthetic staff hide")
+        released = client.post("/api/control/profile/%s/action" % self.hidden, headers=headers,
+                               json={"action": "release_hold"})
+        self.assertEqual(released.status_code, 200, released.text)
+        self.assertTrue(released.json()["listed"])
+        record = self.record(self.hidden)
+        self.assertEqual(record["status"], "approved")
+        self.assertTrue(record["is_approved"])
+        self.assertTrue(record["is_active"])
+        for key in ("hidden_by", "hidden_from_status", "hidden_from_is_approved",
+                    "hidden_from_approved", "hidden_at"):
+            self.assertNotIn(key, record)
         self.assertEqual(self.inbox_row("STAFF-IN")["from_name"], "Synthetic Staff Hidden")
 
-    def test_the_automatic_flag_writes_the_same_state(self):
-        for index, reporter in enumerate((self.reporter_one, self.reporter_two), start=1):
+    def test_a_support_role_cannot_clear_a_hold(self):
+        self.staff_hide()
+        headers = self.login("support")
+        response = client.post("/api/control/profile/%s/action" % self.hidden, headers=headers,
+                               json={"action": "release_hold"})
+        self.assertEqual(response.status_code, 403, response.text)
+        self.assertEqual(self.record(self.hidden)["status"], "hidden")
+
+    def test_releasing_a_record_that_is_not_on_hold_is_refused(self):
+        headers = self.login("moderator")
+        response = client.post("/api/control/profile/%s/action" % self.hidden, headers=headers,
+                               json={"action": "release_hold"})
+        self.assertEqual(response.status_code, 409, response.text)
+        self.assertEqual(response.json()["detail"]["reason"], "NOT_ON_HOLD")
+        self.assertEqual(self.record(self.hidden)["status"], "approved")
+
+    def test_the_automatic_flag_is_a_hold_too(self):
+        for reporter in (self.reporter_one, self.reporter_two):
             response = client.post("/api/report", headers=auth(reporter),
                                    json={"reporter_id": reporter, "target_id": self.hidden,
                                          "category": "fake_profile", "detail": "Synthetic"})
@@ -205,9 +272,12 @@ class StaffHideIsMemberHide(unittest.TestCase):
         self.assertEqual(record["hidden_by"], "report_review")
         self.assertIn("auto_flag", record["hidden_reason"])
         self.assert_masked(self.inbox_row("STAFF-IN"), "from_name")
+        refused = client.post("/api/user/restore-visibility", headers=auth(self.hidden),
+                              json={"tsap_id": self.hidden})
+        self.assertEqual(refused.status_code, 403, refused.text)
 
     # -- the edges -------------------------------------------------------
-    def test_a_second_hide_does_not_overwrite_the_state_restore_needs(self):
+    def test_a_second_hide_does_not_overwrite_the_state_release_needs(self):
         self.staff_hide()
         response = client.post("/api/user/delete-account", headers=auth(self.hidden),
                                json={"tsap_id": self.hidden, "intent": "hide", "reason": "privacy_other"})
@@ -215,9 +285,13 @@ class StaffHideIsMemberHide(unittest.TestCase):
         record = self.record(self.hidden)
         self.assertEqual(record["hidden_from_status"], "approved")
         self.assertEqual(record["hidden_by"], "staff")
-        restored = client.post("/api/user/restore-visibility", headers=auth(self.hidden),
-                               json={"tsap_id": self.hidden})
-        self.assertEqual(restored.status_code, 200, restored.text)
+        # Still a hold: the member hiding an already-held record does not take the decision
+        # over, and the release still lands on the recorded state.
+        self.assertEqual(client.post("/api/user/restore-visibility", headers=auth(self.hidden),
+                                     json={"tsap_id": self.hidden}).status_code, 403)
+        released = client.post("/api/control/profile/%s/action" % self.hidden,
+                               headers=self.login("moderator"), json={"action": "release_hold"})
+        self.assertEqual(released.status_code, 200, released.text)
         self.assertEqual(self.record(self.hidden)["status"], "approved")
 
     def test_a_record_the_member_closed_is_not_turned_into_a_restorable_hide(self):
@@ -231,7 +305,7 @@ class StaffHideIsMemberHide(unittest.TestCase):
         self.assertNotIn("hidden_by", record)
         self.assertNotIn("hidden_from_status", record)
 
-    def test_staff_approval_of_a_hidden_record_clears_the_hidden_bookkeeping(self):
+    def test_staff_approval_of_a_held_record_clears_the_bookkeeping(self):
         self.staff_hide()
         # The card rebuild is the photo pipeline's job and is proven elsewhere; this test is
         # about the hidden bookkeeping the approval leaves behind.
