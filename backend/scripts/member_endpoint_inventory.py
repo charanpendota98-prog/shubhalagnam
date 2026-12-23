@@ -39,6 +39,13 @@ GUARD_TOKENS = {
     "require_admin(": "require_admin",
     "staff_ok=True": "staff_ok",
     "CONTROL_AUTH": "control_session",
+    # _control_write_guard() IS the control-session guard: it calls CONTROL_AUTH.require and
+    # refuses an api_key_session and a bad CSRF header before returning. A route that uses the
+    # helper never names CONTROL_AUTH itself, so without this line every route written the
+    # modern way reads as unguarded - which is how /api/control/profile/{tsap_id}/
+    # gender-confirmation was flagged. The token is deliberately the call with its paren, so a
+    # comment mentioning the helper does not count.
+    "_control_write_guard(": "control_session",
     "require_staff": "require_staff",
 }
 
@@ -156,7 +163,11 @@ def classify(endpoint) -> list[str]:
         src = inspect.getsource(endpoint)
     except (OSError, TypeError):
         return ["source_unavailable"]
-    return [name for token, name in GUARD_TOKENS.items() if token in src]
+    found = []
+    for token, name in GUARD_TOKENS.items():
+        if token in src and name not in found:
+            found.append(name)
+    return found
 
 
 def _walk_routes(routes, depth: int = 0):
