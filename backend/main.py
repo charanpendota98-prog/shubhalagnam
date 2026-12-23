@@ -8426,10 +8426,17 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
     is_married_offline = intent == "hide" and reason in ("married_elsewhere", "offline_match", "other_portal")
     
     # Record the state this profile had before the member hid it, so "show my
-    # profile again" can restore exactly that instead of guessing.
-    user["hidden_from_status"] = user.get("status")
-    user["hidden_from_is_approved"] = user.get("is_approved")
-    user["hidden_from_approved"] = user.get("approved")
+    # profile again" can restore exactly that instead of guessing. A record the site
+    # team or the report-review flag already hid keeps the state that hide recorded:
+    # writing "hidden" here would leave restore with a hidden target, which it reads
+    # as no target at all and sends the member back to the review queue.
+    if str(user.get("status") or "").strip().lower() != "hidden":
+        user["hidden_from_status"] = user.get("status")
+        user["hidden_from_is_approved"] = user.get("is_approved")
+        user["hidden_from_approved"] = user.get("approved")
+    # Who hid the member decides which reason the account page shows. A member hiding
+    # an already-hidden record does not take the site team's decision over.
+    user.setdefault("hidden_by", safety.HIDDEN_BY_MEMBER)
 
     # Update status to deleted / married_fixed
     user["status"] = "deleted"
@@ -8730,7 +8737,8 @@ def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optiona
         user["status"] = "pending"
         user["is_approved"] = False
         user["approved"] = False
-    for key in ("hidden_from_status", "hidden_from_is_approved", "hidden_from_approved"):
+    for key in ("hidden_from_status", "hidden_from_is_approved", "hidden_from_approved",
+                "hidden_by", "hidden_at"):
         user.pop(key, None)
 
     # Reopen the requests this deletion closed. A member who comes back should not
@@ -10522,6 +10530,14 @@ def admin_approve(tsap_id: str, request: Request):
             "message_te": _photo_gate_text(_photo_gate, "te"),
         })
     user_before = copy.deepcopy(user)
+    # Approving a record the site team hid is an explicit staff decision to publish it, so
+    # the hidden bookkeeping goes with the decision. Left behind, it would leave the record
+    # inactive while marked approved, and give a later restore a stale target.
+    if str(user.get("status") or "").strip().lower() == "hidden":
+        for key in ("hidden_from_status", "hidden_from_is_approved", "hidden_from_approved",
+                    "hidden_by", "hidden_at"):
+            user.pop(key, None)
+        user["is_active"] = True
     # Before the card rebuild below, so the card is built from an approved photo.
     _approve_photo_in_the_same_act(user)
     user["is_approved"] = True
