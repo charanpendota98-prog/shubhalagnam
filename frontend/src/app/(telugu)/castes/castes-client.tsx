@@ -493,7 +493,14 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
                     <h3 lang={te ? "te-IN" : "en-IN"} className={`break-words text-sm font-black leading-snug text-[#7A0C2E] ${te ? "telugu" : ""}`}>
                       {te ? c.teluguName : c.englishName}
                     </h3>
-                    <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-500">
+                    {/* Wraps rather than truncates, for the same reason the name
+                        above it does: at 1280 and 1440 the text column is 150px and
+                        the English subtitle needs up to 248px, so every card on page
+                        1 was losing its ending ("5 sub-communi...", "Self-described
+                        name supp..."). The column keeps its width and the
+                        Brides/Grooms group keeps its place; the subtitle takes a
+                        second line and the card grows the few pixels it has room for. */}
+                    <p className="mt-0.5 text-[11px] font-semibold text-slate-500 break-words">
                       {c.subcastes.length
                         ? (te ? `${c.subcastes.length} ఉపసమాజ ఎంపికలు` : `${c.subcastes.length} sub-community options`)
                         : (te ? "స్వయంగా పేరు చెప్పుకోవచ్చు" : "Self-described name supported")}
