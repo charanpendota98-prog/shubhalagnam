@@ -54,7 +54,6 @@ REQUIRED_BY_DEFAULT_HELPERS = {"req_text", "req_choice", "req_int"}
 # adding one is how a new divergence becomes visible.
 FORM_REQUIRED_ONLY = {
     # The five the review gate names, plus the step-3 career block and the photo.
-    "height",
     "marital_status",
     "family_type",
     "about_myself",
@@ -62,7 +61,6 @@ FORM_REQUIRED_ONLY = {
     "work_type",
     "education",
     "job",
-    "salary",
     "photo",
 }
 

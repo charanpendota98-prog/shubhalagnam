@@ -4309,11 +4309,17 @@ async def register(
                 # Some communities have no reliable catalog entry; preserve member wording.
                 sub_caste = req_text(sub_caste, "sub_caste", 0, 100, required=False)
 
-        height = req_text(height, "height", 0, 12, required=False)
+        # The form marks height and salary required (register/page-client.tsx:1737 and
+        # 1780, with the asterisk at 2783). A route that accepts them empty produces a
+        # record the member was told could not exist, and nothing reports it: 20 of the
+        # 21 records in the store are missing both, which is what that disagreement
+        # looks like after a few weeks. Required here, and pinned by
+        # tests/test_registration_required_fields.py so the two sides cannot drift again.
+        height = req_text(height, "height", 0, 12, required=True)
         education = req_text(education, "education", 0, 60, required=False)
         job = req_text(job, "job", 0, 100, required=False)
         _reject_groom_homemaker(gender, job, work_type)
-        salary = req_text(salary, "salary", 0, 40, required=False)
+        salary = req_text(salary, "salary", 0, 40, required=True)
         state, district = _validated_profile_location(state, district)
 
         family_status = req_choice(family_status, "family_status",
