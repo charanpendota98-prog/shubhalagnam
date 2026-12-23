@@ -6148,7 +6148,9 @@ def get_user_profile_for_edit(tsap_id: str, request: Request):
     # password hash or a live bearer token back out of a GET response body.
     safe_profile = {k: v for k, v in user.items()
                     if k not in ("password_hash", "auth_token", "registration_key_hash", "device_hash", "photo_staff_hints",
-                                 "person_staff_hints", "trust", "text_checks", "message_checks")}
+                                 "person_staff_hints", "trust", "text_checks", "message_checks",
+                                 # Staff wording about why a row is held is not the member's to read.
+                                 "gender_review")}
     safe_profile["is_verified"] = safety.has_verification_evidence(user)
     safe_profile["verified"] = safety.has_verification_evidence(user)
     # Same privacy field the search route returns; this route is owner-only, so
@@ -6169,6 +6171,11 @@ def get_user_profile_for_edit(tsap_id: str, request: Request):
         "credits": user.get("credits", 3),
         "is_verified": safety.has_verification_evidence(user),
         "verification": safety.verification_badge(user)["level"],
+        # The member's own answer is what settles this row, so the member has to be
+        # able to see that it is waiting on them. Shape only: the state and whether an
+        # answer is needed, never the staff note that caused the hold.
+        "gender_review": {"state": str(_gender_review(user).get("state") or ""),
+                          "needs_answer": bool(_gender_review_block(user))},
     }
 
 
