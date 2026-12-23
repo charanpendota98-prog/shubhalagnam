@@ -102,3 +102,17 @@ for (const lang of ["en", "te"]) {
     expect(results.violations).toEqual([]);
   });
 }
+
+/**
+ * RED PROOF ONLY - THIS TEST IS MEANT TO FAIL, ON THIS BRANCH AND NOWHERE ELSE.
+ *
+ * It exists to prove that the four viewport aggregate jobs added in this branch read the
+ * real shard conclusions: with this failing in shard 1, "Responsive viewport checks
+ * (shard 1 of 4)" must go red while aggregates 2, 3 and 4 stay green. It is a deliberate
+ * failure, not a defect and not a regression. Delete this file change before any merge.
+ */
+test("RED PROOF: this test fails on purpose so shard 1 of 8 fails", () => {
+  expect("the aggregator must read this shard's real conclusion").toBe(
+    "a deliberately different string, so this test fails",
+  );
+});
