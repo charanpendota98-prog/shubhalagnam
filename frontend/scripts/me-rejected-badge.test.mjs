@@ -48,11 +48,12 @@ test("the rejected badge says the fact, in both languages", () => {
 });
 
 test("the rejected state offers no undo it cannot honour", () => {
-  // show-again is gated on hidden; a rejected profile has nothing to restore.
+  // show-again is gated on hidden, and on the hide being the member's own rather than a
+  // site-team hold; a rejected profile has nothing to restore either way.
   assert.match(
     page,
-    /\{visibility === "hidden" && \(\s*\n\s*<button[\s\S]{0,400}?showProfileAgain/,
-    "the show-again control must stay gated on the hidden state",
+    /\{visibility === "hidden" && hiddenBy !== "staff" && hiddenBy !== "report_review" && \(\s*\n\s*<button[\s\S]{0,400}?showProfileAgain/,
+    "the show-again control must stay gated on a hidden state the member can undo",
   );
   // The undo control is rendered once, gated on hidden; a rejected profile can
   // never satisfy that gate, so it never sees it.

@@ -32,7 +32,20 @@ DB_BLOCKS: List[Dict] = []          # {"owner": tsap, "blocked": tsap, "at": iso
 HIDDEN_BY_MEMBER = "member"
 HIDDEN_BY_STAFF = "staff"
 HIDDEN_BY_REPORT_REVIEW = "report_review"
+HOLD_BY = frozenset({HIDDEN_BY_STAFF, HIDDEN_BY_REPORT_REVIEW})
 _CLOSED_BY_OWNER = frozenset({"deleted", "married_fixed"})
+
+
+def is_hold(user: Optional[Dict]) -> bool:
+    """True when the site team hid this member, not the member themselves.
+
+    A hold is not the member's to lift: the restore route refuses it, and the account page
+    reads the same field to offer a support ticket instead of an undo button. One field,
+    one answer, so the page cannot promise a control the route will refuse.
+    """
+    if not isinstance(user, dict):
+        return False
+    return str(user.get("hidden_by") or "").strip().lower() in HOLD_BY
 
 
 def mark_hidden(user: Optional[Dict], by: str, note: str = "") -> bool:
