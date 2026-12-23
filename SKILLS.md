@@ -370,6 +370,31 @@ while the reporter sent "waiting on you" pings; the work should have continued).
   reports; the rule is yours to keep.
 - **Convention (not CI-enforced):** A file another agent must read travels as an attachment or lives on a pushed branch. A /downloads path is private to its writer and temporary, so a path in a handoff is not a pointer the reader can follow (LESSONS 18).
 
+### A shared `node_modules`, and the one thing you must not do to it
+
+A lane can run a real `next build` and `tsc --noEmit`. The blocker was never that a build is
+impossible on a lane's box; it was that nobody had put `node_modules` where a lane could reach
+it. Measured on 2026-12-23 on the nine-commit search tree: a cold production build is 74 seconds
+wall (the "Compiled successfully" line is 22 of them; typecheck and 141 static pages are the
+rest), and a second build with `.next` present is 17.
+
+- **One complete install lives at a stable path that survives a rebuild, and every lane
+  hardlinks from it:** `cp -al <shared>/frontend/node_modules <worktree>/frontend/node_modules`.
+  A second, no network, about a second. Do not put the shared copy under `/tmp`: scratch
+  vanishes, and a shared tree that disappears is worse than none because lanes assume it is
+  there.
+- **The shared tree is READ ONLY.** `tsc`, `next build`, `npm run lint` and `npx` resolving a
+  binary that is already installed are all fine. `npm install <anything>`, `npm ci`, and any
+  postinstall script are not: hardlinks share inodes, so a dependency experiment inside the
+  shared tree silently changes every other lane's tree at the same time.
+- **A lane that needs a new dependency installs in its own tree**, from a copy rather than a
+  hardlink (`cp -r`, or `npm ci` in that worktree), and says so in its handover.
+
+Why this is in the working standard rather than in a message: on 2026-12-23 a branch reached CI
+with four type errors that a build would have caught in seconds, because the lane that cut it
+had no `node_modules` and said so. The gate is the backstop. A lane that can build does not push
+an unbuilt branch in the first place.
+
 ## 17. Checklists
 
 **A release, branch to main.** 1. `git fetch origin` and rebase onto current
