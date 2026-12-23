@@ -5579,6 +5579,9 @@ def _must_have_that_matches_nobody(user: dict, must_have) -> str:
 _RELAXED_TE = {
     "age": lambda stated, widened: (
         f"వయస్సు {stated[0]}-{stated[1]} నుంచి {widened[0]}-{widened[1]} కి సడలించాం"),
+    "height": lambda stated, widened: (
+        f"ఎత్తు {stated[0]}-{stated[1]} నుంచి {widened[0]}-{widened[1]} అంగుళాలకు సడలించాం"
+        if len(stated) == 2 and len(widened) == 2 else "ఎత్తు పరిధి వర్తించలేదు"),
     "caste": lambda _stated, _widened: "కులం ఎంపిక వర్తించలేదు",
     "marital_status": lambda _stated, _widened: "వైవాహిక స్థితి ఎంపిక వర్తించలేదు",
     "educations": lambda _stated, _widened: "విద్య ఎంపిక వర్తించలేదు",
@@ -5802,6 +5805,11 @@ def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict
         hi_cm = QUALITY._height_cm(pref_hmax) if pref_hmax else 0
         height_met = (not lo_cm or cand_height_cm >= lo_cm) and (not hi_cm or cand_height_cm <= hi_cm)
         bound = f"{pref_hmin or 'any'}–{pref_hmax or 'any'}"
+        # A band the candidate falls outside is out of pass one; a candidate who lists
+        # no height stays in, because absence is not a mismatch. The relaxation for this
+        # one widens the band rather than dropping it, so it is applied numerically.
+        if not height_met and "height" not in ignore_gates and not rank_only:
+            return False, []
         add_check("height", "Height range", height_met,
                   f"Candidate lists height {candidate.get('height')}; it is {'within' if height_met else 'outside'} the selected range ({bound}).",
                   f"అభ్యర్థి ఎత్తు {candidate.get('height')}; ఎంచుకున్న పరిధి ({bound}) {'లోపల' if height_met else 'వెలుపల'} ఉంది.")
@@ -12593,10 +12601,27 @@ def advanced_search(
             # a backend that starts carrying member-facing sentences in two languages
             # will be carrying three before long, and a Telugu page must never end up
             # with the one clause that explains itself in English.
+            # Height widens numerically, two inches each side, right after age: a band
+            # that grows is a milder step than a choice that is dropped, and it can say
+            # how far it moved. It only joins the chain when the member set a band.
+            _h_lo_cm = QUALITY._height_cm(saved_prefs.get("height_min"))
+            _h_hi_cm = QUALITY._height_cm(saved_prefs.get("height_max"))
+            _h_lo_in = int(round(_h_lo_cm / 2.54)) if _h_lo_cm else 0
+            _h_hi_in = int(round(_h_hi_cm / 2.54)) if _h_hi_cm else 0
+            _height_steps = ()
+            if _h_lo_in and _h_hi_in:
+                _h_prefs = dict(_widened,
+                                height_min=f"{(_h_lo_in - 2) // 12}.{(_h_lo_in - 2) % 12}",
+                                height_max=f"{(_h_hi_in + 2) // 12}.{(_h_hi_in + 2) % 12}")
+                _height_steps = (("height", _h_prefs, (), {
+                    "stated": [_h_lo_in, _h_hi_in],
+                    "widened_to": [_h_lo_in - 2, _h_hi_in + 2],
+                    "detail": (f"height {_h_lo_in}-{_h_hi_in} inches widened to "
+                               f"{_h_lo_in - 2}-{_h_hi_in + 2}")}),)
             _steps = (
                 ("age", _widened, (), {"stated": [_stated_lo, _stated_hi],
                                        "widened_to": [_age_lo, _age_hi],
-                                       "detail": f"age {_stated_lo}-{_stated_hi} widened to {_age_lo}-{_age_hi}"}),
+                                       "detail": f"age {_stated_lo}-{_stated_hi} widened to {_age_lo}-{_age_hi}"}),) + _height_steps + (
                 ("caste", _widened, ("caste",), {"detail": "community choice not applied"}),
                 ("marital_status", _widened, ("caste", "marital_status"),
                  {"detail": "marital status not applied"}),

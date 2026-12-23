@@ -487,6 +487,52 @@ for _row in M.DB_USERS:
 M.DB_USERS.remove(_sub_other)
 M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
 
+# Height is a band, so it widens NUMERICALLY rather than being given up: two inches
+# each side, right after age, because a band that grows is a milder step than a choice
+# that is dropped. It only enters the chain when the member set a band at all.
+_short = member("SHORT", "Female", "Kamma", "Guntur", 26, "2026-12-14T09:00:00+00:00")
+_short["height"] = "5.2"
+_tall = member("TALL", "Female", "Kamma", "Guntur", 26, "2026-12-15T09:00:00+00:00")
+_tall["height"] = "5.9"
+M.DB_USERS.extend([_short, _tall])
+M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"],
+                                            height_min="5'0\"", height_max="5'4\"")
+with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
+    by_height = c.get("/api/search?limit=50")
+check("R50 a height outside the band keeps a member out of pass one",
+      "TALL" not in ids(by_height) and "SHORT" in ids(by_height), ids(by_height))
+check("R51 a candidate with no height listed stays in",
+      {"IN001", "EDU1", "EDU2"} <= set(ids(by_height)), ids(by_height))
+
+# The widening itself: a band nobody is inside widens two inches each side, admits the
+# 5'2" member and still refuses the 5'9" one. This is the only test that proves the
+# step moves the numbers rather than dropping the choice.
+# Every candidate must be outside the band, or the blank-height members keep the list
+# non-empty and no widening is needed. The three base members are given 5'9" for this
+# scenario and cleared after it.
+for _row in M.DB_USERS:
+    if _row.get("tsap_id") not in {"VIEW1", "SHORT"}:
+        _row["height"] = "5.9"
+M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"],
+                                            height_min="5'4\"", height_max="5'6\"")
+with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
+    widened_height = c.get("/api/search?limit=50")
+_relaxed_h = widened_height.json().get("preferences", {}).get("relaxed") or []
+_hstep = next((step for step in _relaxed_h if step.get("key") == "height"), {})
+check("R52 a height band widens by two inches each side and says so in numbers",
+      _hstep.get("key") == "height" and _hstep.get("stated") == [64, 66]
+      and _hstep.get("widened_to") == [62, 68]
+      and "SHORT" in ids(widened_height) and "TALL" not in ids(widened_height),
+      (_relaxed_h, ids(widened_height)))
+check("R53 the height step carries its own Telugu",
+      (_hstep.get("detail_te") or "").startswith("ఎత్తు 64-66"),
+      _hstep.get("detail_te"))
+for _row in M.DB_USERS:
+    _row["height"] = ""
+M.DB_USERS.remove(_short)
+M.DB_USERS.remove(_tall)
+M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
+
 # Membership must not depend on the sort. Until this was fixed the whole preferences
 # block sat behind `elif not score_requested`, so a member who switched to the score
 # sort was shown profiles their age, community and marital choices exclude: two sorts
