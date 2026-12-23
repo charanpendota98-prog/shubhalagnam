@@ -305,20 +305,9 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
   },
 };
 
-/** Rows that are branch plus parent, joined by us rather than quoted from a source. */
-export const COMPOSED: ReadonlySet<string> = new Set([
-  // Empty since 23 December 2026. It held nine rows built from a branch word and a community
-  // word that a source prints separately; a joined string is a guess with better manners,
-  // because the question is whether that is what the community is called, and no source prints
-  // any of the nine. They print English now and the forms we had are in the backend comments.
-  // The set stays because the rule stays; see backend/subcommunity_labels.py.
-]);
-
 export interface SubCommunityLabelOptions {
   /** Render Telugu. False returns the catalogue value untouched. */
   telugu: boolean;
-  /** Allow a composed row on a surface that leaves the site. Default true. */
-  allowComposed?: boolean;
 }
 
 /**
@@ -332,11 +321,10 @@ export interface SubCommunityLabelOptions {
 export function subcommunityLabel(
   caste: string | null | undefined,
   subCaste: string | null | undefined,
-  { telugu, allowComposed = true }: SubCommunityLabelOptions,
+  { telugu }: SubCommunityLabelOptions,
 ): string {
   const value = String(subCaste ?? "").trim();
   if (!value || !telugu) return value;
-  if (!allowComposed && COMPOSED.has(value)) return value;
   const parent = String(caste ?? "").trim();
   const exact = SUBCOMMUNITY_TELUGU[parent]?.[value];
   if (exact) return exact;
