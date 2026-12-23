@@ -88,13 +88,13 @@ def member(tid, gender, phone, **extra):
 
 
 M.DB_USERS[:] = [
-    member(VIEWER, "Bride", "9449910001"),
-    member(GROOM, "Groom", "9449910002"),
-    member(STRANGER, "Groom", "9449910003"),
-    member(RESTRICTED, "Groom", "9449910004"),
-    member(BLOCKED, "Groom", "9449910005"),
-    member(HIDDEN, "Groom", "9449910006", status="pending", is_approved=False),
-    member(SAME_GENDER, "Bride", "9449910007"),
+    member(VIEWER, "Bride", "0000000001"),
+    member(GROOM, "Groom", "0000000002"),
+    member(STRANGER, "Groom", "0000000003"),
+    member(RESTRICTED, "Groom", "0000000004"),
+    member(BLOCKED, "Groom", "0000000005"),
+    member(HIDDEN, "Groom", "0000000006", status="pending", is_approved=False),
+    member(SAME_GENDER, "Bride", "0000000007"),
 ]
 assert M._persist_core_state()
 M._reindex_users()
