@@ -11561,7 +11561,23 @@ def admin_photos_review(payload: dict, request: Request):
                     "state": "sent" if approve_mail.get("ok") else approve_mail.get("detail", "not_sent"),
                     "to": approve_mail.get("to", ""), "detail": approve_mail.get("detail", ""),
                 }
-            _persist_core_state()
+            # No persist here, on purpose. The decision itself is already durable above,
+            # and after that write a retry for the same revision fails the revision and
+            # pending check at the top of this function with 409 before it can reach the
+            # mail code. So the stamp is not what stops a second approval email: the
+            # revision check is. A stamp stays on the record in memory and rides the next
+            # persist.
+            #
+            # The cost is what decides it: this store rewrites the entire member list on
+            # every persist, which is the same structure that produced the
+            # rollback-keeps-late-member defect. Doubling the writes on the commonest
+            # decision doubles the exposure to that class of failure, and a duplicate
+            # approval email after a crash in the window is a far smaller harm than a
+            # second whole-list write per approval.
+            #
+            # The rejection path keeps its own write below: there the stamp is evidence
+            # that the member was told, and recording a rejection nobody was told about is
+            # the defect that path exists to fix.
         # One line per reviewer click, on the same audit trail the control actions use:
         # who, when, which profile, which kind, the decision and the revision it was
         # made against. Written only after the decision is durable, so a 400/409/503
