@@ -53,6 +53,7 @@ SOURCES: Dict[str, Tuple[str, str]] = {
     "S38": ("te.wikipedia, గోండు", "https://te.wikipedia.org/wiki/గోండు"),
     "S39": ("Andhra Jyothy, 1 Apr 2025, \"రెల్లి ఉప కులాలకు తీవ్ర అన్యాయం\"", "https://www.andhrajyothy.com/2025/andhra-pradesh/srikakulam/a-grave-injustice-to-the-relli-subcastes-1387991.html"),
     "S40": ("te.wikipedia, బోయ", "https://te.wikipedia.org/wiki/బోయ"),
+    "S41": ("సంచిక (Telugu literary magazine), \"కొత్తరాతియుగం: తెలంగాణలో పశుపాలకవ్యవస్థ (కురుమ) సంస్కృతి\", శ్రీ రామోజు హరగోపాల్, 1 Jun 2018", "https://sanchika.com/kottaratiyugam/"),
 }
 
 #: Sources that were read and decided something but are cited by no row, with the reason.
