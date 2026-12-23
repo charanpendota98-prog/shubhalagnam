@@ -721,6 +721,20 @@ def interest_notify_text(requester: Dict, owner: Dict, rec: Dict) -> str:
 
 
 # ------------------------------------------------------------------ inbox views
+REMOVED_MEMBER = "Removed member"
+
+
+def _profile_erased(u: Optional[Dict]) -> bool:
+    """True when this member asked for deletion and the erasure has run.
+
+    The request row survives so the counterparty's record and the credit audit stay
+    true; the person in it does not. The row renders them as "Removed member"
+    rather than as a blank name, so the other member sees what happened to the
+    record instead of a broken one.
+    """
+    return isinstance(u, dict) and str(u.get("erasure_state") or "") == "erased"
+
+
 def _profile_deactivated(u: Optional[Dict]) -> bool:
     """A deactivated profile is hidden from the other member, not deleted from the row.
 
@@ -744,7 +758,37 @@ def _profile_deactivated(u: Optional[Dict]) -> bool:
 profile_deactivated = _profile_deactivated
 
 
-def inbox_for(user: Dict, users: List[Dict], interests: List[Dict]) -> Dict:
+def _never_connected(row: Dict) -> bool:
+    """True when this request never became a connection between the two members.
+
+    A row the other member accepted is a connection: each person holds the other's
+    number, and the row is part of a conversation already under way. Anything else
+    (pending, withdrawn, declined, expired) is a name that was only ever sitting in
+    a queue.
+    """
+    before = str(row.get("status_before_deactivation") or "").strip().lower()
+    if before:
+        return before != "accepted"
+    return str(row.get("status") or "").strip().lower() != "accepted"
+
+
+def counterpart_unavailable(row: Dict, counterpart: Optional[Dict]) -> bool:
+    """Whether this row must stop showing the other member.
+
+    A hidden profile keeps the row, so the counterparty's record and the credit
+    audit stay true, and it keeps the name and the note where the two members were
+    actually in touch. Where nobody ever answered, the row shows a neutral label
+    and the note is withdrawn: the person in it asked not to be seen, and a note
+    nobody replied to is their words, not a conversation.
+
+    Read-time projection only. The stored row keeps the name and the note, so a
+    restore puts the name back and erasure stays the only path that rewrites rows.
+    """
+    return _profile_deactivated(counterpart) and _never_connected(row)
+
+
+def inbox_for(user: Dict, users: List[Dict], interests: List[Dict],
+              member_visible_fn=None) -> Dict:
     """Received requests — contact owner accept చేసిన తర్వాత మాత్రమే కనిపిస్తుంది."""
     me = user["tsap_id"]
     recv = [i for i in interests if i["to_id"] == me]
@@ -756,16 +800,33 @@ def inbox_for(user: Dict, users: List[Dict], interests: List[Dict]) -> Dict:
         # Strip old numeric match/trust fields and generated reasons from persisted requests.
         for key in ("score", "match_score", "compatibility_score", "trust_score", "grade", "reasons"):
             item.pop(key, None)
-        item["requester"] = {} if _profile_deactivated(req_user) else safe_user(req_user)
+        member_visible = (bool(member_visible_fn(req_user)) if member_visible_fn
+                          else not _profile_deactivated(req_user))
+        item["requester"] = ({"full_name": REMOVED_MEMBER} if _profile_erased(req_user)
+                             else safe_user(req_user) if member_visible else {})
+        if _profile_erased(req_user):
+            item["from_name"] = REMOVED_MEMBER
+        elif not member_visible:
+            # Keep the request record but never reuse the name snapshot after the
+            # member is no longer eligible to be shown.
+            item["from_name"] = "Unavailable member"
+        # An erased member is shown as "Removed member", not as this neutral label:
+        # erasure is the permanent act and says so. This mask is for a hidden member
+        # who can come back.
+        item["counterpart_unavailable"] = (not member_visible and not _profile_erased(req_user))
+        if item["counterpart_unavailable"]:
+            # The note is the member's own words to someone who never answered it.
+            item["note"] = ""
+            item["note_en"] = ""
         # Only a live pending row invites an accept; a closed row must not print a
         # string that asks for an action it no longer offers.
-        if i.get("contact_shared") and not _profile_deactivated(req_user):
+        if i.get("contact_shared") and member_visible:
             item["requester_phone"] = mask_phone((req_user or {}).get("phone", ""))
-        elif i.get("status") == "pending":
+        elif i.get("status") == "pending" and member_visible:
             item["requester_phone"] = "🔒 accept చెయ్యండి"
         else:
             item["requester_phone"] = "🔒"
-        item["actions"] = ["accept", "decline"] if i.get("status") == "pending" else []
+        item["actions"] = ["accept", "decline"] if i.get("status") == "pending" and member_visible else []
         out.append(item)
     return {
         "tsap_id": me,
@@ -777,7 +838,8 @@ def inbox_for(user: Dict, users: List[Dict], interests: List[Dict]) -> Dict:
     }
 
 
-def sent_for(user: Dict, users: List[Dict], interests: List[Dict]) -> Dict:
+def sent_for(user: Dict, users: List[Dict], interests: List[Dict],
+             member_visible_fn=None) -> Dict:
     me = user["tsap_id"]
     sent = [i for i in interests if i["from_id"] == me]
     sent.sort(key=lambda x: x.get("created_at", ""), reverse=True)
@@ -789,9 +851,20 @@ def sent_for(user: Dict, users: List[Dict], interests: List[Dict]) -> Dict:
         # Factual observations on newly-created requests are neutral and explicit.
         for key in ("score", "match_score", "compatibility_score", "trust_score", "grade", "reasons"):
             item.pop(key, None)
-        item["profile"] = {} if _profile_deactivated(to_user) else safe_user(to_user)
+        member_visible = (bool(member_visible_fn(to_user)) if member_visible_fn
+                          else not _profile_deactivated(to_user))
+        item["profile"] = ({"full_name": REMOVED_MEMBER} if _profile_erased(to_user)
+                           else safe_user(to_user) if member_visible else {})
+        if _profile_erased(to_user):
+            item["to_name"] = REMOVED_MEMBER
+        elif not member_visible:
+            item["to_name"] = "Unavailable member"
+        item["counterpart_unavailable"] = (not member_visible and not _profile_erased(to_user))
+        if item["counterpart_unavailable"]:
+            item["note"] = ""
+            item["note_en"] = ""
         item["contact"] = (mask_phone((to_user or {}).get("phone", ""))
-                           if i.get("status") == "accepted" and not _profile_deactivated(to_user)
+                           if i.get("status") == "accepted" and member_visible
                            else "🔒 accept అయ్యాక")
         out.append(item)
     return {
