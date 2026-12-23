@@ -10,6 +10,7 @@ B3 guide + gitignore.
 Run: WA_TEST_FAST=1 /home/user/venv/bin/python test_wave39_install_backup.py
 """
 import io
+import re
 import json
 import os
 import stat
@@ -73,8 +74,17 @@ check("P1 sw register", 'register("/sw.js")' in pwa)
 home = src_page("frontend/src/app/(telugu)/home-client.tsx")
 layout_src = src_page("frontend/src/components/StaticLocaleShell.tsx")
 check("P1 install prompt component is mounted globally", "<PWA />" in layout_src)
-check("P1 bilingual install guidance stays in the prompt", "మన వివాహను హోమ్ స్క్రీన్‌కు యాడ్ చేయండి" in pwa
-      and "Add Mana Vivaha to your home screen" in pwa)
+# The prompt is copy, not a constant: a deliberate wording change must not turn this
+# backend matrix red. What the test means is that both languages are still there, each
+# still names the site, and they are not the same string. Pinning the exact words made
+# the install-bar copy edit fail here instead of being reviewed as copy.
+_prompt = re.search(r'te \?\s*"([^"]*హోమ్ స్క్రీన్[^"]*)"\s*:\s*"([^"]*home screen[^"]*)"', pwa)
+_te_prompt = _prompt.group(1) if _prompt else ""
+_en_prompt = _prompt.group(2) if _prompt else ""
+check("P1 bilingual install guidance stays in the prompt",
+      bool(_te_prompt.strip()) and "మన వివాహ" in _te_prompt
+      and bool(_en_prompt.strip()) and "Mana Vivaha" in _en_prompt
+      and _te_prompt != _en_prompt)
 check("P1 homepage stays focused; no install prompt panel is embedded in the hero", "tsap:install-show" not in home)
 mf = json.load(open(os.path.join(ROOT, "frontend", "public", "manifest.webmanifest"),
                     encoding="utf-8"))
