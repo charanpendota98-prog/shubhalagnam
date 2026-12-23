@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
 import { SUPPORT_ROUTE } from "@/lib/policy-facts";
+import { apiDisplayMessage } from "@/lib/api";
 
 /**
  * Public status page.
@@ -83,7 +84,7 @@ export default function StatusPageClient() {
     try {
       const res = await fetch("/api/status", { cache: "no-store" });
       const json = await res.json();
-      if (!res.ok) throw new Error(json?.detail || "Unable to load live status.");
+      if (!res.ok) throw new Error(apiDisplayMessage(json, te, "Unable to load live status."));
       setData(json);
     } catch (e: any) {
       setData(null);

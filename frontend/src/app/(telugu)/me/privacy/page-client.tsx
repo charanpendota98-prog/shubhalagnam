@@ -14,7 +14,7 @@
  *   • how to take it back, with the same weight as granting it.
  */
 import { useCallback, useEffect, useState } from "react";
-import { authHeaders } from "@/lib/api";
+import { apiDisplayMessage, authHeaders } from "@/lib/api";
 import { useSession } from "@/lib/auth";
 import { useLang } from "@/lib/lang";
 
@@ -211,7 +211,7 @@ export default function GrantsPageClient() {
     try {
       const res = await fetch(`/api/profile/${encodeURIComponent(tsapId)}/grants`, { headers: authHeaders() });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(String(data.detail || "load failed"));
+      if (!res.ok) throw new Error(apiDisplayMessage(data, te, "load failed"));
       setSettings({
         birth_details: (data.settings?.birth_details as Mode) || "public",
         photo: (data.settings?.photo as Mode) || "public",
@@ -241,7 +241,7 @@ export default function GrantsPageClient() {
         body: JSON.stringify({ field, mode }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(String(data.detail || "save failed"));
+      if (!res.ok) throw new Error(apiDisplayMessage(data, te, "save failed"));
       setSettings({
         birth_details: (data.settings?.birth_details as Mode) || "public",
         photo: (data.settings?.photo as Mode) || "public",
@@ -310,7 +310,7 @@ export default function GrantsPageClient() {
         body: JSON.stringify({ viewer_id: grant.viewer_id, field: grant.field }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(String(data.detail || "revoke failed"));
+      if (!res.ok) throw new Error(apiDisplayMessage(data, te, "revoke failed"));
       setNote(copy.revoked);
       setWarnEn(String(data.warning_en || ""));
       setWarnTe(String(data.warning_telugu || ""));

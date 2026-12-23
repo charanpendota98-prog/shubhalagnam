@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocaleRouter } from "@/lib/locale-navigation";
 import { useLang } from "@/lib/lang";
-import { readApiJson } from "@/lib/api";
+import { apiDisplayMessage, readApiJson } from "@/lib/api";
 
 type Me = { role: string; username: string; csrf: string };
 
@@ -74,11 +74,10 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
     }
     const d = await readApiJson<Record<string, unknown>>(r);
     if (!r.ok || d.success !== true) {
-      const detail = typeof d.detail === "string" ? d.detail : `HTTP ${r.status}`;
-      throw new Error(detail);
+      throw new Error(apiDisplayMessage(d, te, `HTTP ${r.status}`));
     }
     return d as T;
-  }, [router]);
+  }, [router, te]);
 
   const post = useCallback(<T,>(path: string, body: Record<string, unknown>) =>
     api<T>(path, {
