@@ -24,8 +24,16 @@ function hasUntranslatedTelugu(text: string): boolean {
 function cleanEnglishCandidate(value: unknown): string {
   if (typeof value !== "string") return "";
   const text = value.trim();
-  if (!text || hasUntranslatedTelugu(text)) return "";
+  if (!text || hasUntranslatedTelugu(text) || looksLikeErrorCode(text)) return "";
   return text;
+}
+
+// A machine code is not a sentence. `error: "rate_limited"` is a branch key for
+// code, and it used to reach the screen because the 429 body carried no English
+// sentence and the extractor fell through to it. Shape test only: one lower-case
+// token with at least one underscore (rate_limited, csrf_required, not_found).
+function looksLikeErrorCode(value: string): boolean {
+  return !/\s/.test(value) && /^[a-z0-9]+(?:_[a-z0-9]+)+$/.test(value);
 }
 
 export function apiDisplayMessage(payload: unknown, telugu: boolean, fallback = ""): string {
@@ -40,7 +48,7 @@ export function apiDisplayMessage(payload: unknown, telugu: boolean, fallback = 
       const text = candidate.trim();
       // Explicit Telugu fields may contain useful names such as QR or UTR.
       // Unlabelled legacy text must be Telugu-only, not a mixed/English error.
-      if (telugu ? TELUGU_SCRIPT.test(text) && (index < 4 || !/[A-Za-z]/.test(text)) : !hasUntranslatedTelugu(text)) return text;
+      if (telugu ? TELUGU_SCRIPT.test(text) && (index < 4 || !/[A-Za-z]/.test(text)) : !hasUntranslatedTelugu(text) && !looksLikeErrorCode(text)) return text;
     }
     if (candidate && typeof candidate === "object" && !Array.isArray(candidate)) {
       const localized = candidate as Record<string, unknown>;
@@ -101,6 +109,12 @@ function normalizeApiPayload<T>(value: T, successfulResponse: boolean): T {
     for (const key of ["message_telugu", "ack_telugu", "message_te", "detail", "error", "reason", "message"]) {
       const field = output[key];
       if (typeof field === "string" && hasUntranslatedTelugu(field)) output[key] = fallback;
+    }
+    // A code-shaped value in a message field is a branch key, not copy. Leaving it
+    // in place is how an English member read the literal string "rate_limited".
+    for (const key of ["error", "reason", "detail", "message", "message_en", "error_en", "detail_en"]) {
+      const field = output[key];
+      if (typeof field === "string" && looksLikeErrorCode(field.trim())) output[key] = fallback;
     }
     if (source.detail && typeof source.detail === "object" && !Array.isArray(source.detail)) {
       const detail = { ...(source.detail as Record<string, unknown>) };

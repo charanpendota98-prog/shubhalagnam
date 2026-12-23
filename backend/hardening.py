@@ -642,8 +642,10 @@ def rate_limit_hit(request: Request, extra_key: str = "") -> Optional[Dict[str, 
             ABUSE["rate_limited"] += 1
             ABUSE["rate_limit_by_route"][rule_key] = ABUSE["rate_limit_by_route"].get(rule_key, 0) + 1
             abuse_log("rate_limit", f"{request.method} {safe_request_path(request)}", {"ip": identity, "retry_after": retry})
+            # This bucket is keyed on the client IP, so it belongs to the shared
+            # address, not to the person who happened to send the next request.
             return {"limit": max_hits, "window_seconds": window, "retry_after": retry,
-                    "message_telugu": f"చాలా fast గా try చేస్తున్నారు — {retry} sec తర్వాత మళ్లీ try చెయ్యండి"}
+                    **shared_address_messages(retry)}
         bucket.append(now)
     return None
 
@@ -1011,11 +1013,52 @@ def apply_security_headers(headers) -> None:
         headers.setdefault(k, v)
 
 
+def shared_address_messages(retry_after: int) -> Dict[str, str]:
+    """The member-facing sentence for a bucket keyed on the client IP.
+
+    The bucket is the ADDRESS's, not the person's. In India one public address
+    routinely carries a family, an office or a hostel (CGNAT), so a member who
+    made one request can meet a limit a stranger on the same address filled.
+    Saying "you are trying too fast" is true about the mechanism and false about
+    the person reading it. Same shape as the registration success-per-hour
+    refusal, which already says "from this network this hour".
+
+    Kept in one place so the generic middleware 429 and the endpoints that build
+    their own refusal cannot drift into two different stories about one bucket.
+    """
+    wait = max(1, int(retry_after or 1))
+    return {
+        "message_en": (
+            f"Too many requests from this network just now. This address is shared with "
+            f"other people on the same connection, so the limit can be reached without "
+            f"you being the one who reached it. Please wait {wait} seconds and try again."
+        ),
+        "message_telugu": (
+            f"ఈ నెట్‌వర్క్ నుంచి ఇప్పుడే చాలా రిక్వెస్ట్‌లు వచ్చాయి. ఈ అడ్రస్ ఒకే కనెక్షన్ "
+            f"వాడేవాళ్లందరూ పంచుకుంటారు, కాబట్టి లిమిట్ మీరు కాకుండా వేరే ఎవరో దాటించి ఉండొచ్చు. "
+            f"{wait} సెకన్ల తర్వాత మళ్లీ ప్రయత్నించండి."
+        ),
+    }
+
+
 def too_many(limit_info: Dict[str, Any]) -> JSONResponse:
+    """429 for a limiter keyed on the client IP — a SHARED address.
+
+    The sentence is owned here rather than taken from the caller's envelope: each
+    limiter used to carry its own Telugu line describing the requester, and the
+    body carried no English at all, so the client showed an English member the
+    machine code `rate_limited` instead of any explanation.
+    """
+    info = dict(limit_info or {})
+    retry = max(1, int(info.get("retry_after", 60) or 60))
+    info.pop("message_telugu", None)
+    info.pop("message_en", None)
+    info["retry_after"] = retry
     return JSONResponse(status_code=429, content={
-        "success": False, "error": "rate_limited", **limit_info,
+        "success": False, "error": "rate_limited", **info,
+        **shared_address_messages(retry),
         "help_telugu": "Anti-spam protection — కొంచెం ఆగి మళ్లీ try చెయ్యండి."},
-        headers={"Retry-After": str(limit_info.get("retry_after", 60))})
+        headers={"Retry-After": str(retry)})
 
 
 # ---------------------------------------------------------------------------
