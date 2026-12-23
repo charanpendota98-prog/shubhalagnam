@@ -323,7 +323,7 @@ def _is_synthetic_profile(profile: Optional[Dict]) -> bool:
     return PRODUCTION_GATES.is_synthetic_profile(profile)
 
 
-def _require_session_before_lookup(request: Optional[Request]) -> None:
+def _require_session_before_lookup(request: Optional[Request], closed_door: bool = False) -> None:
     """Refuse an anonymous caller before a member id is looked up.
 
     A route that resolves the member first and checks the session second answers 401 for
@@ -337,15 +337,29 @@ def _require_session_before_lookup(request: Optional[Request]) -> None:
     already raises (same bytes, one source of truth), and the 404 is only ever seen by a
     caller who is entitled to know. Staff and automation keys are not anonymous callers.
 
+    closed_door=True is for the routes a closed-account credential must reach, and for no
+    other route. That credential is deliberately invisible to token_from_request - it is a
+    key to one door, not a session - so without the flag this helper reads a closed member
+    as anonymous and refuses the one route the credential exists to open. The flag is
+    narrow on purpose: a blanket "a closed credential is a caller" would make it a caller
+    on every guarded route and rely on each handler's own check to refuse it, and nothing
+    has shown that all of them do. Only restore_profile_visibility passes it, because the
+    closed screen's data source takes no member id and so has no prologue to bypass.
+
     tests/test_member_endpoint_guards.py::test_anonymous_caller_cannot_tell_a_real_id_from_a_fake_one
     is the gate: it asks an unapproved member's id and an absent id the same question and
-    refuses a different status or a different body.
+    refuses a different status or a different body. Its companion,
+    test_a_closed_credential_is_refused_everywhere_but_the_restore, enumerates the guarded
+    routes and fails if a closed credential is accepted on any of them, so the day someone
+    copies closed_door=True onto another route a test goes red instead of a door opening.
     """
     if request is None or not auth_enforced():
         return
     if is_admin(request) or is_automation(request):
         return
     if token_from_request(request):
+        return
+    if closed_door and closed_identity(request):
         return
     require_owner(request, "")   # raises the one sign-in 401, identical everywhere
 
@@ -7302,7 +7316,10 @@ def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optiona
     restore target, so that profile goes to the staff review queue instead of
     silently returning to public search.
     """
-    _require_session_before_lookup(request)
+    # The one guarded route a closed-account credential must reach: this handler is how a
+    # member who closed their account gets it back. Every other guarded route refuses the
+    # credential, and the guard test enumerates them.
+    _require_session_before_lookup(request, closed_door=True)
     d = payload or {}
     clean_id = str(tsap_id or d.get("tsap_id") or d.get("id") or "").strip().upper()
     user = _find_user(clean_id)

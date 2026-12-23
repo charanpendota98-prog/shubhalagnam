@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import os
 import random
+import re
 import sys
 from pathlib import Path
 
@@ -112,7 +113,8 @@ def env():
     # route is a different payload from the signed-in one, and it is the shape a stranger
     # reads, so it gets its own probe below.
     anon = TestClient(main.app, raise_server_exceptions=False)
-    return {"main": main, "client": client, "anon": anon, "owner": owner, "other": other}
+    return {"main": main, "client": client, "anon": anon, "owner": owner, "other": other,
+            "register": register}
 
 
 def _inventory():
@@ -383,3 +385,152 @@ def test_the_retired_earnings_card_alias_is_gone(env):
     """A legacy alias that nothing linked to: deleted rather than allowlisted."""
     response = env["client"].get("/api/referral/%s/earnings-card.png" % env["other"])
     assert response.status_code == 404
+
+
+def _guarded_routes_from_source():
+    """The (method, path) pairs whose handler calls the prologue, read from main.py.
+
+    Read from the source rather than from a list, so a route that gains the prologue is
+    covered the day it is written and a route that loses it is visible here.
+    """
+    source = (HERE / "main.py").read_text(encoding="utf-8").splitlines()
+    routes, current, seen_call = [], [], False
+    for line in source:
+        stripped = line.strip()
+        m = re.match(r'@app\.(get|post|put|delete|patch)\("([^"]+)"\)', stripped)
+        if m:
+            if seen_call:
+                routes.extend(current)
+            current, seen_call = [(m.group(1).upper(), m.group(2))], False
+            continue
+        if stripped.startswith(("def ", "async def ")):
+            if seen_call:
+                routes.extend(current)
+            seen_call = False
+            continue
+        if "_require_session_before_lookup(" in stripped and "def " not in stripped:
+            seen_call = True
+    if seen_call:
+        routes.extend(current)
+    return routes
+
+
+CLOSED_DOORS = {"/api/user/restore-visibility", "/api/profile/{tsap_id}/restore"}
+
+
+def test_a_closed_credential_is_refused_everywhere_but_the_restore(env):
+    """A closed-account credential is a key to one door, and this test counts the doors.
+
+    The prologue refuses an anonymous caller before a member id is looked up. A closed
+    credential is deliberately invisible to token_from_request - it is a key to one door,
+    not a session - so without an exception the prologue also refuses the route that gives
+    the account back, and a member who closed their account can never restore it. Exactly
+    one handler passes closed_door=True.
+
+    Every OTHER guarded route must still refuse the credential. Without that arm the
+    narrow exception is a promise rather than a check: the day someone copies
+    closed_door=True onto a second route, this test is what goes red.
+    """
+    main = env["main"]
+    client = env["client"]
+
+    # A member of this test's own, closed here, so the owner and other fixtures are
+    # untouched for the probes above.
+    phone = "9848330003"
+    closed_id = env["register"](phone, "Guard Closed Fixture", "Bride", 505)
+    for u in main.DB_USERS:
+        if str(u.get("phone")) == phone:
+            u["is_approved"] = True
+            u["is_active"] = True
+            u["email_verified"] = True
+    client.post("/api/auth/login-password", json={"phone": phone, "password": "isolated-test-only"},
+                headers={"origin": "http://testserver"})
+    csrf = {"X-CSRF-Token": client.cookies.get("mv_member_csrf", "")}
+    closed = client.post("/api/user/delete-account",
+                         json={"intent": "delete", "tsap_id": closed_id, "reason": "synthetic test"},
+                         headers=csrf)
+    if closed.status_code >= 400:
+        _fail("the fixture could not close the account, so nothing below measured anything:",
+              ["%s %s" % (closed.status_code, closed.text[:120])],
+              "Fix the fixture: nothing in this test is meaningful until the account is closed.")
+
+    from fastapi.testclient import TestClient
+
+    closed_client = TestClient(main.app, raise_server_exceptions=False)
+    login = closed_client.post(
+        "/api/auth/login-password", json={"phone": phone, "password": "isolated-test-only"},
+        headers={"origin": "http://testserver"})
+    # The credential arrives as a cookie when MEMBER_COOKIE_SESSIONS is on, which this
+    # fixture sets, and in the body when it is off. Take whichever this build issued.
+    token = str((login.json() or {}).get("auth_token")
+                or closed_client.cookies.get("mv_member_session") or "")
+    if not token:
+        _fail("closing the account did not issue a closed credential:", [str(login.json())[:160]],
+              "A closed account signs in and receives a credential scoped to the closed screen; "
+              "without it the restore path cannot be reached at all.")
+    bearer = {"Authorization": "Bearer " + token}
+
+    failures, checked = [], 0
+    for method, path in _guarded_routes_from_source():
+        if path in CLOSED_DOORS:
+            continue
+        url = path.replace("{tsap_id}", closed_id)
+        request = {"get": env["anon"].get, "post": env["anon"].post,
+                   "put": env["anon"].put, "delete": env["anon"].delete}.get(method.lower())
+        if request is None:
+            continue
+        if method == "GET":
+            # A route that takes its id as a query parameter must still be asked with one,
+            # or FastAPI refuses the missing parameter before the handler runs and the
+            # probe measures request validation instead of the guard.
+            if "{tsap_id}" not in path:
+                url += "?tsap_id=" + closed_id
+            response = request(url, headers=bearer)
+        else:
+            response = request(url, json={"tsap_id": closed_id}, headers=bearer)
+        # Compare against what an anonymous caller gets on the same route, not just the
+        # status. A copied closed_door=True would let the credential past the prologue and
+        # into the handler's own check, which answers a different body - so a status-only
+        # assertion would pass while the door was open.
+        anonymous = (request(url, headers={}) if method == "GET"
+                     else request(url, json={"tsap_id": closed_id}, headers={}))
+        checked += 1
+        if (response.status_code, response.content) != (anonymous.status_code, anonymous.content):
+            failures.append("%s %s: a closed credential answered %s %s, an anonymous caller "
+                            "answered %s %s - the credential got past the prologue on a route "
+                            "that is not a closed door"
+                            % (method, path, response.status_code, response.text[:60],
+                               anonymous.status_code, anonymous.text[:60]))
+    if checked < 20:
+        _fail("the guarded set came back too small to be measuring the routes:", [str(checked)],
+              "The scan of main.py found fewer guarded handlers than the prologue has call sites; "
+              "fix the scan before trusting a green here.")
+    _fail("A closed-account credential was accepted on a route that is not the restore:", failures,
+          "Remove closed_door=True from that route. A closed credential is a key to one door: the "
+          "restore, and nothing else. If the route genuinely must accept it, the decision belongs in "
+          "CLOSED_DOORS in this test and in a comment on the handler, not in a copy of the flag.")
+
+    # The behavioural arm above cannot see a copied flag on a route whose own check
+    # answers the same 401 for the same reason, and several do. So the second arm is the
+    # source: closed_door=True appears exactly once, in the handler that gives an account
+    # back. Copy-paste is exactly what this catches.
+    source = (HERE / "main.py").read_text(encoding="utf-8")
+    flag_sites = [line.strip() for line in source.splitlines()
+                  if "_require_session_before_lookup(" in line and "closed_door=True" in line]
+    if len(flag_sites) != 1:
+        _fail("closed_door=True is passed to the prologue on more than one route:",
+              ["%d call sites" % len(flag_sites)] + flag_sites,
+              "A closed-account credential is a key to one door: restore_profile_visibility. "
+              "Remove the flag from every other route. If a route genuinely must accept the "
+              "credential, that is a decision for Main, not a copy.")
+    handler = source[:source.index(flag_sites[0])].rsplit("def ", 1)[-1].split("(")[0]
+    if handler != "restore_profile_visibility":
+        _fail("closed_door=True is not in restore_profile_visibility:", [handler],
+              "Move it back: that handler is the only door the credential exists to open.")
+
+    restore = env["anon"].post("/api/user/restore-visibility", json={"tsap_id": closed_id}, headers=bearer)
+    if restore.status_code != 200:
+        _fail("the closed credential cannot reach the one door it exists to open:",
+              ["%s %s" % (restore.status_code, restore.text[:160])],
+              "restore_profile_visibility is the route a member uses to get a closed account back; "
+              "it must pass closed_door=True to the prologue.")
