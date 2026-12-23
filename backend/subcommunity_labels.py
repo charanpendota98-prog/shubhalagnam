@@ -260,15 +260,15 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Chitteti Reddy": "చిట్టెపు",  # S10; Auchithyam writes చిట్టెపు; చిట్టేటి circulates with no named source
         "Deshathi Reddy": "దేసట్టి",  # S10; Auchithyam writes దేసట్టి; greatreddys writes దేసటి
         "Ganjam Reddy": "Ganjam Reddy",  # no Telugu source yet
-        "Gudati Reddy": "Gudati Reddy",  # still English: composed as గుడాటి రెడ్డి (S10 for both parts) and taken back on 23 Dec, because no source prints the joined string as a name
+        "Gudati Reddy": "గుడాటి రెడ్డి",  # S10; the article prints the joined name in prose, "గుడాటి రెడ్డి శాఖ వారు నకిరేకల్, తుంగతుర్తి, ఆలేరు...", and its section heading is the plural గుడాటి రెడ్లు; the card prints the singular the prose uses
         "Konda Reddy": "కొండ రెడ్డి",  # S10
         "Motati Reddy": "మోటాటి",  # S10; Auchithyam prints both మొటాటి and మోటాటి; greatreddys only మోటాటి
         "Neravati Reddy": "నెరవాటి",  # S10; named-author rule: Auchithyam's form; greatreddys writes నేరేడు, which is also a village
-        "Pakanati Reddy": "Pakanati Reddy",  # still English: composed as పాకనాటి రెడ్డి (S10 for both parts) and taken back on 23 Dec, because no source prints the joined string as a name
-        "Pedakanti Reddy": "Pedakanti Reddy",  # still English: composed as పెడకంటి రెడ్డి (S10 for both parts) and taken back on 23 Dec, because no source prints the joined string as a name
-        "Pokanati Reddy": "Pokanati Reddy",  # still English: composed as పోకనాటి రెడ్డి (S10 for both parts) and taken back on 23 Dec, because no source prints the joined string as a name
-        "Renati Reddy": "Renati Reddy",  # still English: composed as రేనాటి రెడ్డి (S10 for both parts) and taken back on 23 Dec, because no source prints the joined string as a name
-        "Velnati Reddy": "Velnati Reddy",  # still English: composed as వెలనాటి రెడ్డి (S10 for both parts) and taken back on 23 Dec, because no source prints the joined string as a name
+        "Pakanati Reddy": "పాకనాటి రెడ్డి",  # S10; "పాకనాటి రెడ్డి శాఖకు చెందినవారు", and the section heading is the plural పాకనాటి రెడ్లు; the card prints the singular the prose uses
+        "Pedakanti Reddy": "పెడకంటి రెడ్డి",  # S10; "పెడకంటి రెడ్డి శాఖకు చెందుతుంది", and the section heading is the plural పెడకంటి రెడ్లు; the card prints the singular the prose uses
+        "Pokanati Reddy": "Pokanati Reddy",  # no source prints it joined: S10 lists పోకనాటి among bare branch names only and S11 joins పాకనాటి, వెలనాటి and రేనాటి to రెడ్లు but not పోకనాటి
+        "Renati Reddy": "రేనాటి రెడ్డి",  # S11; greatreddys prints the group heading "పాకనాటి, వెలనాటి, రేనాటి రెడ్లు", so రేనాటి is joined to రెడ్లు there; the card prints the singular
+        "Velnati Reddy": "వెలనాటి రెడ్డి",  # S10; "కొందరు వెళ్లి వెలనాటి రెడ్లుగా", so the article names the branch joined to రెడ్లు; the card prints the singular
     },
     "SC Others": {
         "Bindla": "బైండ్ల",  # S25; AP SC list entry 52
@@ -551,9 +551,14 @@ NATIVE_READ: Dict[Tuple[str, str], str] = {
     ("Reddy", "Ayodhyanagar Reddy"): "",
     ("Reddy", "Chitteti Reddy"): "",
     ("Reddy", "Deshathi Reddy"): "",
+    ("Reddy", "Gudati Reddy"): "",
     ("Reddy", "Konda Reddy"): "",
     ("Reddy", "Motati Reddy"): "",
     ("Reddy", "Neravati Reddy"): "",
+    ("Reddy", "Pakanati Reddy"): "",
+    ("Reddy", "Pedakanti Reddy"): "",
+    ("Reddy", "Renati Reddy"): "",
+    ("Reddy", "Velnati Reddy"): "",
     ("SC Others", "Bindla"): "",
     ("SC Others", "Chamar"): "",
     ("SC Others", "Dandasi"): "",
