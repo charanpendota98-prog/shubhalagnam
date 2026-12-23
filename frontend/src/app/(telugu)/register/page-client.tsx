@@ -1087,7 +1087,7 @@ function NotReadyHint({ ready, held, te }: { ready: boolean; held: boolean; te: 
     <p
       id="mv-register-not-ready"
       role="status"
-      hidden={ready && !held}
+      style={{visibility: ready && !held ? "hidden" : "visible"}}
       data-state={held ? "tapped" : undefined}
       className="text-center text-[11px] font-medium text-slate-500 leading-snug"
     >
