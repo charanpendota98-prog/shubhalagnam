@@ -1,0 +1,25 @@
+{
+ "invalid_400": {
+  "success": false,
+  "error": "invalid_otp",
+  "message_en": "That code is wrong or no longer valid. Check it and try again.",
+  "message_telugu": "❌ OTP తప్పు లేదా invalid — సరైన OTP నమోదు చేయండి",
+  "tries_left": 9
+ },
+ "ceiling_429": {
+  "success": false,
+  "error": "code_ceiling_reached",
+  "message_en": "This code was cancelled after too many wrong attempts, some of them from other devices. Request a new code — you can do that now.",
+  "message_telugu": "ఈ OTP రద్దు అయింది — చాలా సార్లు తప్పు ప్రయత్నాలు (వేరే device నుంచి కూడా) జరిగాయి. ఇప్పుడే కొత్త OTP తీసుకోవచ్చు."
+ },
+ "cooldown_429": {
+  "success": false,
+  "retry_after": 59,
+  "message_en": "Please wait 59 seconds before asking for another code.",
+  "message_telugu": "59 sec తర్వాత మళ్లీ ప్రయత్నించండి"
+ },
+ "legacy_telugu_only": {
+  "success": false,
+  "message_telugu": "⚠️ గంటలో 5 OTP పరిమితి చేరుకుంది; తర్వాత మళ్లీ ప్రయత్నించండి"
+ }
+}
