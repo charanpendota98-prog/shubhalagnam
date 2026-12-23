@@ -102,6 +102,12 @@ const ROUTES = [
   "/refund",
   "/privacy",
   "/terms",
+  // /contact is here because it is the one route this fix was KNOWN to leave non-zero:
+  // measured on the live DOM with the fix's phone rule applied, /en/contact went from 12
+  // to 306 px2 of the install bar's "Later" label under the launcher, and no guard
+  // covered the route at all, so nothing would have said so. It is a two-line addition
+  // with a reason rather than expanded coverage.
+  "/contact",
 ];
 
 /** Planted-overlay self-check: a fixed layer the size a third-party banner
