@@ -119,6 +119,7 @@ type QueueItem = {
   tsap_id: string; full_name: string; gender: string; age?: number;
   district: string; status: string; photo_status: string; created_at: string;
   duplicate_of?: string; duplicate_matched?: string[];
+  hidden_by?: string; hidden_reason?: string; hidden_at?: string;
 };
 type ReportItem = {
   report_id?: string; id?: string; target_id?: string; reporter_id?: string;
@@ -286,7 +287,7 @@ export default function Dashboard() {
   const [qMatched,setQMatched]=useState<number|null>(null);
   const [queueStates,setQueueStates]=useState<Record<string,string>>({});
   const queueSequences=useRef<Record<string,number>>({});
-  const [qStatus, setQStatus] = useState<"pending" | "approved" | "rejected" | "all">("pending");
+  const [qStatus, setQStatus] = useState<"pending" | "approved" | "rejected" | "hidden" | "all">("pending");
   const [spotlights, setSpotlights] = useState<SpotlightItem[]>([]);
   const [spStatus, setSpStatus] = useState<string>("all");
   const [storyQueue, setStoryQueue] = useState<StoryItem[]>([]);
@@ -475,6 +476,11 @@ export default function Dashboard() {
 
   const owner = me?.role === "owner";
   const financeAccess = owner || me?.role === "finance";
+  // Who may hide a member is the server's call (main._CONTROL_WRITE_ROLES). Everyone who
+  // can hide can see the holds they create - an action with no view of its own consequence
+  // is how the original gap started. Clearing a hold carries a name, so it stays narrower.
+  const canHideMembers = ["owner", "worker", "moderator", "support"].includes(String(me?.role || ""));
+  const canClearHolds = owner || me?.role === "moderator";
   const gotoLogin = useCallback(() => {Object.keys(queueSequences.current).forEach(k=>queueSequences.current[k]++);setMe(null);setAn(null);setQueue([]);setReports([]);setStoryQueue([]);setSpotlights([]);setPayouts([]);router.push("/control/login");}, [router]);
   const resetGrantForm = () => {
     setGrantPlanCode("");
@@ -1013,6 +1019,27 @@ export default function Dashboard() {
       setQueue((q) => q.filter((x) => x.tsap_id !== id));
       loadCore();
     } catch { flash(L.failed); }
+    finally { setBusyId(""); }
+  }
+
+  async function releaseHold(id: string) {
+    if (!me) return;
+    if (!window.confirm(te
+      ? `${id} పై ఉన్న హోల్డ్ తీసేయాలా? ప్రొఫైల్ మళ్లీ వెతుకుడులో కనిపిస్తుంది.`
+      : `Clear the hold on ${id}? The profile is listed again.`)) return;
+    setBusyId(id);
+    try {
+      const r = await fetch(`/api/control/profile/${encodeURIComponent(id)}/action`, {
+        method: "POST", credentials: "include",
+        headers: { "Content-Type": "application/json", "X-Control-CSRF": me.csrf },
+        body: JSON.stringify({ action: "release_hold" }),
+      });
+      const d = await readApiJson(r);
+      if (!r.ok) throw new Error(d.message_en || d.detail || d.reason || "fail");
+      flash(d.message || L.done);
+      setQueue((q) => q.filter((x) => x.tsap_id !== id));
+      loadCore();
+    } catch (e: any) { flash(e?.message || L.failed); }
     finally { setBusyId(""); }
   }
 
@@ -2617,7 +2644,10 @@ export default function Dashboard() {
         {tab === "queue" && (
           <div className="space-y-4">
             <div className="flex flex-wrap gap-2">
-              {(owner ? (["pending", "approved", "rejected", "all"] as const) : (["pending"] as const)).map((s) => (
+              {(owner
+                ? (["pending", "approved", "rejected", "hidden", "all"] as const)
+                : (canHideMembers ? (["pending", "hidden"] as const) : (["pending"] as const))
+              ).map((s) => (
                 <button type="button"
                   key={s}
                   onClick={() => {setQStatus(s);setQPage(1);}}
@@ -2676,6 +2706,30 @@ export default function Dashboard() {
                           >
                             ✕ {L.reject}
                           </button>
+                        </>
+                      ) : q.status === "hidden" ? (
+                        <>
+                          <span className="max-w-[16rem] break-words text-xs font-bold text-amber-800">
+                            {q.hidden_by === "report_review"
+                              ? tr("ఫిర్యాదు రివ్యూ హోల్డ్", "Report-review hold")
+                              : tr("సైట్ టీమ్ హోల్డ్", "Site-team hold")}
+                            {q.hidden_reason ? ` · ${q.hidden_reason}` : ""}
+                          </span>
+                          {canClearHolds ? (
+                            <button
+                              type="button"
+                              onClick={() => releaseHold(q.tsap_id)}
+                              disabled={busyId === q.tsap_id}
+                              aria-label={`${tr("హోల్డ్ తీసేయండి", "Clear hold")} ${q.full_name}`}
+                              className="min-h-11 whitespace-nowrap rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs disabled:opacity-50"
+                            >
+                              {tr("హోల్డ్ తీసేయండి", "Clear hold")}
+                            </button>
+                          ) : (
+                            <span className="text-[11px] font-bold text-slate-500">
+                              {tr("తీసేయాలంటే మోడరేటర్ కావాలి", "A moderator can clear this")}
+                            </span>
+                          )}
                         </>
                       ) : <span className="text-xs font-bold capitalize text-slate-500">{q.status}</span>}
                     </div>
