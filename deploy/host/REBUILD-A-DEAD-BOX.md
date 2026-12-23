@@ -5,6 +5,13 @@ under `/home/ubuntu`, and the data under `/home/ubuntu/manavivaha-data`. It assu
 is gone: no release tree, no env file, no venv, no store, no Caddy config. Everything below is
 either an artefact you can download or something this document tells you to create.
 
+**Who runs what, because half of this document does not work as an ordinary user.**
+Sections 0 to 6 are root work: packages, `/opt`, `/usr/local/bin`, `/etc/caddy`, the firewall.
+Start with `sudo -i` and stay root until section 7. The site itself runs as the unprivileged
+`manavivaha` user under `PM2_HOME=/home/manavivaha/.pm2`, because the flip scripts on the box
+assume exactly that (`mv-pm2.sh:6`, `mv-flip.sh:2`) and a daemon started as `ubuntu` or `root`
+is a different daemon that the flip cannot see. Section 7 says when to leave the root shell.
+
 Measured end to end on 2026-12-22 against release `dd05420d`: **10 minutes 17 seconds** from an
 empty directory to a site with a working member session, on the live box, using only the public
 release asset, the encrypted archive in Drive, the repository and the backup key.
@@ -63,6 +70,8 @@ Do not delete it and do not move it. It is the owner's decision, not yours. If y
 /home/ubuntu/manavivaha-data/           state/ media/ backups/ stores/ posters/
 /home/ubuntu/venvs/mv-py311-<date>/      the shared venv every backend runs from
 /home/ubuntu/bin/                       the deploy, flip and backup scripts - NEEDED TO FLIP, see 7b
+/home/ubuntu/shubhalagnam/              the clone the flip reads for drift, owned by ubuntu
+/home/manavivaha/.pm2/                  the daemon that serves the site, owned by manavivaha
 ```
 
 The venv path is `/home/ubuntu/venvs/`, not `/home/ubuntu/releases/`. This document said
@@ -71,28 +80,58 @@ The venv path is `/home/ubuntu/venvs/`, not `/home/ubuntu/releases/`. This docum
 it is not there, and you should not copy it anyway: section 4 makes a new one.
 
 The front and the API listen on loopback only; Caddy is the only thing on a public interface.
-Check the live pair before you start, because the numbers change per release:
-`ss -ltnH | grep -E ':(30[0-9][0-9]|80[0-9][0-9]) '`.
+
+**One port pair, written down once and used in three places.** The numbers change per release,
+and this document has carried three different pairs, so here is the rule instead of a number:
+choose a free front port and a free back port, then use that same pair in the Caddyfile
+(section 6), in the `pm2 start` lines (section 7) and in every check in section 7. The pair in
+this document's examples is `3401` and `8401`. The archive's Caddyfile names the ports of the
+release that was running when the backup was taken, and the live box has moved since; neither
+of those is your pair. To see what the box you are replacing was using:
+
+```sh
+ss -ltnH | grep -E ':(3[0-9]{3}|8[0-9]{3}) '
+```
+
+The earlier version of that line matched `:(30[0-9][0-9]|80[0-9][0-9]) `, which cannot match
+`3401` or `8401` and so printed nothing on exactly the pair section 7 starts.
 
 ## 0. What the machine needs before anything else
 
-A bare Ubuntu 22.04 has none of this. Measured on 2026-12-22 from an empty rootfs:
+A bare Ubuntu 22.04 has none of this. Measured on 2026-12-22 from an empty rootfs. Run it in a
+root shell (`sudo -i`): every line below writes to `/opt`, `/usr/local/bin` or the apt database.
 
 ```sh
 apt-get update && apt-get install -y curl git ca-certificates openssl python3 ffmpeg \
-  software-properties-common
+  software-properties-common sudo ufw
 add-apt-repository -y ppa:deadsnakes/ppa && apt-get update
 apt-get install -y python3.11 python3.11-venv          # not in 22.04 without the PPA
 curl -fsSL https://nodejs.org/dist/v22.24.0/node-v22.24.0-linux-x64.tar.gz \
   | tar -xz -C /opt
-ln -sf /opt/node-v22.24.0-linux-x64/bin/node /usr/local/bin/node
+for b in node npm npx; do
+  ln -sf "/opt/node-v22.24.0-linux-x64/bin/$b" "/usr/local/bin/$b"
+done
 # caddy v2.11.4: the static binary from the caddy GitHub release
 curl -fsSL -o /tmp/caddy.tar.gz \
   https://github.com/caddyserver/caddy/releases/download/v2.11.4/caddy_2.11.4_linux_amd64.tar.gz
 tar -xzf /tmp/caddy.tar.gz -C /usr/local/bin caddy && caddy version
 # pm2, because section 7 leaves two processes that must survive your ssh session
-npm install -g pm2 && pm2 --version
+npm install -g pm2
+ln -sf /opt/node-v22.24.0-linux-x64/bin/pm2 /usr/local/bin/pm2
 ```
+
+**Prove the four names resolve before you go on.** `npm install -g pm2` writes pm2 into the
+same directory node was unpacked into, and until 2026-12-23 this section symlinked `node` only,
+so on a bare box the pm2 line above was `npm: command not found`, and even after a global
+install `pm2 --version` failed because `/opt/node-v22.24.0-linux-x64/bin` is not on `PATH`:
+
+```sh
+command -v node npm npx pm2      # four lines, each under /usr/local/bin
+pm2 --version                    # a version number, not "command not found"
+```
+
+`sudo` is in that package list because the flip scripts call it (`mv-pm2.sh:6` runs
+`sudo -u manavivaha`), and `ufw` because section 6b needs it.
 
 **`ca-certificates` is the one that bites.** Without it every https step below fails with a
 certificate error that reads like a network problem, and you will spend the next hour on DNS.
@@ -103,10 +142,11 @@ notes at runtime, not for the restore: `backend/voice_media.py` probes for both 
 `ffprobe`, and the Ubuntu package provides both.
 
 **`openssl` and `python3` are for the restore, not the app.** `ops/restore/mv-restore.sh` calls
-`openssl` seven times and `python3` once to check the extracted content. Neither is in a base
-image, and installing `python3.11` does not provide the name `python3`. Miss them and the restore
-dies at the first decrypt with `openssl: command not found`, or later with `python3: not found`,
-which reads like a broken archive rather than a missing package.
+`openssl` once, to decrypt (`mv-restore.sh:82`), and `python3` once to check the extracted
+content. Neither is in a base image, and installing `python3.11` does not provide the name
+`python3`. Miss them and the restore dies at the first decrypt with `openssl: command not
+found`, or later with `python3: not found`, which reads like a broken archive rather than a
+missing package. (An earlier version of this paragraph said seven times; it is one.)
 
 What a base image does have, checked against `ubuntu-base-22.04.5-base-amd64.tar.gz`
 (sha256 `242cd8898b33ea806ef5f13b1076ed7c76f9f989d18384452f7166692438ff1a`): `bash`, `tar`,
@@ -118,7 +158,7 @@ above takes the `.tar.gz` instead. A cloud image differs: it carries `python3` a
 cloud-init and does carry a certificate bundle. Check rather than assume, with `command -v` for
 each.
 
-## 1. Choose a durable root, never /tmp
+## 1. The filesystem: a durable root, the app user, and the paths the flip expects
 
 The backend refuses to start on ephemeral storage, correctly:
 
@@ -135,36 +175,123 @@ mkdir -p "$R" && cd "$R"
 umask 077
 ```
 
-## 2. The release artefact, and the repository the restore script lives in
+`umask 077` keeps the backup key private, and it also makes everything you create below
+unreadable to the app user. Section 7 fixes the two directories that matter with an explicit
+`chmod` and `chown`; do not rely on the umask being wrong or right.
 
-**The release tarball does not contain `ops/`.** It holds `backend/`, `public/`, `node_modules/`,
-`server.js`, `package.json`, `BUILD_ID`, `BUILD_SHA`, `BUILT_AT` and `MANIFEST.sha256`, and
-nothing else. The restore script is in the repository, which is the only reason `git` is in
-section 0. Clone it before you need it, and run the restore from its root:
+**The four things the flip needs and a fresh box does not have.** Create them now, because
+section 7b's scripts assume them and fail in ways that look like a broken deploy:
 
 ```sh
-git clone --depth 1 https://github.com/charanpendota98-prog/shubhalagnam.git repo
-ls repo/ops/restore/mv-restore.sh          # if this is missing, stop: the runbook is out of date
+# the app user. mv-pm2.sh runs every pm2 command as this user; a box without it
+# cannot flip, and a box that runs the site as root or ubuntu has a different daemon.
+useradd --create-home --shell /bin/bash manavivaha
+install -d -o manavivaha -g manavivaha -m 0700 /home/manavivaha/.pm2
+# the migration apply writes its record here, through privilege (mv-flip.sh:426)
+install -d -o root -g root -m 0700 /var/lib/manavivaha/reports
+# the flip reads this clone for its drift line (mv-flip.sh:339)
+sudo -u ubuntu git clone https://github.com/charanpendota98-prog/shubhalagnam.git \
+  /home/ubuntu/shubhalagnam
 ```
 
-Release assets on this repository are **public**. Download them anonymously:
+A full clone, not `--depth 1`: the drift line runs `git -C /home/ubuntu/shubhalagnam rev-list
+--count <sha>..origin/main`, and a shallow clone cannot answer it, so the flip reports the drift
+as `unknown` instead of a number. Nothing fails, and nothing is measured either.
+
+Those commands assume an `ubuntu` account, because the flip scripts are written against
+`/home/ubuntu/bin`, `/home/ubuntu/manavivaha-data` and `/home/ubuntu/shubhalagnam`. An OCI Ubuntu
+image has that user; a bare rootfs does not. Create it rather than renaming the paths:
+`useradd --create-home --shell /bin/bash ubuntu`.
+
+`/var/lib/manavivaha` itself (the store snapshots at `mv-flip.sh:711-713`) is created by the flip
+as root; only the `reports` directory has to exist in advance.
+
+## 2. The release artefact, the release id, and the repository
+
+**The release tarball does not contain `ops/`.** At its top level it holds `server.js`,
+`BUILD_ID`, `BUILD_SHA`, `BUILT_AT`, `MANIFEST.sha256`, `package.json`, `public/`, `.next/`,
+`node_modules/` and `backend/`. The restore script is in the repository, which is section 1
+already cloned; the run below uses that clone's absolute path, so the "run it from the
+repository root" trap cannot bite:
 
 ```sh
-SHA=<full 40-character sha>          # the release you are rebuilding
-S8=${SHA:0:8}
-BASE="https://github.com/charanpendota98-prog/shubhalagnam/releases/download/artifact-$S8"
+test -f /home/ubuntu/shubhalagnam/ops/restore/mv-restore.sh \
+  || echo "STOP: the runbook is out of date, that path is gone"
+```
+
+Release assets on this repository are **public**. Download them anonymously.
+
+### The release id survives in the archive. The archive's name does not carry it.
+
+`data-20261221T121820Z.tar.gz.enc` is a timestamp, not a release, so a reader who follows the
+old instruction ("the release id in the archive's name") looks for something that is not there.
+The id is inside the restored tree in two places, and the backup script writes both
+(`deploy/oci/mv-backup.sh:663-666`):
+
+- `restored/MANIFEST.txt`, in its `pm2.<app>=<status>:<pm_cwd>` lines, where the cwd is
+  `/home/ubuntu/manavivaha-back-<sha8>`;
+- `restored/env/run-api.sh` and `restored/env/dump.pm2`, which are the launcher and the pm2 dump
+  copied out of that same release directory.
+
+```sh
+grep -oE 'manavivaha-(back|front)-[0-9a-f]{8}' "$R/restored/MANIFEST.txt" | sort -u
+SHA8=dd05420d      # the eight characters from that line; not the whole sha
+```
+
+The full forty characters are not in the archive. Get them from the release itself. The tag is
+`artifact-` plus the first eight characters on older releases and the first twelve on anything
+built since, so do not build the URL from `SHA8` by hand:
+
+```sh
+REPO=charanpendota98-prog/shubhalagnam
+TAG=$(git ls-remote --tags "https://github.com/$REPO" \
+  | sed 's|.*refs/tags/||' | grep -E "^artifact-$SHA8([0-9a-f]{0,4})$" | head -1)
+read -r TAG SHA < <(curl -fsSL "https://api.github.com/repos/$REPO/releases/tags/$TAG" \
+  | python3 -c '
+import json,sys
+d=json.load(sys.stdin)
+for a in d["assets"]:
+    n=a["name"]
+    if n.startswith("release-") and n.endswith(".tar.gz"):
+        print(d["tag_name"], n[len("release-"):-len(".tar.gz")]); break
+')
+echo "tag=$TAG sha=$SHA"      # tag=artifact-dd05420d sha=dd05420db4c15cffd1abdb229e7606616fbd9291
+[ -n "$SHA" ] || echo "STOP: no published asset for $SHA8; you cannot rebuild from an artefact that does not exist"
+```
+
+`git ls-remote` needs no token and no rate limit; the API call is one request. Both were run
+against this repository on 2026-12-23 and returned the tag and the full sha above.
+
+### Download, and derive the directory instead of assuming it
+
+```sh
+BASE="https://github.com/$REPO/releases/download/$TAG"
 curl -fsSL -o "release-$SHA.tar.gz"        "$BASE/release-$SHA.tar.gz"
 curl -fsSL -o "release-$SHA.tar.gz.sha256" "$BASE/release-$SHA.tar.gz.sha256"
 sha256sum -c "release-$SHA.tar.gz.sha256"
 tar -xzf "release-$SHA.tar.gz"
-cat "release-$S8/BUILD_ID"           # must be the build id you expect
+TOP=$(tar tzf "release-$SHA.tar.gz" | head -1 | cut -d/ -f1)
+echo "top-level directory: $TOP"          # release-1
+cat "$TOP/BUILD_ID" "$TOP/BUILD_SHA"
 ```
+
+**The tarball's single top-level directory is `release-1`, not `release-<sha8>`.**
+`release-artifact.yml` stages `/tmp/release-1` and tars it with `tar -C /tmp ... release-1`, so
+the name is a staging directory and has nothing to do with the commit. Until 2026-12-23 this
+document wrote `release-$S8` about fifteen times: the extract created `./release-1` and the very
+next line died with `cat: release-dd05420d/BUILD_ID: No such file or directory`. Read `TOP` from
+the archive, as above, and use `$TOP` everywhere below. If `$TOP` is not `release-1`, the
+workflow changed and the rest of this document still works as long as you keep using `$TOP`.
+
+`BUILD_ID` is the Next build id and equals the full sha; `BUILD_SHA` is the source commit. Check
+both against `$SHA` before you start anything.
 
 `deploy/build/build-release.sh` also downloads this asset, and it now tries the anonymous
 download before it looks for `GH_TOKEN` in `/home/ubuntu/deploy.env`. On a new box that file does
 not exist, and the old script stopped there even though the download would have worked. Do not
 run that script on the box you are rebuilding: it builds a release, and you are trying to
-restore one.
+restore one. (Its own tag line is `artifact-$S8` at `build-release.sh:85`, which is why the
+lookup above goes through the tag list rather than copying that line.)
 
 If a release has no asset, the artefact does not exist and you cannot rebuild from it. Do not
 improvise a build on this box: a front build needs about 750MB that does not fit beside the
@@ -174,16 +301,15 @@ live site (2026-12-19: load 13.05, swap 2,412MB, `/en/pricing` served "no plans"
 
 ```sh
 # the key comes from the vault item named above, written to a mode-0600 file, never typed
-./ops/restore/mv-restore.sh \
+bash /home/ubuntu/shubhalagnam/ops/restore/mv-restore.sh \
   --archive "$R/data-<stamp>.tar.gz.enc" \
   --key     "$R/backup-key" \
   --dest    "$R/restored"
 ```
 
-The script is in the repository, not in the release, so run it from the repository root, or call
-`repo/ops/restore/mv-restore.sh` by its path from `$R`. Run from `$R` with the relative path
-above and it fails with `./ops/restore/mv-restore.sh: No such file or directory`, which reads
-like a broken runbook rather than a missing clone.
+Run it by absolute path from anywhere. An earlier version of this step used the relative
+`./ops/restore/mv-restore.sh` from `$R` and then explained, three paragraphs later, that it
+fails there with `No such file or directory`. It does. The absolute path cannot.
 
 Success looks like this and nothing less:
 
@@ -197,8 +323,16 @@ ok: sidecar verified before decrypt
 RESTORE PASSED
 ```
 
-The restored tree is `restored/data/{state,media,stores,posters}` plus `restored/env/`, which
-matters in the next two steps.
+The restored tree is `restored/data/{state,media,stores,posters}`, `restored/env/` (the runtime
+config: `run-api.env`, `Caddyfile`, `pm2-jlist.json`, `dump.pm2`, `run-api.sh`,
+`live-processes.txt`, and any `ecosystem-*.json`), **`restored/host/`**, and `MANIFEST.txt`.
+
+`restored/host/` is the operating machinery: `host/bin` (every script in `/home/ubuntu/bin`, 37
+of them as of 2026-12-23), `host/localbin` (`mv-log-rotate.sh`) and `host/systemd` (the
+`mv-*.service`, `mv-*.timer` and `pm2-*.service` units, with their drop-ins). The backup script
+ships it on purpose (`deploy/oci/mv-backup.sh:382-410`, archive members at `mv-backup.sh:686`),
+and section 7b installs from it. Nothing else in this document mentions it, and a restorer who
+does not know it is there copies a partial set of scripts from the repository instead.
 
 ## 4. The Python environment
 
@@ -207,14 +341,22 @@ and 376MB over a cold network, ten seconds from a warm wheel cache. That spread 
 difference between the ten-minute rebuild and the two-minute one.
 
 ```sh
-python3.11 -m venv venv
-./venv/bin/pip install -q --upgrade pip
-./venv/bin/pip install -q -r release-$S8/backend/requirements.txt
+python3.11 -m venv "$R/venv"
+"$R/venv/bin/pip" install -q --upgrade pip
+"$R/venv/bin/pip" install -q -r "$R/$TOP/backend/requirements.txt"
 ```
 
 **The archived env names a venv that does not exist on a new box** (`pm_exec_path`, e.g.
 `/home/ubuntu/venvs/mv-py311-20261221/bin/python`). Copying that field makes the rebuild look
 configured and fail. Use the venv you just made.
+
+**Let the app user read the code it runs.** Section 1's `umask 077` made `$R` and everything in
+it private to root, and section 7 starts the backend as `manavivaha`. Code is read-only to that
+user; the data directory is the only thing it writes:
+
+```sh
+chmod -R go+rX "$R/$TOP" "$R/venv"
+```
 
 ## 5. The backend environment is in the archive
 
@@ -224,71 +366,233 @@ hand-written file, so it also carries pm2 internals and paths from the release t
 when the backup was taken.
 
 The whole of `restored/env/` is `run-api.env`, `Caddyfile`, `pm2-jlist.json`, `dump.pm2`,
-`run-api.sh` and `live-processes.txt`. **There is no `ecosystem-back-*.json` in the archive**, so
-do not write an extractor that looks for one: `pm2-jlist.json` has no `apps` key, and a reader
-that assumes one takes a wrong dict and writes a two-line file that looks like success. If you
-do write an extractor, make it refuse: it must not write `run-api.env` unless `ADMIN_KEY` is in
-what it read, and when it is missing it must say which file it parsed and which keys it found.
-A backend started from a half-written env fails on `ADMIN_KEY` and points at the env file, not
-at the extractor that emptied it.
+`run-api.sh` and `live-processes.txt`, plus `ecosystem-*.json` for a release that was running
+when the backup was taken (`mv-backup.sh:566-580` copies those and skips the rest, and
+`MANIFEST.txt` records the count as `env.ecosystem_files=`). Do not write an extractor that
+depends on an ecosystem file being there: on a host with none, `env.files=` in `MANIFEST.txt`
+says so. And do not parse `pm2-jlist.json` for an `apps` key: it is a JSON array, and a reader
+that assumes an object takes a wrong dict and writes a two-line file that looks like success.
+If you do write an extractor, make it refuse: it must not write `run-api.env` unless `ADMIN_KEY`
+is in what it read, and when it is missing it must say which file it parsed and which keys it
+found. A backend started from a half-written env fails on `ADMIN_KEY` and points at the env
+file, not at the extractor that emptied it.
 
 ```sh
-cp restored/env/run-api.env run-api.env && chmod 600 run-api.env
+cp "$R/restored/env/run-api.env" "$R/run-api.env" && chmod 600 "$R/run-api.env"
 ```
 
-Rewrite these for the new box, every one of them. In the 2026-12-22 rebuild, 37 lines pointed at
-the old root:
+**The four variables the process refuses to start without, named because this document used to
+name two that nothing reads.** `MANA_VIVAHA_RELEASE_DIR` and `MANA_VIVAHA_STANDALONE_DIR` appear
+in no file under `backend/`; setting them changes nothing. These four do:
 
-- every value under `/home/ubuntu/manavivaha-data` → `$R/restored/data`
-- `MANA_VIVAHA_RELEASE_DIR` → `$R/release-$S8/backend`
-- `MANA_VIVAHA_STANDALONE_DIR` → `$R/release-$S8`
-- leave the `pm_*` variables alone; nothing reads them when you start the app directly
+| variable | value on the rebuilt box | what happens without it |
+| --- | --- | --- |
+| `MANA_VIVAHA_PERSISTENT_ROOT` | `$R/restored/data` | refuses: "must be an absolute durable-volume path" |
+| `MANA_VIVAHA_STATE_DIR` | `$R/restored/data/state` | refuses: "must be an absolute durable state path" |
+| `TSAP_DB_FILE` | `$R/restored/data/state/data_db.json` | refuses: the store resolves outside the durable volume, or inside the code tree |
+| `APP_ENV` | `production` | refuses: "APP_ENV is not set, so this process cannot say what kind of deployment it is" |
 
-Then check you got them all:
+`backend/production_gates.py:90-135` is the gate: the root must be absolute, must not be `/` or
+`/tmp`, the token-revocation file must sit inside `MANA_VIVAHA_STATE_DIR`, and every other
+configured path must resolve inside the root. `APP_ENV=production` is also what switches on the
+storage, operator-config and secret-length gates (`production_gates.py:13-40`), so a refusal at
+boot that names a variable is the gate doing its job, not a broken restore.
+
+In the 2026-12-22 rebuild, 37 lines in the dump carried an absolute path from the old box.
+
+Then check that every path in the file landed inside the restored tree. The old check was
+`grep -c "manavivaha-data" run-api.env`, which passes a file pointing at `/var/lib/manavivaha`
+or at an old release tree, and there are about forty-five path-bearing variables in `backend/`
+(`TSAP_DB_FILE`, `TSAP_TOKEN_VERSIONS_FILE`, `CONTROL_AUDIT_FILE`,
+`MANA_VIVAHA_ERASURE_LOG_FILE`, `VENDOR_POSTER_DIR`, `MANA_VIVAHA_MEDIA_DIR` and the rest).
 
 ```sh
-grep -c "manavivaha-data" run-api.env     # must be 0
+python3 - "$R" <<'PY'
+import re, sys
+root = sys.argv[1].rstrip("/")
+# Values that are legitimately outside the rebuild root: the process environment, not data.
+ok_outside = {"PATH", "PYTHONPATH", "HOME", "TMPDIR", "LD_LIBRARY_PATH", "PM2_HOME", "PWD"}
+bad = []
+for line in open("run-api.env", encoding="utf-8", errors="replace"):
+    m = re.match(r'\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$', line.rstrip("\n"))
+    if not m:
+        continue
+    k = m.group(1)
+    v = m.group(2).strip().strip('"').strip("'")
+    if k in ok_outside or not v.startswith("/"):
+        continue
+    if not (v == root or v.startswith(root + "/")):
+        bad.append((k, v))
+for k, v in bad:
+    print("OUTSIDE THE ROOT: %s=%s" % (k, v))
+print("%d path(s) outside %s" % (len(bad), root))
+sys.exit(1 if bad else 0)
+PY
 ```
 
-## 6. The Caddy config is in the archive too
+It exits 1 and names every offender. A value pointing at `/home/ubuntu/manavivaha-data`, at
+`/home/ubuntu/manavivaha-back-<old sha8>`, at the old venv or at `/var/lib/manavivaha` fails it,
+which is the point: on the rebuilt box the durable root is `$R/restored/data` and nothing else is
+a store. Move the data to `/home/ubuntu/manavivaha-data` instead if you prefer, but then use that
+path in all four variables above, and note that the flip's own defaults point there
+(`mv-flip.sh:424-425`).
+
+## 6. Caddy: the config, the user, and the unit nothing else gives you
 
 `restored/env/Caddyfile` is the config that was serving when the backup was taken. **It carries
 the ports of the release that was running then, not the ones you are about to start.** In the
 2026-12-22 archive that was `8036` for the backend and `3036` for the front, while the live box
 was on `8029` and `3039`. Read the ports out of the file and change every one of them: the
-`handle /api/*` block, the `/photos`, `/cards`, `/voice`, `/docs`, `/metrics` and `/openapi.json`
-handlers, and the catch-all at the bottom. A sed against the ports you happen to remember
-changes nothing at all.
+`handle /api/*` block, the `/photos`, `/cards`, `/voice`, `/docs`, `/metrics` and
+`/openapi.json` handlers, and the catch-all at the bottom. A sed against the ports you happen to
+remember changes nothing at all.
 
 ```sh
-mkdir -p /etc/caddy
-cp restored/env/Caddyfile /etc/caddy/Caddyfile
-# edit the ports in /etc/caddy/Caddyfile now, all of them, as above
+grep -oE 'reverse_proxy localhost:[0-9]+' "$R/restored/env/Caddyfile" | sort -u
+```
+
+Take the two numbers it prints (your archive's, not the ones above), then:
+
+```sh
+install -d -m 0755 /etc/caddy
+cp "$R/restored/env/Caddyfile" /etc/caddy/Caddyfile
+# substitute YOUR archive's two ports with YOUR new pair, everywhere
+sed -i 's|localhost:8036|localhost:8401|g; s|localhost:3036|localhost:3401|g' /etc/caddy/Caddyfile
+grep -oE 'reverse_proxy localhost:[0-9]+' /etc/caddy/Caddyfile | sort -u    # only the new pair
 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 ```
 
-**Nothing starts Caddy for you, and this section does not.** Validation is a syntax check on a
-file. To serve, something has to run `caddy run --config /etc/caddy/Caddyfile` and keep running;
-on a rebuilt box that is either the unit from the old box or a pm2 app, and section 7 says how
-to leave processes running. A restorer who validates and stops here has a valid file and no
-site.
+**Nothing starts Caddy for you, and the archive cannot.** The backup copies `mv-*.service`,
+`mv-*.timer` and `pm2-*.service` out of `/etc/systemd/system` (`mv-backup.sh:400-402`), and
+`caddy.service` is not in any of those globs, so `restored/host/systemd` has no Caddy unit. The
+distro package would bring one, but 22.04's repository has Caddy 2.4 while the live box runs
+2.11.4, which is why section 0 installs the static binary. So write the unit. Caddy runs as its
+own unprivileged `caddy` user with the one capability it needs to bind 443; the certificate and
+autosave state live in `/var/lib/caddy`, and the access log the archived Caddyfile writes goes to
+`/var/log/caddy`.
 
-`Valid configuration` means the syntax parses. It does not mean anything is listening on the
-upstreams: on 2026-12-22 a config with every `/api` handler pointed at a dead port validated
-cleanly, and would have served 502s to everyone.
+```sh
+useradd --system --home /var/lib/caddy --shell /usr/sbin/nologin caddy 2>/dev/null || true
+install -d -o caddy -g caddy -m 0750 /var/lib/caddy /var/log/caddy
+cat > /etc/systemd/system/caddy.service <<'UNIT'
+[Unit]
+Description=Caddy (Manavivaha reverse proxy)
+Documentation=https://caddyserver.com/docs/
+After=network-online.target
+Wants=network-online.target
 
-Do not hand-write one from `Caddyfile.example`: the live config has separate handlers for
-`/api/*`, `/photos`, `/cards`, `/voice`, `/docs`, `/metrics` and `/openapi.json` pointing at the
-backend, and a catch-all to the front. Getting that wrong makes `/api/health` answer 500 from
+[Service]
+Type=notify
+User=caddy
+Group=caddy
+Environment=HOME=/var/lib/caddy
+Environment=XDG_DATA_HOME=/var/lib/caddy/.local/share
+Environment=XDG_CONFIG_HOME=/var/lib/caddy/.config
+ExecStart=/usr/local/bin/caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+ExecReload=/usr/local/bin/caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile --force
+Restart=on-failure
+RestartSec=2
+LimitNOFILE=1048576
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now caddy
+systemctl is-active caddy        # active
+```
+
+`Valid configuration` from the validate step means the syntax parses. It does not mean anything
+is listening on the upstreams: on 2026-12-22 a config with every `/api` handler pointed at a dead
+port validated cleanly, and would have served 502s to everyone. `systemctl is-active caddy` says
+the proxy is running, not that it found a certificate; section 6b is what makes that possible,
+and section 7 is where you check it.
+
+Do not hand-write the site block from `Caddyfile.example`: the live config has separate handlers
+for `/api/*`, `/photos`, `/cards`, `/voice`, `/docs`, `/metrics` and `/openapi.json` pointing at
+the backend, and a catch-all to the front. Getting that wrong makes `/api/health` answer 500 from
 the front while the backend is healthy.
+
+## 6b. Open the ports and point the name at the box
+
+Until 2026-12-23 this document had no firewall step and no DNS step, and every check in it used
+`localhost`. A restorer could pass all of them and own a site nobody could reach: Caddy cannot
+get a certificate for a name that does not resolve to it, and ACME needs port 80 reachable even
+when you only serve 443.
+
+1. **The cloud firewall, outside the box.** In the OCI console: Networking, the VCN, then the
+   security list or the NSG attached to the instance's VNIC. Ingress rules for TCP 80 and TCP
+   443 from `0.0.0.0/0`, and TCP 22 from the operator's address only. The repository's own
+   cloud-init does the host half and says this half is yours: `deploy/oci/cloud-init.yaml:1`
+   ("Review and parameterize OPERATOR_CIDR in the OCI NSG before applying") and its closing
+   message ("Review OCI NSG, mount encrypted volume, provision secrets").
+2. **The host firewall**, the same rules the cloud-init applies at `cloud-init.yaml:75-81`:
+
+   ```sh
+   ufw --force default deny incoming
+   ufw --force default allow outgoing
+   ufw allow 22/tcp
+   ufw allow 80/tcp
+   ufw allow 443/tcp
+   ufw --force enable
+   ufw status verbose
+   ```
+
+3. **DNS.** Two A records at the registrar (`manavivaha.in` is at GoDaddy): `manavivaha.in` and
+   `www.manavivaha.in`, both pointing at the instance's public IP. Both are required: the
+   Caddyfile's site address is `manavivaha.in, www.manavivaha.in` (`deploy/caddy/Caddyfile.production:11`),
+   and a name with no record fails its own certificate.
+
+   ```sh
+   curl -fsS "https://dns.google/resolve?name=manavivaha.in&type=A" | python3 -c 'import json,sys;print([a["data"] for a in json.load(sys.stdin).get("Answer",[])])'
+   curl -fsS "https://dns.google/resolve?name=www.manavivaha.in&type=A" | python3 -c 'import json,sys;print([a["data"] for a in json.load(sys.stdin).get("Answer",[])])'
+   ```
+
+   Both must print the instance's public IP before you expect a certificate. If a port is open
+   in the NSG and in ufw and still refuses from outside, read `iptables -S INPUT` before changing
+   anything else: OCI images have shipped their own INPUT rules, and ufw is not the only filter
+   on the box.
 
 ## 7. Start it and prove it
 
+Leave the root shell here: the site runs as `manavivaha`, under the daemon the flip scripts will
+talk to. `sudo -iu manavivaha` gives you a login shell as that user, with its own environment, so
+the variables you source below belong to the pm2 client and are handed to the app. `sudo -u
+manavivaha env PM2_HOME=... pm2 start` would not: sudo resets the environment, and the backend
+would come up with no secrets.
+
 ```sh
-cd "$R/release-$S8"
+sudo -iu manavivaha
+export PM2_HOME=/home/manavivaha/.pm2
+export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+```
+
+**Do not source the dump until you know it cannot run anything.** `run-api.env` is a pm2 process
+dump, and sourcing a file executes whatever is in it, including a `PATH=` that would hide `pm2`
+and `node` for the rest of the session:
+
+```sh
+if grep -nEv '^[[:space:]]*(#|$|(export[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*=)' "$R/run-api.env"; then
+  echo "REFUSED: the lines above are not KEY=value; sourcing them would run them"; exit 1
+fi
 set -a; . "$R/run-api.env"; set +a
+export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin    # in case the dump carried its own
+export PM2_HOME=/home/manavivaha/.pm2                       # same reason
+command -v pm2 node python3                                 # three paths, not "not found"
+```
+
+Then the backend, in the foreground first, so a boot failure is readable rather than a red
+status in `pm2 list`:
+
+```sh
+cd "$R/$TOP"
 "$R/venv/bin/python" -m uvicorn backend.main:app \
-  --app-dir "$R/release-$S8/backend" --host 127.0.0.1 --port 8401 --no-access-log
+  --app-dir "$R/$TOP/backend" --host 127.0.0.1 --port 8401 --no-access-log
 ```
 
 **The `cd` is load-bearing, not tidiness.** The release ships a flat `backend/` directory:
@@ -299,89 +603,123 @@ failure is `ModuleNotFoundError: No module named 'backend'`. The live box works 
 lines as one block, starting from the `cd`.
 
 A good boot prints `[REFERRAL] N users ki unique codes ready`, the `[QUEUE]` line, and
-`Application startup complete`. Then:
+`Application startup complete`. Stop it with Ctrl-C and start both processes under pm2:
 
 ```sh
-PORT=3401 NODE_ENV=production HOSTNAME=127.0.0.1 node "$R/release-$S8/server.js"
-```
-
-**Those two commands run in the foreground and die with your ssh session.** Run them under pm2
-(installed in section 0) if the box has to keep serving after you log out:
-
-```sh
-cd "$R/release-$S8" && pm2 start "$R/venv/bin/python" --name mv-back --interpreter none -- \
-  -m uvicorn backend.main:app --app-dir "$R/release-$S8/backend" \
+cd "$R/$TOP" && pm2 start "$R/venv/bin/python" --name mv-back --interpreter none -- \
+  -m uvicorn backend.main:app --app-dir "$R/$TOP/backend" \
   --host 127.0.0.1 --port 8401 --no-access-log
-cd "$R/release-$S8" && PORT=3401 NODE_ENV=production HOSTNAME=127.0.0.1 \
-  pm2 start server.js --name mv-front
+
+cd "$R/$TOP" && PORT=3401 NODE_ENV=production HOSTNAME=127.0.0.1 \
+  BACKEND_URL=http://127.0.0.1:8401 pm2 start server.js --name mv-front
+
 pm2 save
 ```
 
 `--interpreter none` is not optional: without it pm2 runs the file with node, because a binary
 with no extension looks like a script, and you get a node error about a syntax error in a file
-that is not javascript. The live box does not use these lines at all: it starts the release's own
-`run-api.sh`, which execs the same python and uvicorn. If that file exists in your release, start
-it instead.
+that is not javascript.
 
-pm2 does not read `run-api.env` by itself: `set -a; . "$R/run-api.env"; set +a` in the shell you
-start it from, or the backend boots without its secrets.
+**`BACKEND_URL` on the front line is not optional either, and this document used to say the
+opposite.** The Next build bakes an API proxy into `.next/routes-manifest.json` with a hard-coded
+upstream such as `http://127.0.0.1:8018`, and `server.js` itself reads only `PORT`, `HOSTNAME`,
+`NODE_ENV`, `KEEP_ALIVE_TIMEOUT` and `__NEXT_PRIVATE_STANDALONE_CONFIG`. That much is true, and
+it is why `/api` through the front's port answers 500 with `ECONNREFUSED 127.0.0.1:8018` on a
+rebuilt box: production never uses that path, because Caddy sends `/api/*` straight to the
+backend.
 
-**pm2 survives a reboot only if its boot hook is installed AND the unit that hook belongs to has
-actually run.** Those are two different things, and this document does the first one nowhere: section
-0 installs pm2 and never runs `pm2 startup`, so a box built from it comes back with nothing running.
+But fourteen frontend modules read `process.env.BACKEND_URL` **at request time**, not at build
+time: the caste hubs, the vendor pages, the profile pages, the search page, the pricing page,
+both safety pages, both org layouts, `lib/member-session.ts`, `lib/control-session.ts` and
+`proxy.ts`. With `BACKEND_URL` unset they fall back to `http://localhost:8000`, and the box's own
+flip preflight refuses a front without it: "new front has no BACKEND_URL in its environment;
+server-side fetches would fall back to localhost:8000" (`mv-preflight-flip.sh:126-129`). It is
+the variable a restorer must export, and it must name the backend's port.
 
-The live box shows why the second thing is the one to check. On 22 December it had
-`/etc/systemd/system/pm2-manavivaha.service` installed and enabled, `WantedBy=multi-user.target`,
-`ExecStart=pm2 resurrect`, `Restart=on-failure` - and `systemctl show pm2-manavivaha` answered
-`ActiveState=inactive`, `MainPID=0`, a unit that had never run since it was installed. pm2 was
-running as a plain background daemon instead, started by hand, not a child of systemd.
+### Make pm2 survive a reboot, and make systemd own the daemon
 
-**That state is a trap, because `systemctl stop pm2-manavivaha` and `systemctl restart
-pm2-manavivaha` both return success and do nothing.** systemd is acting on a unit that was never
-started; the daemon holding the two apps is not its child and keeps serving. A restorer restarts the
-supervisor, gets no error, and watches nothing happen - and the command that looks like it worked is
-the one that cannot work yet.
-
-Find out which state a box is in before you trust either answer:
+pm2 survives a reboot only if its boot hook is installed AND the unit that hook belongs to has
+actually run. Those are two different things, and this document used to concede the first one was
+missing and then never fix it, so a rebuilt box came back with nothing running.
 
 ```sh
-systemctl is-enabled pm2-manavivaha
-systemctl show -p ActiveState -p MainPID pm2-manavivaha
-pm2 pid
+exit                                        # back to root
+pm2 startup systemd -u manavivaha --hp /home/manavivaha
 ```
 
-`ActiveState=active` with a `MainPID` that matches `pm2 pid` means the unit owns the daemon and
-`systemctl restart` is real. `ActiveState=inactive` with `MainPID=0` while `pm2 pid` still lists
-processes means the hook exists and has never fired, and a reboot is the first thing that would test
-it. Do not test it by rebooting a box you cannot console into: run `pm2 kill` and then
-`systemctl start pm2-manavivaha`, which walks the unit's own `ExecStart`, the `pm2 resurrect` path a
-reboot would take, with your ssh session still open. If the two apps come back, the unit is
-live-owned from then on and `systemctl restart` becomes a real command.
+That writes `/etc/systemd/system/pm2-manavivaha.service` - the same unit name the live box has -
+with `User=manavivaha`, `PM2_HOME=/home/manavivaha/.pm2` and `ExecStart=<pm2> resurrect`. Now
+hand the daemon to it, rather than leaving a hand-started daemon beside a unit that has never
+run:
 
-**The front does not read `BACKEND_URL`, and this is the failure that looks like success.** The
-Next standalone build bakes the API proxy into the build: `.next/routes-manifest.json` carries a
-hard-coded upstream such as `http://127.0.0.1:8018/api`, and `server.js` reads only `PORT`,
-`HOSTNAME`, `NODE_ENV`, `KEEP_ALIVE_TIMEOUT` and `__NEXT_PRIVATE_STANDALONE_CONFIG`. Start the
-front with any backend address you like and it will ignore you.
+```sh
+sudo -iu manavivaha env PM2_HOME=/home/manavivaha/.pm2 pm2 save
+sudo -iu manavivaha env PM2_HOME=/home/manavivaha/.pm2 pm2 kill
+systemctl enable pm2-manavivaha
+systemctl start pm2-manavivaha
+```
 
-What that looks like on a rebuilt box: every page renders 200, every `/api` call through the
-front's port answers 500, and the front log holds one line,
-`Error: connect ECONNREFUSED 127.0.0.1:8018`. Nothing on the page says anything is wrong. If you
-see that, do not debug the backend: it is healthy.
+The site is down between `pm2 kill` and `systemctl start`. Expect seconds.
 
-Production never uses that baked proxy, because Caddy sends `/api/*` straight to the backend
-(section 6). Prove login and search against the backend port directly, or through Caddy, and
-never through the front's port.
+**The trap this avoids is the live box's own state**, and it is worth knowing because it is what
+you would get by stopping here. On 22 December that box had `pm2-manavivaha.service` installed and
+enabled, `WantedBy=multi-user.target`, `ExecStart=pm2 resurrect`, `Restart=on-failure` - and
+`systemctl show pm2-manavivaha` answered `ActiveState=inactive`, `MainPID=0`, a unit that had
+never run since it was installed. The daemon serving the site had been started by hand, was not
+systemd's child, and `systemctl stop pm2-manavivaha` and `systemctl restart pm2-manavivaha` both
+returned success and did nothing.
 
-Prove all five. A page that renders is not proof.
+**And the same trap in the other direction is the one that matters on a rebuild**: a pm2 command
+run as the wrong user talks to a different daemon. `mv-pm2.sh:2-4` says it in one line, and it
+belongs here: "as ubuntu that talks to the ubuntu daemon, which is empty since the move, so the
+command would report success while nothing restarted." A `pm2 pid` or a `pm2 restart` as `root`
+or `ubuntu` prints an empty list, exits 0, and changes nothing. The check that talks to the
+daemon actually serving the site names the user and the PM2_HOME every time:
+
+```sh
+systemctl is-enabled pm2-manavivaha                              # enabled
+systemctl show -p ActiveState -p MainPID pm2-manavivaha          # active, MainPID non-zero
+sudo -iu manavivaha env PM2_HOME=/home/manavivaha/.pm2 pm2 pid   # the God Daemon pid
+sudo -iu manavivaha env PM2_HOME=/home/manavivaha/.pm2 pm2 list  # mv-back and mv-front online
+```
+
+`MainPID` must equal the pid `pm2 pid` prints. If it does not, the unit is not running the daemon
+that serves the site, and every `systemctl` answer about pm2 is theatre.
+
+### Prove it, all six. A page that renders is not proof.
 
 | check | command | expected |
 | --- | --- | --- |
-| front alive | `curl -s localhost:3401/healthz` | `buildId` equals the release |
+| front alive | `curl -s localhost:3401/healthz` | `buildId` equals `$SHA` |
 | home page | `curl -s -o /dev/null -w '%{http_code}' localhost:3401/` | 200, about 200KB |
-| front reaches the backend | `curl -s -o /dev/null -w '%{http_code}' localhost:3401/castes/kapu-bride` | 200, about 130KB |
+| front reaches the backend | the block below | the caste hub does NOT print its no-count fallback |
 | backend alive | `curl -s localhost:8401/api/health` | `"service":"manavivaha-api"` |
-| member session | login with a member phone and password **on the backend port, not the front's** | `success:true` and `mv_member_session` set |
+| member session | the login command below, on the backend port | `success:true` and `mv_member_session` set |
+| public edge | `curl -sS https://manavivaha.in/api/health` | `"service":"manavivaha-api"`, over a real certificate |
+
+**The third row used to be `curl -s localhost:3401/castes/kapu-bride` expecting 200, labelled
+"front reaches the backend". It cannot fail.** That page reads `process.env.BACKEND_URL ||
+"http://localhost:8000"` at request time, and `loadCommunitySnapshot` is written so a dead
+backend still renders the page: the count is simply absent and the page prints "The current count
+is not available right now" (or its Telugu equivalent). With `BACKEND_URL` unset it returns 200
+and about 130KB against a port nothing listens on, which is exactly the failure it was supposed to
+catch. The check below fails when the backend is dead, when `BACKEND_URL` is unset, and when it
+names the wrong port:
+
+```sh
+code=$(curl -s -o /tmp/caste.html -w '%{http_code}' localhost:3401/castes/kapu-bride)
+body=$(cat /tmp/caste.html)
+if [ "$code" != 200 ]; then
+  echo "FAIL: the caste hub answered $code"
+elif printf '%s' "$body" | grep -qE 'count is not available right now|లెక్క ఇప్పుడు అందుబాటులో లేదు'; then
+  echo "FAIL: the front could not read the backend, so the page printed its no-count fallback"
+else
+  echo "PASS: the front read the backend and rendered a count"
+fi
+```
+
+Run it as the first request after the front starts: the snapshot is cached for five minutes per
+community, so a stale success can outlive a backend that has since died.
 
 **`/api/health`'s `release` field is the environment's `RELEASE_ID`, not the tree that is
 running.** `backend/main.py` takes `RELEASE_ID` from the environment when it is set, and the
@@ -389,10 +727,10 @@ archive's `run-api.env` carries the release that was live when the backup was ta
 rebuilt from that archive therefore answers with the old release id while running the new tree:
 on 2026-12-22 a rebuild of `dd05420d` answered `"release":"1ea1d81f..."`, the archive's, and
 `"version":"2.2-hardened"` either way. Use `/api/health` to prove the process is alive and
-answering. Never use it to decide which code you are running: that comes from
-`cat release-$S8/BUILD_ID` in the tree you extracted, and from the release id in the archive's
-name. A restorer who asks `/api/health` which commit to check out gets the old environment's
-claim with the document's blessing.
+answering. Never use it to decide which code you are running: that comes from `BUILD_SHA` and
+`BUILD_ID` in the tree you extracted, and from the release id the archive recorded in
+`MANIFEST.txt`. (This paragraph used to send you to "the release id in the archive's name", which
+is a timestamp; section 2 is where the id actually survives.)
 
 **You cannot log in as an existing member.** Passwords are PBKDF2 hashes and are not recoverable,
 which is correct, but it means "log in and check" is not a check a restorer can perform. To prove
@@ -402,9 +740,9 @@ start it and log in as that member:
 
 ```sh
 # stop the backend first: it holds the store in memory and flushes on shutdown
-python3 - <<'PY'
-import json, hashlib
-p = "restored/data/state/data_db.json"
+python3 - "$R/restored/data/state/data_db.json" <<'PY'
+import json, hashlib, sys
+p = sys.argv[1]
 d = json.load(open(p))
 salt, it = "00112233445566778899aabbccddeeff", 600000
 h = hashlib.pbkdf2_hmac("sha256", b"ColdTest123!", bytes.fromhex(salt), it).hex()
@@ -418,37 +756,90 @@ json.dump(d, open(p, "w"), ensure_ascii=False)
 PY
 ```
 
-Then `POST /api/auth/login-password` with that phone and `ColdTest123!`, and run one search with
-the session (`GET /api/search`) to prove the database is being read, not just served.
+Then log in and read one page of search with the session, on the backend port:
+
+```sh
+curl -s -c /tmp/mv-cookies -X POST localhost:8401/api/auth/login-password \
+  -H 'content-type: application/json' \
+  -d '{"phone":"9000000123","password":"ColdTest123!"}'
+grep -c mv_member_session /tmp/mv-cookies                     # 1
+curl -s -b /tmp/mv-cookies 'localhost:8401/api/search?limit=1' | head -c 300
+```
+
+`success:true`, the cookie, and a search result that is not an error: that is the database being
+read, not just served.
+
+### The end-to-end criterion, which is the only one that involves the domain
+
+Every check above uses `localhost`, and a box that passes all of them can still be dark. This is
+the one that proves the whole chain - DNS, the cloud firewall, ufw, Caddy, TLS, the front, the
+backend - and it fails at whichever of them is wrong:
+
+```sh
+curl -sS -o /dev/null -w '%{http_code}\n' https://manavivaha.in/healthz          # 200
+curl -sS https://manavivaha.in/api/health | grep -o '"service":"manavivaha-api"' # the marker
+curl -sS -o /dev/null -w '%{http_code}\n' https://www.manavivaha.in/             # 200, same cert
+echo | openssl s_client -connect manavivaha.in:443 -servername manavivaha.in 2>/dev/null \
+  | openssl x509 -noout -subject -issuer -dates
+```
+
+A 502 on the first or second line is Caddy answering for a dead upstream (the backend or the
+front); a certificate error or a timeout is DNS, a closed port or Caddy never getting a
+certificate. `notAfter` on the last line is the certificate's real expiry, issued by Let's
+Encrypt, not something you configured.
 
 ## 7b. The flip scripts live in `/home/ubuntu/bin/`, and the flip refuses without them
 
 A rebuilt box can serve the site with none of these. It cannot **flip** to a new release without
-them, and the failure is not a graceful one: `mv-flip.sh` calls ten files by absolute path from
+them, and the failure is not a graceful one: `mv-flip.sh` calls eleven files by absolute path from
 `/home/ubuntu/bin/`, so a missing one stops a deploy rather than degrading it.
 
-**The repository location and the runtime location are different, and the order matters.**
+The user, the PM2_HOME, `/var/lib/manavivaha/reports` and the clone at
+`/home/ubuntu/shubhalagnam` are section 1. What is left is the scripts themselves.
 
-| what | where it lives in the repo | where the box needs it |
-| --- | --- | --- |
-| `mv-flip.sh` and the scripts it calls | `deploy/host/` | `/home/ubuntu/bin/` |
-| `migrations.manifest.json` | `deploy/host/migrations.manifest.json` | `/home/ubuntu/bin/migrations.manifest.json` |
-| `mv-migrate-apply.py`, `mv-migration-gate.py` | `deploy/host/` | `/home/ubuntu/bin/` |
+### Where to install from: the archive, not the repository
 
-The install step is: copy `deploy/host/` into `/home/ubuntu/bin/`, mode 755, owned by root, then
-check the absolute path by hand:
+| what | in the archive | in the repo at this commit | on the box |
+| --- | --- | --- | --- |
+| the scripts | `restored/host/bin` (37 files) | `deploy/host/` (27 files) | `/home/ubuntu/bin/` |
+| the units | `restored/host/systemd` (`mv-*.service`, `mv-*.timer`, `pm2-*.service`, with drop-ins) | none | `/etc/systemd/system/` |
+| `mv-log-rotate.sh` | `restored/host/localbin` | none | `/usr/local/bin/` |
+| `migrations.manifest.json` | `restored/host/bin` | `deploy/host/migrations.manifest.json` | `/home/ubuntu/bin/` |
 
+**Install from `restored/host/bin`.** It is the only complete copy: 37 files, written by the box
+itself. The repository holds 27 files in `deploy/host`, and `deploy/host/BOX-ONLY-SCRIPTS.md`
+lists the box scripts with no repo counterpart. That list was written on 2026-12-23 before the
+parity merge, so its count is stale: of the 29 scripts it names, 9 are in the repo today and 20
+are still only in the archive (`mv-eco.py`, `mv-flip-guard.sh`, `mv-flip-abort.sh`,
+`mv-backswap.sh`, `mv-release-retention.sh`, `mv-flip-front.sh`, `mv-ownership-guard.py`,
+`mv-build-capped.sh`, `mv-unit-alert.sh`, `mv-backup-watchdog.sh`, `mv-rollback-test.sh` and the
+rest of tiers 2 to 5). Copying `deploy/host/` alone gives you a box that can serve and cannot
+flip, or that flips until it reaches a script nobody installed.
+
+```sh
+install -d -o root -g root -m 0755 /home/ubuntu/bin
+cp -a "$R/restored/host/bin/." /home/ubuntu/bin/
+cp -a "$R/restored/host/localbin/." /usr/local/bin/
+cp -a "$R/restored/host/systemd/." /etc/systemd/system/
+chmod 0755 /home/ubuntu/bin/*.sh /home/ubuntu/bin/*.py 2>/dev/null
+systemctl daemon-reload
 ```
-test -f /home/ubuntu/bin/migrations.manifest.json && echo manifest in place
+
+**Then prove the copies agree with the repository, because a copy nobody compared is a copy you
+are guessing about.** `deploy/host/test_deploy_parity.sh` compares fourteen pairs and takes the
+archive as its box side:
+
+```sh
+/home/ubuntu/shubhalagnam/deploy/host/test_deploy_parity.sh --box-root /home/ubuntu/bin
 ```
 
-`mv-flip.sh` passes that manifest to the migration gate by **absolute path**
-(`/home/ubuntu/bin/migrations.manifest.json`). If it is not there, the gate refuses the flip by
-name and the old colour keeps serving - it does not guess, and it must not be made to. A rebuild
-instruction that says "put it in `deploy/`" produces a box that looks complete and refuses at the
-first flip.
+Exit 0 means every pair is byte-identical, 1 means at least one differs (both sides printed), 2
+means a box copy could not be read, which is not the same as agreeing. If a pair differs, the
+archive is older than the repo or the repo is older than the box: decide which one you are
+installing, and say so in the deploy record, because the next person will hit the same line.
 
-**The dependency set, read from the scripts on the box rather than from a list someone wrote down.**
+### The dependency set, read from the scripts rather than from a list someone wrote down
+
 Every path here is resolved by the flip path and must exist under `/home/ubuntu/bin/`:
 
 - `mv-flip.sh` calls: `mv-migrate-apply.py`, `mv-migration-gate.py`, `migrations.manifest.json`,
@@ -456,8 +847,10 @@ Every path here is resolved by the flip path and must exist under `/home/ubuntu/
   `mv-release-drift.sh`, `mv-store-count.py`, `mv-verify-tree.sh`, `store_subset.py`
 - `mv-postflip-checks.sh` calls: `mv-store-count.py`, `store_subset.py`
 - `mv-flip-finish.sh` calls: `mv-pm2.sh`, `mv-postflip-checks.sh`
-- `mv-snapshot.sh` reads `/home/ubuntu/bin/mv-flip.sh` and writes `/home/ubuntu/unit-snapshots/`
 - `mv-flip-refusals.sh` reads `/etc/caddy/Caddyfile` and writes a backup beside it
+
+That is eleven files under `/home/ubuntu/bin/`, not ten. An earlier version of this paragraph said
+ten and then listed eleven.
 
 `store_subset.py` is the one that gets missed: nothing calls it by name in the flip script, and it
 is executed from `mv-postflip-checks.sh`. It was found by grepping the box's scripts for absolute
@@ -478,6 +871,30 @@ The two python files are the post-flip versions: they read the migration ledger 
 recorded) and they write their record through privilege because `/var/lib/manavivaha/reports` is
 root-only. A rebuild that installs the older versions will refuse on a store that is correct.
 
+### Two things a flip needs that this section does not create
+
+- **The release's own `run-api.sh`.** `mv-migrate-apply.py:98` reads it to name the interpreter,
+  and `deploy/build/build-release.sh:164-165` copies its venv line from the previous backend
+  release and dies with "could not read the venv python" when it cannot. The artefact does not
+  contain one, so the release directory you extracted has none. `restored/env/run-api.sh` is that
+  file, copied from the release that was running, and it execs the **old** venv path - copying it
+  in unchanged is the failure the section above warns about. Rewrite the interpreter, then install
+  it, and check it points at a python that exists:
+
+  ```sh
+  sed -i "s|/home/ubuntu/venvs/[^ ]*/bin/python|$R/venv/bin/python|g" "$R/restored/env/run-api.sh"
+  grep -oE '/[^ ]*/bin/python' "$R/restored/env/run-api.sh" | head -1
+  test -x "$(grep -oE '/[^ ]*/bin/python' "$R/restored/env/run-api.sh" | head -1)" \
+    && cp -a "$R/restored/env/run-api.sh" "$R/$TOP/backend/run-api.sh"
+  ```
+
+- **The ecosystem files the flip is invoked with.** `mv-flip.sh` takes four as arguments (new
+  front, new back, rollback front, rollback back), and `deploy-guarded.sh` derives a new backend
+  ecosystem from the previous one. The archive carries `ecosystem-*.json` only for the release
+  that was running (`mv-backup.sh:566-580`), and the script that writes new ones for a colour,
+  `mv-eco.py`, exists only in `restored/host/bin`. Without both, the flip cannot be invoked at
+  all: this is not a step that degrades.
+
 ## 8. The counts will look wrong and are not
 
 `/api/stats` reports only approved profiles. On 2026-12-22 the archive held 21 members, of which
@@ -487,7 +904,7 @@ and a search returned 2 results. That is the real state of the data, not a faile
 Confirm the real count from the store itself, not from the public pages:
 
 ```sh
-python3 -c "import json;d=json.load(open('restored/data/state/data_db.json'));print(len(d['users']),'members')"
+python3 -c "import json;d=json.load(open('$R/restored/data/state/data_db.json'));print(len(d['users']),'members')"
 ```
 
 and compare it with the `members:` line the restore printed.
@@ -502,14 +919,20 @@ and compare it with the `members:` line the restore printed.
   in that run were started directly.
 - **Caddy in front, and TLS.** The rebuild served the front and backend directly on scratch
   ports. The real routing and the certificate were not part of it, and the Caddyfile was
-  validated but never loaded.
+  validated but never loaded. Section 6b and section 7's end-to-end criterion are the steps that
+  would prove it; they have not been run on a fresh instance, so treat them as the procedure and
+  not as a measurement.
+- **A reboot.** Nothing here has been proved by rebooting a rebuilt box: `pm2 startup` and
+  `systemctl start pm2-manavivaha` are the machinery, and only a reboot tests the boot path.
+- **The flip, on a rebuilt box.** Section 7b installs what the flip calls and names the two
+  artefacts it also needs. No flip has been run from a box built this way.
 - **Provisioning time for the instance itself.** The 10m17s starts with a directory on a working
   machine. A cold OCI instance adds its own boot, DNS and certificate time on top.
 
 ## How this document was checked
 
-Four passes on 2026-12-22, each against something outside the writer's head, because a document
-agrees with whoever wrote it:
+Five passes, each against something outside the writer's head, because a document agrees with
+whoever wrote it:
 
 1. **Run it** on the live box, end to end: 10m17s to a serving site with a member session.
 2. **Run it on a bare rootfs**, installing every package from nothing, which is how the missing
@@ -522,6 +945,17 @@ agrees with whoever wrote it:
    repository nobody cloned, the Caddyfile nobody copied, the pm2 that was never installed, a
    venv path under `releases/` that is really under `venvs/`, and a pm2 line that would have run
    a python binary with node.
+5. **Follow it cold, as a stranger on a dead box, on 2026-12-23**, against the tree at `89be6da`.
+   That pass produced this revision: the tarball's top-level directory is `release-1` and the
+   document assumed `release-<sha8>`; `npm` and `pm2` never reached `PATH`; no line had `sudo` on
+   it and section 0 is all root work; nothing started Caddy and nothing said which user it runs
+   as; the pm2 lines started a daemon the flip cannot see; `pm2 startup` was named and never run;
+   the archive's `host/` was never mentioned; the copy step installed 27 repo files where the box
+   has 37; the "front reaches the backend" check could not fail; there was no firewall, no DNS
+   and no check that involved the domain; section 7b's four prerequisites were created nowhere;
+   the env check passed a dirty env; and the release id was said to be in the archive's name,
+   which is a timestamp. Every one of those was verified against the files named in the fix, not
+   against a memory of them.
 
 **Missing steps stop a person. Wrong steps are followed.** Both kinds were in this document. When
 you find either, fix it here rather than working around it, because the workaround you invent at
@@ -532,7 +966,13 @@ you find either, fix it here rather than working around it, because the workarou
 | symptom | cause | fix |
 | --- | --- | --- |
 | `Production persistence cannot use ... /tmp` | root under `/tmp` | use `/home/<user>/...` |
-| `Token-version state cannot be read` | `TSAP_TOKEN_VERSIONS_FILE` points at the old box | point it inside the new state dir |
-| backend exits with no message | a path in the env still names the old box | `grep manavivaha-data run-api.env` must return nothing |
-| `/api/health` 500 through the front | Caddy or the front is answering, not the backend | route `/api/*` to the backend |
-| public stats show 2 of 21 | 19 members are pending review | not a fault; see step 8 |
+| `APP_ENV is not set, so this process cannot say what kind of deployment it is` | the archive's env has no `APP_ENV` | set `APP_ENV=production` (section 5) |
+| `Token-version state cannot be read` | `TSAP_TOKEN_VERSIONS_FILE` points at the old box | point it inside `MANA_VIVAHA_STATE_DIR` |
+| backend exits with no message | a path in the env still names the old box | the section 5 check must print `0 path(s) outside` |
+| `ModuleNotFoundError: No module named 'backend'` | started without `cd` to the release root | start from `cd "$R/$TOP"` |
+| `/api/health` 500 through the front's port | the baked proxy at `127.0.0.1:8018`, which production does not use | route `/api/*` to the backend (section 6) |
+| the caste hub prints "The current count is not available right now" | the front has no `BACKEND_URL`, or it names the wrong port | export it on the `pm2 start` line (section 7) |
+| `pm2` commands succeed and nothing restarts | you are talking to another user's daemon | `sudo -iu manavivaha env PM2_HOME=/home/manavivaha/.pm2 pm2 ...` |
+| Caddy is active and https still fails | port 80 or 443 closed, or no DNS record | section 6b, then `journalctl -u caddy -n 50` |
+| `tar: release-dd05420d/BUILD_ID: No such file or directory` | the top-level directory is `release-1` | read `TOP` from `tar tzf` (section 2) |
+| public stats show 2 of 21 | 19 members are pending review | not a fault; see section 8 |
