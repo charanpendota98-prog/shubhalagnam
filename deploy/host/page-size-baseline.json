@@ -613,5 +613,9 @@
    "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
    "ratified_at": "2026-12-23"
   }
+ },
+ "not_prerendered": {
+  "/safety": "dynamic page in build 3c93e118 - served 200 at 119,502 bytes but not enumerated from .next/server/app; measured through --extra-routes",
+  "/en/safety": "dynamic page in build 3c93e118 - served 200 at 108,669 bytes but not enumerated from .next/server/app; measured through --extra-routes"
  }
 }

@@ -34,9 +34,17 @@ import sys
 MIN_SENSIBLE_FLOOR = 2000
 
 
-def check(observed, baseline):
-    """Every reason the served set does not honour the baseline. Empty list means clean."""
+def check(observed, baseline, prerendered=None):
+    """Every reason the served set does not honour the baseline. Empty list means clean.
+
+    prerendered: the set of routes the build still prerenders. When it is given, a baseline
+    route that is SERVED but no longer prerendered is a problem unless the baseline lists it
+    under not_prerendered with a reason. Without that, a page can quietly leave every
+    prerender-based check and the gate keeps reporting green over a set that shrank - which
+    is how /safety left the enumeration while still being the page that broke.
+    """
     routes = (baseline or {}).get("routes") or {}
+    excused = (baseline or {}).get("not_prerendered") or {}
     problems = []
     if not routes:
         return ["the baseline carries no routes: a floor over an empty set is a file, not a check"]
@@ -51,6 +59,12 @@ def check(observed, baseline):
             problems.append("%s: in the baseline but not served - a floor that stopped being checked" % route)
             continue
         served = int(observed[route])
+        if prerendered is not None and route not in prerendered:
+            excuse = str(excused.get(route) or "").strip()
+            if not excuse:
+                problems.append("%s: served but NOT prerendered any more - every prerender check "
+                                "has stopped covering it; add it to not_prerendered with a reason"
+                                % route)
         if served < floor:
             problems.append("%s: served %d bytes, floor is %d (%d short, %.1f%% of the floor)"
                             % (route, served, floor, floor - served, 100.0 * served / floor))
@@ -58,6 +72,12 @@ def check(observed, baseline):
     for route in sorted(observed):
         if route not in routes:
             problems.append("%s: no baseline for this route; add one in this PR" % route)
+
+    for route in sorted(excused):
+        if not str(excused.get(route) or "").strip():
+            problems.append("%s: listed in not_prerendered with no reason - an excuse needs one" % route)
+        if route not in routes:
+            problems.append("%s: excused from prerendering but has no floor in the baseline" % route)
     return problems
 
 
@@ -90,6 +110,18 @@ def _self_test():
     broken = check({"/safety": 130000, "/": 90000},
                    {"routes": {"/safety": {"bytes": 10}, "/": {"bytes": 90000}}})
     ok6 = any("below the" in p for p in broken)
+    # The drift rule: served but no longer prerendered, and not excused.
+    drift = check({"/safety": 130000, "/": 90000}, baseline, prerendered={"/"})
+    ok7 = any("/safety" in p and "NOT prerendered" in p for p in drift)
+    excused_ok = check({"/safety": 130000, "/": 90000},
+                       {"routes": baseline["routes"],
+                        "not_prerendered": {"/safety": "dynamic since build 3c93e118"}},
+                       prerendered={"/"})
+    ok8 = excused_ok == []
+    excused_noreason = check({"/safety": 130000, "/": 90000},
+                             {"routes": baseline["routes"], "not_prerendered": {"/safety": "  "}},
+                             prerendered={"/"})
+    ok9 = any("no reason" in p for p in excused_noreason)
 
     checks = [
         ("the real /safety defect (104,349 bytes under a 130,000 floor) reds", ok1),
@@ -98,6 +130,9 @@ def _self_test():
         ("a baseline route missing from the served set reds", ok4),
         ("a healthy set passes", ok5),
         ("an absurd ratified floor is refused rather than honoured", ok6),
+        ("a route served but no longer prerendered reds as drift", ok7),
+        ("the same route passes once it is excused with a reason", ok8),
+        ("an excuse with no reason is itself a failure", ok9),
     ]
     for name, ok in checks:
         print(("PASS  " if ok else "FAIL  ") + name)
@@ -113,6 +148,7 @@ def main(argv=None):
     ap.add_argument("--emit")
     ap.add_argument("--build", default="")
     ap.add_argument("--ratified-at", default="")
+    ap.add_argument("--prerendered", help="file listing the routes the build still prerenders")
     ap.add_argument("--self-test", action="store_true")
     a = ap.parse_args(argv)
 
@@ -136,7 +172,14 @@ def main(argv=None):
         print("cannot read the baseline or the observed sizes: %s" % exc, file=sys.stderr)
         return 2
 
-    problems = check(observed, baseline)
+    prerendered = None
+    if a.prerendered:
+        try:
+            prerendered = set(json.load(open(a.prerendered)))
+        except (OSError, ValueError) as exc:
+            print("cannot read the prerendered list: %s" % exc, file=sys.stderr)
+            return 2
+    problems = check(observed, baseline, prerendered)
     if problems:
         for p in problems:
             print("FLOOR  " + p)

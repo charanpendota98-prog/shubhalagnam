@@ -263,7 +263,10 @@ def run(base: str, next_dir: str, concurrency: int, timeout: float, out=sys.stdo
         except (OSError, ValueError) as exc:
             print("FAIL: cannot read the size baseline %s: %s" % (size_baseline, exc), file=out)
             return 2
-        problems = size_floor.check(sizes, baseline)
+        # The prerendered set as THIS build enumerated it, so a route that stopped being
+        # prerendered cannot leave every prerender check while the gate stays green.
+        prerendered = {r["route"] for r in routes if r["html"]}
+        problems = size_floor.check(sizes, baseline, prerendered)
         if problems:
             print("SIZE FLOOR: %d route(s) below or outside the ratified floor" % len(problems), file=out)
             for problem in problems:
