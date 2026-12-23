@@ -86,6 +86,19 @@ test("the console lists holds and offers the one action that clears them", () =>
   assert.match(dashboard, /hidden_reason/, "the row must show the staff note the decision was made from");
 });
 
+test("every role that can hide a member can see the holds it makes", () => {
+  // An action with no view of its own consequence is how the original gap started, so the
+  // hold tab follows the hide permission, not the clear permission.
+  assert.match(dashboard, /const canHideMembers = \["owner", "worker", "moderator", "support"\]\.includes/,
+               "the hold tab must follow the roles the server lets hide");
+  assert.match(dashboard, /canHideMembers \? \(\["pending", "hidden"\] as const\)/,
+               "a role that can hide must get the holds tab");
+  assert.match(dashboard, /const canClearHolds = owner \|\| me\?\.role === "moderator"/,
+               "clearing stays narrower than hiding");
+  assert.match(dashboard, /canClearHolds \? \(/, "the clear control must be gated on the narrower role");
+  assert.match(dashboard, /A moderator can clear this/, "the row must say who can clear it instead of hiding the fact");
+});
+
 test("a hidden status is what the page derives hidden from", () => {
   assert.match(visibility, /HIDDEN_STATUSES = \["deleted", "married_fixed", "hidden", "inactive"\]/,
                "status hidden must derive the hidden state the notice renders under");

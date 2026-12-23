@@ -245,6 +245,15 @@ class StaffHideIsMemberHide(unittest.TestCase):
             self.assertNotIn(key, record)
         self.assertEqual(self.inbox_row("STAFF-IN")["from_name"], "Synthetic Staff Hidden")
 
+    def test_every_role_that_can_hide_can_see_the_hold_it_made(self):
+        self.staff_hide()
+        for role in ("support", "worker", "moderator", "owner"):
+            headers = self.login(role)
+            queue = client.get("/api/control/profile-queue?status=hidden", headers=headers)
+            self.assertEqual(queue.status_code, 200, (role, queue.text))
+            self.assertIn(self.hidden, {row["tsap_id"] for row in queue.json()["items"]},
+                          "%s hid a member and cannot see the result" % role)
+
     def test_a_support_role_cannot_clear_a_hold(self):
         self.staff_hide()
         headers = self.login("support")
