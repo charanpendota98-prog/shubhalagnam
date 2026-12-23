@@ -230,3 +230,16 @@ for path in ("/api/astro/chart/%s", "/api/astro/dosha/%s"):
 failed = [r for r in rows if not r["pass"]]
 print(json.dumps({"count": len(rows), "pass": len(rows) - len(failed), "fail": failed}, indent=1))
 assert not failed, failed
+
+# THE COUNT IS A FLOOR, NOT AN EQUALITY, AND IT IS HERE BECAUSE THIS FILE IS THE
+# SECURITY ORACLE FOR THE ASTRO ENDPOINTS. Without it a future edit could delete half
+# these cases and every CI check would stay green - the runner only fails a script that
+# exits non-zero, prints nothing, or reports zero tests, and a file reporting
+# {"pass": 7, "fail": []} satisfies all three. The floor stops the coverage getting
+# weaker; it does not stop it getting stronger, which is why it is `<` and not `!=`.
+# Adding cases needs no change here. Removing them does, deliberately.
+MIN_CASES = 37
+assert len(rows) >= MIN_CASES, (
+    "the astro oracle ran %d cases, below the floor of %d: cases have been removed, and this file "
+    "is the only thing checking that an anonymous caller cannot use guna, chart or dosha to learn "
+    "who exists" % (len(rows), MIN_CASES))
