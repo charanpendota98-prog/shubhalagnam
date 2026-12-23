@@ -100,12 +100,28 @@ def fetch(path, headers=None):
 
 print("--- the metadata route")
 anon_open, anon_sha = fetch(f"/api/voice/{OPEN}")
-check("1. an anonymous caller is refused the metadata", anon_open.status_code == 404, anon_open.status_code)
-_, private_sha = fetch(f"/api/voice/{PRIVATE}", HEADERS[VIEWER])
-check("2. the refusal is byte-identical to a private member's", anon_sha == private_sha,
-      f"{anon_sha[:12]} vs {private_sha[:12]}")
-check("3. and the refusal carries no URL",
-      b"/voice/" not in anon_open.content and b"has_voice" not in anon_open.content,
+# 404 -> 401: the route used to refuse an anonymous caller itself, with the same 404 a
+# missing member gets. The session prologue now refuses the caller before the member id
+# is looked up, which is what makes the answer independent of the id rather than an
+# answer that has to pretend to be.
+check("1. an anonymous caller is refused the metadata", anon_open.status_code == 401, anon_open.status_code)
+# 2 used to compare the anonymous refusal byte for byte with a private member's refusal.
+# That no longer holds and should not be restored: the two refusals now come from
+# different layers for different reasons - the prologue refuses the anonymous caller
+# before the lookup, and the route refuses a private recording on its own terms. Byte
+# equality was only ever a means to "indistinguishable"; the property that matters is
+# that neither refusal lets a caller tell a real id from a fake one, so assert that
+# directly instead of asserting that two unrelated refusals happen to match.
+anon_missing, anon_missing_sha = fetch(f"/api/voice/{MISSING}")
+private_refusal, _ = fetch(f"/api/voice/{PRIVATE}", HEADERS[VIEWER])
+check("2. a real id and an absent id get the same refusal, so the status is not an oracle",
+      anon_open.status_code == anon_missing.status_code == 401 and anon_sha == anon_missing_sha,
+      f"{anon_open.status_code}/{anon_missing.status_code} {anon_sha[:12]} vs {anon_missing_sha[:12]}")
+check("3. and neither refusal carries a member id or a URL",
+      b"/voice/" not in anon_open.content and b"has_voice" not in anon_open.content
+      and OPEN.encode() not in anon_open.content
+      and PRIVATE.encode() not in private_refusal.content
+      and b"/voice/" not in private_refusal.content,
       anon_open.content[:120])
 
 signed_open, _ = fetch(f"/api/voice/{OPEN}", HEADERS[VIEWER])

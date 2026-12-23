@@ -48,6 +48,7 @@ def _save(user, payload):
     scope = {
         "datetime": datetime, "Request": object, "HTTPException": HTTPException,
         "_find_user": lambda ident: user, "require_owner": lambda *a: None,
+        "_require_session_before_lookup": lambda *a, **k: None,
         "DBSTORE": SimpleNamespace(save=lambda *a, **k: True, snapshot=lambda *a: {}),
         "DB_USERS": [user], "DB_INTERESTS": [], "DB_PAYMENTS": [], "DB_OTPS": {},
         "VERIFIED_PHONES": set(), "DB_VIEWS": [], "DB_SAVES": [], "DB_DIGEST": [],

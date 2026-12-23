@@ -36,6 +36,10 @@ MEMBER_PARAMS = {"tsap_id", "id", "member_id", "profile_id", "user_id", "owner",
 MEMBER_BODY_KEYS = ("tsap_id", "member_id", "profile_id", "user_id", "owner")
 GUARD_TOKENS = {
     "require_owner(": "require_owner",
+    # The session check that runs before the member id is looked up. It is a guard in
+    # its own right: a handler whose only check is this one still refuses a stranger,
+    # and it refuses them without revealing whether the id exists.
+    "_require_session_before_lookup(": "require_session_before_lookup",
     "require_admin(": "require_admin",
     "staff_ok=True": "staff_ok",
     "CONTROL_AUTH": "control_session",
@@ -74,7 +78,7 @@ INLINE_GUARDED = {
     "/api/voice/{tsap_id}": "Voice intros are private: the handler serves the owner or an opted-in member and 404s otherwise.",
     "/api/referral/{tsap_id}/poster": "Thin alias: delegates to referral_poster, which calls require_owner on the same request. The probe confirms the stranger gets 401.",
     "/api/og/profile/{tsap_id}/card.png": "The member card renders name, community, education and star, so the handler requires a session and the same per-viewer grant the profile payload uses, and 404s everyone else, anonymous callers and unknown ids included. The public share path /api/og/profile/{tsap_id}.png answers the site card to anyone.",
-    "/api/profile/{tsap_id}/birth-details": "The owner always gets their own bundle, built from the member row before any grant logic runs; any other caller needs a live per-viewer grant, and an ungranted or blocked viewer gets the same 403 in the same bytes. Anonymous is 401 before anything else.",
+    "/api/profile/{tsap_id}/birth-details": "The owner always gets their own bundle, built from the member row before any grant logic runs; any other caller needs a live per-viewer grant, and an ungranted or blocked viewer gets the same 403 in the same bytes. Anonymous is 401 before the member is looked up, so an absent id and a real one answer the same. This note used to claim that order without it being true: anonymous on an absent id answered 404 Profile not found while an existing id answered 401, which told a stranger whether the member existed.",
     "/api/verification/{tsap_id}/badges": "A member's verification badges are their own and staff's. The handler resolves the caller before it looks the member up: anyone who is not the member and not staff gets the same 404 an unknown id gets, so the refusal cannot be used to learn that a member exists.",
 }
 
