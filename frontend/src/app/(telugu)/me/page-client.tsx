@@ -485,6 +485,14 @@ export default function MePage() {
                 <p className="text-xs text-slate-700 leading-relaxed max-w-md mx-auto">
                   {deleteSuccessResult.message}
                 </p>
+                {/* The one place a member is thinking about erasure is here, right after
+                    closing. This sentence, /privacy and /data-deletion are one promise in
+                    three places: edit them together or they drift. */}
+                <p className="text-xs text-slate-600 leading-relaxed max-w-md mx-auto">
+                  {te
+                    ? "మీ రికార్డ్ ఉంచబడుతుంది. డేటాను పూర్తిగా తొలగించాలంటే privacy పేజీలోని contact విభాగం నుంచి erasure request పంపండి; support దాన్ని చేత్తో చేస్తుంది."
+                    : "Your record is kept. To have the data erased, send an erasure request from the contact section on the privacy page and our support does it by hand."}
+                </p>
                 <div className="pt-2">
                   <Link
                     href="/"

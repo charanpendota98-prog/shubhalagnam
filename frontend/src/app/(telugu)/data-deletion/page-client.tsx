@@ -27,8 +27,8 @@ export default function DataDeletionPageClient() {
         </h1>
         <p className="telugu mt-2 max-w-2xl text-sm text-amber-100/90">
           {te
-            ? "మీ ఖాతా పేజీలో hide మరియు delete వేర్వేరు. రెండూ ఇక్కడ విడివిడిగా వివరించాం."
-            : "Hide and delete are different actions on your account page. This page separates them."}
+            ? "మీ ఖాతా పేజీలో ఒకే చర్య ఉంది: ప్రొఫైల్ మూసివేత. డేటాను పూర్తిగా తొలగించడం మా support కి చేసే అభ్యర్థన; ఈ పేజీ రెండింటినీ వివరిస్తుంది."
+            : "There is one action on your account page: closing your profile. Erasing the data itself is a request to our support team, and this page explains both."}
         </p>
       </header>
 
@@ -47,8 +47,8 @@ export default function DataDeletionPageClient() {
           </li>
           <li>
             {te
-              ? "లాగిన్ అవ్వలేకపోతే ఇమెయిల్ చెయ్యండి — మీ ప్రొఫైల్ ID తో అభ్యర్థన నమోదు చేస్తాం."
-              : "If you cannot sign in, email us with your profile ID and we record the request."}
+              ? "లాగిన్ అవ్వలేకపోతే మీ ప్రొఫైల్ ID తో మమ్మల్ని సంప్రదించండి — అభ్యర్థనను మేము నమోదు చేస్తాం."
+              : "If you cannot sign in, contact us with your profile ID and we will record the request."}
           </li>
         </ul>
       </section>
