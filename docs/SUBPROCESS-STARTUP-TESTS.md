@@ -81,6 +81,14 @@ what the test proves.
   minus the prefixes the app owns (`MANA_`, `TSAP_`, `APP_ENV`, `CORS_`, ...), then
   set exactly what the case needs. A leaked variable makes the test pass for the
   wrong reason.
+- **Do not set environment variables at module scope in a test file, either.** The
+  child inherits the parent's environment, so a key set at import in one test file
+  reaches every other suite's children in the same run. A test that set
+  `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` at import made three unrelated
+  subprocess tests attempt a provider call and go red; the same run was green with
+  those two lines moved into the fixture. Set them with `monkeypatch.setenv`
+  inside the fixture, so they exist for the case that needs them and are gone when
+  it ends.
 - **Assert on the message, not only the exit code.** A refusal that does not say
   what to set sends the next person to the logs at 3am.
 
