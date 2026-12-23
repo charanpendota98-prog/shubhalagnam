@@ -257,6 +257,21 @@ jobs:
             exit 1
           fi
           BASE_URL=http://127.0.0.1:3100 node --test scripts/robots-single-directive.test.mjs
+      # A community page that says nobody is there must not ask to be indexed, and a page
+      # that has somebody must. Both directions, in served bytes, because the sentence and
+      # the robots directive only exist together in the response. The stub gives one
+      # community a listing so the second direction has something to check; without it the
+      # guard would pass while proving only half of what it exists for.
+      - name: Community pages are indexable only when they have something
+        run: |
+          set -euo pipefail
+          node scripts/fixtures/caste-indexability-stub-backend.mjs &
+          BACKEND_URL=http://127.0.0.1:8000 npx next start -p 3101 &
+          for _ in $(seq 1 40); do
+            if curl -fsS -o /dev/null http://127.0.0.1:3101/robots.txt; then break; fi
+            sleep 1
+          done
+          BASE_URL=http://127.0.0.1:3101 npm run check:caste-indexability
 
   browser-visual:
     name: Responsive viewport checks (shard ${{ matrix.shard }} of 4)
