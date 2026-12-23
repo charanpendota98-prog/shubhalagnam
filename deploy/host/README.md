@@ -59,3 +59,24 @@ Ports: the front and the API each listen on loopback only. At the time of writin
 Paths (`/home/ubuntu/...`), the public host (`manavivaha.in`) and the port numbers are deployment
 facts and are written literally. Nothing here carries a secret: the backend environment lives in
 `run-api.env` per release, mode 600, owned by the service user, and is never in this repository.
+
+## What the box and the tree disagree about today (2026-12-23)
+
+This section exists so the next person reads the drift report as a known state rather than as a fault.
+
+- The box runs `/home/ubuntu/bin/mv-flip.sh`, sha256 `b1c1e8ceadeacbdaa29831c9c5bf9f04448dfc0d44522bb794311bdd8ebfd5b6`,
+  902 lines, 59,306 bytes: the inline-refusal version with the migration gate call inserted after the
+  cold-tree identity check. Its rollback copy is
+  `/home/ubuntu/unit-snapshots/mv-flip-20261223T045326Z/mv-flip.sh`, sha256 `fc56b52c...`.
+- The tree carries `deploy/host/mv-flip.sh`, sha256 `ac53a88d...`, 854 lines: the same script with
+  `restore_old_backend` and the three refusals moved into `deploy/host/mv-flip-refusals.sh`, which it
+  sources on line 5. The difference between the two files is 95 lines of moved function. No function
+  is missing from the tree, and the moved body is byte-identical.
+- `install.sh --check` therefore reports DRIFT for `mv-flip.sh` and for `mv-flip-refusals.sh`
+  (installed=absent), and `ok` for `mv-pm2.sh`, `mv-migration-gate.py` and `migrations.manifest.json`.
+  That is the correct reading today. Do not resolve it by installing the extracted version: moving the
+  box onto the extraction is a separate decision with its own proof, and `mv-flip-refusals.sh` is not
+  on the box until that decision is made.
+- A refusal at `migration gate:` happens before the new colour starts and before the old backend is
+  stopped, so the old colour is still serving and Caddy was never touched. A refusal at a later line is
+  a different refusal and should be read as one.
