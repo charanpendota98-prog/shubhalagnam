@@ -1,10 +1,6 @@
-// No surface may publish a support address that has not been proven to receive mail.
-//
-// manavivaha@gmail.com hard-bounced on 20 December 2026 (delivery status failure),
-// after being published on twelve surfaces and served to every page by the support
-// bot's config. The site now routes to the in-app Help centre, which creates a real
-// ticket. Three assertions keep that true:
-//   1. DENYLIST - no rendered source contains a known-dead address.
+// No surface may publish a support address until the support path is verified.
+// The Help centre remains available as the ticket route. Three assertions keep that true:
+//   1. DENYLIST - no rendered source contains the blocked address.
 //   2. ALLOWLIST - the shared constant is empty, or holds an address listed in
 //      VERIFIED_SUPPORT_ADDRESSES in the same file.
 //   3. COVERAGE  - every surface in the enumeration still renders a contact route,
@@ -29,17 +25,14 @@ function walk(dir) {
 }
 
 const DEAD = ["manavivaha@gmail.com"];
-// The one file allowed to name a dead address is the comment that records why.
-const ALLOWED_FILES = [path.join(SRC.pathname, "lib/policy-facts.ts")];
 
-test("no rendered source contains a known-dead support address", () => {
+test("no rendered source contains a blocked support address", () => {
   for (const file of walk(SRC.pathname)) {
-    if (ALLOWED_FILES.includes(file)) continue;
     const text = fs.readFileSync(file, "utf8");
     for (const dead of DEAD) {
       assert.ok(
         !text.includes(dead),
-        `${path.relative(SRC.pathname, file)} still publishes ${dead}, which bounced on 20 December 2026`,
+        `${path.relative(SRC.pathname, file)} still contains a blocked support address`,
       );
     }
   }

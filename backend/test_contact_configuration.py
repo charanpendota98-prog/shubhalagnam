@@ -50,8 +50,7 @@ def key_pair() -> tuple[str, str]:
 def footer_support_surface(footer: str, policy_facts: str) -> str:
     """What the footer offers as support contact, and whether it is honest about it.
 
-    The invariant since the 20 December 2026 hard bounce: no surface prints a support
-    address while none is verified to receive mail. With POLICY_SUPPORT_EMAIL empty the
+    No surface prints an unverified support address. With POLICY_SUPPORT_EMAIL empty the
     footer must link to the Help centre route and print no address and no mailto:.
     """
     published = re.search(r'POLICY_SUPPORT_EMAIL\s*=\s*"([^"]*)"', policy_facts)
@@ -133,8 +132,7 @@ class FrontendContactConfigurationTests(unittest.TestCase):
         # Site-wide Organization/WebSite structured data lives in the root layout now;
         # the homepage emits only its own FAQ graph.
         layout = self.read("frontend/src/components/StaticLocaleShell.tsx")
-        # No surface may print a support address while none is verified to receive mail
-        # (manavivaha@gmail.com hard-bounced on 20 Dec 2026). Each links to the Help
+        # No surface prints an unverified support address. Each links to the Help
         # centre instead and renders no mailto: and no address literal.
         policy_facts = self.read("frontend/src/lib/policy-facts.ts")
         self.assertIn('POLICY_SUPPORT_EMAIL = ""', policy_facts)

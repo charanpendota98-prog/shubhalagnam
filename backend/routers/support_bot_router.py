@@ -24,7 +24,7 @@ import support_kb as KB
 from hardening import client_ip, token_from_request
 
 ENABLED_ENV = "MANA_VIVAHA_SUPPORT_BOT_ENABLED"
-STAFF_EMAIL_ENV = "SUPPORT_STAFF_EMAIL"   # no default: the old one was a mailbox that bounced
+STAFF_EMAIL_ENV = "SUPPORT_STAFF_EMAIL"   # no default: configure the address used for staff alerts
 CHAT_PER_MIN = 12
 CHAT_GLOBAL_PER_MIN = 600   # floor under the per-IP buckets: thousands of distinct IPs cannot flush them for free
 ESCALATE_PER_HOUR_PER_IP = 2
@@ -168,9 +168,7 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
     @router.get("/api/support-bot/config")
     def api_bot_config():
         on = enabled()
-        # No support mailbox is published (the old address hard-bounced on 20 December
-        # 2026). The widget renders the ticket route instead of a mailto, so this stays
-        # empty until a verified address exists.
+        # The widget uses the Help centre until a verified support address is configured.
         return {"success": True, "enabled": on, "support_email": "",
                 "chips": ["register", "plans", "referral", "safety", "human"] if on else []}
 

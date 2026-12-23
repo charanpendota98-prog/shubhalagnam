@@ -200,7 +200,7 @@ export default function SiteFooter() {
                 route a reviewer looks for in a footer; the Help centre is a real door that
                 opens a ticket. Neither replaces the other. The address renders only when one
                 is configured and verified, because an empty mailto is a broken link and an
-                unverified one is a promise that bounces. */}
+                unverified one is not a reliable contact route. */}
             {supportAddress ? (
               <>
                 <LocaleAnchor href={`mailto:${supportAddress}`} className="underline underline-offset-2">{supportAddress}</LocaleAnchor>

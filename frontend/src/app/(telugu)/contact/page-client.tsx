@@ -38,9 +38,7 @@ export default function ContactPageClient() {
         <h2 id="contact-email-heading" className="text-lg font-bold text-[#7A0C2E]">
           {te ? "సంప్రదింపు" : "Contact"}
         </h2>
-        {/* No mailbox is published: the old address bounced. An empty mailto is the
-            failure mode of removing one, so this renders a route, never a link with
-            no address behind it. */}
+        {/* Show a mail link only when configured; otherwise route members to the Help centre. */}
         {email ? (
           <p className="mt-3 text-sm text-stone-700">
             <Link href={`mailto:${email}`} className="break-all font-bold text-emerald-700 underline">

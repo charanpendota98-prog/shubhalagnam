@@ -1,10 +1,8 @@
 // The footer prints a support address only when one is configured and verified.
 //
 // Both directions are asserted, because either arm alone is satisfied by a footer
-// that never renders an address at all - which is the state the site is leaving.
-// manavivaha@gmail.com hard-bounced on 20 December 2026 (delivery status failure,
-// recipient does not accept mail), so a source-text check for the string "mailto:"
-// could not tell a verified address from a dead one. This checks the rule instead.
+// that never renders an address at all. This checks the rule instead of just searching
+// for a mailto string.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

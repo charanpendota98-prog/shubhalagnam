@@ -32,15 +32,10 @@ test('a partly configured block renders only what is set', () => {
   expect(lines.map((l) => l.key)).toEqual(['location', 'contactNumber']);
 });
 
-/* The complaints route is the Help centre, not a mailbox. manavivaha@gmail.com
-   hard-bounced on 20 December 2026 (delivery status failure, recipient does not
-   accept mail), and a mailto to an address that bounces looks like a route while
-   silently swallowing the complaint. The legal requirement is a route for
-   complaints, not specifically an email, so this asserts the route that reaches a
-   human: the Help centre, which opens a real ticket. policy-facts.ts refuses to
-   publish an address until one is verified (VERIFIED_SUPPORT_ADDRESSES), so the
-   footer renders the mailbox only once that exists - and this spec does not need
-   to change when it does. */
+/* The complaints route is the Help centre; a mailbox appears only when configured.
+   The legal requirement is a route for complaints, not specifically an email, so this
+   asserts the route that reaches a human. policy-facts.ts holds the optional address,
+   which is enabled only after verification. */
 test('the block is on the page with a route for complaints', async ({ page }) => {
   await page.route('**/api/**', (r) => r.fulfill({ json: { success: true, rows: [], profiles: [], total: 0, searches: [], saved: [] } }));
   await page.goto('/en', { waitUntil: 'domcontentloaded' });

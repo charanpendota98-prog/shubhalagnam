@@ -16,8 +16,8 @@ test('brand link accessible name uses its bilingual visible text',()=>{
 test('terms renders a support route, and no mailbox that has not been verified',()=>{
  const s=fs.readFileSync(path.join(src,'app/(telugu)/terms/page-client.tsx'),'utf8');
  const facts=fs.readFileSync(path.join(src,'lib/policy-facts.ts'),'utf8');
- // The published mailbox bounced on 20 December 2026; the route is the Help centre.
- assert.ok(!/POLICY_SUPPORT_EMAIL = "manavivaha@gmail\.com"/.test(facts),'the dead mailbox is published again');
+ // The Help centre is the route while no address is configured and verified.
+ assert.ok(!/POLICY_SUPPORT_EMAIL = "manavivaha@gmail\.com"/.test(facts),'a blocked mailbox is published again');
  assert.ok(s.includes('SUPPORT_ROUTE') || s.includes('Help centre'), 'terms renders no support route');
  assert.ok(s.includes('Business contact details'));
  assert.ok(!s.includes('SITE_CONFIG.owner.dateOfAcceptance'));
