@@ -10516,14 +10516,21 @@ def admin_photos_pending(request: Request):
         q = []
         for u in DB_USERS:
             _first = str(u.get("full_name", "")).split()[0] if str(u.get("full_name", "")).split() else ""
+            # The facts a reviewer needs to notice that the row disagrees with itself. A
+            # card that showed only a face and a first name let eight bride records with
+            # men's names and men's photographs through the queue unread.
+            _facts = {"gender": str(u.get("gender", "")),
+                      "age": u.get("age"),
+                      "district": str(u.get("district", "")),
+                      "gender_review": _gender_review_block(u)}
             if u.get("photo_status") == "pending":
                 revision = _photo_review_revision(u, "photo")
-                q.append({"kind": "photo", "tsap_id": u.get("tsap_id"), "name": _first,
+                q.append({"kind": "photo", "tsap_id": u.get("tsap_id"), "name": _first, **_facts,
                           "url": f"/api/admin/photos/{urllib.parse.quote(str(u.get('tsap_id', '')), safe='')}/content?kind=photo&revision={revision}",
                           "revision": _photo_review_revision(u, "photo"), "checks": {**u.get("photo_checks", {}), **(u.get("photo_staff_hints") or {})}, "at": u.get("photo_uploaded_at", "")})
             if u.get("selfie_status") == "pending":
                 revision = _photo_review_revision(u, "selfie")
-                q.append({"kind": "selfie", "tsap_id": u.get("tsap_id"), "name": _first,
+                q.append({"kind": "selfie", "tsap_id": u.get("tsap_id"), "name": _first, **_facts,
                           "url": f"/api/admin/photos/{urllib.parse.quote(str(u.get('tsap_id', '')), safe='')}/content?kind=selfie&revision={revision}",
                           "revision": _photo_review_revision(u, "selfie"), "checks": u.get("selfie_checks", {}), "at": ""})
         return {"success": True, "count": len(q), "queue": q}

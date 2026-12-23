@@ -16,6 +16,9 @@ import ProtectedImage from "@/components/ProtectedImage";
 
 type Item = {
   kind: string; revision: string; tsap_id: string; name: string; url: string;
+  // The profile facts behind the face. A card that showed only the name let a
+  // reviewer approve a record whose gender disagreed with the person in the photo.
+  gender?: string; age?: number | string | null; district?: string; gender_review?: string;
   checks: Record<string, unknown>; at: string;
 };
 
@@ -204,6 +207,15 @@ export default function AdminPhotosPage() {
                 <div className="w-full min-w-0 flex-1">
                   <div className="font-bold text-[13px]"><StatusText text={`${it.kind === "selfie" ? "🤳 Selfie" : "📸 Photo"} · ${it.name}`} /></div>
                   <div className="font-mono text-[11px] text-gray-500">{it.tsap_id}</div>
+                  <div className="text-[11px] font-semibold text-gray-700 mt-0.5">
+                    {[text(it.gender), it.age === null || it.age === undefined || it.age === "" ? "" : `${it.age}` + (te ? " సం." : " yrs"), text(it.district)]
+                      .filter(Boolean).join(" · ") || (te ? "ప్రొఫైల్ వివరాలు రాలేదు" : "Profile facts not in this row")}
+                  </div>
+                  {text(it.gender_review) && (
+                    <div className="mt-0.5 inline-block rounded bg-rose-50 px-1.5 py-0.5 text-[11px] font-bold text-rose-700">
+                      {te ? "లింగం నిర్ధారణ పెండింగ్" : "Gender needs confirming"}: {text(it.gender_review)}
+                    </div>
+                  )}
                   <div className="text-[11px] text-gray-600 mt-1">
                     {text(checks.w) || "-"}×{text(checks.h) || "-"} · {text(checks.kb) || "-"}KB · blur {text(checks.blur_score) || "-"} · bright {text(checks.brightness) || "-"}
                   </div>
