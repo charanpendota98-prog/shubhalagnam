@@ -1,54 +1,53 @@
 import {test, expect} from '@playwright/test';
 
 /**
- * A tap on "create my profile" that lands before the page is interactive must be
- * ANSWERED, not swallowed.
+ * The pre-hydration guard has one job that can break: cancel the native GET, so a submit
+ * before the form is interactive does not navigate away over everything typed.
  *
- * The defect this pins, measured at 4x CPU on a 390x844 profile: from first paint until
- * hydration the gold CTA did nothing at all. No POST, no navigation, no validation, page
- * text identical at 7,616 characters - the inline guard in page.tsx cancelled the submit
- * (it has to: the form is a real <form> with no action, so without it the browser does a
- * native GET and throws away everything typed) and said nothing. A member who taps into
- * silence taps again, and the second tap lands in the same hole.
+ * These assertions are the ones that can go red. An earlier version of this file asserted
+ * that a sentence appears after a tap; once the sentence shipped visible from first paint
+ * that could not fail, which is worse than no test. So the two things pinned here are the
+ * two things that would actually regress: no POST and no navigation before ready, and a
+ * submit that does reach the handler once ready.
  *
- * What is asserted here is only the answer, not its timing: the timing is CSS (a delayed
- * fade-in so a fast load never sees it) and is measured separately with CPU throttling.
- * Blocking the client chunks keeps the pre-hydration window deterministic, the same way
- * the Enter spec does.
+ * Blocking the client chunks keeps the pre-hydration window deterministic.
  */
-const TAPPED = /did not count|నమోదు కాలేదు/;
+const NOT_READY = /not ready yet|సిద్ధం కాలేదు/;
 
 async function openUnhydrated(page: import('@playwright/test').Page) {
   await page.route('**/_next/static/**', (route) => route.abort());
   await page.route('**/api/**', (route) => route.fulfill({json: {success: true, items: [], plans: [], banners: [], offers: []}}));
   await page.goto('/register', {waitUntil: 'load'});
-  // Prove the page really is un-hydrated, or this test would be measuring the live form.
+  // Prove the page really is un-hydrated, or this would be measuring the live form.
   expect(await page.evaluate(() => (window as any).__mvRegisterFormReady)).toBe(false);
 }
 
-test('a tap the guard has to cancel is answered instead of swallowed', async ({page}) => {
+test('a submit before ready is cancelled: no POST, no navigation', async ({page}) => {
+  const posts: string[] = [];
+  page.on('request', (r) => { if (r.method() === 'POST') posts.push(r.url()); });
   await openUnhydrated(page);
+
+  // The line is in the served HTML and says the form is not ready - true whether or not
+  // anyone tapped, so it needs no handler to reveal it.
   const hint = page.locator('[data-mv-not-ready]');
   await expect(hint).toBeAttached();
+  await expect(hint).toContainText(NOT_READY);
 
-  const cta = page.locator('form button[type="submit"]').first();
-  await cta.click();
+  await page.locator('form button[type="submit"]').first().click();
 
-  await expect(hint).toBeVisible();
-  await expect(hint).toContainText(TAPPED);
-  // Still no navigation: the guard's job is unchanged, it just answers now.
   await expect(page).toHaveURL(/\/register$/);
+  expect(posts.filter((u) => u.includes('/api/register'))).toHaveLength(0);
 });
 
-test('the answer does not claim the profile was created, and the form is still there', async ({page}) => {
-  await openUnhydrated(page);
-  const before = (await page.locator('body').innerText()).length;
+test('the same submit after ready does reach the handler', async ({page}) => {
+  await page.route('**/api/**', (route) => route.fulfill({json: {success: true, items: [], plans: [], banners: [], offers: []}}));
+  await page.goto('/register', {waitUntil: 'load'});
+  await expect.poll(async () => page.evaluate(() => (window as any).__mvRegisterFormReady)).toBe(true);
+
   await page.locator('form button[type="submit"]').first().click();
-  const hint = page.locator('[data-mv-not-ready]');
-  await expect(hint).toContainText(TAPPED);
-  const after = (await page.locator('body').innerText()).length;
-  // The only text that appeared is the hint: nothing was posted, nothing succeeded.
-  expect(after - before).toBeLessThan(200);
+
+  // The real handler runs and validates: an empty form marks its required fields invalid.
+  await expect.poll(async () => page.locator('[aria-invalid="true"]').count()).toBeGreaterThan(0);
 });
 
 test('a ready page shows no hint at all', async ({page}) => {

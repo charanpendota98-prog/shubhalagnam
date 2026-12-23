@@ -56,12 +56,13 @@ test("a submit the pre-hydration guard cancels is answered, not swallowed", () =
   assert.match(guard, /e\.preventDefault\(\)/);
   assert.match(guard, /e\.stopPropagation\(\)/);
   assert.match(guard, /__mvRegisterFormReady/);
-  // Both sentences ship in the first response, so the answer needs no React, no timer and
-  // no handler surviving: a script failure cannot turn the answer into silence.
-  assert.match(source, /data-hint="waiting"/);
-  assert.match(source, /data-hint="tapped"/);
+  // The line ships in the first response and says the form is not ready: true whether or not
+  // anyone tapped, so nothing has to reveal it and a script failure cannot silence it.
+  assert.match(source, /data-hint="not-ready"/);
   assert.ok(!/data-hint="tapped"[^>]*hidden/.test(source));
   assert.ok(!/data-mv-js/.test(guard), "nothing may depend on a script to reveal the answer");
+  assert.ok(!/tap did not count/i.test(source), "a member who has not tapped is not told they did");
+  assert.ok(!/నొక్కినది నమోదు కాలేదు/.test(source), "the deleted Telugu clause stays deleted");
   // The block goes away once the form is ready, and keeps its height so the CTA cannot move.
   assert.match(source, /visibility: ready \? "hidden" : "visible"/);
 });

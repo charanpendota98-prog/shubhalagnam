@@ -48,31 +48,22 @@ document.addEventListener("submit",function(e){
 })();`;
 
 /**
- * WHAT THE PAGE SAYS WHILE IT IS NOT READY, AND WHY IT NEEDS NO REVEAL.
+ * WHAT THE PAGE SAYS WHILE IT IS NOT READY.
  *
- * Both lines are in the served HTML, visible from first paint, and hydration takes the whole
- * block away once the form is ready. There is no state to switch and no handler to survive:
- * "the form is not ready yet, wait a moment and tap again" is true for as long as the form is
- * not ready, whether or not anyone has tapped, so it is a warning rather than a report of an
- * event and needs nothing to reveal it. An earlier version showed it only after a cancelled
- * tap, which meant a script failure turned the anti-silence message into silence itself.
+ * One line, in the served HTML, visible from first paint: "the form is not ready yet, wait a
+ * moment and tap again". It is true for as long as the form is not ready, whether or not anyone
+ * has tapped, so it needs no tap to become true and no handler to reveal it - a script failure
+ * cannot turn it into silence. Hydration takes the whole block away once the form is ready.
  *
- * The first line still holds at opacity 0 for 350ms and fades in, so a fast load barely shows
- * it. The second line is plain opacity 1: it is the one a frustrated member reads, and an
- * animation on it would be a way to answer with nothing.
- *
- * The block keeps its height while hidden, so the CTA does not move when the block goes away
- * or when either line wraps differently: measured at 390 before that, revealing a line above
- * the button pushed it 70px and put a second tap on the sentence instead of the button.
+ * It carries no animation on purpose: this is the line a frustrated member reads, and a fade on
+ * it would be a way of answering with nothing. The block keeps its height while hidden, so the
+ * CTA does not move when it goes away.
  */
-const NOT_READY_HINT_STYLE = `[data-mv-not-ready] [data-hint="waiting"]{opacity:0;animation:mv-hint-in .3s ease-out .35s forwards}
-@keyframes mv-hint-in{to{opacity:1}}
-@media (prefers-reduced-motion: reduce){[data-mv-not-ready] [data-hint="waiting"]{animation:none;opacity:1}}`;
+
 
 export default function RegisterPage() {
   return (
     <>
-      <style dangerouslySetInnerHTML={{__html: NOT_READY_HINT_STYLE}} />
       <script dangerouslySetInnerHTML={{__html: PRE_HYDRATION_SUBMIT_GUARD}} />
       <RegisterPageClient />
     </>

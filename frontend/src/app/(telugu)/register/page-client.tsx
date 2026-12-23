@@ -1066,21 +1066,9 @@ function RequiredProfilePhoto({
 /**
  * WHAT THE PAGE SAYS WHILE IT IS NOT READY.
  *
- * The register form's controls are React handlers, so between first paint and hydration
- * a tap on the gold CTA reaches the inline guard in page.tsx and is cancelled - it has to
- * be, or the browser does a native GET and throws away everything typed. Cancelled with
- * no answer, that tap is indistinguishable from a broken site: measured at 4x CPU on a
- * 390x844 phone profile, a tap 100ms after first paint produced no POST, no navigation,
- * no message and an identical page, and a second tap fell into the same hole.
- *
- * So the first response carries both sentences. This one is visible from the first paint
- * and says the form is still being prepared; the guard swaps to the second the moment it
- * has to cancel a tap, and says to tap again in a moment. Neither needs React, a timer or
- * a second request - they are in the server HTML, which is the only thing that exists in
- * the window they describe.
- *
- * The element is hidden the moment the page is ready, so on a fast connection it is a
- * quiet line under the button for a few hundred milliseconds, not a permanent caveat.
+ * One line, in the served HTML, visible from first paint, removed by hydration once the form is
+ * ready. It says the form is not ready and to wait a moment and tap again, which is true whether
+ * or not anyone has tapped, so nothing has to reveal it and a script failure cannot silence it.
  */
 function NotReadyHint({ ready, te }: { ready: boolean; te: boolean }) {
   return (
@@ -1090,8 +1078,7 @@ function NotReadyHint({ ready, te }: { ready: boolean; te: boolean }) {
       style={{visibility: ready ? "hidden" : "visible"}}
       className="text-center text-[11px] font-medium text-slate-500 leading-snug"
     >
-      <span className="block" data-hint="waiting">{te ? "ఫారమ్ ఇంకా సిద్ధమవుతోంది… కొద్దిసేపు ఆగండి." : "Preparing the form… one moment."}</span>
-      <span className="block" data-hint="tapped">{te ? "మీరు నొక్కినది నమోదు కాలేదు. ఫారమ్ ఇంకా సిద్ధం కాలేదు — కొద్దిసేపు ఆగి మళ్లీ నొక్కండి." : "That tap did not count — the form is not ready yet. Wait a moment, then tap again."}</span>
+      <span data-hint="not-ready">{te ? "ఫారమ్ ఇంకా సిద్ధం కాలేదు — కొద్దిసేపు ఆగి మళ్లీ నొక్కండి." : "The form is not ready yet. Wait a moment, then tap again."}</span>
     </p>
   );
 }
