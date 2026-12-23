@@ -80,3 +80,41 @@ This section exists so the next person reads the drift report as a known state r
 - A refusal at `migration gate:` happens before the new colour starts and before the old backend is
   stopped, so the old colour is still serving and Caddy was never touched. A refusal at a later line is
   a different refusal and should be read as one.
+
+## Is the backend up? Probe an /api/ route, never /healthz
+
+`/healthz` is rendered by the Next frontend. It answers 200 with the buildId while the backend
+behind it is dead: on 2026-12-23 the backend crash-looped for about fifty seconds and
+`https://manavivaha.in/healthz` was 200 for every one of them. Every "healthz 200" reported that
+morning was true and said nothing about the API.
+
+Use `mv-health-probe.py`. It asks a real API route through the edge and requires a parseable JSON
+answer:
+
+    ./mv-health-probe.py                                   # https://manavivaha.in
+    ./mv-health-probe.py --base http://127.0.0.1:8031      # any instance
+    ./mv-health-probe.py --quiet                           # only print on failure
+
+Green: exit 0, `GREEN <base> /api/search?q=reddy ok  buildId ...`. Red: exit 1 with the failing
+check named, e.g. `RED ... API /api/search?q=reddy -> HTTP no answer`, and if `/healthz` happened
+to be 200 it says so, because that is the false green this exists to catch.
+
+`test_health_probe.sh` proves the probe can fail, which is the only thing that makes a green
+mean anything: a closed port, a killed server, and a 200 carrying an HTML page are all asserted
+RED, and a JSON answer is asserted GREEN.
+
+The flip's own gate already probes `/api/health` on the new backend port and its idle checks read
+a backend-backed route on the front; this probe is for monitoring, where `/healthz` had been the
+only check.
+
+## The front does not start until the backend answers a real read
+
+The same class of failure, one layer down: a backend that is listening is not a backend that
+answers the read a prerender makes. On dd05420d the new front began serving five seconds after
+the new backend answered `/api/health`; the first `/safety` prerender landed in that gap, its
+read timed out at 800ms, and the page baked an empty option list into 104KB of HTML and stayed
+wrong for 9h45m because ISR only re-renders on the first request after expiry.
+
+`mv-flip.sh` therefore waits for `GET /api/safety/tips` - the read `/safety` actually makes - to
+answer inside the page's own 800ms budget before it starts the front, logs the measured
+milliseconds, and fails the flip (front never started, old colour untouched) if it never does.
