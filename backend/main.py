@@ -5163,13 +5163,13 @@ def _search_rate_limit(request: Optional[Request], signed_in: bool) -> Optional[
                 _SEARCH_RL[ip] = bucket
             else:
                 _SEARCH_RL.pop(ip, None)
+            # too_many() owns the wording: this bucket is keyed on the client IP, which
+            # on carrier CGNAT is shared by many members, so the reader is not
+            # necessarily the caller who filled it.
             return {
                 "limit": cap,
                 "window_seconds": int(window),
                 "retry_after": retry,
-                "message_telugu": (
-                    f"చాలా fast గా search చేస్తున్నారు — {retry} sec తర్వాత మళ్లీ try చెయ్యండి"
-                ),
             }
         bucket.append(now)
         _SEARCH_RL[ip] = bucket
@@ -11324,6 +11324,47 @@ def _email_ip_allow(ip: str, limit: int = 10) -> bool:
         return True
 
 
+def _email_ip_wait(ip: str, limit: int = 10) -> int:
+    """Seconds until this address's oldest counted request leaves the hour window."""
+    cutoff = (datetime.utcnow() - timedelta(hours=1)).isoformat()
+    with _EMAIL_IP_LOCK:
+        hits = [t for t in _EMAIL_IP_HITS.get(ip, []) if t > cutoff]
+    if len(hits) < limit:
+        return 0
+    try:
+        oldest = datetime.fromisoformat(hits[-limit])
+    except (IndexError, TypeError, ValueError):
+        return 60
+    return max(1, int((oldest + timedelta(hours=1) - datetime.utcnow()).total_seconds()) + 1)
+
+
+def _email_ip_refusal(ip: str, limit: int = 10) -> HTTPException:
+    """The 429 for the email per-address limit, in the same shape as the middleware one.
+
+    This bucket is keyed on the client IP, and one public address is commonly shared
+    behind carrier CGNAT, so the sentence says the limit is shared instead of telling
+    the reader they are the one sending too much. It carries the limit, the window and
+    Retry-After, and both languages, so English never falls back to a bare code.
+    """
+    wait = _email_ip_wait(ip, limit)
+    return HTTPException(
+        429,
+        detail={
+            "reason": "EMAIL_IP_LIMIT",
+            "message_en": ("Too many email codes were requested from this network in the last hour. "
+                           "This limit is shared by everyone on the same internet connection, so it "
+                           f"can be reached without you sending many requests. Try again in {wait} seconds."),
+            "message_telugu": ("ఈ network నుంచి గంటలో చాలా email codes అడిగారు. ఇది ఒకే internet "
+                               "connection వాడే అందరికీ పంచుకున్న పరిమితి — మీరు ఎక్కువ అడగకపోయినా ఇది "
+                               f"చేరుకోవచ్చు. {wait} సెకన్ల తర్వాత మళ్లీ ప్రయత్నించండి."),
+            "limit": limit,
+            "window_seconds": 3600,
+            "retry_after": wait,
+        },
+        headers={"Retry-After": str(wait)},
+    )
+
+
 def _email_daily_allow() -> None:
     """Global daily send cap (default 90 < Resend free 100/day). Attempted sends
     count even on rollback — conservative on purpose to protect the provider quota."""
@@ -11464,7 +11505,7 @@ def send_verify_email(payload: dict, request: Request):
     email binding must never ride on a session alone (session-forgery guard)."""
     ip = client_ip(request)  # F2: honor TRUSTED_PROXY_CIDRS; bare client.host buckets all users behind Caddy
     if not _email_ip_allow(ip):
-        raise HTTPException(429, "చాలా సార్లు ప్రయత్నించారు — 1 గంట ఆగి మళ్లీ ప్రయత్నించండి")
+        raise _email_ip_refusal(ip)
     d = payload or {}
     tsap_id = str(d.get("tsap_id", "")).strip().upper()
     password = str(d.get("password", ""))
@@ -11496,7 +11537,7 @@ def add_email(payload: dict, request: Request):
     email login or password recovery (_email_user needs email_verified)."""
     ip = client_ip(request)
     if not _email_ip_allow(ip):
-        raise HTTPException(429, "చాలా సార్లు ప్రయత్నించారు — 1 గంట ఆగి మళ్లీ ప్రయత్నించండి")
+        raise _email_ip_refusal(ip)
     d = payload or {}
     tsap_id = str(d.get("tsap_id", "")).strip().upper()
     password = str(d.get("password", ""))
@@ -11553,7 +11594,7 @@ def verify_email(payload: dict, request: Request):
     """Mark the account email verified with the emailed 8-digit code."""
     ip = client_ip(request)  # F2: honor TRUSTED_PROXY_CIDRS; bare client.host buckets all users behind Caddy
     if not _email_ip_allow(ip):
-        raise HTTPException(429, "చాలా సార్లు ప్రయత్నించారు — 1 గంట ఆగి మళ్లీ ప్రయత్నించండి")
+        raise _email_ip_refusal(ip)
     d = payload or {}
     tsap_id = str(d.get("tsap_id", "")).strip().upper()
     code = str(d.get("code", "")).strip()
@@ -11592,7 +11633,7 @@ def forgot_email(payload: dict, request: Request):
     never reveals whether the email belongs to an account."""
     ip = client_ip(request)  # F2: honor TRUSTED_PROXY_CIDRS; bare client.host buckets all users behind Caddy
     if not _email_ip_allow(ip):
-        raise HTTPException(429, "చాలా సార్లు ప్రయత్నించారు — 1 గంట ఆగి మళ్లీ ప్రయత్నించండి")
+        raise _email_ip_refusal(ip)
     d = payload or {}
     addr = str(d.get("email", "")).strip().lower()
     if not addr or not _EMAIL_RE.fullmatch(addr):
@@ -11611,7 +11652,7 @@ def reset_email(payload: dict, response: Response, request: Request):
     fresh hash, every prior token revoked, new session issued."""
     ip = client_ip(request)  # F2: honor TRUSTED_PROXY_CIDRS; bare client.host buckets all users behind Caddy
     if not _email_ip_allow(ip):
-        raise HTTPException(429, "చాలా సార్లు ప్రయత్నించారు — 1 గంట ఆగి మళ్లీ ప్రయత్నించండి")
+        raise _email_ip_refusal(ip)
     d = payload or {}
     addr = str(d.get("email", "")).strip().lower()
     code = str(d.get("code", "")).strip()
