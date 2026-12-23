@@ -82,7 +82,13 @@ if [ -n "$ARTIFACT" ]; then
 elif [ -f "$TAR" ]; then
   say "artefact already staged at $TAR"
 else
-  TAG="artifact-$S8"
+  # The tag is the publisher's, not this script's. release-artifact.yml:339 creates
+  # "artifact-${SHA:0:12}"; this line used eight characters, which matches the tag on a
+  # handful of older releases and 404s on everything published since. Two places build this
+  # name and this is the only one that was wrong. A few older releases carry an eight-character
+  # tag only (artifact-d4b71a15, artifact-5ad8e574): for one of those, stage the asset by hand
+  # with ARTIFACT=<path> rather than changing this line back.
+  TAG="artifact-${SHA:0:12}"
   base="https://github.com/$REPO_SLUG/releases/download/$TAG"
   # Anonymous first. The release assets on this repository are public, and a rebuild after a
   # total loss is exactly the moment nobody has a token to hand: on 2026-12-22 this script
