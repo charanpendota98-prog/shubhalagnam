@@ -321,6 +321,24 @@ if ! /home/ubuntu/bin/mv-verify-tree.sh --backend "${COLD_FRONT:-/nonexistent-tr
 fi
 say "cold-tree identity: front tree is exactly its manifest, backend tree is exactly the artefact's backend"
 
+# -- MIGRATION GATE, before anything is started ----------------------------------------------
+# Nothing in this script runs a migration. This checks that every migration the release carries is
+# either recorded by the store it applies to, or exempt in deploy/migrations.manifest.json with a
+# stated reason. It sits HERE, after the cold-tree identity check and before the static preflight,
+# so a refusal happens while the old colour is still serving: nothing started, nothing stopped,
+# Caddy untouched, no public gap. A gate that ran later could only refuse into a 502.
+MV_MIG_STATE_DIR="${MV_MIG_STATE_DIR:-/home/ubuntu/manavivaha-data/state}"
+MV_MIG_STORE="${MV_MIG_STORE:-/home/ubuntu/manavivaha-data/state/data_db.json}"
+if ! python3 /home/ubuntu/bin/mv-migration-gate.py \
+      --migrations-dir "${COLD_BACK:-/nonexistent-tree}/backend/migrations" \
+      --manifest /home/ubuntu/bin/migrations.manifest.json \
+      --state-dir "$MV_MIG_STATE_DIR" --store "$MV_MIG_STORE"; then
+  say "migration gate: a migration in this release is not recorded by its store and is not exempt -> nothing started, old colour serving, Caddy untouched"
+  result "did_not_start" "migration gate refused: a migration in the release is not recorded by the store it applies to, and carries no exemption reason; nothing started, old colour serving, Caddy untouched" ""
+  exit 2
+fi
+say "migration gate: every migration in the release is recorded by its store or exempt with a reason"
+
 # Static preflight: nothing is started and Caddy is not touched until these facts hold.
 if ! bash /home/ubuntu/bin/mv-preflight-flip.sh static "$NF_ECO" "$NB_ECO" "$NF_PORT" "$NB_PORT" "$OLD_F" "$OLD_B"; then
   result "did_not_flip" "static preflight refused; nothing started, old colour serving, Caddy untouched" ""

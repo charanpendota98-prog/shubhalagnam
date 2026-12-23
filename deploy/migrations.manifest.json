@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "comment": "One entry per migration, naming the store it applies to. The flip refuses when the release carries a migration whose store has not recorded it. A migration that is additive and safe to leave unapplied says so here, with the reason, and the reason is the thing a reviewer argues with.",
+  "stores": {
+    "identity_sqlite": {
+      "ledger": "table schema_migrations(version, applied_at)",
+      "database": "${MANA_VIVAHA_STATE_DIR}/identity_phase2.sqlite3"
+    },
+    "member_store_json": {
+      "ledger": "file member_store_migrations.json beside the store, {\"applied\": [versions]}",
+      "database": "${TSAP_DB_FILE}"
+    }
+  },
+  "migrations": [
+    {
+      "file": "backend/migrations/001_phase2_identity.sql",
+      "store": "identity_sqlite"
+    },
+    {
+      "file": "backend/migrations/002_phase3_to_12_enterprise.sql",
+      "store": "identity_sqlite"
+    },
+    {
+      "file": "backend/migrations/003_public_preview_consent.py",
+      "store": "member_store_json",
+      "additive_safe": true,
+      "reason": "up writes nothing at all, even with --apply: it prints row counts and stops. The field it describes, public_preview_consent, is absent on every record, and the running code reads it as u.get(field) is True, so absent, null, 0 and the string true all fail closed. Leaving it unapplied changes no behaviour; applying it also changes no behaviour."
+    }
+  ]
+}

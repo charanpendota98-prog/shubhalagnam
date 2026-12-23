@@ -7,7 +7,7 @@
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 DEST=${DEST:-/home/ubuntu/bin}
-FILES="mv-flip.sh mv-flip-refusals.sh mv-pm2.sh"
+FILES="mv-flip.sh mv-flip-refusals.sh mv-pm2.sh mv-migration-gate.py migrations.manifest.json"
 mode=install; [ "${1:-}" = "--check" ] && mode=check
 rc=0
 for f in $FILES; do
