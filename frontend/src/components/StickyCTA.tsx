@@ -76,7 +76,7 @@ export default function StickyCTA() {
               aria-current={active ? "page" : undefined}
             >
               <span
-                className={`flex items-center justify-center w-9 h-7 rounded-full transition-all duration-200 ${
+                className={`flex items-center justify-center w-9 h-7 max-w-full rounded-full transition-all duration-200 ${
                   active ? "bg-maroon-soft scale-110" : "group-active:bg-gray-100"
                 }`}
               >

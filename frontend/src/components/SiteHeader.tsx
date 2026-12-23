@@ -280,7 +280,7 @@ export default function SiteHeader() {
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   const groupTitle = (en: string, teL: string) => (
-    <div data-drawer-group="" className="px-4 pt-3 pb-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-gold-deep">
+    <div data-drawer-group="" className="px-4 pt-3 pb-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#7a5c12]">
       {te ? teL : en}
     </div>
   );
