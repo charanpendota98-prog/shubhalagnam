@@ -295,3 +295,13 @@ the page settles") and the dropped claim (shard 1 failing on the retrying
 **Cause.** The same shape as a guard whose allow-list grew, a checker that read the file the merge had replaced, and a probe that counted its own label as covered text: the instrument was working and the thing it measured was not the thing anyone thought.
 
 **Rule.** Run the suite the way the gate runs it as well as the way you run it, and assert the COUNT, not only that the tests passed. A suite that can report OK while running nothing can also lose a test without anyone noticing - so the file now carries a test that counts the suite's own test methods and fails when one disappears, proved by deleting one: `Ran 4 tests ... FAILED (failures=1)`.
+
+### 27. A created path is a claim on a name
+
+**Status: Convention (not CI-enforced).**
+
+**Symptom.** Two branches created the same path with different content, twice in one day: `docs/telugu-term-decisions.json` (one term on one branch, seven terms and three rules on the other) and `frontend/tests/fixed-element-text-cover.spec.ts` (257 lines from a squash, 571 lines on an unmerged branch). In both cases the loser would have been deleted silently while every check passed, because the surviving checker reads the file it just replaced - a decisions checker that reads the decisions file, a spec that is read by whichever merge won.
+
+**Cause.** A merge orders two claims on one name by landing order, not by content, and nothing in a green run can see what was lost.
+
+**Rule.** Before a branch merges, check every path it CREATES against main and against every other unmerged branch. A created path is a claim on a name, and two claims on one name are a silent deletion waiting for a merge order. The same logic applies to a file two patches both want to EDIT: if two of our own patches must land in a particular order to be correct, say so before applying either, and fold them into one patch rather than leaving a merge-order dependency between them.
