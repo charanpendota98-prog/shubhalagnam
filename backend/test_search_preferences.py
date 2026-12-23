@@ -548,6 +548,20 @@ check("R54 only the step that added somebody is marked as having added anybody",
       _flags)
 M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
 
+# The card has to explain the order. The explanation came from a legacy dict that
+# nothing has written since the save route moved to partner_preferences, so every row
+# arrived with no reasons while the order was computed from the member's real choices.
+M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
+with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
+    explained = c.get("/api/search?limit=50")
+_rows_x = explained.json().get("results") or []
+check("R55 every row explains the choices that ordered it",
+      bool(_rows_x) and all(row.get("preference_checks") for row in _rows_x)
+      and any(str(ch.get("key")) in {"castes", "caste", "age"} for ch in
+              (_rows_x[0].get("preference_checks") or [])),
+      [(row.get("tsap_id"), row.get("preference_checks")) for row in _rows_x[:2]])
+M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
+
 # Membership must not depend on the sort. Until this was fixed the whole preferences
 # block sat behind `elif not score_requested`, so a member who switched to the score
 # sort was shown profiles their age, community and marital choices exclude: two sorts
