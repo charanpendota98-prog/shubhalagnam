@@ -784,6 +784,10 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
   }, [loadPreferences]);
 
   const isGroom = myProfile?.gender === "Groom" || myProfile?.gender === "Male" || myProfile?.gender === "అబ్బాయి";
+  // A row can be waiting on the member's own answer about their gender. Until they
+  // answer, approval is refused, so the member has to be able to see the question.
+  const genderReview = (myProfile as (Row & { gender_review?: { state?: string; needs_answer?: boolean } }) | null)?.gender_review;
+  const needsGenderAnswer = Boolean(genderReview?.needs_answer);
   const displayJobs = isGroom ? BRIDE_PREFERRED_JOBS : GROOM_PREFERRED_JOBS;
 
   const toggleSubCaste = (s: string) => {
@@ -984,6 +988,20 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
           </div>
         )}
       </div>
+
+      {needsGenderAnswer && (
+        <div role="status" className="mb-4 rounded-2xl border border-amber-300 bg-amber-50 p-4">
+          <p className="text-sm font-black text-amber-900">
+            {te ? "మీ ప్రొఫైల్ ఒక్క సమాధానం కోసం వేచి ఉంది: వధువు లేదా వరుడు." : "Your profile is waiting on one answer from you: Bride or Groom."}
+          </p>
+          <p className="mt-1 text-xs text-amber-900/80">
+            {te ? "ఇందులో మీ తప్పు ఏమీ లేదు. రిజిస్ట్రేషన్ ఫారమ్ లో జరిగిన పొరపాటు వల్ల ఈ వివరం సరిగా నమోదు కాలేదు. మీరు చెప్పినదే రికార్డ్ అవుతుంది." : "Nothing you did wrong: a registration form fault set this detail. Your answer is what gets recorded."}
+          </p>
+          <Link href="/me/gender-confirm" className="mv-btn mt-3 inline-flex min-h-11 items-center px-4 text-xs font-black">
+            {te ? "నా సమాధానం ఇవ్వండి" : "Give my answer"}
+          </Link>
+        </div>
+      )}
 
       <form onSubmit={handleSave} className="mv-surface mv-surface__body space-y-6">
         {msg && <p ref={feedbackRef} role={msg.ok ? "status" : "alert"} className={`rounded-xl border p-3 text-sm ${msg.ok ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-rose-200 bg-rose-50 text-rose-900"}`}>{msg.text}</p>}
