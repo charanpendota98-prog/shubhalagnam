@@ -34,6 +34,10 @@ deploy/host/mv-release-drift.sh|mv-release-drift.sh
 deploy/host/mv-store-count.py|mv-store-count.py
 deploy/host/mv-verify-tree.sh|mv-verify-tree.sh
 deploy/host/store_subset.py|store_subset.py
+deploy/host/mv-flip-finish.sh|mv-flip-finish.sh
+deploy/host/mv-migrate-apply.py|mv-migrate-apply.py
+deploy/host/mv-migration-gate.py|mv-migration-gate.py
+deploy/host/migrations.manifest.json|migrations.manifest.json
 "
 
 while [ $# -gt 0 ]; do
