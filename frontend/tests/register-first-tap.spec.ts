@@ -28,7 +28,7 @@ async function openUnhydrated(page: import('@playwright/test').Page) {
 
 test('a tap the guard has to cancel is answered instead of swallowed', async ({page}) => {
   await openUnhydrated(page);
-  const hint = page.locator('#mv-register-not-ready');
+  const hint = page.locator('[data-mv-not-ready]');
   await expect(hint).toBeAttached();
 
   const cta = page.locator('form button[type="submit"]').first();
@@ -44,7 +44,7 @@ test('the answer does not claim the profile was created, and the form is still t
   await openUnhydrated(page);
   const before = (await page.locator('body').innerText()).length;
   await page.locator('form button[type="submit"]').first().click();
-  const hint = page.locator('#mv-register-not-ready');
+  const hint = page.locator('[data-mv-not-ready]');
   await expect(hint).toContainText(TAPPED);
   const after = (await page.locator('body').innerText()).length;
   // The only text that appeared is the hint: nothing was posted, nothing succeeded.
@@ -55,5 +55,5 @@ test('a ready page shows no hint at all', async ({page}) => {
   await page.route('**/api/**', (route) => route.fulfill({json: {success: true, items: [], plans: [], banners: [], offers: []}}));
   await page.goto('/register', {waitUntil: 'load'});
   await expect.poll(async () => page.evaluate(() => (window as any).__mvRegisterFormReady)).toBe(true);
-  await expect(page.locator('#mv-register-not-ready')).toBeHidden();
+  await expect(page.locator('[data-mv-not-ready]')).toBeHidden();
 });
