@@ -581,6 +581,90 @@ check("R57 the empty answer names the choice doing the excluding and what droppi
       (_nb.get("preferences") or {}).get("closest_relaxation"))
 M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
 
+# A blank value is unknown, not a mismatch, in the ROUTE'S OWN FILTERS as well as in the
+# gates: a member who never stated a field must not vanish because someone filtered on
+# it. Three of the eleven filters are exercised here - income, height and diet - because
+# they are the three that emptied a page outright.
+_blank = member("BLANK1", "Female", "Kamma", "Guntur", 26, "2026-12-16T09:00:00+00:00")
+# The fixture's default income is a stated 10 LPA, so an income filter passed on this
+# member would prove nothing. Blank it: this member has stated no income at all.
+_blank["salary"] = ""
+M.DB_USERS.append(_blank)
+with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
+    sal_filter = c.get("/api/search?limit=50&salary_min=500000")
+    ht_filter = c.get("/api/search?limit=50&height_max=170")
+    diet_filter = c.get("/api/search?limit=50&diet=Vegetarian")
+check("R58 a member with no income stated is not hidden by an income filter",
+      "BLANK1" in ids(sal_filter), ids(sal_filter))
+check("R59 a member with no height stated is not hidden by a height filter",
+      "BLANK1" in ids(ht_filter), ids(ht_filter))
+check("R60 a member with no diet stated is not hidden by a diet filter",
+      "BLANK1" in ids(diet_filter), ids(diet_filter))
+M.DB_USERS.remove(_blank)
+
+# A height bound typed in centimetres is a height, not a bound of zero: "170" used to
+# parse as unknown, and the route read the unknown as a real upper bound and emptied
+# the page. A parse that fails must never silently become a filter.
+M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
+with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
+    cm_filter = c.get("/api/search?limit=50&height_max=170")
+check("R61 a centimetre height bound filters instead of emptying the page",
+      len(ids(cm_filter)) > 0, ids(cm_filter))
+
+# The same rule for every filter the route applies to a field a member states, not only
+# the three above: caste, sub_caste, district, state, education, marital_status,
+# mother_tongue, family_type, diet, height, salary. One member states none of them and
+# must survive all eleven; one member states the other value in each and must still be
+# dropped by it, or the sweep would pass on a route whose filters had stopped filtering.
+_ghost = member("BLANK2", "Female", "", "", 26, "2026-12-16T09:00:00+00:00")
+_ghost.update({"caste": "", "sub_caste": "", "district": "", "state": "",
+               "education": "", "marital_status": "", "mother_tongue": "",
+               "family_type": "", "diet": "", "height": "", "salary": ""})
+_stated = member("STATED1", "Female", "Kamma", "Guntur", 26, "2026-12-16T09:00:00+00:00")
+_stated.update({"sub_caste": "Chowdary", "state": "Telangana", "education": "B.Sc",
+                "marital_status": "Divorced", "mother_tongue": "Tamil",
+                "family_type": "Joint", "diet": "Non-Vegetarian",
+                "height": "150 cm", "salary": "3 LPA"})
+M.DB_USERS.extend([_ghost, _stated])
+_sweep_qs = ["caste=Reddy", "sub_caste=Balija", "district=Hyderabad", "state=Karnataka",
+             "education=M.Tech", "marital_status=Never Married", "mother_tongue=Telugu",
+             "family_type=Nuclear", "diet=Vegetarian", "height_max=140",
+             "salary_min=2000000"]
+_sweep = {}
+with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
+    _unfiltered = ids(c.get("/api/search?limit=50"))
+    for _q in _sweep_qs:
+        _sweep[_q] = ids(c.get(f"/api/search?limit=50&{_q}"))
+check("R63 a member who stated none of the eleven filtered fields survives every one",
+      "BLANK2" in _unfiltered and all("BLANK2" in _sweep[q] for q in _sweep_qs),
+      {q: ("BLANK2" in _sweep[q]) for q in _sweep_qs})
+check("R64 the same eleven filters still drop a member who stated the other value",
+      all("STATED1" not in _sweep[q] for q in _sweep_qs),
+      {q: ("STATED1" in _sweep[q]) for q in _sweep_qs})
+M.DB_USERS[:] = [u for u in M.DB_USERS if u.get("tsap_id") not in ("BLANK2", "STATED1")]
+
+# The stored band is brought up to date the same way every other preference route does
+# it: a member who registered at 24 must not still filter 18-23 at 30.
+_old_band = M._default_age_band(24, "Groom")
+M.DB_USERS[0]["dob"] = "1996-01-01"
+M.DB_USERS[0]["created_at"] = "2020-01-01T09:00:00+00:00"   # registered at 24, now 30
+M.DB_USERS[0]["partner_preferences"] = {"age_min": _old_band[0], "age_max": _old_band[1],
+                                        "saved_at": "2024-01-01T09:00:00+00:00"}
+with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
+    _aged_resp = c.get("/api/search?limit=50")
+aged = _aged_resp.json()
+_band = (aged.get("preferences") or {})
+# With the band brought up to date (24-29) the three Kamma women at 25 and 26 are
+# inside it and nothing needs widening. With the band left at the registration value
+# (18-23) nobody would be inside it and the route would have widened instead.
+check("R62 the search uses the up-to-date age band, not the one written at registration",
+      set(ids(_aged_resp)) == {"IN001", "EDU1", "EDU2"}
+      and _band.get("applied") is True and _band.get("widened") is False,
+      (ids(_aged_resp), _band))
+M.DB_USERS[0].pop("dob", None)
+M.DB_USERS[0]["created_at"] = "2026-12-01T09:00:00+00:00"
+M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
+
 # Membership must not depend on the sort. Until this was fixed the whole preferences
 # block sat behind `elif not score_requested`, so a member who switched to the score
 # sort was shown profiles their age, community and marital choices exclude: two sorts

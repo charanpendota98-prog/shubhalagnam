@@ -5422,6 +5422,19 @@ def _member_age_num(user: dict) -> int:
         return 0
 
 
+def _unknown_keeps(value, matches) -> bool:
+    """A blank value is unknown, not a mismatch.
+
+    The route's own filters used to drop a candidate whose field was empty, so a member
+    who never stated an income vanished the moment anyone filtered by income - the
+    opposite of the rule the preference gates follow one layer down, in the same
+    request. Not stating a field must never hide a member from someone filtering on it.
+    """
+    if not str(value or "").strip():
+        return True
+    return bool(matches)
+
+
 def _matching_preferences(user: dict) -> dict:
     """The member's saved preferences with the age band brought up to date.
 
@@ -12351,19 +12364,27 @@ def advanced_search(
     if caste:
         c_list = [c.strip().lower() for c in str(caste).split(",") if c.strip()]
         if c_list:
-            items = [u for u in items if any(c in str(u.get("caste", "")).lower() or c in str(u.get("sub_caste", "")).lower() for c in c_list)]
+            items = [u for u in items if _unknown_keeps(
+                str(u.get("caste", "")) + str(u.get("sub_caste", "")),
+                any(c in str(u.get("caste", "")).lower() or c in str(u.get("sub_caste", "")).lower()
+                    for c in c_list))]
     if sub_caste:
         sc_list = [sc.strip().lower() for sc in str(sub_caste).split(",") if sc.strip()]
         if sc_list:
-            items = [u for u in items if any(sc in str(u.get("sub_caste", "")).lower() for sc in sc_list)]
+            items = [u for u in items if _unknown_keeps(
+                u.get("sub_caste"), any(sc in str(u.get("sub_caste", "")).lower() for sc in sc_list))]
     if district:
         d_list = [d.strip().lower() for d in str(district).split(",") if d.strip()]
         if d_list:
-            items = [u for u in items if any(d in str(u.get("district", "")).lower() or d in str(u.get("current_city", "")).lower() for d in d_list)]
+            items = [u for u in items if _unknown_keeps(
+                str(u.get("district", "")) + str(u.get("current_city", "")),
+                any(d in str(u.get("district", "")).lower() or d in str(u.get("current_city", "")).lower()
+                    for d in d_list))]
     if state:
         s_list = [s.strip().upper() for s in str(state).split(",") if s.strip()]
         if s_list:
-            items = [u for u in items if any(s == str(u.get("state", "")).upper() for s in s_list)]
+            items = [u for u in items if _unknown_keeps(
+                u.get("state"), any(s == str(u.get("state", "")).upper() for s in s_list))]
     if job:
         j_list = [j.strip().lower() for j in str(job).split(",") if j.strip()]
         if j_list:
@@ -12377,7 +12398,8 @@ def advanced_search(
     if education:
         e_list = [e.strip().lower() for e in str(education).split(",") if e.strip()]
         if e_list:
-            items = [u for u in items if any(e in str(u.get("education", "")).lower() for e in e_list)]
+            items = [u for u in items if _unknown_keeps(
+                u.get("education"), any(e in str(u.get("education", "")).lower() for e in e_list))]
     # 💍 First/second marriage labels are normalized through one alias-aware policy.
     _marital_raw = str(marital_status or "").lower()
     _second_marriage_filter = second_marriage or any(
@@ -12405,8 +12427,9 @@ def advanced_search(
             return bool(selected and selected in actual)
 
         if m_list:
-            items = [u for u in items
-                     if any(_matches_marital_filter(u.get("marital_status"), selected) for selected in m_list)]
+            items = [u for u in items if _unknown_keeps(
+                u.get("marital_status"),
+                any(_matches_marital_filter(u.get("marital_status"), selected) for selected in m_list))]
     selected_marital_values = [value.strip() for value in str(marital_status or "").split(",") if value.strip()]
     children_filter_ignored = bool(selected_marital_values) and all(
         is_never_married_status(value) for value in selected_marital_values
@@ -12447,7 +12470,9 @@ def advanced_search(
     if mother_tongue:
         mt_terms = [term.strip().casefold() for term in str(mother_tongue).split(",") if term.strip()]
         if mt_terms:
-            items = [u for u in items if any(t in str(u.get("mother_tongue", "")).strip().casefold() for t in mt_terms)]
+            items = [u for u in items if _unknown_keeps(
+                u.get("mother_tongue"),
+                any(t in str(u.get("mother_tongue", "")).strip().casefold() for t in mt_terms))]
     if country:
         c_terms = [term.strip().casefold() for term in str(country).split(",") if term.strip()]
         if c_terms:
@@ -12468,12 +12493,14 @@ def advanced_search(
     if family_type:
         ft_terms = [term.strip().casefold() for term in str(family_type).split(",") if term.strip()]
         if ft_terms:
-            items = [u for u in items if str(u.get("family_type", "")).strip().casefold() in ft_terms]
+            items = [u for u in items if _unknown_keeps(
+                u.get("family_type"), str(u.get("family_type", "")).strip().casefold() in ft_terms)]
     if diet:
         # Members who never set a diet stay unknown and never match a diet selection.
         diet_terms = [term.strip().casefold() for term in str(diet).split(",") if term.strip()]
         if diet_terms:
-            items = [u for u in items if str(u.get("diet", "")).strip().casefold() in diet_terms]
+            items = [u for u in items if _unknown_keeps(
+                u.get("diet"), str(u.get("diet", "")).strip().casefold() in diet_terms)]
     gothram_exclusion = {"requested": bool(skip_same_gothram), "applied": False, "reason": ""}
     if skip_same_gothram:
         # Explicit opt-in only. Uses the signed-in member's own stored gothram; profiles whose
@@ -12501,17 +12528,32 @@ def advanced_search(
                  and any(spotlight._profile_photo_url(value) for value in (
                      (u.get("photo_urls") if isinstance(u.get("photo_urls"), list) else []) + [u.get("photo_url")]
                  ))]
-    items = [u for u in items if age_min <= _member_age_num(u) <= age_max]
+    items = [u for u in items
+             if not _member_age_num(u) or age_min <= _member_age_num(u) <= age_max]
     if salary_max:
         def _sal_within_max(u):
             lo_inr, hi_inr = ECOSYSTEM3.parse_salary_bounds_inr(u.get("salary", ""))
             # A range like 8–12L matches salary_max=10L if its lower bound is <= salary_max
-            return hi_inr > 0 and lo_inr <= salary_max
+            if hi_inr <= 0:
+                return True          # no stated income: unknown, not out of range
+            return lo_inr <= salary_max
         items = [u for u in items if _sal_within_max(u)]
     if height_min or height_max:
         from quality import _height_cm
-        lo_cm, hi_cm = _height_cm(height_min) if height_min else 0, _height_cm(height_max) if height_max else 999
-        items = [u for u in items if _height_cm(u.get("height")) and lo_cm <= _height_cm(u.get("height")) <= hi_cm]
+        # A bound that could not be parsed is UNKNOWN, not zero: reading 0 as a real
+        # upper bound emptied the page for a member who typed their height in
+        # centimetres. An unparseable bound is dropped from the filter instead.
+        lo_cm = _height_cm(height_min) if height_min else 0
+        hi_cm = _height_cm(height_max) if height_max else 999
+        if height_min and not lo_cm:
+            lo_cm = 0
+        if height_max and not hi_cm:
+            hi_cm = 999
+        if not lo_cm and hi_cm == 999:
+            pass
+        items = [u for u in items if _unknown_keeps(
+            u.get("height"),
+            _height_cm(u.get("height")) and lo_cm <= _height_cm(u.get("height")) <= hi_cm)]
     if dosham:
         dosham_terms = [term.strip().lower() for term in str(dosham).split(",") if term.strip()]
         if dosham_terms:
@@ -12541,6 +12583,8 @@ def advanced_search(
     if salary_min:
         def _sal_meets_min(u):
             _, hi_inr = ECOSYSTEM3.parse_salary_bounds_inr(u.get("salary", ""))
+            if hi_inr <= 0:
+                return True          # no stated income: unknown, not below the floor
             return hi_inr >= salary_min
         items = [u for u in items if _sal_meets_min(u)]
     if q:
@@ -12569,6 +12613,13 @@ def advanced_search(
     # same quiet overrule in a different costume.
     saved_prefs = (viewer or {}).get("partner_preferences") if viewer else None
     saved_prefs = saved_prefs if isinstance(saved_prefs, dict) else {}
+    if saved_prefs:
+        # The band is written once and never moves, so a member who registered at 24
+        # still filtered 18-23 at 30. Every other preference route already brings it up
+        # to date; this one - the page members actually browse - did not. It only
+        # touches a band the member never edited, which is why it cannot override a
+        # choice they made.
+        saved_prefs = _matching_preferences(dict(viewer, partner_preferences=saved_prefs))
     prefs_met: Dict[str, int] = {}
     prefs_checked: Dict[str, int] = {}
     preferences = {"saved": bool(saved_prefs), "applied": False, "widened": False,
