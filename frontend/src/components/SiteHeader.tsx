@@ -12,7 +12,7 @@ import {
   Home, HeartHandshake, RefreshCw, Star, Megaphone, Users, Wallet, Gift,
   Sparkles, ChevronDown, ScrollText, Scale, Coffee, IdCard, MapPin,
   CalendarDays, BookOpen, Store, ShieldCheck, BadgeCheck, UserCircle2,
-  UserPlus, Landmark, ClipboardList, LogOut, Smartphone,
+  UserPlus, Landmark, ClipboardList, LogOut, Smartphone, HelpCircle,
   type LucideIcon,
 } from "lucide-react";
 
@@ -51,6 +51,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
   "/vendors": Store,
   "/safety": ShieldCheck,
   "/verify": BadgeCheck,
+  "/help": HelpCircle,
 };
 const NavIcon = ({ href, className = "w-4 h-4" }: { href: string; className?: string }) => {
   const Icon = ICON_MAP[href] || Sparkles;
@@ -462,6 +463,18 @@ export default function SiteHeader() {
               inert={!moreOpen}
               className={`absolute right-0 top-full mt-1.5 w-64 max-h-[min(75vh,36rem)] overflow-y-auto bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-gold/30 p-2 transition-all duration-200 z-50 ${moreOpen ? "visible opacity-100 translate-y-0" : "invisible pointer-events-none opacity-0 translate-y-2"}`}
             >
+              {/* The menu disclosure is hidden from 1366 up, so the same entry lives
+                  here for the widths where that menu does not exist. */}
+              <Link
+                href="/help"
+                aria-current={isActive("/help") ? "page" : undefined}
+                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition ${isActive("/help") ? "bg-maroon text-white" : "text-ink/80 hover:bg-gold/10 hover:text-maroon"}`}
+              >
+                <span className="w-5 flex items-center justify-center shrink-0">
+                  <NavIcon href="/help" className="w-4 h-4" />
+                </span>
+                <Duo en="Help" te="సహాయం" />
+              </Link>
               {NAV_DESKTOP_MORE.map((item) => (
                 <Link
                   key={item.href}
@@ -551,6 +564,23 @@ export default function SiteHeader() {
               className="mobile-menu min-[1366px]:hidden"
             >
               <div ref={mobileMenuPanelRef} className="mobile-menu__panel bg-[#fffdf8] shadow-xl border-t border-gold/25 px-4 pt-1 pb-4 overscroll-contain menu-scroll">
+                {/* Help is the first thing in the menu, on every route. It used to be
+                    a floating pill in the bottom-right corner, which covered the
+                    contents index on /privacy at 390 (the link's own centre returned
+                    the pill from elementFromPoint) and the max-height select on the
+                    home search card at 1280. The launcher itself now sits in its slot
+                    above the footer; this entry is what keeps help reachable from
+                    anywhere without a floating layer. */}
+                <Link
+                  href="/help"
+                  aria-current={isActive("/help") ? "page" : undefined}
+                  className="mb-2 flex min-h-11 items-center gap-2.5 rounded-xl border border-maroon/25 bg-white px-3 py-2.5 text-sm font-bold text-maroon"
+                >
+                  <span className="w-6 flex items-center justify-center text-maroon/70">
+                    <NavIcon href="/help" className="w-[18px] h-[18px]" />
+                  </span>
+                  <Duo en="Help" te="సహాయం" />
+                </Link>
                 <div className={`mb-2 grid ${sessionOk ? "grid-cols-2 gap-2" : "grid-cols-1"} border-b border-gold/25 pb-3`}>
                   <Link
                     href={sessionOk ? "/me" : "/login"}
