@@ -14,6 +14,12 @@ missing manifest, a missing migrations directory and an unreadable ledger are al
 exit 3, because a gate that cannot see its subject must not pass and must not be distinguishable
 from a gate that saw a problem.
 
+WHAT A REFUSAL MEANS INSIDE A FLIP: the gate runs after the cold-tree identity check and before the
+static preflight, so it is reached before the new colour starts and long before the old backend is
+stopped. A refusal at "migration gate:" therefore means this gate did its job with the old colour
+still serving: the new colour never started and Caddy was never touched. Anything that refuses at a
+later line is a different refusal and should be read as one.
+
 WHERE IT RUNS: early in mv-flip.sh, before the new colour is started and long before the old backend
 is stopped, so a refusal costs nothing public.
 """
