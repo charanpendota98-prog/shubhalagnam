@@ -138,12 +138,12 @@ def ph_qr_minutes(lang: str) -> str:
     return str(int(_lazy("contact_reveal").TTL_SECONDS) // 60)
 
 
-def ph_support_form(lang: str) -> str:
-    """The support form in the chat: the route that provably works.
+def ph_erasure_grace_days(lang: str) -> str:
+    return str(_lazy("erasure").grace_days())
 
-    The address beside it is the owner's chosen public contact (14 Nov 2026). Whether mail sent to it is
-    read has never been established, so it is offered as the second way to reach him, not the only one.
-    """
+
+def ph_support_form(lang: str) -> str:
+    """Name the in-chat ticket handoff, not a public support mailbox."""
     return ("the support form (Support → Talk to a person)" if lang == "en"
             else "support form (Support → Talk to a person)")
 
@@ -162,6 +162,7 @@ PLACEHOLDERS: Dict[str, Callable[[str], str]] = {
     "DAILY_REQUEST_CAP": ph_daily_cap,
     "QR_MINUTES": ph_qr_minutes,
     "SUPPORT_FORM": ph_support_form,
+    "ERASURE_GRACE_DAYS": ph_erasure_grace_days,
 }
 for _k, _v in POLICY.items():
     PLACEHOLDERS[_k] = (lambda val: (lambda lang: val))(_v)
@@ -451,10 +452,16 @@ CARDS: List[Dict] = [
       sensitive=True, keywords=["advance", "money", "scam", "fraud", "cheating"]),
     C("account_delete", "privacy", "/privacy",
       ("Delete my account", "Account delete చేయడం"),
-      ("Yes. Your account page has two actions: Hide profile keeps the record, Delete my account erases it 14 days after you confirm.",
-       "అవును. మీ ఖాతా పేజీలో రెండు పనులు ఉన్నాయి: Hide profile రికార్డ్ ఉంచుతుంది, Delete my account మీరు ఒప్పుకున్న 14 రోజుల తర్వాత డేటాను తొలగిస్తుంది."),
-      ("Hide profile takes your profile out of search, withdraws your open requests and ends contacts you had accepted; the record stays, and you can sign in and show the profile again. Delete my account erases your name, phone, email, password, profile details, photographs, the registration draft, verification documents and the notes on your interest requests, on the exact date we show you before you confirm. What stays after that date: an account id with no personal data, your interest requests with the note blanked and you shown as \"Removed member\", the payment records tax law requires us to keep, and one audit line that the account existed and was erased. Deleting does not pay out credits in cash; after a hide the balance stays on the account and is there when you come back. If you cannot sign in, raise a ticket in {{SUPPORT_FORM}}.",
-       "Hide profile చేస్తే మీ profile search నుంచి తీసేయబడుతుంది, మీరు పంపిన/అందుకున్న requests వెనక్కి తీసుకోబడతాయి, మీరు ఆమోదించిన సంప్రదింపులు ముగుస్తాయి; రికార్డ్ ఉంటుంది, మళ్లీ sign in చేసి ప్రొఫైల్ చూపించుకోవచ్చు. Delete my account చేస్తే మీ పేరు, ఫోన్, ఇమెయిల్, పాస్‌వర్డ్, ప్రొఫైల్ వివరాలు, ఫోటోలు, registration draft, verification పత్రాలు, మరియు interest requests లోని note పాఠ్యం తొలగించబడతాయి — మీరు ఒప్పుకునే ముందే చూపించే ఖచ్చితమైన తేది నాడు. ఆ తర్వాత మిగిలేది: వ్యక్తిగత వివరాలు లేని ఖాతా id, note తొలగించి మీరు \"Removed member\" గా కనిపించే interest requests, పన్ను చట్టం కోసం ఉంచే payment రికార్డులు, మరియు ఖాతా ఉండింది, తొలగించబడింది అనే ఒక audit లైన్. తొలగింపు credits ను డబ్బుగా ఇవ్వదు; Hide తర్వాత బ్యాలెన్స్ ఖాతాతోనే ఉంటుంది, తిరిగి వచ్చినప్పుడు అలాగే ఉంటుంది. Sign in అవ్వలేకపోతే {{SUPPORT_FORM}} లో ticket పెట్టండి."),
+      ("Yes. Use Delete my account if it appears on your account page. Hide profile keeps your record.",
+       "అవును. మీ ఖాతా పేజీలో Delete my account కనిపిస్తే దాన్ని వాడండి. Hide profile చేస్తే మీ రికార్డు అలాగే ఉంటుంది."),
+      ("Hide profile takes you out of search, withdraws open requests and ends access to contacts you accepted. You can sign in to show your profile again. "
+       "For deletion, the account page shows what is erased, what stays and the scheduled date before you confirm. The grace period is {{ERASURE_GRACE_DAYS}} days from confirmation. You can sign in and restore your account before that date. Once erasure is complete, it cannot be undone. "
+       "Some payment and audit records stay, and older backups may still contain data until they rotate out. Deletion does not pay out credits in cash. "
+       "If you cannot sign in or do not see Delete my account, ask for help with erasure in {{SUPPORT_FORM}}.",
+       "Hide profile చేస్తే మీ profile search లో కనిపించదు, ఇంకా తెరిచి ఉన్న requests వెనక్కి వెళ్తాయి, మీరు accept చేసిన contacts కి access ఆగిపోతుంది. మళ్లీ sign in చేసి మీ profile చూపించుకోవచ్చు. "
+       "Delete my account చేస్తే ఏమి తొలగుతుంది, ఏమి ఉంటుంది, తొలగింపుకు నిర్ణయించిన తేదీ ఏది అనేవి మీరు confirm చేసే ముందే మీ ఖాతా పేజీలో కనిపిస్తాయి. Confirm చేసిన తర్వాత {{ERASURE_GRACE_DAYS}} రోజుల గడువు ఉంటుంది. ఆ తేదీకి ముందు sign in చేసి మీ ఖాతాను తిరిగి పొందవచ్చు. తొలగింపు పూర్తయ్యాక ఖాతాను తిరిగి పొందలేరు. "
+       "కొన్ని payment, audit రికార్డులు ఉంటాయి. పాత backups తొలగే వరకు వాటిలో మీ వివరాలు ఉండొచ్చు. ఖాతా తొలగిస్తే credits డబ్బుగా రావు. "
+       "Sign in అవ్వలేకపోతే లేదా Delete my account కనిపించకపోతే, ఖాతా తొలగింపుకు {{SUPPORT_FORM}} లో సహాయం అడగండి."),
       ["delete my account", "how to delete my data", "remove my profile permanently", "erase my information", "close my account",
        "account delete ela", "naa data delete cheyali", "profile permanent ga teeseyali", "account close cheyali",
        "అకౌంట్ డిలీట్ చేయాలి", "నా data తొలగించాలి", "ప్రొఫైల్ శాశ్వతంగా తీసేయాలి"],
