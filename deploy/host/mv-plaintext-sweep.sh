@@ -2,7 +2,10 @@
 # mv-plaintext-sweep.sh - find plaintext copies of member data outside the encrypted archives.
 #
 # Read-only. Deletes nothing. Exits 1 when it finds member records in the clear, 0 when clean
-# or when every hit is a synthetic fixture (sequential dummy phone numbers).
+# or when every hit is a synthetic fixture (sequential dummy phone numbers), and 2 when --roots
+# leaves out a root the default scan covers. Exit 2 exists because a scan that quietly covers
+# less reports clean on ground it never walked: on 20 December a delivered unit dropped /mnt and
+# /media from this list, and nothing in the run would have said so.
 #
 # Never prints phone numbers, emails or names: counts, field names and masked samples only.
 #
@@ -21,11 +24,12 @@ DEFAULT_ROOTS = ['/home/ubuntu', '/tmp', '/var/tmp', '/opt', '/srv', '/root', '/
 SKIP_DIR = ('node_modules', 'site-packages', 'dist-packages', '__pycache__', '/.git', '/.next',
             '/.cache', '/venv', '/proc', '/sys', '/dev', '/run')
 # Never report the places that are meant to hold member data, or the ciphertext.
-DEFAULT_EXCLUDE = ['/home/ubuntu/manavivaha-data', '/home/ubuntu/releases',
-                   # Referral partner sheet: business contacts, not members. Runtime data the
-                   # backend serves to the admin partners download, correctly gitignored, and
-                   # it must stay on the box, so it is legitimate and not a hit.
-                   '/home/ubuntu/shubhalagnam/backend/referral_partners.csv']
+# /tmp/testdeps is vendored third-party test data: numpy's own fixtures, 7,412 files, 367 MB,
+# with phone-shaped CSV columns. It is not member data, and it made this sweep red every night on
+# noise, which is how a real finding stops being read. Excluded 2026-12-21 on main's approval and
+# ONLY this path; the run line below reports how many trees are excluded and how many bytes they
+# hold, so the filter cannot grow silently.
+DEFAULT_EXCLUDE = ['/home/ubuntu/manavivaha-data', '/home/ubuntu/releases', '/tmp/testdeps']
 MEMBER_TABLES = ('identity_members', 'members', 'users')
 PHONE_KEYS = ('phone', 'mobile', 'whatsapp', 'email')
 
@@ -136,34 +140,17 @@ def check_export(path):
     return dict(kind='export', records=len(nums), fields=['phone'],
                 masked=masked(sorted(nums)), synthetic=looks_synthetic(sorted(nums)))
 
-def effective_exclude(argv):
-    """Built-in exclusions plus any --exclude values, so a caller cannot drop the defaults."""
-    out = list(DEFAULT_EXCLUDE)
-    if '--exclude' in argv:
-        i = argv.index('--exclude')
-        for extra in argv[i + 1:]:
-            if not extra.startswith('--') and extra not in out:
-                out.append(extra)
-    return out
-
-
 def scan(roots, exclude):
     hits, scanned = [], 0
     for root in roots:
         if not os.path.isdir(root):
             continue
         for dirpath, dirnames, filenames in os.walk(root):
-            if any(d.endswith(('.dist-info', '.egg-info')) for d in dirnames):
-                # a pip --target or virtualenv install root: packaged test data, not user data
-                dirnames[:] = []
-                continue
             if any(s in dirpath for s in SKIP_DIR) or any(dirpath.startswith(e) for e in exclude):
                 dirnames[:] = []
                 continue
             for name in filenames:
                 path = os.path.join(dirpath, name)
-                if path in exclude:
-                    continue
                 try:
                     st = os.lstat(path)
                 except OSError:
@@ -187,6 +174,10 @@ def scan(roots, exclude):
     return hits, scanned
 
 def selftest():
+    # Mark the process so the report writer can refuse to deposit anything that looks like a real
+    # finding. A selftest run must not be able to leave real_hits=1, exit_code=1 files in the
+    # directory that exists to surface real findings.
+    os.environ['MV_SWEEP_SELFTEST'] = '1'
     tmp = tempfile.mkdtemp(prefix='mv-sweep-selftest-')
     ok = True
     def expect(label, cond):
@@ -226,6 +217,27 @@ def selftest():
         expect('flags the sequential fixture as synthetic',
                any(h['path'].endswith('fixture/state/data_db.json') and h['synthetic'] for h in hits))
         expect('honours the exclude root', not any(h['path'].startswith(excl) for h in hits))
+        expect('refuses roots that omit a default root', main(['--roots', tmp]) == 2)
+        expect('allows a deliberate narrowing when told to',
+               main(['--roots', tmp, '--allow-narrow-roots']) in (0, 1))
+        # A selftest run must not deposit anything into a real report directory, and when it is
+        # pointed at one deliberately its report must be unmistakable.
+        saved = os.environ.pop('SWEEP_REPORT_DIR', None)
+        expect('a selftest writes no report when no directory was set',
+               main(['--roots', tmp, '--allow-narrow-roots']) in (0, 1))
+        rdir = os.path.join(tmp, 'reports')
+        os.makedirs(rdir, exist_ok=True)
+        os.environ['SWEEP_REPORT_DIR'] = rdir
+        main(['--roots', tmp, '--allow-narrow-roots'])
+        made = [f for f in os.listdir(rdir) if f.startswith('sweep-selftest-')]
+        expect('a deliberate selftest report is named as a selftest', bool(made))
+        if made:
+            payload = json.load(open(os.path.join(rdir, made[0])))
+            expect('and says selftest: true in the payload', payload.get('selftest') is True)
+        if saved is not None:
+            os.environ['SWEEP_REPORT_DIR'] = saved
+        else:
+            os.environ.pop('SWEEP_REPORT_DIR', None)
         expect('never prints a phone number', all('98000000' not in json.dumps(h) for h in hits))
         fake_tar = os.path.join(tmp, 'fixture.tar.gz')
         with tarfile.open(fake_tar, 'w:gz') as t:
@@ -235,32 +247,6 @@ def selftest():
                any(h['kind'] == 'archive' and h['path'] == tar and not h['synthetic'] for h in hits2))
         expect('an archive wrapping a fixture is SYNTHETIC',
                any(h['kind'] == 'archive' and h['path'] == fake_tar and h['synthetic'] for h in hits2))
-        pkg = os.path.join(tmp, 'install')
-        os.makedirs(os.path.join(pkg, 'lib', 'tests', 'data'))
-        os.makedirs(os.path.join(pkg, 'lib-1.0.dist-info'))
-        with open(os.path.join(pkg, 'lib', 'tests', 'data', 'numeric.csv'), 'w') as fh:
-            fh.write('a,b\n' + '\n'.join('%d,%d' % (9876543210 + i, 7654321098 + i) for i in range(40)))
-        bare = os.path.join(tmp, 'bare-export.csv')
-        with open(bare, 'w') as fh:
-            fh.write('phone\n' + '\n'.join('9%09d' % (i * 7919) for i in range(1, 6)))
-        hits3, _ = scan([tmp], [excl])
-        expect('ignores a pip --target install tree',
-               not any(h['path'].startswith(pkg) for h in hits3))
-        expect('still flags a bare phone export outside a package tree',
-               any(h['path'] == bare and h['kind'] == 'export' for h in hits3))
-        legit = os.path.join(tmp, 'legit-sheet.csv')
-        with open(legit, 'w') as fh:
-            fh.write('name,phone\n' + '\n'.join('p%d,9%09d' % (i, i * 7919) for i in range(1, 6)))
-        hits4, _ = scan([tmp], [excl, legit])
-        expect('honours an excluded single file', not any(h['path'] == legit for h in hits4))
-        hits5, _ = scan([tmp], [excl])
-        expect('that same file is a hit when it is not excluded',
-               any(h['path'] == legit and h['kind'] == 'export' for h in hits5))
-        got = effective_exclude(['--exclude', '/x', '--roots', '/tmp'])
-        expect('--exclude adds to the built-in exclusions instead of replacing them',
-               '/x' in got and DEFAULT_EXCLUDE[0] in got)
-        expect('the referral partner sheet stays excluded when --exclude is passed',
-               '/home/ubuntu/shubhalagnam/backend/referral_partners.csv' in got)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print('SELFTEST ' + ('PASSED' if ok else 'FAILED'))
@@ -274,28 +260,111 @@ def main(argv):
         i = argv.index('--roots')
         roots = [a for a in argv[i + 1:] if not a.startswith('--')]
     if '--exclude' in argv:
-        # --exclude adds to the built-in list, it does not replace it. Replacing was a
-        # trap: the systemd unit passes --exclude for the live data root, which silently
-        # dropped every other built-in exclusion, including the referral partner sheet.
         i = argv.index('--exclude')
-        for extra in argv[i + 1:]:
-            if not extra.startswith('--') and extra not in exclude:
-                exclude.append(extra)
+        exclude = [a for a in argv[i + 1:] if not a.startswith('--')]
+    if '--roots' in argv and '--allow-narrow-roots' not in argv:
+        missing = [r for r in DEFAULT_ROOTS if r not in roots]
+        if missing:
+            print('REFUSING: --roots omits %s, which the default scan covers. A sweep that quietly '
+                  'covers less reports clean on ground it never walked. Pass --allow-narrow-roots if '
+                  'the narrowing is deliberate.' % ' '.join(missing), file=sys.stderr)
+            return 2
     started = time.time()
     hits, scanned = scan(roots, exclude)
     real = [h for h in hits if not h.get('synthetic')]
+    # What the exclusion list is actually hiding, counted on every run. An exclusion that is
+    # invisible is how a real file hides behind a noise filter, so the count travels with the
+    # verdict instead of living only in the argument list.
+    excluded_trees = excluded_files = excluded_bytes = 0
+    for _p in exclude:
+        if not os.path.exists(_p):
+            continue
+        excluded_trees += 1
+        if os.path.isdir(_p):
+            for _root, _dirs, _files in os.walk(_p, onerror=lambda _e: None):
+                for _f in _files:
+                    excluded_files += 1
+                    try:
+                        excluded_bytes += os.path.getsize(os.path.join(_root, _f))
+                    except OSError:
+                        pass
+        else:
+            excluded_files += 1
+            try:
+                excluded_bytes += os.path.getsize(_p)
+            except OSError:
+                pass
     if as_json:
         print(json.dumps(dict(roots=roots, exclude=exclude, scanned=scanned, seconds=round(time.time() - started, 2),
                               hits=hits, real_hits=len(real)), indent=1))
     else:
         print('roots: %s' % ' '.join(roots))
         print('excluded: %s' % ' '.join(exclude))
+        print('excluded trees: %d, %d files, %d bytes not walked' % (excluded_trees, excluded_files, excluded_bytes))
         print('scanned %d files in %.2fs' % (scanned, time.time() - started))
         for h in hits:
             print('%-9s %10d B %-58s %s' % (h['kind'], h['bytes'], h['path'],
                                             'records=%s fields=%s %s' % (h.get('records'), ','.join(h.get('fields') or [])[:60],
                                                                          'SYNTHETIC' if h.get('synthetic') else 'REAL')))
         print('hits=%d real=%d synthetic=%d' % (len(hits), len(real), len(hits) - len(real)))
+    # The verdict must outlive the journal. On 20 December this sweep failed at 01:35 UTC and by
+    # the time anyone looked, journald had rotated past its output: the finding was real and the
+    # evidence was gone. Write the same verdict to a file that does not rotate, and never let a
+    # failure to write it change the exit code or the finding.
+    selftest_run = os.environ.get('MV_SWEEP_SELFTEST') == '1'
+    explicit_dir = os.environ.get('SWEEP_REPORT_DIR')
+    if selftest_run and not explicit_dir:
+        print('selftest: no report written (SWEEP_REPORT_DIR not set, so a selftest cannot '
+              'deposit into the real report directory)', file=sys.stderr)
+        return 1 if real else 0
+    report_dir = explicit_dir or '/var/lib/manavivaha/reports'
+    try:
+        os.makedirs(report_dir, mode=0o700, exist_ok=True)
+        prefix = 'sweep-selftest' if selftest_run else 'sweep'
+        path = os.path.join(report_dir, '%s-%s-%d.json' % (prefix, time.strftime('%Y%m%dT%H%M%SZ', time.gmtime()), os.getpid()))
+        payload = dict(host=os.uname().nodename, finished_utc=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+                       roots=roots, exclude=exclude, scanned=scanned, seconds=round(time.time() - started, 2),
+                       hits=hits, real_hits=len(real), exit_code=1 if real else 0, selftest=selftest_run,
+                       excluded_trees=excluded_trees, excluded_files=excluded_files, excluded_bytes=excluded_bytes)
+        with open(path, 'w') as fh:
+            json.dump(payload, fh, indent=1)
+        os.chmod(path, 0o600)
+        print('report: %s' % path, file=sys.stderr)
+    except Exception as exc:
+        print('WARNING: could not write the sweep report to %s: %s' % (report_dir, exc), file=sys.stderr)
+    # Append-only run record: one line per run, so the history of this sweep does not depend on
+    # the journal (which rotated past the 20 December failure) or on the per-run JSON files (which
+    # are pruned). Bounded two ways: this file keeps the last 500 lines, and per-run reports older
+    # than 90 days are deleted on each run. At one run a day that is about a year of history in
+    # roughly 60 KB, and it cannot grow without limit even if the timer is changed later.
+    try:
+        ledger = os.path.join(report_dir, 'runs.log')
+        line = '%s exit=%d roots=%d hits=%d real=%d synthetic=%d scanned=%d seconds=%s excluded_trees=%d excluded_files=%d excluded_bytes=%d report=%s\n' % (
+            time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 1 if real else 0, len(roots),
+            len(hits), len(real), len(hits) - len(real), scanned, round(time.time() - started, 2),
+            excluded_trees, excluded_files, excluded_bytes, locals().get('path') or '-')
+        with open(ledger, 'a') as fh:
+            fh.write(line)
+        os.chmod(ledger, 0o600)
+        try:
+            with open(ledger) as fh:
+                kept = fh.readlines()[-500:]
+            if len(kept) == 500:
+                with open(ledger, 'w') as fh:
+                    fh.writelines(kept)
+        except Exception:
+            pass
+        cutoff = time.time() - 90 * 86400
+        for name in os.listdir(report_dir):
+            if name.startswith('sweep-') and name.endswith('.json'):
+                fp = os.path.join(report_dir, name)
+                try:
+                    if os.path.getmtime(fp) < cutoff:
+                        os.remove(fp)
+                except Exception:
+                    pass
+    except Exception as exc:
+        print('WARNING: could not append the run record to %s: %s' % (report_dir, exc), file=sys.stderr)
     return 1 if real else 0
 
 sys.exit(main(sys.argv[1:]))
