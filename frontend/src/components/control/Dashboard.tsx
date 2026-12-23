@@ -1008,12 +1008,49 @@ export default function Dashboard() {
         body: JSON.stringify({ action, note }),
       });
       const d = await readApiJson(r);
-      if (!r.ok) throw new Error(d.detail || "fail");
-      flash(d.message || L.done);
+      // The refusal is an object-shaped detail on this route (a photo or gender gate).
+      // Rendering it with String() printed "[object Object]" and hid the reason.
+      if (!r.ok) throw new Error(apiDisplayMessage(d, te, L.failed));
+      flash(apiDisplayMessage(d, te, L.done));
       setQueue((q) => q.filter((x) => x.tsap_id !== id));
       loadCore();
-    } catch { flash(L.failed); }
+    } catch (e: any) { flash(e?.message || L.failed); }
     finally { setBusyId(""); }
+  }
+
+  // Approval used to be one-way: the endpoint accepted "pending", but no screen sent it,
+  // so an approved member could not be taken down from the console. That made the approve
+  // button unsafe to press on a real person. This is the undo, and it sends the same
+  // action the endpoint already supports; the server clears the status and the flag in
+  // one act, so the console count and the public site agree afterwards.
+  async function returnToPending(id: string) {
+    if (!me) return;
+    const question = te
+      ? "ఈ సభ్యుడిని తిరిగి రివ్యూ క్యూకి పంపాలా? మళ్లీ ఆమోదించే వరకు సైట్‌లో కనిపించరు."
+      : "Return this member to the review queue? They are hidden from the site until approved again.";
+    if (!window.confirm(question)) return;
+    setBusyId(id);
+    try {
+      const r = await fetch(`/api/control/profile/${encodeURIComponent(id)}/action`, {
+        method: "POST", credentials: "include",
+        headers: { "Content-Type": "application/json", "X-Control-CSRF": me.csrf },
+        body: JSON.stringify({ action: "pending" }),
+      });
+      const d = await readApiJson(r);
+      if (!r.ok) {
+        flash(apiDisplayMessage(d, te, L.failed));
+        return;
+      }
+      flash(te
+        ? "రివ్యూ క్యూకి తిరిగి పంపాం. సైట్‌లో కనిపించరు."
+        : "Returned to the review queue. The member is hidden from the site until approved again.");
+      setQueue((q) => q.filter((x) => x.tsap_id !== id));
+      loadCore();
+    } catch (e: any) {
+      flash(e?.message || L.failed);
+    } finally {
+      setBusyId("");
+    }
   }
 
   async function resolveReport(reportId: string, action: "warn" | "hide" | "ban" | "dismiss") {
@@ -2677,6 +2714,16 @@ export default function Dashboard() {
                             ✕ {L.reject}
                           </button>
                         </>
+                      ) : q.status === "approved" && owner ? (
+                        <button
+                          type="button"
+                          onClick={() => returnToPending(q.tsap_id)}
+                          disabled={busyId === q.tsap_id}
+                          aria-label={`${te ? "తిరిగి రివ్యూకి పంపండి" : "Return to pending"} ${q.full_name}`}
+                          className="min-h-11 whitespace-nowrap rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-xs disabled:opacity-50"
+                        >
+                          {te ? "తిరిగి రివ్యూకి" : "Return to pending"}
+                        </button>
                       ) : <span className="text-xs font-bold capitalize text-slate-500">{q.status}</span>}
                     </div>
                   </div>

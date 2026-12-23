@@ -999,7 +999,15 @@ def control_profile_action(tsap_id: str, payload: dict, request: Request):
             user.update(user_before)
             raise HTTPException(503, "Profile moderation could not be saved safely. Please try again.")
     else:
+        # Returning an approved member to review has to clear the approval flag in the
+        # same act. Status alone left is_approved true, so the console's approved count
+        # (which reads the flag) kept counting a member the public predicate (which reads
+        # status first) had already hidden. One action, both fields, so the two surfaces
+        # cannot disagree after an undo.
         user["status"] = "pending"
+        user["is_approved"] = False
+        if "approved" in user:
+            user["approved"] = False
         if not _persist_core_state():
             user.clear()
             user.update(user_before)
