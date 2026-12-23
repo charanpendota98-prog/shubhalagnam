@@ -273,3 +273,15 @@ the page settles") and the dropped claim (shard 1 failing on the retrying
 **Cause.** The photo face check runs in a subprocess worker that imports opencv. The measuring environment did not have `opencv-python-headless`, so every face-check test returned 503 `FACE_CHECK_UNAVAILABLE` and failed before it reached anything the branch had changed. A failure that repeats on both sides of a comparison reads exactly like a pre-existing one and is not one.
 
 **Rule.** A red that appears on both sides is a statement about the environment until proven otherwise. Before calling a failure pre-existing, ask why a test that passes on main is failing here, and run the file as a script (`python <file>`) as well as under pytest, because the two do not collect the same thing. If the environment cannot be fixed, report the file as NOT MEASURED rather than as red on both sides: not measured is a legitimate answer and it does not mislead, while "red on both sides" does. The mirror is the queue's rule from the same day: a green that appears on both sides is a coverage claim until proven otherwise. Two rules pointing in opposite directions, each catching what the other misses.
+
+### 25. A refusal is the finding
+
+**Status: Convention (not CI-enforced).**
+
+**Symptom.** Every catch that mattered on 2026-12-23 came from a tool refusing, and every one of them was invisible in a green run: a `package.json` hash that would not reproduce, a patch that would not apply, a gate that went red on its own guard, a probe that would not finish, a bundle whose blob did not match the one that had already been sent, a squash whose tree did not equal the gated head's tree.
+
+**Cause.** A refusal looks like an obstacle. The cheap move is always to make it go away - re-derive the hash until it matches, hand-apply the hunk, loosen the assertion, drop the probe, treat the failing file as pre-existing. Each of those produces a green that is about something other than the work.
+
+**What each refusal actually was.** The `package.json` hash that would not reproduce exposed a `test:static` line naming a script that does not exist on either side - a gate that would have failed every future PR. The patch that would not apply exposed two lanes having created `frontend/tests/fixed-element-text-cover.spec.ts` with different contents, where whichever merge won would have deleted the other lane's coverage silently. The gate that reddened on its own guard was the rule doing its job on a branch that had listed every box script but one.
+
+**Rule.** When a tool refuses, treat the refusal as the finding before you treat it as an obstacle: read what it says, check the premise it contradicts, and report the disagreement rather than reconciling it. Its mirror, and the third form of the same rule on the same day: a GREEN that will not reproduce is also a finding, because a green nobody can reproduce is a green about something else.
