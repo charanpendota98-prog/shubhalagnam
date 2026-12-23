@@ -5578,6 +5578,7 @@ _RELAXED_TE = {
     "educations": lambda _stated, _widened: "విద్య ఎంపిక వర్తించలేదు",
     "min_salary": lambda _stated, _widened: "ఆదాయ పరిమితి ఎంపిక వర్తించలేదు",
     "jobs": lambda _stated, _widened: "ఉద్యోగ ఎంపిక వర్తించలేదు",
+    "diet": lambda _stated, _widened: "ఆహార ఎంపిక వర్తించలేదు",
 }
 
 
@@ -5768,6 +5769,10 @@ def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict
                       f"Candidate lists {cand_diet}; it cannot be compared definitely with the selected diet preference ({pref_diet}).",
                       f"అభ్యర్థి ఆహారపు అలవాటు {cand_diet}; దానిని ఎంచుకున్న ప్రాధాన్యతతో ({pref_diet}) ఖచ్చితంగా పోల్చలేము.")
         else:
+            # Only a definite difference excludes. A combination the catalogue cannot
+            # compare stays in, because "cannot tell" is not a mismatch.
+            if diet_met != "met" and "diet" not in ignore_gates and not rank_only:
+                return False, []
             add_check("diet", "Diet", diet_met == "met",
                       f"Candidate lists {cand_diet}; compare it with the selected diet preference ({pref_diet}).",
                       f"అభ్యర్థి ఆహారపు అలవాటు {cand_diet}; దానిని ఎంచుకున్న ఆహారపు అలవాటు ప్రాధాన్యతతో ({pref_diet}) పోల్చండి.")
@@ -12589,6 +12594,9 @@ def advanced_search(
                  {"detail": "minimum income not applied"}),
                 ("jobs", _widened, ("caste", "marital_status", "educations", "min_salary", "jobs"),
                  {"detail": "profession choice not applied"}),
+                ("diet", _widened,
+                 ("caste", "marital_status", "educations", "min_salary", "jobs", "diet"),
+                 {"detail": "diet choice not applied"}),
             )
             for _key, _pool_prefs, _ignore, _payload in _steps:
                 preferences["relaxed"].append(_relaxed_step(_key, **_payload))

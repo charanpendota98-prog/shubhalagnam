@@ -396,6 +396,48 @@ check("R41 the profession step carries its own Telugu",
       (six_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1])
 M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
 
+# Diet is a single value, and only a definite difference excludes: a combination the
+# catalogue cannot compare stays in, because "cannot tell" is not a mismatch.
+_diet_veg = member("DIETV", "Female", "Kamma", "Guntur", 26, "2026-12-10T09:00:00+00:00")
+_diet_veg["diet"] = "Vegetarian"
+_diet_non = member("DIETN", "Female", "Kamma", "Guntur", 26, "2026-12-11T09:00:00+00:00")
+_diet_non["diet"] = "Non-Vegetarian"
+M.DB_USERS.extend([_diet_veg, _diet_non])
+M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"],
+                                            diet="Vegetarian")
+with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
+    by_diet = c.get("/api/search?limit=50")
+check("R42 a candidate whose diet definitely differs is out of pass one",
+      "DIETN" not in ids(by_diet) and "DIETV" in ids(by_diet), ids(by_diet))
+check("R43 a candidate with no diet listed stays in",
+      {"IN001", "EDU1", "EDU2"} <= set(ids(by_diet)), ids(by_diet))
+
+# The diet step can only be reached when every remaining candidate has a diet that
+# definitely differs, so the four base members are given one for this scenario and
+# cleared afterwards. A blank diet always passes, which is the rule being tested.
+M.DB_USERS.remove(_diet_veg)
+M.DB_USERS.remove(_diet_non)
+for _row in M.DB_USERS:
+    _row["diet"] = "Vegetarian"
+M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"],
+                                            castes=["Balija"], educations=["B.Sc"],
+                                            min_salary="50 LPA", jobs=["Pilot"],
+                                            diet="Non-Vegetarian")
+with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
+    seven_steps = c.get("/api/search?limit=50")
+_steps7 = [step.get("key") for step in
+           (seven_steps.json().get("preferences", {}).get("relaxed") or [])]
+check("R44 diet is relaxed last, after the gates, education, income and profession",
+      _steps7 == ["age", "caste", "marital_status", "educations", "min_salary", "jobs", "diet"],
+      (_steps7, seven_steps.json().get("preferences")))
+check("R45 the diet step carries its own Telugu",
+      (seven_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1].get("detail_te")
+      == "ఆహార ఎంపిక వర్తించలేదు",
+      (seven_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1])
+for _row in M.DB_USERS:
+    _row["diet"] = ""
+M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
+
 # Membership must not depend on the sort. Until this was fixed the whole preferences
 # block sat behind `elif not score_requested`, so a member who switched to the score
 # sort was shown profiles their age, community and marital choices exclude: two sorts
