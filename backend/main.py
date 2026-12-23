@@ -323,6 +323,33 @@ def _is_synthetic_profile(profile: Optional[Dict]) -> bool:
     return PRODUCTION_GATES.is_synthetic_profile(profile)
 
 
+def _require_session_before_lookup(request: Optional[Request]) -> None:
+    """Refuse an anonymous caller before a member id is looked up.
+
+    A route that resolves the member first and checks the session second answers 401 for
+    an id that exists and 404 for one that does not, so the status alone tells a stranger
+    whether the id is real. Member ids are MV plus six digits over a 900,000-value space,
+    so that difference is a walk, not a guess. Thirty routes were built that way and every
+    member in the store - approved, pending, banned, deleted - was discoverable by it.
+
+    Call this as the first statement of a handler that takes a member id. Anonymous is
+    then the same 401 for every id, the sign-in sentence stays the one require_owner
+    already raises (same bytes, one source of truth), and the 404 is only ever seen by a
+    caller who is entitled to know. Staff and automation keys are not anonymous callers.
+
+    tests/test_member_endpoint_guards.py::test_anonymous_caller_cannot_tell_a_real_id_from_a_fake_one
+    is the gate: it asks an unapproved member's id and an absent id the same question and
+    refuses a different status or a different body.
+    """
+    if request is None or not auth_enforced():
+        return
+    if is_admin(request) or is_automation(request):
+        return
+    if token_from_request(request):
+        return
+    require_owner(request, "")   # raises the one sign-in 401, identical everywhere
+
+
 def _startup_quarantine(reason: str, records: Dict) -> str:
     """Preserve rows removed during startup hygiene instead of dropping them silently.
 
@@ -6142,6 +6169,7 @@ def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict
 @app.get("/api/profile/preferences")
 def get_partner_preferences(tsap_id: str, request: Request):
     """Fetches user's saved partner preferences, default smart suggestions, and live match count."""
+    _require_session_before_lookup(request)
     clean_id = str(tsap_id or "").strip().upper()
     user = _find_user(clean_id)
     if not user:
@@ -6185,6 +6213,7 @@ def get_partner_preferences(tsap_id: str, request: Request):
 @app.post("/api/profile/preferences")
 def save_partner_preferences(payload: dict, request: Request):
     """Saves user's custom multi-select partner preferences (Castes, Subcastes, Age, Height, Education, Jobs, Districts, Salary)."""
+    _require_session_before_lookup(request)
     clean_id = str(payload.get("tsap_id") or payload.get("id") or "").strip().upper()
     user = _find_user(clean_id)
     if not user:
@@ -6447,6 +6476,7 @@ def get_partner_preferred_matches(tsap_id: str, request: Request, limit: int = 5
     descending; then profile id descending. Nothing else decides a position -
     not a percentage, not how much of the profile was filled in, and not the
     order the store happens to hold rows in."""
+    _require_session_before_lookup(request)
     clean_id = str(tsap_id or "").strip().upper()
     user = _find_user(clean_id)
     if not user:
@@ -6534,6 +6564,7 @@ def get_partner_preferred_matches(tsap_id: str, request: Request, limit: int = 5
 @app.get("/api/profile/{tsap_id}")
 def get_user_profile_for_edit(tsap_id: str, request: Request):
     """Fetch full profile data for self-editing and view completeness meter."""
+    _require_session_before_lookup(request)
     clean_id = tsap_id.strip().upper()
     user = _find_user(clean_id)
     if not user:
@@ -6960,6 +6991,7 @@ def closed_account_state(request: Request):
 @app.get("/api/user/erasure-preview")
 def erasure_preview(request: Request, tsap_id: Optional[str] = None):
     """The words and the exact date a DELETE MY ACCOUNT will use, before it is confirmed."""
+    _require_session_before_lookup(request)
     tid = str(tsap_id or "").strip().upper()
     user = _find_user(tid)
     if not user:
@@ -6995,6 +7027,7 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
     the interest rows with the notes blanked, keeps the payment rows tax law
     requires, and leaves one audit line. Nothing is erased before that date.
     """
+    _require_session_before_lookup(request)
     clean_id = str(tsap_id or payload.get("tsap_id") or payload.get("id") or payload.get("user_id") or "").strip().upper()
     user = _find_user(clean_id)
     if not user:
@@ -7269,6 +7302,7 @@ def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optiona
     restore target, so that profile goes to the staff review queue instead of
     silently returning to public search.
     """
+    _require_session_before_lookup(request)
     d = payload or {}
     clean_id = str(tsap_id or d.get("tsap_id") or d.get("id") or "").strip().upper()
     user = _find_user(clean_id)
@@ -7467,6 +7501,7 @@ def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optiona
 def smart_matches_alerts(tsap_id: Optional[str] = None, caste: Optional[str] = None,
                         gender: Optional[str] = None, request: Request = None):
     """Share available approved profile listings; never predict compatibility."""
+    _require_session_before_lookup(request)
     user = _find_user(str(tsap_id or "").strip().upper()) if tsap_id else None
     if tsap_id and not user:
         raise HTTPException(404, "Profile not found")
@@ -8066,6 +8101,7 @@ def referral_home(tsap_id: str, request: Request = None):
     📊 Mee referral dashboard — code, link, clicks, registrations, payments, wallet,
     tier, next milestone, ledger, payouts. (Tenant-safe: mee ID matrame chudochu.)
     """
+    _require_session_before_lookup(request)
     user = _user_or_404(tsap_id)
     require_owner(request, tsap_id)
     d = referral_dashboard(user, DB_USERS)
@@ -8076,6 +8112,7 @@ def referral_home(tsap_id: str, request: Request = None):
 @app.get("/api/referral/{tsap_id}/wallet")
 def referral_wallet(tsap_id: str, request: Request = None, types: str = "", limit: int = 100):
     """💎 Wallet statement — every entry with a running balance and an identity check."""
+    _require_session_before_lookup(request)
     user = _user_or_404(tsap_id)
     require_owner(request, tsap_id)
     parts = [t for t in re.split(r"[^a-z_]+", (types or "").lower()) if t]
@@ -8110,6 +8147,7 @@ def referral_wallet_csv(tsap_id: str, request: Request = None):
     Identical numbers to the JSON statement — including the reconciliation —
     so an exported file can never tell a different story from the screen.
     """
+    _require_session_before_lookup(request)
     import csv
     import io
 
@@ -8145,6 +8183,7 @@ def referral_wallet_csv(tsap_id: str, request: Request = None):
 @app.get("/api/referral/{tsap_id}/earnings")
 def referral_earnings(tsap_id: str, request: Request = None):
     """💎 Per-friend earnings explainer — stage, why, and what would have to happen next."""
+    _require_session_before_lookup(request)
     user = _user_or_404(tsap_id)
     require_owner(request, tsap_id)
     return REFERRAL.earnings_explainer(user, DB_USERS)
@@ -8153,6 +8192,7 @@ def referral_earnings(tsap_id: str, request: Request = None):
 @app.get("/api/referral/{tsap_id}/insights")
 def referral_insights_api(tsap_id: str, request: Request = None):
     """💎 What actually worked for this referrer — own data only, small samples labelled."""
+    _require_session_before_lookup(request)
     user = _user_or_404(tsap_id)
     require_owner(request, tsap_id)
     return REFERRAL.referral_insights(user, DB_USERS)
@@ -8161,6 +8201,7 @@ def referral_insights_api(tsap_id: str, request: Request = None):
 @app.get("/api/referral/{tsap_id}/invites")
 def referral_invites(tsap_id: str, request: Request = None, limit: int = 100):
     """💎 Per-person invites with their stage (sent → opened → joined → rewarded)."""
+    _require_session_before_lookup(request)
     user = _user_or_404(tsap_id)
     require_owner(request, tsap_id)
     return REFERRAL.invite_list(user, limit=clamp_int(limit, "limit", 1, 300, 100))
@@ -8174,6 +8215,7 @@ def referral_invite_create(tsap_id: str, payload: dict, request: Request = None)
     sms link with a personalised, policy-accurate message, and the member taps
     send in their own app.
     """
+    _require_session_before_lookup(request)
     user = _user_or_404(tsap_id)
     require_owner(request, tsap_id)
     d = payload or {}
@@ -11172,6 +11214,7 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
 @app.get("/api/photo/status/{tsap_id}")
 def photo_status(tsap_id: str, request: Request):
     """Owner-only photo/selfie review status; never expose moderation reasons by guessed ID."""
+    _require_session_before_lookup(request)
     u = _find_user(tsap_id)
     if not u:
         raise HTTPException(404, "Profile dorakaledu")
@@ -13677,6 +13720,7 @@ def api_lead_followup(lead_id: str, request: Request = None):
 # ============================================================================
 @app.get("/api/share/kit/{tsap_id}")
 def api_share_kit(tsap_id: str, request: Request = None):
+    _require_session_before_lookup(request)
     u = _find_user(tsap_id) or _find_user(tsap_id.upper())
     if not u or u.get("is_banned") or _is_synthetic_profile(u):
         raise HTTPException(404, "Profile dorakaledu")
@@ -14889,6 +14933,7 @@ def welcome_pack_get(tsap_id: str, request: Request = None):
     🎁 Mee welcome pack — 3 profiles + caste channel links (Telegram + WhatsApp).
     Owner-only (mee token tho). WhatsApp tho pampina message kooda ikkada chudochu.
     """
+    _require_session_before_lookup(request)
     user = _user_or_404(tsap_id)
     require_owner(request, tsap_id)
     opposite = "Bride" if user.get("gender") == "Groom" else "Groom"
@@ -14907,6 +14952,7 @@ def welcome_pack_get(tsap_id: str, request: Request = None):
 @app.post("/api/welcome-pack/{tsap_id}/resend")
 def welcome_pack_resend(tsap_id: str, request: Request = None):
     """🔁 3 profiles + caste channel links ని మళ్లీ మీ WhatsApp కి pampu (owner-only)."""
+    _require_session_before_lookup(request)
     user = _user_or_404(tsap_id)
     require_owner(request, tsap_id)
     opposite = "Bride" if user.get("gender") == "Groom" else "Groom"
@@ -15343,6 +15389,7 @@ async def voice_upload(request: Request, file: UploadFile = File(...), tsap_id: 
 @app.get("/api/voice/{tsap_id}")
 def voice_get(tsap_id: str, request: Request):
     """Voice metadata mirrors profile visibility: hidden/deactivated/blocked targets fail closed."""
+    _require_session_before_lookup(request)
     u = _find_user(tsap_id)
     if not u:
         raise HTTPException(404, "Profile dorakaledu")
@@ -16137,6 +16184,7 @@ async def api_jathakam_upload(file: UploadFile = File(...), tsap_id: str = Form(
 @app.get("/api/astro/jathakam/{tsap_id}")
 def api_jathakam_status(tsap_id: str, request: Request = None):
     """Owner-only evidence state; never returns a generated chart or result."""
+    _require_session_before_lookup(request)
     u = _find_user(tsap_id.strip().upper())
     if not u:
         raise HTTPException(404, "Profile dorakaledu")
@@ -16666,6 +16714,7 @@ def api_profile_gender_confirm(payload: dict, request: Request):
     goes through the admin correction route with a trail - the member's answer is
     the authority for the correction, and the correction is the thing that writes.
     """
+    _require_session_before_lookup(request)
     d = payload or {}
     clean_id = str(d.get("tsap_id") or d.get("id") or "").strip().upper()
     user = _find_user(clean_id)
@@ -18627,6 +18676,7 @@ _MODULAR_ROUTER_CTX = {
     "is_synthetic_profile": _is_synthetic_profile,
     "vendor_is_active_listing": vendor_is_active_listing,
     "get_state": _router_runtime_state,
+    "require_session_before_lookup": _require_session_before_lookup,
     "token_version": token_version,
     "revoke_all_tokens": revoke_all_tokens,
     "sign_token": sign_token,

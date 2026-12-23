@@ -256,6 +256,57 @@ def test_no_stranger_reads_member_data(env):
         "  python -m pytest tests/test_member_endpoint_guards.py -q")
 
 
+def test_anonymous_caller_cannot_tell_a_real_id_from_a_fake_one(env):
+    """An anonymous caller must not learn whether a member id exists.
+
+    The probes above ask "is a stranger refused", and a stranger being refused is a
+    pass. They cannot see the leak this test exists for: a route that looks the member
+    up before it checks the session answers 401 for an id that exists and 404 for one
+    that does not, so the status alone tells a stranger whether the id is real. Thirty
+    routes did exactly that - every member id in the space, approved, pending, banned
+    or deleted, was distinguishable from an id with no record.
+
+    The arm is a member who must never be discoverable: a record that exists and was
+    never approved. Its answer has to be the absent id's answer, byte for byte. An
+    approved member is deliberately not the arm - an approved profile is public on this
+    site, and /api/search/{id} answering it 200 is the product, not a leak.
+    """
+    unapproved = "SYNTHETIC-UNAPPROVED-FIXTURE-1"
+    absent = "SYNTHETIC-NO-SUCH-MEMBER-1"
+    main = env["main"]
+    row = {"tsap_id": unapproved, "phone": "0000000009", "full_name": "Guard Unapproved Fixture",
+           "gender": "Groom", "status": "pending", "is_approved": False, "is_active": False,
+           "age": 30, "dob": "1996-01-01", "district": "Hyderabad", "state": "TS",
+           "email": "guard-unapproved@example.invalid"}
+    main.DB_USERS[:] = [u for u in main.DB_USERS if u.get("tsap_id") != unapproved]
+    main.DB_USERS.append(row)
+    main._reindex_users()
+
+    differences = []
+    for entry in _inventory():
+        if entry["path"] in BODY_ALLOWLIST:
+            # The body id is not an identity here; an anonymous call is refused on the
+            # body, not on whether the member exists.
+            continue
+        real = _call(env, entry, unapproved, client=env["anon"])
+        fake = _call(env, entry, absent, client=env["anon"])
+        if (real.status_code, real.content) != (fake.status_code, fake.content):
+            differences.append("%s %s: an unapproved member id answered %s %s, an absent id "
+                               "answered %s %s" % (",".join(entry["methods"]), entry["path"],
+                                                   real.status_code, real.text[:70],
+                                                   fake.status_code, fake.text[:70]))
+    _fail(
+        "An anonymous caller can tell a real member id from a fake one on these routes:",
+        differences,
+        "The route looks the member up before it checks the session. Call\n"
+        "    _require_session_before_lookup(request)\n"
+        "as the first statement of the handler (backend/main.py), or require_session(request)\n"
+        "in a modular router, so an anonymous caller gets the sign-in 401 before any id is read.\n"
+        "Do not fix it by changing this test: the status and the body must be the same for an id\n"
+        "that exists and one that does not. Re-run:\n"
+        "  python -m pytest tests/test_member_endpoint_guards.py -q")
+
+
 def _flatten(payload, prefix=""):
     keys = set()
     if isinstance(payload, dict):
