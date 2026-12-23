@@ -334,12 +334,14 @@ if [ -z "${COLD_BACK:-}" ]; then
   result "did_not_start" "migration gate refused: COLD_BACK was not set when the gate ran, so the directory holding this release migrations could not be named; nothing started, old colour serving, Caddy untouched" ""
   exit 2
 fi
+MV_MIG_RECORDS="${MV_MIG_RECORDS:-/var/lib/manavivaha/reports}"
 if ! python3 /home/ubuntu/bin/mv-migration-gate.py \
       --migrations-dir "$COLD_BACK/backend/migrations" \
       --manifest /home/ubuntu/bin/migrations.manifest.json \
-      --state-dir "$MV_MIG_STATE_DIR" --store "$MV_MIG_STORE"; then
-  say "migration gate: a migration in this release is not recorded by its store and is not exempt -> nothing started, old colour serving, Caddy untouched"
-  result "did_not_start" "migration gate refused: a migration in the release is not recorded by the store it applies to, and carries no exemption reason; nothing started, old colour serving, Caddy untouched" ""
+      --state-dir "$MV_MIG_STATE_DIR" --store "$MV_MIG_STORE" \
+      --record-dir "$MV_MIG_RECORDS" --release-sha "$SHA"; then
+  say "migration gate: a migration in this release is not recorded by its store and is not exempt -> nothing started, old colour serving, Caddy untouched (record: $MV_MIG_RECORDS/migration-gate-latest.json)"
+  result "did_not_start" "migration gate refused: a migration in the release is not recorded by the store it applies to, and carries no exemption reason; nothing started, old colour serving, Caddy untouched; record at $MV_MIG_RECORDS/migration-gate-latest.json" ""
   exit 2
 fi
 say "migration gate: every migration in the release is recorded by its store or exempt with a reason"

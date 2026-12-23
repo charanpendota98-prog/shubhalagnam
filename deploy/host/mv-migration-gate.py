@@ -26,6 +26,7 @@ is stopped, so a refusal costs nothing public.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sqlite3
@@ -39,55 +40,110 @@ def fail(lines):
     return 3
 
 
+def write_record(args, manifest_sha, notes, problems, code):
+    """A refusal that scrolls past is how the earlier flip-refusal defect stayed invisible."""
+    if not args.record_dir:
+        return ""
+    from datetime import datetime, timezone
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    record = {
+        "at": stamp,
+        "exit_code": code,
+        "verdict": "pass" if code == 0 else "refuse",
+        "release_sha": args.release_sha or None,
+        "migrations_dir": str(args.migrations_dir),
+        "manifest": str(args.manifest),
+        "manifest_sha256": manifest_sha,
+        "state_dir": args.state_dir or None,
+        "store": args.store or None,
+        "ok": notes,
+        "refused": problems,
+    }
+    try:
+        d = Path(args.record_dir)
+        d.mkdir(parents=True, exist_ok=True)
+        path = d / ("migration-gate-%s.json" % stamp)
+        path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+        (d / "migration-gate-latest.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+        return str(path)
+    except Exception as exc:  # noqa: BLE001
+        print("WARN could not write the gate record to %s (%s)" % (args.record_dir, exc))
+        return ""
+
+
 def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("--migrations-dir", required=True, help="the release backend/migrations directory")
     ap.add_argument("--manifest", required=True)
     ap.add_argument("--state-dir", default=os.environ.get("MANA_VIVAHA_STATE_DIR", ""))
     ap.add_argument("--store", default=os.environ.get("TSAP_DB_FILE", ""))
+    ap.add_argument("--record-dir", default="", help="write a record of this run here, pass or refuse")
+    ap.add_argument("--release-sha", default="", help="the release this gate is checking, for the record")
     args = ap.parse_args(argv[1:])
 
+    manifest_sha = ""
     mpath = Path(args.manifest)
     if not mpath.is_file():
-        return fail(["no manifest at %s, so no migration store can be checked" % mpath])
+        problems = ["no manifest at %s, so no migration store can be checked" % mpath]
+        write_record(args, "", [], problems, 3)
+        return fail(problems)
     try:
-        manifest = json.loads(mpath.read_text(encoding="utf-8"))
+        raw_manifest = mpath.read_bytes()
+        manifest_sha = hashlib.sha256(raw_manifest).hexdigest()
+        manifest = json.loads(raw_manifest.decode("utf-8"))
     except Exception as exc:  # noqa: BLE001
-        return fail(["the manifest at %s cannot be parsed (%s)" % (mpath, exc)])
+        problems = ["the manifest at %s cannot be parsed (%s)" % (mpath, exc)]
+        write_record(args, manifest_sha, [], problems, 3)
+        return fail(problems)
 
     entries = {Path(e.get("file", "")).name: e for e in manifest.get("migrations") or []}
     mdir = Path(args.migrations_dir)
     if not mdir.is_dir():
-        return fail(["no migrations directory at %s, so the release migrations cannot be listed" % mdir])
+        problems = ["no migrations directory at %s, so the release migrations cannot be listed" % mdir]
+        write_record(args, manifest_sha, [], problems, 3)
+        return fail(problems)
     carried = sorted(p.name for p in mdir.iterdir() if p.is_file() and not p.name.startswith("."))
 
     identity_versions, identity_why = None, ""
     if args.state_dir:
         db = Path(args.state_dir) / "identity_phase2.sqlite3"
-        if db.is_file():
+        # A ledger the gate cannot even stat is a refusal, not a traceback: the flip treats a crash
+        # as a refusal either way, but a reader should get a sentence that names the reason.
+        try:
+            present = db.is_file()
+        except OSError as exc:
+            present = False
+            identity_why = "identity ledger cannot be read (%s)" % exc
+        if present:
             try:
                 con = sqlite3.connect("file:%s?mode=ro" % db, uri=True)
                 identity_versions = {str(r[0]) for r in con.execute("SELECT version FROM schema_migrations")}
                 con.close()
             except Exception as exc:  # noqa: BLE001
                 identity_why = "identity ledger unreadable (%s)" % exc
-        else:
+        elif not identity_why:
             identity_why = "no identity database at %s" % db
     else:
         identity_why = "no state directory given or in the environment"
 
-    json_versions, json_why = None, ""
-    if args.store:
+    # Three states, kept distinct on purpose: a ledger present and readable, a ledger absent (which
+    # means nothing is recorded, not that the check failed), and a ledger that cannot be read (which
+    # is a refusal). Conflating absent with unreadable is how a gate passes a store it never saw.
+    json_versions, json_why = set(), ""
+    if not args.store:
+        json_versions, json_why = None, "no member store given or in the environment"
+    else:
         ledger = Path(args.store).with_name("member_store_migrations.json")
-        if ledger.is_file():
+        try:
+            present = ledger.is_file()
+        except OSError as exc:
+            present, json_versions = False, None
+            json_why = "member-store ledger cannot be read (%s)" % exc
+        if present:
             try:
                 json_versions = {str(v) for v in json.loads(ledger.read_text(encoding="utf-8")).get("applied", [])}
             except Exception as exc:  # noqa: BLE001
-                json_why = "member-store ledger unreadable (%s)" % exc
-        else:
-            json_versions = set()
-    else:
-        json_why = "no member store given or in the environment"
+                json_versions, json_why = None, "member-store ledger unreadable (%s)" % exc
 
     problems, notes = [], []
     for name in carried:
@@ -127,8 +183,10 @@ def main(argv):
     for line in notes:
         print("ok: " + line)
     if problems:
+        write_record(args, manifest_sha, notes, problems, 3)
         return fail(problems)
     print("PASS: %d migration file(s) in the release, every one recorded or exempt with a reason" % len(carried))
+    write_record(args, manifest_sha, notes, [], 0)
     return 0
 
 

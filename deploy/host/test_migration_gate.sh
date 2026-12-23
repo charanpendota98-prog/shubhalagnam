@@ -85,6 +85,39 @@ out=$(run $D); rc=$?
 echo "$out" | sed 's/^/    /'
 check "F refuses when it cannot see the ledger" $([ $rc -eq 3 ]; echo $?) "exit was $rc"
 
+echo "=== G: every run writes a record, pass and refuse ==="
+setup $D
+R=$(mktemp -d)
+python3 "$GATE" --migrations-dir "$D/migrations" --manifest "$D/manifest.json" --state-dir "$D/state" --store "$D/store/data_db.json" --record-dir "$R" --release-sha 0123456789abcdef >/dev/null
+rc=$?
+[ -f "$R/migration-gate-latest.json" ]; check "G pass writes a record" $? "no latest record"
+python3 - "$R" <<'PYREC'
+import json, sys
+d = json.load(open(sys.argv[1] + "/migration-gate-latest.json"))
+assert d["verdict"] == "pass" and d["exit_code"] == 0 and d["release_sha"] == "0123456789abcdef", d
+PYREC
+check "G record says pass with the release sha" $? "the record does not describe the pass"
+python3 - "$D" <<'PYREC'
+import json, sys
+p = sys.argv[1] + "/manifest.json"
+m = json.load(open(p))
+for e in m["migrations"]:
+    if e["file"].endswith("003_public_preview_consent.py"):
+        e.pop("additive_safe", None)
+        e.pop("reason", None)
+json.dump(m, open(p, "w"), indent=2)
+PYREC
+python3 "$GATE" --migrations-dir "$D/migrations" --manifest "$D/manifest.json" --state-dir "$D/state" --store "$D/store/data_db.json" --record-dir "$R" >/dev/null
+rc=$?
+[ $rc -eq 3 ]; check "G refusal exits 3" $? "exit was $rc"
+python3 - "$R" <<'PYREC'
+import json, sys
+d = json.load(open(sys.argv[1] + "/migration-gate-latest.json"))
+assert d["verdict"] == "refuse" and d["exit_code"] == 3 and d["refused"], d
+PYREC
+check "G record says refuse and carries the reason" $? "the record does not describe the refusal"
+rm -rf "$R"
+
 echo
 if [ "$FAILS" -eq 0 ]; then echo "ALL CHECKS PASSED"; else echo "$FAILS CHECK(S) FAILED"; fi
 rm -rf $D
