@@ -95,11 +95,19 @@ def record(tsap_id: str, erased_at: str = "", requested_at: str = "", source: st
 
 
 def entries() -> List[Dict[str, Any]]:
-    """Every recorded erasure, first line wins for an id, unreadable lines skipped."""
+    """Every recorded erasure, first line wins for an id, unreadable lines skipped.
+
+    An ``aborted`` line withdraws the erasure it names. The erasure routine records its
+    intent before it changes anything, so that a crash cannot leave an erased account with
+    no ledger line; when it then fails cleanly and puts the member back, it writes the
+    abort line and the ledger stops claiming an erasure that never happened. The line stays
+    on disk - this file is append-only - but the claim does not.
+    """
     path = ledger_path()
     if not os.path.exists(path):
         return []
     seen: Dict[str, Dict[str, Any]] = {}
+    withdrawn: set = set()
     try:
         with open(path, encoding="utf-8") as fh:
             for line in fh:
@@ -113,13 +121,45 @@ def entries() -> List[Dict[str, Any]]:
                 if not isinstance(row, dict):
                     continue
                 tid = str(row.get("tsap_id") or "").strip().upper()
-                if not tid or tid in seen:
+                if not tid:
                     continue
+                if row.get("aborted"):
+                    withdrawn.add(tid)
+                    seen.pop(tid, None)
+                    continue
+                if tid in seen:
+                    continue
+                # A later erasure of the same id stands on its own: the abort withdrew the
+                # earlier claim, not the account's right to be erased again.
+                withdrawn.discard(tid)
                 row["tsap_id"] = tid
                 seen[tid] = row
     except OSError:
         return []
     return list(seen.values())
+
+
+def abort(tsap_id: str, reason: str = "") -> bool:
+    """Withdraw an erasure whose intent was recorded and whose work did not happen.
+
+    Called only on the clean failure path, where the member is put back and the sweep will
+    try again. A process that dies before it can write this line leaves the intent standing,
+    which is the safe direction: the member had asked to be erased and their date had come.
+    """
+    tid = str(tsap_id or "").strip().upper()
+    if not tid:
+        return False
+    entry = {"tsap_id": tid, "aborted": True, "reason": str(reason or "")[:160],
+             "recorded_at": _iso()}
+    try:
+        with _LOCK:
+            _append(ledger_path(), entry)
+        _ID_CACHE["key"] = None
+        return True
+    except Exception as exc:  # pragma: no cover - a ledger write must not undo anything
+        print("[ERASURE-LEDGER] abort write failed for %s: %s" % (tid, str(exc)[:120]),
+              file=os.sys.stderr)
+        return False
 
 
 _ID_CACHE: Dict[str, Any] = {"key": None, "ids": frozenset()}

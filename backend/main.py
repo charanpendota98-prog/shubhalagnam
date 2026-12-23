@@ -3970,6 +3970,9 @@ def _retry_erasure_media_cleanup() -> list:
     return results
 
 
+_ERASURE_CORE_SAVE_PENDING = False
+
+
 def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
     """Erase one member across every store, in a fixed order, and report each one.
 
@@ -4023,11 +4026,24 @@ def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
         user["erasure_media_cleanup"] = sorted(queued_names)
     else:
         user.pop("erasure_media_cleanup", None)
+    # The ledger line is written BEFORE the row is saved without the person. Written last,
+    # as it used to be, a crash anywhere in the unlink and cross-store section left the
+    # account erased on disk and absent from the ledger, so restoring a pre-erasure snapshot
+    # brought the member back and nothing replayed: the longest part of the routine was the
+    # part not yet recorded. Intent first, and a clean failure withdraws it.
+    erased_at = datetime.utcnow().replace(microsecond=0).isoformat()
+    ledger_recorded = ERASURE_LEDGER.record(tid, erased_at, user.get("erasure_requested_at", ""),
+                                            source=source)
+    stores["ledger"] = {"recorded_before_the_row_changed": bool(ledger_recorded)}
     if not _persist_core_state():
-        # Nothing else has happened yet: put the member back and retry next sweep.
+        # Nothing destructive has happened: put the member back, and withdraw the intent so
+        # a later restore does not erase an account that is still whole.
         user.clear()
         user.update(row_before)
-        return {"tsap_id": tid, "state": "persist_failed"}
+        if ledger_recorded:
+            ERASURE_LEDGER.abort(tid, "core save failed before the profile row was blanked")
+            stores["ledger"]["aborted"] = True
+        return {"tsap_id": tid, "state": "persist_failed", "stores": stores}
 
     # 3. Photographs, voice intro, horoscope document and profile card. Their
     #    basenames remain durably queued until the post-cleanup save succeeds.
@@ -4103,6 +4119,13 @@ def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
     #    the cleanup above; without this the row is erased but the file still
     #    holds the phone in the OTP and verified-phone tables.
     core_saved = bool(_persist_core_state())
+    if not core_saved:
+        # The phone-keyed tables are in this same snapshot, so a save that did not land
+        # leaves the phone in the OTP and verified-phone tables. One immediate retry, and
+        # the hourly cycle tries again, instead of waiting for a process restart.
+        core_saved = bool(_persist_core_state())
+    global _ERASURE_CORE_SAVE_PENDING
+    _ERASURE_CORE_SAVE_PENDING = not core_saved
     if not core_saved and queued_names:
         # The earlier snapshot still contains the entire candidate queue. Keep it
         # in memory too so this process can retry without waiting for a restart.
@@ -4136,15 +4159,25 @@ def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
         details={"source": source, "media_cleanup_pending": len(failed),
                  "core_save_failed": not core_saved},
     )
-    # The durable half: a restore of a pre-erasure snapshot must not resurrect this
-    # account, and the ledger is what the replay after a restore reads.
-    ERASURE_LEDGER.record(tid, record["at"], user.get("erasure_requested_at", ""), source=source)
-    return {"tsap_id": tid, "state": cleanup_state, "stores": stores}
+    # The durable half was written before the row changed. If that write failed, try once
+    # more now: an erasure with no ledger line is the gap a restore walks through.
+    if not ledger_recorded:
+        ledger_recorded = ERASURE_LEDGER.record(tid, record["at"], user.get("erasure_requested_at", ""),
+                                                source=source)
+        stores["ledger"]["recorded_after_the_work"] = bool(ledger_recorded)
+    return {"tsap_id": tid, "state": cleanup_state, "stores": stores,
+            "ledger_recorded": bool(ledger_recorded)}
 
 
 def _erasure_cycle(now=None) -> dict:
     """Run every erasure whose stated date has arrived."""
     media_retries = _retry_erasure_media_cleanup()
+    # A snapshot that failed after an erasure still holds the phone in the OTP and
+    # verified-phone tables. Any later save would persist the removal, so the cycle asks once
+    # per run rather than leaving it to a restart that may not come.
+    global _ERASURE_CORE_SAVE_PENDING
+    if _ERASURE_CORE_SAVE_PENDING and _persist_core_state():
+        _ERASURE_CORE_SAVE_PENDING = False
     due = ERASURE.due_ids(DB_USERS, now)
     results = []
     for tid in due:
