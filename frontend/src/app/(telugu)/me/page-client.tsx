@@ -118,6 +118,10 @@ export default function MePage() {
   // What the reviewer wrote, and when. Shown verbatim: it is their words, written
   // for the member now that the prompt asks for that, and we do not soften it.
   const [rejectInfo, setRejectInfo] = useState<{ note: string; at: string } | null>(null);
+  // Who hid the profile, when it was not the member. The site team and the report-review
+  // flag both leave the member hidden and signed in, so this page is the only place they
+  // can find out; the staff note stays internal and is never rendered.
+  const [hiddenBy, setHiddenBy] = useState<"member" | "staff" | "report_review" | "">("");
   const [restoring, setRestoring] = useState(false);
   const [visibilityMsg, setVisibilityMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -161,6 +165,8 @@ export default function MePage() {
       // badge cannot say one thing and the rest of the page another.
       const state = memberVisibility(data.profile);
       setVisibility(state);
+      const by = String(data.profile.hidden_by || "").trim().toLowerCase();
+      setHiddenBy(by === "staff" || by === "report_review" || by === "member" ? by : "");
       if (state === "rejected") {
         setRejectInfo({
           note: String(data.profile.reject_note || "").trim(),
@@ -414,6 +420,24 @@ export default function MePage() {
                   })}
                 </p>
               ) : null}
+            </div>
+          )}
+          {visibility === "hidden" && (hiddenBy === "staff" || hiddenBy === "report_review") && (
+            // The Telugu below is everyday Telugu written for this notice, not a
+            // transliteration, and it waits on the same native-speaker check as the
+            // rest of the member-facing copy. Short and non-accusatory: the member may
+            // be entirely innocent and is certainly uninformed.
+            <div className="w-full rounded-2xl border border-amber-200 bg-amber-50 p-3 text-[12px] text-amber-900">
+              <div className="font-bold">
+                {te ? "మీ ప్రొఫైల్ ఎందుకు దాచబడింది" : "Why your profile is hidden"}
+              </div>
+              <p className="mt-1">
+                {hiddenBy === "staff"
+                  ? (te ? "సైట్ టీమ్ మీ ప్రొఫైల్‌ను వెతుకుడు నుంచి దాచింది. ఇక్కడ నుంచి మళ్లీ చూపించవచ్చు. కారణం తెలుసుకోవాలంటే సపోర్ట్ టికెట్ ద్వారా అడగండి."
+                        : "The site team has hidden your profile from search. You can show it again from here. To ask why, open a support ticket.")
+                  : (te ? "మీ ప్రొఫైల్ గురించి వచ్చిన ఫిర్యాదు రివ్యూ జరుగుతోంది, అందుకే అది వెతుకుడులో కనిపించదు. ఇక్కడ నుంచి మళ్లీ చూపించవచ్చు. వివరాలకు సపోర్ట్ టికెట్ ద్వారా అడగండి."
+                        : "A report about your profile is being reviewed, so it is not in search. You can show it again from here. For details, open a support ticket.")}
+              </p>
             </div>
           )}
           {visibility === "hidden" && (
