@@ -621,7 +621,7 @@ export default function MePage() {
                         id: "privacy_other",
                         label: "వ్యక్తిగత గోప్యత లేదా ఇతర కారణాలు",
                         labelEn: "Privacy or another reason",
-                        desc: "ప్రస్తుతం ప్రొఫైల్ తొలగించాలనుకుంటున్నాం",
+                        desc: "ప్రస్తుతం ప్రొఫైల్‌ను దాచాలనుకుంటున్నాం",
                         descEn: "I want to hide my profile for now",
                       },
                     ].map((opt) => (
@@ -1824,7 +1824,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
               <label className="font-bold text-slate-800 block mb-1.5">{te ? "వైవాహిక స్టేటస్" : "Marital status"}:</label>
               <div className="flex flex-wrap gap-1.5">
                 {[
-                  { v: "Never Married", l: te ? "మొదటి వివాహం" : "Never married" },
+                  { v: "Never Married", l: te ? "పెళ్లి కాలేదు" : "Never married" },
                   { v: "Divorced", l: te ? "విడాకులు" : "Divorced" },
                   { v: "Widowed", l: te ? "వితంతువు / విధురుడు" : "Widowed" },
                 ].map((m) => {
