@@ -88,6 +88,17 @@ const WIDTHS = [
   { w: 1280, h: 800 },
 ];
 
+/* The widths are chosen by the BREAKPOINT AN ELEMENT APPEARS AT, not by the
+   device we happen to own. Two fixed controls are `hidden lg:*`: back-to-top
+   (lg:flex, bottom-left) and the desktop support pill (lg:block, bottom-right).
+   1024 is the first width where either of them is painted at all, so 390 can
+   never see them and 1280 only sees them by accident. A band between the mobile
+   breakpoint and the laptop one was invisible to every sweep before this. */
+const DESKTOP_WIDTHS = [
+  { w: 1024, h: 768 },
+  { w: 1440, h: 900 },
+];
+
 /** The routes where a fixed control was measured covering content: home (the tab
  *  bar and the install bar), the match list, and a community page. /channels is
  *  kept because the install bar used to sit over it on every route. */
@@ -464,6 +475,26 @@ for (const lang of ["te", "en"] as const) {
         await page.waitForTimeout(200);
         const probe = await page.evaluate(TAP_PROBE);
         expect(probe.swallowed, firstPaintExplain(`${route} ${lang} @${w}`, probe.swallowed)).toEqual([]);
+      });
+    }
+  }
+}
+
+/* The desktop band, where the two `hidden lg:*` controls are the only fixed
+   elements on the page. Armed bar only: the install bar is a home-page, phone
+   prompt and is not painted at these widths. */
+for (const lang of ["te", "en"] as const) {
+  for (const { w, h } of DESKTOP_WIDTHS) {
+    for (const route of ROUTES) {
+      test(`no fixed element covers text at a desktop width: ${route} ${lang} @${w}`, async ({ page }) => {
+        await page.setViewportSize({ width: w, height: h });
+        await page.addInitScript((l) => localStorage.setItem("tsap_lang", l), lang);
+        await page.goto(localeHref(route, lang), { waitUntil: "domcontentloaded" });
+        await page.waitForTimeout(600);
+        await settleAtEnd(page);
+        const probe = await page.evaluate(PROBE);
+        expect(probe.atBottom, `${route} ${lang} @${w}: could not reach the end of the document`).toBe(true);
+        expect(probe.covers, explain(`${route} ${lang} @${w}`, probe.covers)).toEqual([]);
       });
     }
   }

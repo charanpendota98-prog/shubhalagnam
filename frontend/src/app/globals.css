@@ -861,7 +861,10 @@ body:has([data-testid="pwa-install-bar"]) {
    reserves the strip the button occupies, published by the button while it is
    on screen and released when it goes. */
 .site-footer {
-  padding-bottom: var(--back-to-top-reserve, 0px);
+  /* The back-to-top control sits bottom-left and the desktop support pill
+     bottom-right; both are fixed over the footer, so the footer reserves the
+     taller of the two strips rather than one of them. */
+  padding-bottom: max(var(--back-to-top-reserve, 0px), var(--support-widget-reserve, 0px));
 }
 
 /* The launcher's own placement lives here rather than in utilities, because a
@@ -871,7 +874,11 @@ body:has([data-testid="pwa-install-bar"]) {
 .help-launcher {
   position: fixed;
   right: 1rem;
-  bottom: calc(var(--bottom-nav-h, 0px) + 1rem);
+  /* It stacks above the desktop support pill, which occupies the same corner:
+     at 1024 the launcher was painting over the pill's own label (1,541 px2 on
+     /privacy in Telugu), which is the same defect class as the install bar it
+     already stacks above. */
+  bottom: calc(var(--bottom-nav-h, 0px) + var(--support-widget-reserve, 0px) + 1rem);
 }
 @media (max-width: 639px) {
   .help-launcher.help-launcher {
