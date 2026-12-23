@@ -856,8 +856,27 @@ def resolve_appeal_durable(appeal_id: str, outcome: str, reviewer: str, note: st
 # 4. PHOTO ACCESS REQUESTS & SIGNED EXPIRING PHOTO TOKENS
 # ============================================================================
 def _photo_signing_key() -> bytes:
-    raw = (os.getenv("TSAP_AUTH_SECRET") or os.getenv("JWT_SECRET") or "mana-vivaha-photo-guard").encode("utf-8")
-    return hashlib.sha256(b"photo-access-v1:" + raw).digest()
+    """The key that signs photo access links.
+
+    It refuses rather than falling back in production. This module does not import
+    hardening, so it cannot inherit hardening's check: main.py happens to import
+    hardening at line 116 before this module at line 130, which means a production
+    process started through main.py raises on a missing secret. A maintenance script,
+    a one-off tool or a worker started any other way imports THIS module alone, and
+    before this check it signed photo links with a constant that is in the public
+    repository. The shape of the guard is deliberately the same as hardening.py's, so
+    the two read alike.
+    """
+    raw = os.getenv("TSAP_AUTH_SECRET") or os.getenv("JWT_SECRET") or ""
+    if not raw:
+        env = (os.getenv("APP_ENV") or "").strip().lower()
+        if env in ("production", "prod", "live"):
+            raise RuntimeError(
+                "TSAP_AUTH_SECRET/JWT_SECRET must be configured in production; refusing to sign photo "
+                "access links with the built-in development key"
+            )
+        raw = "mana-vivaha-photo-guard"
+    return hashlib.sha256(b"photo-access-v1:" + raw.encode("utf-8")).digest()
 
 
 # The grant terms, in one place, because each of them is a number a member is
