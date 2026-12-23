@@ -29,7 +29,8 @@ def order(monkeypatch):
     monkeypatch.setattr(P, '_persist', lambda: True)
     user = {'tsap_id': 'FICTIONAL-CAPTURE', 'credits': 0, 'plan': 'FREE'}
     monkeypatch.setattr(M, 'DB_USERS', [user])
-    M._USERS_ID_MAP.clear()
+    monkeypatch.setattr(M, '_USERS_ID_MAP', {})
+    M._reindex_users()
     po = {'id': 'FICTIONAL-ORDER', 'tsap_id': user['tsap_id'], 'status': 'created',
           'final_amount': 99, 'amount': 99, 'purpose': 'credits', 'ref': 'S_99',
           'rzp_order_id': 'order_fixture', 'created_at': P._now(), 'offer_code': ''}

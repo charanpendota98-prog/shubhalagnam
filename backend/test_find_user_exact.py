@@ -57,7 +57,7 @@ main.DB_USERS.extend([
     member("MVFIND0003", "Twin One", "9000011111"),
     member("MVFIND0004", "Twin Two", "9000011111"),
 ])
-main._USERS_ID_MAP.clear()
+main._reindex_users()
 
 # --- _find_user: exact only -------------------------------------------------
 check("exact id", (main._find_user("MVFIND0001") or {}).get("tsap_id") == "MVFIND0001")

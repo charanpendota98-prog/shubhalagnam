@@ -128,12 +128,12 @@ def _production_env(root: Path) -> dict:
     return env
 
 
-def _bootstrap_store(root: Path) -> None:
+def _bootstrap_store(root: Path, users=None) -> None:
     """A production core database must already exist: startup never initializes one."""
     for rel in ("state", "backups", "retention-backups", "channel-reports", "previews", "media"):
         (root / rel).mkdir(parents=True, exist_ok=True)
     (root / "data_db.json").write_text(json.dumps({
-        "users": [], "interests": [], "payments": [], "otps": {},
+        "users": users if users is not None else [], "interests": [], "payments": [], "otps": {},
         "verified_phones": [], "views": [], "saves": [], "digest": [],
         # The initialization marker: an empty store without it is refused at
         # startup, because a brand-new install is meant to come through
@@ -144,12 +144,17 @@ def _bootstrap_store(root: Path) -> None:
 
 BOOT_SCRIPT = """
 import asyncio
+import os
 import sys
 sys.path.insert(0, %r)
 import main
 
 async def go():
     async with main.app.router.lifespan_context(main.app):
+        expected = os.environ.get("BOOT_EXPECTED_PROFILE_COUNT")
+        if expected is not None:
+            assert main.app.state.ready
+            assert len(main._USERS_ID_MAP) == len(main.DB_USERS) == int(expected)
         print("BOOT_OK", flush=True)
 
 asyncio.run(go())
@@ -192,9 +197,18 @@ def test_a_deploy_without_app_env_refuses_to_start_and_says_what_to_set(root):
     assert "production" in output, "the refusal must say which value means production:\n" + output
 
 
-def test_a_configured_production_deploy_starts(root):
-    code, output = _boot(_production_env(root))
-    assert code == 0, "a fully configured production deploy did not start:\n" + output
+def test_a_populated_store_is_fully_indexed_before_readiness(root):
+    users = [
+        {"tsap_id": "MV990001", "full_name": "Synthetic Boot Member One", "phone": "9000000001",
+         "gender": "Bride", "status": "approved", "is_approved": True, "is_active": True},
+        {"tsap_id": "MV990002", "full_name": "Synthetic Boot Member Two", "phone": "9000000002",
+         "gender": "Groom", "status": "approved", "is_approved": True, "is_active": True},
+    ]
+    _bootstrap_store(root, users=users)
+    env = _production_env(root)
+    env["BOOT_EXPECTED_PROFILE_COUNT"] = str(len(users))
+    code, output = _boot(env)
+    assert code == 0, "a populated store did not boot with its ID index ready:\n" + output
     assert "BOOT_OK" in output, output
 
 

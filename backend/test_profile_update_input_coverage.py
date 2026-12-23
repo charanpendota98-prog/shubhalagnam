@@ -29,7 +29,7 @@ class ProfileInputCoverage(unittest.TestCase):
         self.row = {'tsap_id': ID, 'gender': 'Bride', 'full_name': 'Fictional Member',
                     'state': 'TS', 'district': 'Hyderabad', 'job': 'Software', 'is_nri': False}
         main.DB_USERS[:] = [self.row]
-        main._USERS_ID_MAP.clear()
+        main._reindex_users()
         self.headers = {'X-Tsap-Token': hardening.sign_token(ID)}
 
     def post(self, fields, auth=True):
@@ -116,7 +116,7 @@ class ProfileInputCoverage(unittest.TestCase):
                 writes = []
                 row = TrackedRow(self.row)
                 main.DB_USERS[:] = [row]
-                main._USERS_ID_MAP.clear()
+                main._reindex_users()
                 before = copy.deepcopy(dict(row))
                 with patch.object(main, '_persist_core_state') as persist:
                     response = self.post(body)
@@ -140,7 +140,7 @@ class ProfileInputCoverage(unittest.TestCase):
                         writes = []
                         row = TrackedRow(self.row)
                         main.DB_USERS[:] = [row]
-                        main._USERS_ID_MAP.clear()
+                        main._reindex_users()
                         before = copy.deepcopy(dict(row))
                         with patch.object(main, '_persist_core_state') as persist, patch.object(main, '_regenerate_profile_card') as card:
                             response = self.post(body)
@@ -192,7 +192,7 @@ class ProfileInputCoverage(unittest.TestCase):
                 super().__setitem__(key, value)
         row = TrackedRow(self.row)
         main.DB_USERS[:] = [row]
-        main._USERS_ID_MAP.clear()
+        main._reindex_users()
         with patch.object(main, '_persist_core_state', return_value=True):
             response = self.post({'is_nri': 'false'})
         self.assertEqual(response.status_code, 200, response.text)

@@ -109,7 +109,8 @@ def test_cookie_payment_rejects_bad_csrf_before_action(monkeypatch, cookie_value
 @pytest.mark.parametrize("auth_mode", ["cookie", "legacy", "legacy-with-stale-cookie"])
 def test_valid_cookie_and_explicit_header_auth_reach_payment_action(monkeypatch, auth_mode):
     monkeypatch.setattr(M, "DB_USERS", [{"tsap_id": "FICTIONAL-CSRF"}])
-    M._USERS_ID_MAP.clear()
+    monkeypatch.setattr(M, "_USERS_ID_MAP", {})
+    M._reindex_users()
     calls = []
     monkeypatch.setattr(P, "create_pay_order", lambda *args, **kwargs: calls.append((args, kwargs)) or {"success": True})
     c = client(cookie=auth_mode != "legacy")
@@ -118,7 +119,6 @@ def test_valid_cookie_and_explicit_header_auth_reach_payment_action(monkeypatch,
     response = c.post("/api/pay/order", json={"tsap_id": "FICTIONAL-CSRF"}, headers=headers)
     assert response.status_code == 200, response.text
     assert len(calls) == 1
-    M._USERS_ID_MAP.clear()
 
 
 @pytest.mark.parametrize("path", ["/api/pay/webhook", "/api/payment/webhook", "/api/family/accept-invite", "/api/register",

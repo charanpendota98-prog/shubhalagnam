@@ -52,6 +52,7 @@ M.DB_USERS[:] = [
     {"tsap_id": STRANGER, "phone": "9000030003", "full_name": "Synthetic Stranger", "gender": "Groom",
      "status": "approved", "is_approved": True, "is_active": True, "email": "stranger3003@example.invalid"},
 ]
+M._reindex_users()
 
 PHOTO = "grants-unique-test.png"
 photo_path = Path(M.PHOTO_MEDIA_DIR) / PHOTO

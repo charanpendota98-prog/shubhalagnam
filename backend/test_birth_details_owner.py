@@ -75,6 +75,7 @@ M.DB_USERS[:] = [
     member(STRANGER, "Birth Stranger", "Groom", "9444520003"),
     member(BLOCKED, "Birth Blocked", "Groom", "9444520004"),
 ]
+M._reindex_users()
 assert M._persist_core_state()
 G.set_setting(OWNER, G.FIELD_BIRTH, G.MODE_PER_VIEWER)
 G.grant(OWNER, GRANTED, G.FIELD_BIRTH)

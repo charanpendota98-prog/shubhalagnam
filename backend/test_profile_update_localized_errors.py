@@ -25,7 +25,7 @@ class LocaleErrors(unittest.TestCase):
     def setUp(self):
         self.row = {'tsap_id': ID, 'gender': 'Groom', 'full_name': 'Fictional Member', 'job': 'Software', 'state': 'TS', 'district': 'Hyderabad', 'marital_status': 'Pelli Kaledu'}
         main.DB_USERS[:] = [self.row]
-        main._USERS_ID_MAP.clear()
+        main._reindex_users()
         self.before = copy.deepcopy(self.row)
         self.headers = {'X-Tsap-Token': hardening.sign_token(ID)}
 

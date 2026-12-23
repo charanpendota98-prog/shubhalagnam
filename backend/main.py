@@ -484,6 +484,12 @@ async def _app_lifespan(_application):
     _application.state.ready = False
     OBS.set_ready(False)
     await _startup_publisher()
+    # Restore, recovery, and retention finish before this verified index is served.
+    _reindex_users()
+    expected_user_ids = {str(user.get("tsap_id", "")).upper() for user in DB_USERS
+                         if isinstance(user, dict) and not _is_synthetic_profile(user) and user.get("tsap_id")}
+    if set(_USERS_ID_MAP) != expected_user_ids:
+        raise RuntimeError("Profile ID index is incomplete after startup; refusing readiness")
     # Rows a mutation recorded while the primary log was failing survive in the gap
     # file; folding them here is the only moment they land without somebody opening a
     # log page (profile_grants.fold_leftovers). A hard kill leaves nothing else behind:
@@ -8825,7 +8831,6 @@ def channels_routing_eligible():
 # 💌 INTEREST / REQUEST + 💳 CREDITS + 🛡️ WHATSAPP ANTI-BAN CONTROL
 # ===========================================================================
 _USERS_ID_MAP: dict = {}
-_USERS_PHONE_MAP: dict = {}
 
 def _ensure_db_initialized():
     global DB_USERS
@@ -9122,10 +9127,9 @@ def _trust_queue(limit: int = 100) -> dict:
 
 
 def _reindex_users():
-    global _USERS_ID_MAP, _USERS_PHONE_MAP
+    global _USERS_ID_MAP
     real_users = [u for u in DB_USERS if isinstance(u, dict) and not _is_synthetic_profile(u)]
     _USERS_ID_MAP = {str(u.get("tsap_id", "")).upper(): u for u in real_users if u.get("tsap_id")}
-    _USERS_PHONE_MAP = {str(u.get("phone", "")).strip(): u for u in real_users if u.get("phone")}
 
 def _find_user(tsap_id: str):
     """Exact profile-ID lookup (case-insensitive). Nothing else.
@@ -9140,12 +9144,9 @@ def _find_user(tsap_id: str):
     raw = str(tsap_id).strip().upper()
     if not raw:
         return None
-    if raw in _USERS_ID_MAP:
-        return _USERS_ID_MAP[raw]
-    found = next((u for u in DB_USERS if not _is_synthetic_profile(u) and str(u.get("tsap_id", "")).upper() == raw), None)
-    if found:
-        _USERS_ID_MAP[raw] = found
-    return found
+    # This index is complete before readiness and rebuilt on core-list changes.
+    # Never scan DB_USERS on a miss: that made absent IDs slower than hidden profiles.
+    return _USERS_ID_MAP.get(raw)
 
 
 def _phone_digits(value: Any) -> str:
@@ -16640,6 +16641,7 @@ def _rebind_core_from_store() -> bool:
         DB_REPORTS.extend(_snap.get("reports", []) or [])
         DB_BLOCKS.clear()
         DB_BLOCKS.extend(_snap.get("blocks", []) or [])
+        _reindex_users()
     return True
 
 

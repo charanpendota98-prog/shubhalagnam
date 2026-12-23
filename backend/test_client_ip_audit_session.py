@@ -74,7 +74,7 @@ main.DB_USERS.append({
     "tsap_id": uid, "full_name": "Test Member", "gender": "Groom", "phone": "9876500001", "age": 30,
     "status": "active", "approved": True, "is_approved": True, "created_at": "2026-01-01T00:00:00", "credits": 3,
 })
-main._USERS_ID_MAP.clear()
+main._reindex_users()
 tok = hardening.sign_token(uid)
 hdr = {"Authorization": f"Bearer {tok}", "X-TSAP-Token": tok}
 seen = {}
