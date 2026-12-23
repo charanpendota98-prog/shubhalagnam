@@ -73,3 +73,26 @@ def test_filter_keeps_blank_as_unknown():
     age_num = M._member_age_num
     assert age_num({"dob": "", "age": STALE_AGE}) == STALE_AGE, "a record with no dob changed"
     assert age_num({"age": ""}) == 0, "a blank age must still read as unknown, not as today"
+
+
+def test_the_logged_out_teaser_card_shows_the_age_today():
+    """The public teaser is a member-facing card: it must not publish the stored age.
+
+    A signed-out visitor is shown age on the search teaser and on no other surface, so
+    this is the one card where a stale registration age would reach someone who is not
+    even a member.
+    """
+    import main
+
+    stale = {"tsap_id": "MVAGE0001", "dob": "1999-01-15", "age": 24,
+             "full_name": "Stale Record", "gender": "Bride", "photo_status": "approved"}
+    expected = main.interest_rules.member_age(stale)
+    assert expected != 24, "fixture is not stale; the test would prove nothing"
+    assert main._public_teaser(stale)["age"] == expected
+
+
+def test_a_record_without_a_usable_dob_keeps_its_stored_age_on_the_teaser():
+    import main
+
+    plain = {"tsap_id": "MVAGE0002", "age": 31, "full_name": "No Dob", "gender": "Groom"}
+    assert main._public_teaser(plain)["age"] == 31

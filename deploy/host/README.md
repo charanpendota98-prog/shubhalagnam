@@ -4,6 +4,12 @@ The machinery that runs, flips, backs up and restores the Manavivaha box. Until 
 existed only on the server: a rebuilt machine came up as a running site with none of the scripts
 that deploy, back up or roll it back. `build-release.sh` was the only one in the tree.
 
+## Rebuilding a dead box
+
+If the box is gone, this file describes the layout but not the rebuild. The procedure,
+timings, the artefact URL that needs no token, the steps that are easy to get wrong and
+the ones nobody has run yet are in [`REBUILD-A-DEAD-BOX.md`](REBUILD-A-DEAD-BOX.md).
+
 ## The box these assume
 
 ```

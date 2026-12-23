@@ -7,7 +7,8 @@ import { useLang } from "@/lib/lang";
 import { useSession } from "@/lib/auth";
 import { CHANNEL_STATS } from "@/lib/channels";
 import { SITE_CONFIG } from "@/lib/site-config";
-import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
+import { POLICY_SUPPORT_EMAIL, SUPPORT_ROUTE } from "@/lib/policy-facts";
+import { footerSupportAddress } from "@/lib/footer-support";
 import { legalFooterLines } from "@/lib/footer-legal";
 import {
   RefreshCw, MapPin, Scale, Coffee, ScrollText, IdCard, CalendarDays,
@@ -27,6 +28,10 @@ import {
    failed read therefore leaves the label, which is the honest state, and no
    prerendered byte depends on backend availability. */
 export default function SiteFooter() {
+  // The configured address if one exists. The constant is empty until the owner
+  // supplies a verified one, so this is null in today's build and the Help centre
+  // stands alone; the moment an address is configured the mailbox renders beside it.
+  const supportAddress = footerSupportAddress(SITE_CONFIG.supportEmail, POLICY_SUPPORT_EMAIL);
   const [kitPrice, setKitPrice] = useState<number | null>(null);
   const { lang } = useLang();
   /* The one-day share kit price, resolved in the browser. Nothing here reaches the
@@ -55,7 +60,6 @@ export default function SiteFooter() {
   /* The support address is the same one the legal pages publish, so the footer
      always carries a human route: a deployment with no support env still shows
      the grievance/support inbox rather than nothing. */
-  const supportEmail = SITE_CONFIG.supportEmail || POLICY_SUPPORT_EMAIL;
   /* ADVANCED-PASS 1 — same href-keyed icon language as SiteHeader/StickyCTA
      (design-system consistency); emoji were baked straight into the link
      label strings here, which looked inconsistent once the header switched
@@ -192,7 +196,18 @@ export default function SiteFooter() {
             {te ? "ఫిర్యాదులు, సహాయం" : "Complaints and support"}:{" "}
             {te ? "ఏ పేజీలోనైనా Support నొక్కి ticket పెట్టండి" : "tap Support on any page to raise a ticket"}
             {" · "}
-            <LocaleAnchor href={`mailto:${supportEmail}`} className="underline underline-offset-2">{supportEmail}</LocaleAnchor>
+            {/* Two routes, kept together on purpose. The mailbox is the written complaints
+                route a reviewer looks for in a footer; the Help centre is a real door that
+                opens a ticket. Neither replaces the other. The address renders only when one
+                is configured and verified, because an empty mailto is a broken link and an
+                unverified one is a promise that bounces. */}
+            {supportAddress ? (
+              <>
+                <LocaleAnchor href={`mailto:${supportAddress}`} className="underline underline-offset-2">{supportAddress}</LocaleAnchor>
+                {" · "}
+              </>
+            ) : null}
+            <LocaleAnchor href={SUPPORT_ROUTE} className="underline underline-offset-2">{te ? "సహాయ కేంద్రం" : "Help centre"}</LocaleAnchor>
           </div>
         </div>
       </div>

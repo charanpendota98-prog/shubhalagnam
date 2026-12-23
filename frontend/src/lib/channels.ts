@@ -400,12 +400,12 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_vysya_bride",
     "tier": "L3_CASTE",
-    "name": "Arya Vysya • Komati Brides | వైశ్య • కోమటి వధువులు",
+    "name": "Arya Vysya • Komati Brides | ఆర్య వైశ్య • కోమటి వధువులు",
     "username": "",
     "link": "https://t.me/+ZEoszjmdKmYzMjI1",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029Vb90m6u42DcfPpwvg33K",
-    "desc": "వైశ్య • కోమటి — Arya Vysya • Komati (Brides). Sub-castes: Arya Vysya • Komati • Komti • Vaishya • Sadhu Chetty. Profiles are member-submitted; details are not independently verified.",
+    "desc": "ఆర్య వైశ్య • కోమటి — Arya Vysya • Komati (Brides). Sub-castes: Arya Vysya • Komati • Komti • Vaishya • Sadhu Chetty. Profiles are member-submitted; details are not independently verified.",
     "hashtags": [
       "#Vysya",
       "#Bride",
@@ -419,12 +419,12 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_vysya_groom",
     "tier": "L3_CASTE",
-    "name": "Arya Vysya • Komati Grooms | వైశ్య • కోమటి వరులు",
+    "name": "Arya Vysya • Komati Grooms | ఆర్య వైశ్య • కోమటి వరులు",
     "username": "",
     "link": "https://t.me/+mhviMJhWFTNhZjBl",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbDl75K7dmeeZMZA2926",
-    "desc": "వైశ్య • కోమటి — Arya Vysya • Komati (Grooms). Sub-castes: Arya Vysya • Komati • Komti • Vaishya • Sadhu Chetty. Profiles are member-submitted; details are not independently verified.",
+    "desc": "ఆర్య వైశ్య • కోమటి — Arya Vysya • Komati (Grooms). Sub-castes: Arya Vysya • Komati • Komti • Vaishya • Sadhu Chetty. Profiles are member-submitted; details are not independently verified.",
     "hashtags": [
       "#Vysya",
       "#Groom",
@@ -704,12 +704,12 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_mudiraj_bride",
     "tier": "L3_CASTE",
-    "name": "Mudiraj • Tenugollu Brides | ముదిరాజ • తెనుగొల్ల వధువులు",
+    "name": "Mudiraj • Tenugollu Brides | ముదిరాజ్ • తెనుగొల్లు వధువులు",
     "username": "",
     "link": "https://t.me/+XebU3qM_WR84YTdl",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbD5Jy27Noa6foFiXS40",
-    "desc": "ముదిరాజ • తెనుగొల్ల — Mudiraj • Tenugollu (Brides). Sub-castes: Mudiraj • Mudiraju • Mutrasi • Tenugollu. Profiles are member-submitted; details are not independently verified.",
+    "desc": "ముదిరాజ్ • తెనుగొల్లు — Mudiraj • Tenugollu (Brides). Sub-castes: Mudiraj • Mudiraju • Mutrasi • Tenugollu. Profiles are member-submitted; details are not independently verified.",
     "hashtags": [
       "#Mudiraj",
       "#Bride",
@@ -723,12 +723,12 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_mudiraj_groom",
     "tier": "L3_CASTE",
-    "name": "Mudiraj • Tenugollu Grooms | ముదిరాజ • తెనుగొల్ల వరులు",
+    "name": "Mudiraj • Tenugollu Grooms | ముదిరాజ్ • తెనుగొల్లు వరులు",
     "username": "",
     "link": "https://t.me/+BMpylXf9XxcyZDBl",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbDrXXxATRSsOCpkZD2J",
-    "desc": "ముదిరాజ • తెనుగొల్ల — Mudiraj • Tenugollu (Grooms). Sub-castes: Mudiraj • Mudiraju • Mutrasi • Tenugollu. Profiles are member-submitted; details are not independently verified.",
+    "desc": "ముదిరాజ్ • తెనుగొల్లు — Mudiraj • Tenugollu (Grooms). Sub-castes: Mudiraj • Mudiraju • Mutrasi • Tenugollu. Profiles are member-submitted; details are not independently verified.",
     "hashtags": [
       "#Mudiraj",
       "#Groom",
@@ -742,12 +742,12 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_goud_bride",
     "tier": "L3_CASTE",
-    "name": "Goud Brides | గౌడ వధువులు",
+    "name": "Goud Brides | గౌడ్ వధువులు",
     "username": "",
     "link": "https://t.me/+oF8K9j6BCzE2YjVl",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbE4EXK42DciVXYopI2h",
-    "desc": "గౌడ — Goud (Brides). Sub-castes: Goud • Gouda • Ediga • Gamalla • Idiga. Profiles are member-submitted; details are not independently verified.",
+    "desc": "గౌడ్ — Goud (Brides). Sub-castes: Goud • Gouda • Ediga • Gamalla • Idiga. Profiles are member-submitted; details are not independently verified.",
     "hashtags": [
       "#Goud",
       "#Bride",
@@ -761,12 +761,12 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_goud_groom",
     "tier": "L3_CASTE",
-    "name": "Goud Grooms | గౌడ వరులు",
+    "name": "Goud Grooms | గౌడ్ వరులు",
     "username": "",
     "link": "https://t.me/+HmRI0uILZ-NkY2Y9",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029Vb8opZw6hENsqAzGtY3R",
-    "desc": "గౌడ — Goud (Grooms). Sub-castes: Goud • Gouda • Ediga • Gamalla • Idiga. Profiles are member-submitted; details are not independently verified.",
+    "desc": "గౌడ్ — Goud (Grooms). Sub-castes: Goud • Gouda • Ediga • Gamalla • Idiga. Profiles are member-submitted; details are not independently verified.",
     "hashtags": [
       "#Goud",
       "#Groom",
@@ -932,12 +932,12 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_lambada_banjara_bride",
     "tier": "L3_CASTE",
-    "name": "Lambada • Banjara (ST) Brides | లంబాడ • బంజార వధువులు",
+    "name": "Lambada • Banjara (ST) Brides | లంబాడి • బంజారా వధువులు",
     "username": "",
     "link": "https://t.me/+T7ybZrw8VYQ5NTRl",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbD3CW6HVvTbgyWWvX3r",
-    "desc": "లంబాడ • బంజార — Lambada • Banjara (ST) (Brides). Sub-castes: Lambada • Lambadi • Banjara • Lambani • Sugali. Profiles are member-submitted; details are not independently verified.",
+    "desc": "లంబాడి • బంజారా — Lambada • Banjara (ST) (Brides). Sub-castes: Lambada • Lambadi • Banjara • Lambani • Sugali. Profiles are member-submitted; details are not independently verified.",
     "hashtags": [
       "#LambadaBanjara",
       "#Bride",
@@ -951,12 +951,12 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_lambada_banjara_groom",
     "tier": "L3_CASTE",
-    "name": "Lambada • Banjara (ST) Grooms | లంబాడ • బంజార వరులు",
+    "name": "Lambada • Banjara (ST) Grooms | లంబాడి • బంజారా వరులు",
     "username": "",
     "link": "https://t.me/+jOPvVBAKURgyY2Fl",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029Vb902btGE56gSl4iV10H",
-    "desc": "లంబాడ • బంజార — Lambada • Banjara (ST) (Grooms). Sub-castes: Lambada • Lambadi • Banjara • Lambani • Sugali. Profiles are member-submitted; details are not independently verified.",
+    "desc": "లంబాడి • బంజారా — Lambada • Banjara (ST) (Grooms). Sub-castes: Lambada • Lambadi • Banjara • Lambani • Sugali. Profiles are member-submitted; details are not independently verified.",
     "hashtags": [
       "#LambadaBanjara",
       "#Groom",
@@ -970,12 +970,12 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_others_bc_bride",
     "tier": "L3_CASTE",
-    "name": "Other BC Communities Brides | ఇతర BC కులాలు వధువులు",
+    "name": "Other BC Communities Brides | ఇతర BC సమాజాలు వధువులు",
     "username": "",
     "link": "https://t.me/+Y4lpZRyN2ZxiNmI1",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbDz6odI7Be7YAuc1e3w",
-    "desc": "ఇతర BC కులాలు — Other BC Communities (Brides). Sub-castes: Salivahana • Gandla • Telikula • Uppara • Sagara. Profiles are member-submitted; details are not independently verified.",
+    "desc": "ఇతర BC సమాజాలు — Other BC Communities (Brides). Sub-castes: Salivahana • Gandla • Telikula • Uppara • Sagara. Profiles are member-submitted; details are not independently verified.",
     "hashtags": [
       "#OthersBc",
       "#Bride",
@@ -989,12 +989,12 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_others_bc_groom",
     "tier": "L3_CASTE",
-    "name": "Other BC Communities Grooms | ఇతర BC కులాలు వరులు",
+    "name": "Other BC Communities Grooms | ఇతర BC సమాజాలు వరులు",
     "username": "",
     "link": "https://t.me/+iyf8LbsJyCo3ZGFl",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbE9dOxDDmFZvsPGd31I",
-    "desc": "ఇతర BC కులాలు — Other BC Communities (Grooms). Sub-castes: Salivahana • Gandla • Telikula • Uppara • Sagara. Profiles are member-submitted; details are not independently verified.",
+    "desc": "ఇతర BC సమాజాలు — Other BC Communities (Grooms). Sub-castes: Salivahana • Gandla • Telikula • Uppara • Sagara. Profiles are member-submitted; details are not independently verified.",
     "hashtags": [
       "#OthersBc",
       "#Groom",
@@ -1008,12 +1008,12 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_others_sc_bride",
     "tier": "L3_CASTE",
-    "name": "Other SC Communities Brides | ఇతర SC కులాలు వధువులు",
+    "name": "Other SC Communities Brides | ఇతర SC సమాజాలు వధువులు",
     "username": "",
     "link": "https://t.me/+UfRB95ZYdSBhZmQ1",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029Vb8oMp4J93we9t58Sr0m",
-    "desc": "ఇతర SC కులాలు — Other SC Communities (Brides). Sub-castes: Adi Andhra • Adi Dravida • Arundhatiya • Relli • Arwa Mala. Profiles are member-submitted; details are not independently verified.",
+    "desc": "ఇతర SC సమాజాలు — Other SC Communities (Brides). Sub-castes: Adi Andhra • Adi Dravida • Arundhatiya • Relli • Arwa Mala. Profiles are member-submitted; details are not independently verified.",
     "hashtags": [
       "#OthersSc",
       "#Bride",
@@ -1027,12 +1027,12 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_others_sc_groom",
     "tier": "L3_CASTE",
-    "name": "Other SC Communities Grooms | ఇతర SC కులాలు వరులు",
+    "name": "Other SC Communities Grooms | ఇతర SC సమాజాలు వరులు",
     "username": "",
     "link": "https://t.me/+3w08vTaC3O42N2U9",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbDNWfI002TDBUfbFp2A",
-    "desc": "ఇతర SC కులాలు — Other SC Communities (Grooms). Sub-castes: Adi Andhra • Adi Dravida • Arundhatiya • Relli • Arwa Mala. Profiles are member-submitted; details are not independently verified.",
+    "desc": "ఇతర SC సమాజాలు — Other SC Communities (Grooms). Sub-castes: Adi Andhra • Adi Dravida • Arundhatiya • Relli • Arwa Mala. Profiles are member-submitted; details are not independently verified.",
     "hashtags": [
       "#OthersSc",
       "#Groom",
@@ -1046,12 +1046,12 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_others_st_bride",
     "tier": "L3_CASTE",
-    "name": "Other ST Communities Brides | ఇతర ST కులాలు వధువులు",
+    "name": "Other ST Communities Brides | ఇతర ST తెగలు వధువులు",
     "username": "",
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "ఇతర ST కులాలు — Other ST Communities (Brides). Sub-castes: Koya • Koitur • Gond • Rajgond • Naikpod. Profiles are member-submitted; details are not independently verified.",
+    "desc": "ఇతర ST తెగలు — Other ST Communities (Brides). Sub-castes: Koya • Koitur • Gond • Rajgond • Naikpod. Profiles are member-submitted; details are not independently verified.",
     "hashtags": [
       "#OthersSt",
       "#Bride",
@@ -1065,12 +1065,12 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_others_st_groom",
     "tier": "L3_CASTE",
-    "name": "Other ST Communities Grooms | ఇతర ST కులాలు వరులు",
+    "name": "Other ST Communities Grooms | ఇతర ST తెగలు వరులు",
     "username": "",
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "ఇతర ST కులాలు — Other ST Communities (Grooms). Sub-castes: Koya • Koitur • Gond • Rajgond • Naikpod. Profiles are member-submitted; details are not independently verified.",
+    "desc": "ఇతర ST తెగలు — Other ST Communities (Grooms). Sub-castes: Koya • Koitur • Gond • Rajgond • Naikpod. Profiles are member-submitted; details are not independently verified.",
     "hashtags": [
       "#OthersSt",
       "#Groom",
@@ -1241,7 +1241,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "ఉప్పర • సాగర — Uppara • Sagara (Brides). Sub-castes: Uppara • Sagara • Uppara (Sagara). Profiles are member-submitted; details are not independently verified.",
+    "desc": "ఉప్పర • సాగర — Uppara • Sagara (Brides). Sub-castes: Uppara • Sagara • Chetti Uppara • Uppara (Sagara). Profiles are member-submitted; details are not independently verified.",
     "hashtags": [
       "#UpparaSagara",
       "#Bride",
@@ -1260,7 +1260,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "ఉప్పర • సాగర — Uppara • Sagara (Grooms). Sub-castes: Uppara • Sagara • Uppara (Sagara). Profiles are member-submitted; details are not independently verified.",
+    "desc": "ఉప్పర • సాగర — Uppara • Sagara (Grooms). Sub-castes: Uppara • Sagara • Chetti Uppara • Uppara (Sagara). Profiles are member-submitted; details are not independently verified.",
     "hashtags": [
       "#UpparaSagara",
       "#Groom",
@@ -1279,7 +1279,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "బెస్త • గంగపుత్ర — Bestha • Gangaputra (Brides). Sub-castes: Bestha • Bestalu • Gangaputra • Gangavar • Jalari (Bestha). Profiles are member-submitted; details are not independently verified.",
+    "desc": "బెస్త • గంగపుత్ర — Bestha • Gangaputra (Brides). Sub-castes: Bestha • Bestalu • Gangaputra • Gangavar • Gundla • Jalari (Bestha). Profiles are member-submitted; details are not independently verified.",
     "hashtags": [
       "#BesthaGangaputra",
       "#Bride",
@@ -1298,7 +1298,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "బెస్త • గంగపుత్ర — Bestha • Gangaputra (Grooms). Sub-castes: Bestha • Bestalu • Gangaputra • Gangavar • Jalari (Bestha). Profiles are member-submitted; details are not independently verified.",
+    "desc": "బెస్త • గంగపుత్ర — Bestha • Gangaputra (Grooms). Sub-castes: Bestha • Bestalu • Gangaputra • Gangavar • Gundla • Jalari (Bestha). Profiles are member-submitted; details are not independently verified.",
     "hashtags": [
       "#BesthaGangaputra",
       "#Groom",

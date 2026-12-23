@@ -144,7 +144,39 @@ jobs:
       - name: Verify tests did not mutate tracked runtime fixtures
         run: git diff --exit-code -- backend/weekly_showcase.json
       - name: Run the backup script's self-test (fail-closed on a missing key)
-        run: bash deploy/oci/mv-backup.sh --self-test
+        # The script refuses to ship a backup with no operating machinery, which is right on the
+        # box and wrong on a runner that has no /home/ubuntu/bin: without the three host
+        # directories fifteen of its forty-two cases fail for the runner's sake, not the code's.
+        # Point them at fixtures so CI exercises the same cases the box does.
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/hostbin /tmp/hostlocal /tmp/hostunits
+          printf '#!/bin/sh\ntrue\n' > /tmp/hostbin/mv-pm2.sh; chmod +x /tmp/hostbin/mv-pm2.sh
+          printf '#!/bin/sh\ntrue\n' > /tmp/hostlocal/mv-log-rotate.sh; chmod +x /tmp/hostlocal/mv-log-rotate.sh
+          printf '[Unit]\nDescription=fixture\n' > /tmp/hostunits/mv-backup.service
+          HOST_BIN=/tmp/hostbin HOST_LOCALBIN=/tmp/hostlocal HOST_UNITS=/tmp/hostunits \
+            bash deploy/oci/mv-backup.sh --self-test
+      - name: The backup script's self-test still fails closed on a missing key
+        # The HOST_* fixtures above must not turn the key check into a pass. Prove the refusal
+        # survives them: a run with no ENC_KEY_FILE has to exit non-zero and leave no archive.
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/hostbin /tmp/hostlocal /tmp/hostunits
+          printf '#!/bin/sh\ntrue\n' > /tmp/hostbin/mv-pm2.sh; chmod +x /tmp/hostbin/mv-pm2.sh
+          printf '#!/bin/sh\ntrue\n' > /tmp/hostlocal/mv-log-rotate.sh; chmod +x /tmp/hostlocal/mv-log-rotate.sh
+          printf '[Unit]\nDescription=fixture\n' > /tmp/hostunits/mv-backup.service
+          root=$(mktemp -d)
+          mkdir -p "$root/data/state" "$root/data/media"
+          printf '{"users":{}}\n' > "$root/data/state/data_db.json"
+          if DATA="$root/data" DEST="$root/backups" WORKROOT="$root" \
+             HOST_BIN=/tmp/hostbin HOST_LOCALBIN=/tmp/hostlocal HOST_UNITS=/tmp/hostunits \
+             bash deploy/oci/mv-backup.sh; then
+            echo "FAIL: a run with no key succeeded"; exit 1
+          fi
+          found=$(find "$root" -name '*.tar.gz' -o -name '*.enc' | wc -l)
+          [ "$found" -eq 0 ] || { echo "FAIL: a refused run left $found archive(s)"; exit 1; }
+          echo "OK: refused without a key and left no archive"
+
 
   frontend:
     name: Frontend lint, static gates, and production build
@@ -195,24 +227,70 @@ jobs:
       - run: npm run build
         env:
           BACKEND_URL: http://127.0.0.1:8000
+      # A document must not carry two robots directives that disagree. Three 404s shipped
+      # "noindex" next to "index, follow" before this test existed, and the reason it was
+      # never run was that no job had a server. This job now builds one, so it starts the
+      # build it just made and runs the test against it. Without a backend the 404 families
+      # answer 200 (an outage must not look like a missing page), so what this covers here is
+      # the shell and the static routes; the not-found families are covered with the API
+      # intercepted by tests/robots-single-directive.spec.ts in the browser job.
+      - name: One robots directive per response (served)
+        run: |
+          set -euo pipefail
+          # set -m so the server is its own process group: killing the group on the way out
+          # takes the child next-server with it, where killing the wrapper pid alone leaves it
+          # holding the port. The trap is EXIT rather than a trailing command so it fires on a
+          # failing run too - and it has to, because set -e exits the moment the test fails.
+          set -m
+          BACKEND_URL=http://127.0.0.1:8000 npx next start -p 3100 &
+          SERVER_PID=$!
+          trap 'kill -- -"$SERVER_PID" 2>/dev/null || true' EXIT
+          # A loop that falls through silently runs the test against a dead port and reports a
+          # robots failure that is really a server that never started. Bound it, and say which.
+          up=""
+          for _ in $(seq 1 40); do
+            if curl -fsS -o /dev/null http://127.0.0.1:3100/robots.txt 2>/dev/null; then up=1; break; fi
+            sleep 1
+          done
+          if [ -z "$up" ]; then
+            echo "::error title=Server did not start::next start never answered on 127.0.0.1:3100 within 40s, so the robots-directive test did not run. This is not a robots failure."
+            exit 1
+          fi
+          BASE_URL=http://127.0.0.1:3100 node --test scripts/robots-single-directive.test.mjs
 
   browser-visual:
-    name: Responsive viewport checks (shard ${{ matrix.shard }} of 8)
-    # Heavy gate, split into eight shards. Runs on every push, every PR open and
+    name: Responsive viewport checks (shard ${{ matrix.shard }} of 4)
+    # Heavy gate, split into four shards. Runs on every push, every PR open and
     # every push to a PR branch. It used to wait for a qa-final label, and a PR
     # without that label skipped all three browser jobs while the required check
     # read as satisfied. A label change alone does not re-run it: the run that
     # judged the sha already happened.
     #
-    # Eight, not four: at four shards the biggest one ran 485 tests in a 25-minute
-    # step and sat at 19.7 minutes on main, so any addition to a page the specs
-    # visit pushed it over the budget and the shard reported nothing at all. Eight
-    # shards halve the volume without removing a test: every shard still lists its
-    # own count, asserts it ran exactly that many, and uploads its own JSON, and
-    # the per-shard listing step below derives both numbers from the same file list
-    # this run uses, so nothing can be dropped silently.
+    # Four, and the four names are the ones branch protection requires.
+    #
+    # It was eight for a while, because at four the biggest shard ran 485 tests in a
+    # 25-minute step and an addition to a visited page pushed it over its budget and
+    # it reported nothing at all. But eight shards are named "of 8", while protection
+    # requires four contexts named "of 4", so no pull request could merge: those four
+    # names were produced by no run.
+    #
+    # The first attempt at a fix was four aggregate jobs that read the run's job list
+    # and reported a verdict. The repo's own guard test rejected it, correctly: a job
+    # that reads the job list rather than needs.<job>.result can report green while the
+    # leg it stands for never ran. So the four names are real jobs now, each running a
+    # quarter of the specs, and no job reports on another job's behalf.
+    #
+    # What that costs: each shard runs about 573 tests instead of 286, so this job is
+    # slower and its step budget is tighter. The job cap stays at 40 because
+    # tests/test_gate_workflow_limits.py requires it; the step is set just under it.
+    # Total CI minutes are unchanged, because it is the same work in fewer lanes.
+    #
+    # The cost is not only time. Four checks named "shard N of 4" now describe work that
+    # actually ran, where the aggregate version summarised work another job did. A check
+    # name that describes real work can be trusted when it is green; one that summarises
+    # cannot, which is why the aggregates were removed rather than repaired.
     runs-on: ubuntu-latest
-    # One shard of a suite that took 57m43s serially: about an eighth of the tests plus
+    # One shard of a suite that took 57m43s serially: about a quarter of the tests plus
     # setup, with room for a slow shard. The unsharded job allowed 90 minutes.
     # The cap stays above the step's 35 minutes on purpose: the step must time out
     # first so its own failure diagnostics still run and name the stall. The cap
@@ -221,10 +299,10 @@ jobs:
     # make room for the step would defeat the guard rather than satisfy it.
     timeout-minutes: 40
     strategy:
-      # Every shard must finish so the aggregator can judge them together.
+      # Every shard must finish so the four required contexts are all produced.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4]
     defaults:
       run:
         working-directory: frontend
@@ -261,7 +339,7 @@ jobs:
         run: |
           set -euo pipefail
           total=$(npm run --silent test:visual -- --list 2>/dev/null | grep -oE 'Total: [0-9]+ test' | grep -oE '[0-9]+' | tail -1)
-          shard=$(npm run --silent test:visual -- --list --shard=${{ matrix.shard }}/8 2>/dev/null | grep -oE 'Total: [0-9]+ test' | grep -oE '[0-9]+' | tail -1)
+          shard=$(npm run --silent test:visual -- --list --shard=${{ matrix.shard }}/4 2>/dev/null | grep -oE 'Total: [0-9]+ test' | grep -oE '[0-9]+' | tail -1)
           echo "the suite lists ${total} tests; this shard lists ${shard}"
           test -n "${total}" && test "${total}" -gt 0
           test -n "${shard}" && test "${shard}" -gt 0
@@ -271,12 +349,12 @@ jobs:
         # Below the job's 40-minute cap on purpose: the step times out first and
         # the failure diagnostics below still run, so a stall names itself.
         #
-        # 35, not 25: with eight shards, seven finished in 9-15 minutes and one ran
-        # past 25 and reported nothing - no JSON, no failing test name, coverage
-        # unknown - which took the roll-up and Gate completeness with it. The clock
-        # was the binding constraint, not the tests: the shard was executing, not
-        # hanging, and playwright.config.ts already caps a single test at 90s.
-        timeout-minutes: 35
+        # 37, just under the job's 40-minute cap, which tests/test_gate_workflow_limits.py
+        # pins. At four shards a shard runs about twice the tests it did at eight, and the
+        # 25-minute step that made the split to eight necessary is the number to beat. If a
+        # shard times out here, the honest answer is fewer tests per shard or a faster suite,
+        # not a phantom check that reports nothing.
+        timeout-minutes: 37
         env:
           REQUIRE_VISUAL_TESTS: "1"
           VISUAL_PRODUCTION: "1"
@@ -285,7 +363,7 @@ jobs:
           VISUAL_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.only || '' }}
         run: |
           mkdir -p artifacts
-          npm run test:visual -- --shard=${{ matrix.shard }}/8
+          npm run test:visual -- --shard=${{ matrix.shard }}/4
       - name: Assert the shard ran every test it listed
         if: always()
         run: |
@@ -558,8 +636,27 @@ jobs:
               artifact = parts[1] if len(parts) > 2 else "(root)"
               by_artifact.setdefault(artifact, []).append(path)
 
-          wanted = [f"{prefix}{index}-report" for index in range(1, 9)]
-          if sorted(by_artifact) != wanted or any(len(paths) != 1 for paths in by_artifact.values()):
+          # The shard count is DISCOVERED from the artifacts the shards uploaded, not repeated
+          # here. It was a literal range(1, 9) while the matrix ran four shards, so this check
+          # failed on every four-shard run for a reason that had nothing to do with coverage -
+          # and the literal would have gone stale again the next time the count moved. A
+          # missing shard still fails, as a gap in the numbering rather than as a wrong length.
+          import re
+
+          pattern = re.compile(re.escape(prefix) + r"(\d+)-report$")
+          numbered = {}
+          for artifact in by_artifact:
+              match = pattern.match(artifact)
+              if not match:
+                  raise SystemExit(
+                      f"an artifact does not belong to this job's shard reports: {artifact!r}"
+                  )
+              numbered[int(match.group(1))] = artifact
+          if not numbered:
+              raise SystemExit(f"no shard reports were downloaded from {prefix}*")
+          shards = sorted(numbered)
+          missing = [index for index in range(1, max(shards) + 1) if index not in numbered]
+          if missing or any(len(paths) != 1 for paths in by_artifact.values()):
               print("::group::What the download actually produced")
               print(f"{root} exists: {os.path.isdir(root)}")
               if os.path.isdir(root):
@@ -571,11 +668,12 @@ jobs:
                       else:
                           print(f"  {name}")
               print(f"reports matched: {found[:8] if found else 'none'}")
-              print(f"expected artifacts: {wanted}")
+              print(f"shard numbers seen: {shards}; missing: {missing or 'none'}")
               print("::endgroup::")
               raise SystemExit(
-                  f"expected the four shard report artifacts, found {len(by_artifact)} artifacts "
-                  f"holding {len(found)} reports: {sorted(by_artifact)}"
+                  f"expected one report per shard with no gaps, found {len(by_artifact)} "
+                  f"artifacts holding {len(found)} reports, shard numbers {shards}, "
+                  f"missing {missing or 'none'}: {sorted(by_artifact)}"
               )
 
           total = 0

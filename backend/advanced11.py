@@ -28,8 +28,8 @@ from atomic_store import atomic_json_dump
 
 STATE_DIR = os.environ.get("MANA_VIVAHA_APP_STATE_DIR", os.path.dirname(os.path.abspath(__file__)))
 STORIES_FILE = os.path.join(STATE_DIR, "stories_state.json")
-# The high-water mark for story ids. Separate from the stories file because that file keeps
-# only the newest 2000 rows, and an id must never be reissued even after its story is gone.
+# The high-water mark for story ids. Keep it separate from story rows so removing a story
+# from the list cannot make its id available for reuse.
 STORY_SEQ_FILE = os.path.join(STATE_DIR, "stories_seq_state.json")
 PUSH_FILE = os.path.join(STATE_DIR, "push_state.json")
 
@@ -59,7 +59,7 @@ def _save(path: str, data: Any) -> bool:
 
 
 load_stories = lambda: _load(STORIES_FILE, STORIES)            # noqa: E731
-save_stories = lambda: _save(STORIES_FILE, STORIES[-2000:])    # noqa: E731
+save_stories = lambda: _save(STORIES_FILE, STORIES)                # noqa: E731
 
 
 def load_story_seq() -> None:
@@ -641,3 +641,23 @@ def boost_rank_key(user: Dict[str, Any]) -> int:
 load_stories()
 load_story_seq()
 load_push()
+
+
+def erase_member_stories(tsap_id: str) -> Dict[str, int]:
+    """Remove an erased member's success stories.
+
+    A story is something the member wrote for publication, with their own and
+    their partner's names in it. It is not a financial or safety record, so the
+    rows go rather than being blanked; nothing downstream reconciles against a
+    story id.
+    """
+    tid = str(tsap_id or "").strip().upper()
+    if not tid:
+        return {"stories": 0}
+    keep = [s for s in STORIES if not (isinstance(s, dict) and str(s.get("tsap_id") or "").upper() == tid)]
+    removed = len(STORIES) - len(keep)
+    if removed:
+        STORIES[:] = keep
+        if not save_stories():
+            raise RuntimeError("stories store could not be saved after erasure")
+    return {"stories": removed}

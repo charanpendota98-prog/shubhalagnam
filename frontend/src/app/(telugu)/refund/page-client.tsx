@@ -4,11 +4,24 @@ import "@/components/trust-workspace.css";
 /** REFUND & CANCELLATION POLICY — neat Telugu / clean English via toggle. */
 import Link from "@/components/LocaleLink";
 import { SITE_CONFIG } from "@/lib/site-config";
-import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
+import { SUPPORT_ROUTE } from "@/lib/policy-facts";
 import { useLang } from "@/lib/lang";
-import LegalSectionIndex from "@/components/LegalSectionIndex";
+import LegalSectionIndex, { legalIndexItems, legalSectionId } from "@/components/LegalSectionIndex";
 
 const LAST_UPDATED = "17 Nov 2026";
+
+/** Section titles in page order, [Telugu, English]. The contents index is rendered from
+ *  this list during the server render, so it is in the first HTML byte: a nav that only
+ *  appeared after hydration used to push every section down by its own height.
+ *  The spec legal-index-ssr.spec.ts pins these against the headings that actually render. */
+const SECTION_TITLES: Array<[string, string]> = [
+  ["1. ఏమి refund అవుతుంది", "1. What gets refunded"],
+  ["2. ఏమి refund అవ్వదు", "2. What is NOT refunded"],
+  ["3. Refund ఎలా అడగాలి", "3. How to ask for a refund (process)"],
+  ["4. రద్దు (Cancellation)", "4. Cancellation"],
+  ["5. GST, ఇన్వాయిస్‌లు & రసీదులు", "5. GST, invoices & receipts"],
+  ["6. చార్జ్‌బ్యాక్‌లు / వివాదాలు", "6. Chargebacks / disputes"],
+];
 
 export default function RefundPage() {
   const { lang } = useLang();
@@ -34,7 +47,7 @@ export default function RefundPage() {
 
       <p data-testid="policy-payment-fact" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{te ? "పెయిడ్ చెల్లింపు (checkout) ఇంకా తెరవలేదు — ఈరోజు ఇక్కడ ఏదీ కొనలేరు, అది తెరిచే వరకు మన వివాహ క్రెడిట్‌ల కోసం ఎవరికీ డబ్బు పంపవద్దు. ప్లాన్లు, ధరలు సమాచారం కోసం మాత్రమే చూపిస్తున్నాం. మీరు ఇప్పటికే క్రెడిట్‌లకు డబ్బు చెల్లించి ఉంటే, మీ రీఫండ్ మరియు క్రెడిట్ హక్కులకు ఏ మార్పూ లేదు." : "Paid checkout has not opened yet, so there is nothing to buy today, and you should not send money to anyone for Mana Vivaha credits until it does. Plans and prices are shown for information only. If you have already paid for credits, your refund and credit rights are unchanged."}</p>
 
-      <LegalSectionIndex te={te} />
+      <LegalSectionIndex te={te} items={legalIndexItems(SECTION_TITLES, te)} />
 
       <Section title={te ? "1. ఏమి refund అవుతుంది" : "1. What gets refunded"}>
         <ul>
@@ -90,7 +103,7 @@ export default function RefundPage() {
         <ol>
           {te ? (
             <>
-              <li>Email: <b>{POLICY_SUPPORT_EMAIL}</b>{SITE_CONFIG.supportPhoneDisplay ? <> • WhatsApp/Phone: <b>{SITE_CONFIG.supportPhoneDisplay}</b></> : null}</li>
+              <li>{te ? "సహాయ కేంద్రంలో ticket" : "Ticket in the Help centre"}: <Link href={SUPPORT_ROUTE} className="font-bold underline">{te ? "సహాయ కేంద్రం" : "Help centre"}</Link>{SITE_CONFIG.supportPhoneDisplay ? <> • WhatsApp/Phone: <b>{SITE_CONFIG.supportPhoneDisplay}</b></> : null}</li>
               <li>పంపాల్సినవి: ప్రొఫైల్ ID • చెల్లింపు తేదీ • మొత్తం • చెల్లింపు రిఫరెన్స్ / ట్రాన్సాక్షన్ ID • కారణం (ఒక వరుస)</li>
               <li>పరిశీలించి <b>2 పని దినాల్లో</b> అనుమతి లేదా తిరస్కారం తెలియజేస్తాం.</li>
               <li>మీ email అందిన <b>24 గంటల్లో</b> మేము స్పందించి, request అందిందని, ఏమైనా వివరాలు మిస్ అయ్యాయా అని చెబుతాం. Approve లేదా decline నిర్ణయం మాత్రం <b>2 working days</b> లోపు తెలియజేస్తాం.</li>
@@ -99,7 +112,7 @@ export default function RefundPage() {
             </>
           ) : (
             <>
-              <li>Email: <b>{POLICY_SUPPORT_EMAIL}</b>{SITE_CONFIG.supportPhoneDisplay ? <> • WhatsApp/Phone: <b>{SITE_CONFIG.supportPhoneDisplay}</b></> : null}</li>
+              <li>{te ? "సహాయ కేంద్రంలో ticket" : "Ticket in the Help centre"}: <Link href={SUPPORT_ROUTE} className="font-bold underline">{te ? "సహాయ కేంద్రం" : "Help centre"}</Link>{SITE_CONFIG.supportPhoneDisplay ? <> • WhatsApp/Phone: <b>{SITE_CONFIG.supportPhoneDisplay}</b></> : null}</li>
               <li>Send: Profile ID • payment date • amount • payment reference / transaction ID • reason (1 line)</li>
               <li>We verify and inform approve/decline within <b>2 working days</b>.</li>
               <li>Within <b>24 hours</b> of your email we reply to confirm the request arrived and to say if anything is missing; the approve or decline decision itself comes within <b>2 working days</b>.</li>
@@ -116,13 +129,13 @@ export default function RefundPage() {
             <>
               <li>Plan cancel చెయ్యాలంటే — support కి చెప్పండి. మిగిలిన credits <b>validity వరకు</b> వాడుకోవచ్చు.</li>
               <li><b>ఆటో-రిన్యూవల్ లేదు</b> — మీ ప్లాన్ దానంతట అదే రిన్యూ అవ్వదు, గుర్తుచేసే సందేశాలు మాత్రమే వస్తాయి.</li>
-              <li>Account delete చెయ్యాలంటే — /privacy లో చెప్పిన గోప్యతా విభాగంలో ప్రక్రియ ఉంది (డేటా తొలగింపు + క్రెడిట్లు రద్దు).</li>
+              <li>ఖాతా మూసేయాలంటే — మీ ఖాతా పేజీలో <b>ప్రొఫైల్ దాచు</b> లేదా <b>నా ఖాతాను తొలగించండి</b> వాడండి. తొలగిస్తే credits డబ్బుగా ఇవ్వబడవు; దాచితే బ్యాలెన్స్ ఖాతాతోనే ఉంటుంది, తిరిగి వచ్చినప్పుడు వాడవచ్చు.</li>
             </>
           ) : (
             <>
               <li>To cancel a plan — tell support. Remaining credits can be used till <b>validity</b>.</li>
               <li><b>No auto-renewal</b> — your plan never renews automatically; only reminder messages come.</li>
-              <li>To delete your account — process is in the privacy section of /privacy (data delete + credits forfeit).</li>
+              <li>To close your account — use Hide profile or Delete my account on your account page. Deleting does not pay out credits in cash; after a hide the balance stays on the account and can be used when you come back.</li>
             </>
           )}
         </ul>
@@ -168,11 +181,11 @@ export default function RefundPage() {
         <div className="font-bold text-[#7A0C2E]">{te ? "సంప్రదింపు (రీఫండ్‌లు & చెల్లింపులు)" : "Contact (refunds & payments)"}</div>
         <div className="mt-2 space-y-1">
           {SITE_CONFIG.owner.contactNumber ? <div>WhatsApp / Phone: <LocaleAnchor href={`tel:${SITE_CONFIG.owner.contactNumber}`} className="font-bold text-emerald-700 hover:underline">{SITE_CONFIG.owner.contactNumber}</LocaleAnchor></div> : <div>{te ? "ఫోన్ వివరాలు అందుబాటులో లేవు" : "Phone contact is not configured"}</div>}
-          {POLICY_SUPPORT_EMAIL ? <div>Email: <LocaleAnchor href={`mailto:${POLICY_SUPPORT_EMAIL}`} className="font-bold text-emerald-700 hover:underline">{POLICY_SUPPORT_EMAIL}</LocaleAnchor></div> : null}
+          <div>{te ? "సంప్రదింపు" : "Contact"}: <LocaleAnchor href={SUPPORT_ROUTE} className="font-bold text-emerald-700 hover:underline">{te ? "సహాయ కేంద్రం" : "Help centre"}</LocaleAnchor></div>
           <div>Website: <b>https://{SITE_CONFIG.domain}</b> • Telegram: {SITE_CONFIG.officialChannel}</div>
           {SITE_CONFIG.owner.location ? <div>Business: {SITE_CONFIG.legalName}, {SITE_CONFIG.owner.location}</div> : null}
           <div>{te ? "పని సమయాలు: సోమ–శని, ఉదయం 9 నుండి రాత్రి 8 వరకు (రీఫండ్ రిక్వెస్ట్‌లకు 24 గంటల్లో సమాధానం)" : "Working hours: Mon–Sat, 9 AM – 8 PM IST (we reply to refund requests within 24 hours)"}</div>
-          {!POLICY_SUPPORT_EMAIL ? <div role="status">{te ? "ఈ డిప్లాయ్‌మెంట్‌లో నిర్ధారిత సహాయ సంప్రదింపు చిరునామా సెట్ కాలేదు; సున్నితమైన చెల్లింపు వివరాలను ఊహించిన చిరునామాకు పంపకండి." : "No support contact is configured for this deployment; do not send sensitive payment details to guessed addresses."}</div> : null}
+          <div role="status">{te ? "ఈ డిప్లాయ్‌మెంట్‌లో ఇమెయిల్ చిరునామా సెట్ కాలేదు; సున్నితమైన చెల్లింపు వివరాలను ఊహించిన చిరునామాకు పంపకండి. సహాయ కేంద్రంలో ticket పెట్టండి." : "No email address is configured for this deployment; do not send sensitive payment details to guessed addresses. Raise a ticket in the Help centre."}</div>
         </div>
       </div>
 
@@ -186,16 +199,10 @@ export default function RefundPage() {
   );
 }
 
-function sectionId(title: string): string {
-  const numbered = title.match(/^\s*(\d+)/);
-  if (numbered) return `sec-${numbered[1]}`;
-  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  return slug ? `sec-${slug}` : "";
-}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section id={sectionId(title)} data-legal-section className="mt-6 scroll-mt-24">
+    <section id={legalSectionId(title)} data-legal-section className="mt-6 scroll-mt-24">
       <h2 className="font-bold text-[#7A0C2E] telugu">{title}</h2>
       <div className="mt-2 text-sm text-gray-700 telugu leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-1.5">
         {children}

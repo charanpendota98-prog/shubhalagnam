@@ -112,16 +112,19 @@ from wa_antiban import ENGINE as WA_ENGINE
 import db_store as DBSTORE  # noqa: E402  # 🌊 WAVE 22 — core DB persistence
 import control_auth as CONTROL_AUTH  # private operations portal sessions
 import money_audit as MAUD  # noqa: E402  # 🌊 WAVE 26 — money audit trail
+import member_audit as MEMBER_AUDIT  # noqa: E402  # durable member lifecycle trail
 import retention as RETENTION  # 🗑️ WAVE 40: 3-year profile auto-delete (archive first)
+import erasure as ERASURE  # 🧾 DPDP self-service erasure: hide keeps, delete erases
+import erasure_ledger as ERASURE_LEDGER  # 🧾 erased ids that survive a restore, and the replay that re-erases them
 from hardening import (
     auth_enforced, require_owner, require_admin, rate_limit_hit, success_quota_exceeded, charge_success_quota, reserve_success_slot, release_success_slot, viewer_rate_limit_hit, too_many, client_ip, member_credential_presented,
     apply_security_headers, posture as security_posture, abuse_snapshot, abuse_log,
-    sign_token, verify_token, token_from_request, is_admin, is_automation, clean, req_text,
+    sign_token, verify_token, token_from_request, closed_identity, is_admin, is_automation, clean, req_text,
     require_vendor, vendor_token, admin_role, revoke_all_tokens, token_version,
     req_phone, req_int, req_choice, req_bool, req_bool_strict, validation_error, seen as idem_seen, abuse_count, clamp_int,
     ADMIN_KEY as TSAP_ADMIN_KEY, NAME_RE, PHONE_RE, dev_mode,
     TOKEN_VERSIONS_PATH, TOKEN_TTL_SECONDS, MEMBER_COOKIE_SESSIONS, MEMBER_SESSION_COOKIE, PRODUCTION,
-    MEMBER_CSRF_COOKIE, member_cookie_is_used, member_csrf_valid,
+    MEMBER_CSRF_COOKIE, member_cookie_is_used, member_csrf_valid, CLOSED_SCOPE,
     SEARCH_READ_LIMITS,
 )
 import production_gates as PRODUCTION_GATES
@@ -145,6 +148,24 @@ _WA_PAIRING_COOLDOWNS: Dict[tuple[str, str], float] = {}
 _WA_PAIRING_INFLIGHT: set[tuple[str, str]] = set()
 _WA_PAIRING_LOCK = threading.RLock()
 _WA_PAIRING_COOLDOWN_SECONDS = max(30, int(os.getenv("WA_PAIRING_COOLDOWN_SECONDS", "60")))
+
+
+def _destructive_delete_enabled() -> bool:
+    """Whether DELETE MY ACCOUNT may reach the destructive branch at all.
+
+    The branch exists because the erasure work is built on it - the ledger, the
+    sweep and the restore replay all re-run the real erasure - and it must stay
+    real. The screen that sends it ships with this feature, so the door is ON by
+    default: a member holding photographs and identity details should be able to
+    erase their own data rather than email support for it. It is off only when an
+    operator says so in words - MANA_VIVAHA_ACCOUNT_ERASURE=0/false/no/off - which
+    is the state a rollback needs.
+    The account page's control and the privacy copy read this same answer through
+    /api/auth/capabilities. One flag, read by the route, the control and the copy:
+    a comment promising someone will set it is not a source of truth, and the
+    page's honesty depends on the answer being live.
+    """
+    return str(os.getenv("MANA_VIVAHA_ACCOUNT_ERASURE", "")).strip().lower() not in {"0", "false", "no", "off"}
 
 
 def _is_production_environment() -> bool:
@@ -260,6 +281,7 @@ def _production_storage_paths() -> list:
         ("creator campaigns", REFERRAL.STATE_FILE + ".campaigns.json", False),
         ("referral partners", RP19.JSON_FILE, False),
         ("referral partner export", RP19.CSV_FILE, False),
+        ("erasure ledger", ERASURE_LEDGER.ledger_path(), False),
         ("retention log", RETENTION.LOG_FILE, False),
         ("retention archives", RETENTION.BACKUP_DIR, True),
         ("smart reveal state", S12.PERSIST_FILE, False),
@@ -495,6 +517,16 @@ async def _app_lifespan(_application):
     except Exception as _exc:  # a boot must not fail because the gap file could not be read
         print("[PROFILE-GRANTS] STARTUP FOLD FAILED: %r - gap rows stay in the gap file, where "
               "nothing folds them until the next boot" % (_exc,), file=sys.stderr)
+    # A restore can bring back an account erased after the snapshot was taken. The
+    # ledger lives outside the restored set, so replaying it here is what makes
+    # "erased" survive a restore rather than a hope.
+    try:
+        _replay = ERASURE_LEDGER.replay(DB_USERS, _erase_account_now, source="boot")
+        print("[ERASURE-LEDGER] %s (entries=%d replayed=%d absent=%d conflicts=%d failed=%d)"
+              % (ERASURE_LEDGER.describe()["path"], _replay["ledger_entries"], len(_replay["replayed"]),
+                 len(_replay["skipped_absent"]), len(_replay["conflicts"]), len(_replay["failed"])))
+    except Exception as _exc:
+        print("[ERASURE-LEDGER] boot replay skipped: %r" % (_exc,), file=sys.stderr)
     _application.state.ready = True
     OBS.set_ready(True)
     snapshot_task = asyncio.create_task(_startup_backup39())
@@ -642,6 +674,49 @@ def _control_write_guard(request: Request, roles: Optional[set] = None) -> dict:
     if not CONTROL_AUTH.csrf_valid(request, item):
         raise HTTPException(403, "CSRF validation failed")
     return item
+
+
+def _staff_actor_id(request: Request) -> str:
+    """Who on the team is acting, as far as the session can say."""
+    try:
+        item = CONTROL_AUTH.session(request)
+        name = str((item or {}).get("username") or "").strip()
+        if name:
+            return "control:%s" % name
+    except Exception:
+        pass
+    return "control:api_key"
+
+
+def _lifecycle_actor(request: Request, member_id: str):
+    """Who is acting on this member, and the authorization that allows it.
+
+    Returns (actor_kind, actor_id). A member acting on their own account is recorded
+    as the member and never as staff, because the two are different events and the
+    trail has to say which. A control session or the operator key is staff. Anyone
+    else keeps the existing refusal and its message.
+    """
+    if request is not None:
+        ident = token_from_request(request)
+        if ident and str(ident.get("tsap_id") or "") == str(member_id):
+            return "member", member_id
+        try:
+            control_session = CONTROL_AUTH.session(request)
+        except Exception:
+            control_session = None
+        if control_session:
+            if str(control_session.get("sid") or "") == "api_key_session":
+                # The legacy operator key has no person behind it to name.
+                return "staff", "control:api_key"
+            # A control session must present the same CSRF header as every other
+            # control write. Acting on a member is not exempt because the route
+            # started life as a member-only endpoint.
+            item = _control_write_guard(request)
+            return "staff", "control:%s" % str(item.get("username") or "unknown")
+    if is_admin(request) or is_automation(request) or not auth_enforced():
+        return "staff", _staff_actor_id(request)
+    require_owner(request, member_id)
+    return "member", member_id
 
 
 def _control_owner_session_guard(request: Request, *, mutating: bool = False) -> dict:
@@ -2825,11 +2900,33 @@ def _regenerate_profile_card_locked(profile: Dict[str, Any]) -> bool:
 PUBLIC_PHOTO_CACHE_CONTROL = "public, max-age=300"
 
 
+def _refuse_erased_media(filename: str, message: str) -> None:
+    """Refuse a media file whose owner was erased, whoever is asking.
+
+    Erasure unlinks the bytes, but an unlink can fail, and once the row is blanked it no
+    longer points at the file, so nothing on the row would stop the file being served. What
+    still names the owner is the profile id every upload is prefixed with, the basenames a
+    failed unlink left queued, and the ledger for an id whose row is gone. Staff are refused
+    too: a moderation path is not a reason to hand back a photograph of somebody who asked
+    to be erased. The answer is the route's own not-found, so a refusal does not confirm
+    that the file ever existed.
+    """
+    try:
+        owner = ERASURE.erased_media_owner(filename, DB_USERS, ERASURE_LEDGER.erased_ids())
+    except Exception as exc:  # pragma: no cover - the check must not take the route down
+        print("[ERASURE] media ownership check failed for %s: %s" % (filename, str(exc)[:120]),
+              file=sys.stderr)
+        owner = ""
+    if owner:
+        raise HTTPException(404, message)
+
+
 @app.get("/photos/{filename}")
 def guarded_profile_photo(filename: str, request: Request):
     """Serve approved public profile photos; keep private, pending, and selfie media gated."""
     if not re.fullmatch(r"[A-Za-z0-9._-]{1,180}", filename) or ".." in filename:
         raise HTTPException(404, "Photo not found")
+    _refuse_erased_media(filename, "Photo not found")
     photo_owners, selfie_owners = [], []
     for profile in DB_USERS:
         if not isinstance(profile, dict):
@@ -3193,6 +3290,7 @@ def guarded_voice_intro(filename: str, request: Request):
     """
     if not re.fullmatch(r"[A-Za-z0-9._-]{1,180}", filename) or ".." in filename:
         raise HTTPException(404, "Voice intro not found")
+    _refuse_erased_media(filename, "Voice intro not found")
     owners = [u for u in DB_USERS
               if isinstance(u, dict) and _media_filename(u.get("voice_url"), "/voice/") == filename]
     # Voice intros are private-by-default (Cherry decision 2026-12-02): the member
@@ -3424,6 +3522,17 @@ async def _startup_publisher():
         RETENTION.start_daily(lambda: _retention_cycle())
     except Exception as e:
         print("[RETENTION] startup skip:", str(e)[:80])
+
+    # 🧾 DPDP erasure: a member who asked for deletion was told an exact date, so
+    # the sweep runs at startup and then hourly rather than once a day; a daily
+    # sweep could run a day late and make that stated date untrue.
+    try:
+        _ers = _erasure_cycle()
+        if _ers.get("due"):
+            print(f"[ERASURE] {_ers['due']} due account(s) processed")
+        ERASURE.start_hourly(lambda: _erasure_cycle())
+    except Exception as e:
+        print("[ERASURE] startup skip:", str(e)[:80])
     # Profiles are loaded only from the configured database or real registration flows.
 
     # Vendor persistence/expiry maintenance; never seed fictional vendors or leads.
@@ -3809,6 +3918,277 @@ def _retention_cycle(years: Optional[int] = None) -> dict:
             raise RuntimeError("retention archive was created but the active database could not be saved")
         _reindex_users()
     return result
+# ── DPDP erasure sweep ───────────────────────────────────────────────────────
+def _retry_erasure_media_cleanup() -> list:
+    """Retry media unlinks queued by a completed profile blanking pass.
+
+    The durable user row contains only the TSAP ID and failed basenames, never the
+    removed profile pointers. Missing files count as complete, so an interrupted
+    retry is idempotent.
+    """
+    media = {"photos": PHOTO_MEDIA_DIR, "cards": CARD_MEDIA_DIR,
+             "voice": VOICE_MEDIA_DIR, "jathakam": JATHAKAM_MEDIA_DIR}
+    results = []
+    for user in DB_USERS:
+        if not isinstance(user, dict):
+            continue
+        names = user.get("erasure_media_cleanup")
+        if not isinstance(names, list) or not names:
+            continue
+        tid = str(user.get("tsap_id") or "").strip().upper()
+        if not tid:
+            continue
+        old_names = list(names)
+        retry_names = {os.path.basename(str(name)) for name in names if str(name).strip()}
+        files = ERASURE.media_files_for(tid, media)
+        for name in retry_names:
+            for directory in media.values():
+                candidate = os.path.join(directory, name)
+                if os.path.isfile(candidate) and candidate not in files:
+                    files.append(candidate)
+        remaining = set()
+        removed = 0
+        for path in files:
+            if not os.path.isfile(path):
+                continue
+            try:
+                os.remove(path)
+                removed += 1
+            except OSError:
+                remaining.add(os.path.basename(path))
+        if remaining:
+            user["erasure_media_cleanup"] = sorted(remaining)
+        else:
+            user.pop("erasure_media_cleanup", None)
+        if not _persist_core_state():
+            user["erasure_media_cleanup"] = old_names
+            results.append({"tsap_id": tid, "state": "queue_save_failed", "removed": removed})
+            continue
+        results.append({"tsap_id": tid,
+                        "state": "cleanup_pending" if remaining else "cleanup_complete",
+                        "removed": removed, "remaining": len(remaining)})
+    return results
+
+
+_ERASURE_CORE_SAVE_PENDING = False
+
+
+def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
+    """Erase one member across every store, in a fixed order, and report each one.
+
+    The profile row is saved without the person BEFORE any file is unlinked, so a
+    failure can never leave a row that still points at bytes already gone. Every
+    later step is cleanup that the audit line records, and the sweep retries it.
+    """
+    tid = str(tsap_id or "").strip().upper()
+    # Resolve from the live list rather than the lookup index: after a restore the
+    # index can still point at the pre-restore object, and erasing that object
+    # would report success while the restored row kept the person.
+    user = next((u for u in DB_USERS
+                 if isinstance(u, dict) and str(u.get("tsap_id") or "").strip().upper() == tid), None)
+    if not user:
+        user = _find_user(tid)
+    if not user:
+        return {"tsap_id": tid, "state": "missing"}
+    phone = str(user.get("phone") or "")
+    stores: Dict[str, Any] = {}
+
+    # 1. Interest rows keep their record and lose the person.
+    stores["interests"] = ERASURE.blank_interests(DB_INTERESTS, tid)
+
+    # 1b. Other members' referral records snapshot this member's name when they
+    #     joined through a referral. The rows are the referrer's money record and
+    #     reconcile by id and amount, so the name goes and the record stays true.
+    stores["referral_records"] = ERASURE.blank_referrer_names(
+        DB_USERS, tid, str(user.get("full_name") or ""))
+
+    # 2. The profile row loses the person, and that lands on disk first.
+    retry_names = user.get("erasure_media_cleanup")
+    retry_names = retry_names if isinstance(retry_names, list) else []
+    row_before = copy.deepcopy(user)
+    plan = ERASURE.blank_profile(user)
+    stores["profile_row"] = {"fields_removed": len(plan["removed_fields"])}
+
+    # Persist the complete candidate queue before removing any bytes. If a later
+    # unlink fails or the post-cleanup snapshot fails, this already-durable queue
+    # lets the next sweep retry safely. Missing files are idempotent successes.
+    media = {"photos": PHOTO_MEDIA_DIR, "cards": CARD_MEDIA_DIR,
+             "voice": VOICE_MEDIA_DIR, "jathakam": JATHAKAM_MEDIA_DIR}
+    files = ERASURE.media_files_for(tid, media)
+    for name in set((plan["captured"].get("photo_names") or []) + retry_names):
+        for directory in media.values():
+            candidate = os.path.join(directory, os.path.basename(str(name)))
+            if os.path.isfile(candidate) and candidate not in files:
+                files.append(candidate)
+    queued_names = {os.path.basename(str(name)) for name in retry_names if str(name).strip()}
+    queued_names.update(os.path.basename(path) for path in files)
+    if queued_names:
+        user["erasure_media_cleanup"] = sorted(queued_names)
+    else:
+        user.pop("erasure_media_cleanup", None)
+    # The ledger line is written BEFORE the row is saved without the person. Written last,
+    # as it used to be, a crash anywhere in the unlink and cross-store section left the
+    # account erased on disk and absent from the ledger, so restoring a pre-erasure snapshot
+    # brought the member back and nothing replayed: the longest part of the routine was the
+    # part not yet recorded. Intent first, and a clean failure withdraws it.
+    erased_at = datetime.utcnow().replace(microsecond=0).isoformat()
+    ledger_recorded = ERASURE_LEDGER.record(tid, erased_at, user.get("erasure_requested_at", ""),
+                                            source=source)
+    stores["ledger"] = {"recorded_before_the_row_changed": bool(ledger_recorded)}
+    if not _persist_core_state():
+        # Nothing destructive has happened: put the member back, and withdraw the intent so
+        # a later restore does not erase an account that is still whole.
+        user.clear()
+        user.update(row_before)
+        if ledger_recorded:
+            ERASURE_LEDGER.abort(tid, "core save failed before the profile row was blanked")
+            stores["ledger"]["aborted"] = True
+        return {"tsap_id": tid, "state": "persist_failed", "stores": stores}
+
+    # 3. Photographs, voice intro, horoscope document and profile card. Their
+    #    basenames remain durably queued until the post-cleanup save succeeds.
+    removed, failed = 0, []
+    for path in files:
+        try:
+            os.remove(path)
+            removed += 1
+        except OSError as exc:
+            failed.append(os.path.basename(path))
+            print("[ERASURE] file %s: %s" % (path, str(exc)[:80]))
+    if failed:
+        user["erasure_media_cleanup"] = sorted({os.path.basename(name) for name in failed})
+    else:
+        user.pop("erasure_media_cleanup", None)
+    stores["media_files"] = {"found": len(files), "removed": removed, "failed": failed,
+                              "retry_queued": bool(failed),
+                              "queue_was_durable_before_unlink": bool(queued_names)}
+
+
+    # 4. Verification documents, family rows, names printed on tickets/appeals.
+    try:
+        stores["ecosystem"] = ECOSYSTEM3.erase_member_records(tid)
+    except Exception as exc:
+        stores["ecosystem"] = {"error": str(exc)[:120]}
+
+    # 5. Registration draft payload, media quarantine rows, outbox, contact grants.
+    try:
+        stores["enterprise_sql"] = ESQL.erase_member_artifacts(tid, phone)
+    except Exception as exc:
+        stores["enterprise_sql"] = {"error": str(exc)[:120]}
+
+    # 6. Identity mirror, sessions and phone-keyed OTP challenges.
+    try:
+        stores["identity_sql"] = IDENTITY_REPO.erase_member_rows(tid, phone)
+    except Exception as exc:
+        stores["identity_sql"] = {"error": str(exc)[:120]}
+
+    # 6b. Copies of the profile kept for publication or money: a paid spotlight
+    #     placement, a referral payout request, a published success story. None of
+    #     them is the profile store, so erasing the row alone would leave the
+    #     person readable from these files.
+    try:
+        stores["spotlight"] = spotlight.erase_member(tid)
+    except Exception as exc:
+        stores["spotlight"] = {"error": str(exc)[:120]}
+    try:
+        stores["referral_payouts"] = REFERRAL.erase_member(tid)
+    except Exception as exc:
+        stores["referral_payouts"] = {"error": str(exc)[:120]}
+    try:
+        stores["stories"] = A11.erase_member_stories(tid)
+    except Exception as exc:
+        stores["stories"] = {"error": str(exc)[:120]}
+
+    # 7. The phone-keyed in-memory login state.
+    stores["login_state"] = {
+        "otp_removed": 1 if DB_OTPS.pop(phone, None) is not None else 0,
+        "verified_phone_removed": 1 if phone in VERIFIED_PHONES else 0,
+    }
+    VERIFIED_PHONES.discard(phone)
+    VERIFIED_PHONE_AT.pop(phone, None)
+
+    # 8. Outstanding single-use contact tokens.
+    try:
+        contact_reveal.invalidate_member(tid)
+        stores["contact_reveal"] = {"invalidated": True}
+    except Exception as exc:
+        stores["contact_reveal"] = {"error": str(exc)[:120]}
+
+    # 9. The phone-keyed login state and the interest notes are part of the same
+    #    core snapshot, so they only leave the file on a save. Persist again after
+    #    the cleanup above; without this the row is erased but the file still
+    #    holds the phone in the OTP and verified-phone tables.
+    core_saved = bool(_persist_core_state())
+    if not core_saved:
+        # The phone-keyed tables are in this same snapshot, so a save that did not land
+        # leaves the phone in the OTP and verified-phone tables. One immediate retry, and
+        # the hourly cycle tries again, instead of waiting for a process restart.
+        core_saved = bool(_persist_core_state())
+    global _ERASURE_CORE_SAVE_PENDING
+    _ERASURE_CORE_SAVE_PENDING = not core_saved
+    if not core_saved and queued_names:
+        # The earlier snapshot still contains the entire candidate queue. Keep it
+        # in memory too so this process can retry without waiting for a restart.
+        user["erasure_media_cleanup"] = sorted(queued_names)
+    stores["core_save_after_cleanup"] = {
+        "saved": core_saved, "media_queue_previously_durable": bool(queued_names),
+    }
+
+    cleanup_state = "core_save_failed" if not core_saved else (
+        "media_cleanup_pending" if failed else "erased"
+    )
+    record = {"event": "account_erasure_cleanup_pending" if cleanup_state != "erased" else "account_erased", "tsap_id": tid,
+              "at": datetime.utcnow().replace(microsecond=0).isoformat(),
+              "created_at": user.get("created_at", ""), "source": source, "stores": stores}
+    # A payout still pending when the account is erased has no owner to pay and no
+    # name to pay; the audit line says so rather than leaving it to be discovered.
+    try:
+        _pending_payouts = int((stores.get("referral_payouts") or {}).get("pending_anonymised") or 0)
+    except (TypeError, ValueError):
+        _pending_payouts = 0
+    if _pending_payouts:
+        record["outstanding_payouts_owner_erased"] = _pending_payouts
+    ERASURE.write_audit(record)
+    # One lifecycle row for the destruction itself. The erasure log above is the
+    # ledger the restore replay reads; this row is what the per-member trail can
+    # answer, so "what happened to this account" does not need two files.
+    MEMBER_AUDIT.record(
+        "erase", tid, "system", "system:erasure_scheduler",
+        "erasure:%s" % source,
+        from_status="deleted", to_status=cleanup_state,
+        details={"source": source, "media_cleanup_pending": len(failed),
+                 "core_save_failed": not core_saved},
+    )
+    # The durable half was written before the row changed. If that write failed, try once
+    # more now: an erasure with no ledger line is the gap a restore walks through.
+    if not ledger_recorded:
+        ledger_recorded = ERASURE_LEDGER.record(tid, record["at"], user.get("erasure_requested_at", ""),
+                                                source=source)
+        stores["ledger"]["recorded_after_the_work"] = bool(ledger_recorded)
+    return {"tsap_id": tid, "state": cleanup_state, "stores": stores,
+            "ledger_recorded": bool(ledger_recorded)}
+
+
+def _erasure_cycle(now=None) -> dict:
+    """Run every erasure whose stated date has arrived."""
+    media_retries = _retry_erasure_media_cleanup()
+    # A snapshot that failed after an erasure still holds the phone in the OTP and
+    # verified-phone tables. Any later save would persist the removal, so the cycle asks once
+    # per run rather than leaving it to a restart that may not come.
+    global _ERASURE_CORE_SAVE_PENDING
+    if _ERASURE_CORE_SAVE_PENDING and _persist_core_state():
+        _ERASURE_CORE_SAVE_PENDING = False
+    due = ERASURE.due_ids(DB_USERS, now)
+    results = []
+    for tid in due:
+        try:
+            results.append(_erase_account_now(tid))
+        except Exception as exc:
+            print("[ERASURE] %s failed: %s" % (tid, str(exc)[:160]))
+            results.append({"tsap_id": tid, "state": "error", "error": str(exc)[:160]})
+    return {"due": len(due), "results": results, "media_cleanup_retries": media_retries}
+
+
 DB_POSTS = []
 DB_REFERRALS = []
 
@@ -4157,6 +4537,24 @@ async def register(
                 "en": "Confirm that you have permission to upload this photo.",
                 "te": "ఈ ఫోటోను అప్‌లోడ్ చేయడానికి మీకు అనుమతి ఉందని నిర్ధారించండి.",
             })
+        # \U0001f9fe A closed account still holds its number for the stated window, so a
+        # fresh profile cannot take it. Refused before the photo and the consent are
+        # asked for, because walking a member through a registration that cannot
+        # complete is a worse answer than telling them the way back now. The same
+        # check runs again inside the registration lock, where it is the
+        # authoritative one and closes the race with a simultaneous close.
+        _held_phone_number = "".join(ch for ch in str(phone or "") if ch.isdigit())
+        _held_phone = _closed_account_window(next(
+            (u for u in DB_USERS
+             if str(u.get("phone") or "") == _held_phone_number and not u.get("seed_source")), None))
+        if _held_phone:
+            abuse_log("register_phone_held_closed", _held_phone_number[:3] + "****")
+            raise HTTPException(409, {
+                "error": "phone_held_by_closed_account",
+                "due_at": _held_phone["due_at"],
+                "message_en": _held_phone["register_refused_en"],
+                "message_telugu": _held_phone["register_refused_te"],
+            })
         if photo_file is None:
             raise HTTPException(400, {
                 "reason": "PHOTO_REQUIRED",
@@ -4433,6 +4831,21 @@ async def register(
                 # tabs share one key but submit different forms.
                 raise HTTPException(409, "This registration retry key is already bound to another profile. Start a new registration.")
             _dup_phone = _existing_phone_user is not None
+            # A closed account still holds its number for the stated window, so a
+            # fresh profile cannot take it before the member was told it is free.
+            # This runs before the duplicate-phone exemption below, which lets a
+            # deleted row stop blocking the number - that exemption is what made
+            # "register again this afternoon" possible while the old row still held
+            # the same phone, the same name and the photographs.
+            _closed_holder = _closed_account_window(_existing_phone_user) if _existing_phone_user else None
+            if _closed_holder:
+                abuse_log("register_phone_held_closed", phone[:3] + "****")
+                raise HTTPException(409, {
+                    "error": "phone_held_by_closed_account",
+                    "due_at": _closed_holder["due_at"],
+                    "message_en": _closed_holder["register_refused_en"],
+                    "message_telugu": _closed_holder["register_refused_te"],
+                })
             if _dup_phone:
                 # A browser retry after a lost response carries the same opaque key.
                 # Recover the already-created account instead of returning a false
@@ -5107,7 +5520,12 @@ def _public_teaser(record: Dict[str, Any]) -> Dict[str, Any]:
     return {
         "profile_for": record.get("profile_for") or record.get("gender") or "",
         "gender": record.get("gender") or "",
-        "age": record.get("age"),
+        # Age TODAY from the date of birth, like every other member-facing surface
+        # (interest.member_age). This is the card a signed-out visitor sees, and it
+        # used to publish the number written at registration: a member who joined at
+        # 24 still read 24 here years later while the match card and the age filter
+        # used the real one.
+        "age": interest_rules.member_age(record),
         "marital_status": record.get("marital_status") or "",
         "district": record.get("district") or "",
         "state": record.get("state") or "",
@@ -6429,22 +6847,168 @@ def _update_user_profile(payload: dict, request: Request):
     }
 
 
+# ── DPDP self-service erasure ────────────────────────────────────────────────
+# What DELETE MY ACCOUNT erases and what it keeps, in both languages, served
+# before the member confirms and returned again with the confirmation. One list,
+# so the screen and the record cannot drift apart.
+ERASURE_NOTICE = {
+    "erased": [
+        {"en": "Your name, phone number and email address", "te": "మీ పేరు, ఫోన్ నంబర్, ఇమెయిల్"},
+        {"en": "Your password, so the account cannot be signed into again", "te": "మీ పాస్‌వర్డ్ — ఖాతాలోకి మళ్లీ sign in చేయలేరు"},
+        {"en": "Every profile detail: age, caste, education, job, family, horoscope, about you", "te": "ప్రొఫైల్ వివరాలన్నీ: వయస్సు, కులం, చదువు, ఉద్యోగం, కుటుంబం, జాతకం, మీ గురించి"},
+        {"en": "Every photograph and voice intro you uploaded, and the files themselves", "te": "మీరు అప్‌లోడ్ చేసిన ప్రతి ఫోటో, voice intro, మరియు ఆ ఫైళ్లు"},
+        {"en": "The registration draft and the verification documents you submitted", "te": "registration draft మరియు మీరు సమర్పించిన verification పత్రాలు"},
+        {"en": "The note text on interest requests in both directions", "te": "మీరు పంపిన, అందుకున్న interest requests లోని note పాఠ్యం"},
+    ],
+    "kept": [
+        {"en": "An account id that holds no personal data", "te": "వ్యక్తిగత వివరాలు ఏమీ లేని ఖాతా id"},
+        {"en": "The interest requests themselves, with the note blanked and you shown as \"Removed member\", so the other member's record and the credit audit stay true",
+         "te": "interest requests రికార్డులు అలాగే ఉంటాయి — note తొలగించి, మీరు \"Removed member\" గా కనిపిస్తారు; ఎదుటి సభ్యుడి రికార్డ్, credit లెక్క నిజంగా ఉండాలి"},
+        # The financial record keeps the payment, not the person: erasure.py blanks
+        # name and phone from the profile row, and the order rows in paypro.py and
+        # enterprise_sql.py hold order id, tsap id, amount, purpose, plan, provider
+        # reference, status, method and timestamps - no name, no phone. The old
+        # sentence said both were kept, which told the member more was retained than
+        # is. Whether tax law requires the name and phone on that row is a legal
+        # question, not a copy decision: until someone answers it, the sentence
+        # describes the code.
+        {"en": "The financial record of your payments, kept for the period tax law requires: the payment, its amount, its status and its provider reference, against an account id that carries no personal data. Your name and phone number are not kept on it",
+         "te": "పన్ను చట్టం కోసం ఉంచే మీ payment రికార్డులు: ఆ payment, దాని మొత్తం, దాని స్థితి, మరియు provider reference — వ్యక్తిగత వివరాలు ఏమీ లేని ఖాతా id తో. మీ పేరు, ఫోన్ నంబర్ ఆ రికార్డులో ఉంచబడవు"},
+        {"en": "One audit line that an account existed and was erased, and when", "te": "ఒక ఖాతా ఉండింది, ఎప్పుడు తొలగించబడింది అనే ఒక audit లైన్"},
+    ],
+}
+
+
+def _closed_account_window(user: Optional[dict]) -> Optional[dict]:
+    """What a closed account still is, and what it may do, during the stated window.
+
+    A member who confirms deletion is told an exact date, and told that until then
+    the account can be taken back. That sentence is only true if the account still
+    exists, so the row keeps its phone and its record until the erasure runs, and
+    holding the phone is what stops a second profile from taking the number first.
+
+    Returns None unless this row is closed and not yet erased.
+    """
+    if not isinstance(user, dict):
+        return None
+    if str(user.get("status") or "").strip().lower() != "deleted":
+        return None
+    if ERASURE.is_erased(user):
+        return None
+    due = str(user.get("erasure_due_at") or "").strip()
+    if not due:
+        return None
+    return {
+        "due_at": due,
+        "requested_at": user.get("erasure_requested_at"),
+        "grace_days": ERASURE.grace_days(),
+        "phone_held": True,
+        "message_en": (
+            "Your account is closed. Your data is erased on the date below (your local time) "
+            "unless you restore the account before then. Until that date this phone number stays "
+            "with the closed account, so it cannot start a new profile; after the erasure runs, "
+            "the number is free and you can register again."
+        ),
+        "message_te": (
+            "\u0c2e\u0c40 \u0c16\u0c3e\u0c24\u0c3e \u0c2e\u0c42\u0c38\u0c3f\u0c35\u0c47\u0c2f\u0c2c\u0c21\u0c3f\u0c02\u0c26\u0c3f. "
+            "\u0c2e\u0c40\u0c30\u0c41 \u0c05\u0c2a\u0c4d\u0c2a\u0c1f\u0c3f \u0c32\u0c4b\u0c2a\u0c41 \u0c24\u0c3f\u0c30\u0c3f\u0c17\u0c3f \u0c2a\u0c4a\u0c02\u0c26\u0c15\u0c2a\u0c4b\u0c24\u0c47 "
+            "\u0c15\u0c3f\u0c02\u0c26 \u0c09\u0c28\u0c4d\u0c28 \u0c24\u0c47\u0c26\u0c3f \u0c28\u0c3e\u0c21\u0c41 (\u0c2e\u0c40 \u0c38\u0c2e\u0c2f\u0c02 \u0c2a\u0c4d\u0c30\u0c15\u0c3e\u0c30\u0c02) "
+            "\u0c2e\u0c40 \u0c21\u0c47\u0c1f\u0c3e \u0c24\u0c4a\u0c32\u0c17\u0c3f\u0c02\u0c1a\u0c2c\u0c21\u0c41\u0c24\u0c41\u0c02\u0c26\u0c3f. "
+            "\u0c06 \u0c24\u0c47\u0c26\u0c3f \u0c35\u0c30\u0c15\u0c41 \u0c08 \u0c2b\u0c4b\u0c28\u0c4d \u0c28\u0c02\u0c2c\u0c30\u0c4d \u0c2e\u0c42\u0c38\u0c3f\u0c28 \u0c16\u0c3e\u0c24\u0c3e\u0c24\u0c4b\u0c28\u0c47 "
+            "\u0c09\u0c02\u0c1f\u0c41\u0c02\u0c26\u0c3f, \u0c15\u0c3e\u0c2c\u0c1f\u0c4d\u0c1f\u0c3f \u0c26\u0c3e\u0c28\u0c3f\u0c24\u0c4b \u0c15\u0c4a\u0c24\u0c4d\u0c24 "
+            "\u0c2a\u0c4d\u0c30\u0c4a\u0c2b\u0c48\u0c32\u0c4d \u0c2e\u0c4a\u0c26\u0c32\u0c41\u0c2a\u0c46\u0c1f\u0c4d\u0c1f\u0c32\u0c47\u0c30\u0c41. "
+            "\u0c24\u0c4a\u0c32\u0c17\u0c3f\u0c02\u0c2a\u0c41 \u0c1c\u0c30\u0c3f\u0c17\u0c3e\u0c15 \u0c28\u0c02\u0c2c\u0c30\u0c4d \u0c35\u0c3f\u0c21\u0c41\u0c26\u0c32 "
+            "\u0c05\u0c35\u0c41\u0c24\u0c41\u0c02\u0c26\u0c3f, \u0c2e\u0c33\u0c4d\u0c32\u0c40 register \u0c1a\u0c47\u0c38\u0c41\u0c15\u0c4b\u0c35\u0c1a\u0c4d\u0c1a\u0c41."
+        ),
+        "register_refused_en": (
+            "This number belongs to an account you closed. It is erased on the date you were told "
+            "then. Until that date, sign in with your password and press Restore account; after it, "
+            "the number is free and you can register a new profile."
+        ),
+        "register_refused_te": (
+            "\u0c08 \u0c28\u0c02\u0c2c\u0c30\u0c4d \u0c2e\u0c40\u0c30\u0c41 \u0c2e\u0c42\u0c38\u0c3f\u0c28 \u0c16\u0c3e\u0c24\u0c3e\u0c15\u0c41 \u0c1a\u0c46\u0c02\u0c26\u0c41\u0c24\u0c41\u0c02\u0c26\u0c3f. "
+            "\u0c05\u0c2a\u0c4d\u0c2a\u0c41\u0c21\u0c41 \u0c2e\u0c40\u0c15\u0c41 \u0c1a\u0c46\u0c2a\u0c4d\u0c2a\u0c3f\u0c28 \u0c24\u0c47\u0c26\u0c3f \u0c28\u0c3e\u0c21\u0c41 \u0c05\u0c26\u0c3f "
+            "\u0c24\u0c4a\u0c32\u0c17\u0c3f\u0c02\u0c1a\u0c2c\u0c21\u0c41\u0c24\u0c41\u0c02\u0c26\u0c3f. \u0c06 \u0c24\u0c47\u0c26\u0c3f \u0c35\u0c30\u0c15\u0c41 "
+            "\u0c2a\u0c3e\u0c38\u0c4d\u200c\u0c35\u0c30\u0c4d\u0c21\u0c4d\u200c\u0c24\u0c4b sign in \u0c05\u0c2f\u0c4d\u0c2f\u0c3f Restore account "
+            "\u0c28\u0c4a\u0c15\u0c4d\u0c15\u0c02\u0c21\u0c3f; \u0c06 \u0c24\u0c30\u0c4d\u0c35\u0c3e\u0c24 \u0c28\u0c02\u0c2c\u0c30\u0c4d \u0c35\u0c3f\u0c21\u0c41\u0c26\u0c32 "
+            "\u0c05\u0c35\u0c41\u0c24\u0c41\u0c02\u0c26\u0c3f, \u0c15\u0c4a\u0c24\u0c4d\u0c24 \u0c2a\u0c4d\u0c30\u0c4a\u0c2b\u0c48\u0c32\u0c4d register \u0c1a\u0c47\u0c38\u0c41\u0c15\u0c4b\u0c35\u0c1a\u0c4d\u0c1a\u0c41."
+        ),
+    }
+
+
+@app.get("/api/user/closed-state")
+def closed_account_state(request: Request):
+    """The closed screen's only data source: the date, and the way back.
+
+    Reads the closed credential and nothing else, so an ordinary session cannot
+    reach it and a closed credential cannot reach anything but this and restore.
+    """
+    ident = closed_identity(request)
+    if not ident:
+        raise HTTPException(401, "This screen is only for an account that was closed.")
+    tid = str(ident.get("tsap_id") or "").strip().upper()
+    window = _closed_account_window(_find_user(tid))
+    if not window:
+        raise HTTPException(409, {
+            "error": "not_closed",
+            "message_en": "This account is not in a closed window. Sign in again to continue.",
+            "message_telugu": "\u0c08 \u0c16\u0c3e\u0c24\u0c3e \u0c2e\u0c42\u0c38\u0c3f\u0c28 \u0c38\u0c4d\u0c25\u0c3f\u0c24\u0c3f\u0c32\u0c4b \u0c32\u0c47\u0c26\u0c41. \u0c15\u0c4a\u0c28\u0c38\u0c3e\u0c17\u0c21\u0c3e\u0c28\u0c3f\u0c15\u0c3f \u0c2e\u0c33\u0c4d\u0c32\u0c40 sign in \u0c05\u0c35\u0c4d\u0c35\u0c02\u0c21\u0c3f.",
+        })
+    return {"closed": True, "tsap_id": tid, **window}
+
+
+@app.get("/api/user/erasure-preview")
+def erasure_preview(request: Request, tsap_id: Optional[str] = None):
+    """The words and the exact date a DELETE MY ACCOUNT will use, before it is confirmed."""
+    tid = str(tsap_id or "").strip().upper()
+    user = _find_user(tid)
+    if not user:
+        raise HTTPException(404, f"Profile ID '{tid}' not found")
+    require_owner(request, tid)
+    if ERASURE.is_erased(user):
+        raise HTTPException(409, "This account has already been erased.")
+    if EOPS.has_active_legal_hold(tid):
+        raise HTTPException(423, "This profile has an active legal/dispute hold; erasure is paused until the investigation concludes.")
+    return {
+        "success": True,
+        "tsap_id": tid,
+        "grace_days": ERASURE.grace_days(),
+        "due_at": ERASURE.deadline_from(),
+        "erased": ERASURE_NOTICE["erased"],
+        "kept": ERASURE_NOTICE["kept"],
+        "credits": int(user.get("credits") or 0),
+        "note_en": ("If you confirm now, the account is closed and hidden immediately and your data is erased on this date. "
+                    "Until then you can sign in and restore the account."),
+        "note_te": ("ఇప్పుడు ఒప్పుకుంటే ఖాతా వెంటనే మూసుకుపోయి, వెతుకుడు నుంచి తీసేయబడుతుంది; ఈ తేది నాడు మీ డేటా తొలగించబడుతుంది. "
+                    "అప్పటి వరకు sign in చేసి ఖాతాను తిరిగి పొందవచ్చు."),
+    }
+
+
 @app.post("/api/user/delete-account")
 @app.post("/api/profile/{tsap_id}/delete")
 def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] = None):
-    """Self-service profile deactivation/public-listing removal and marriage status flow.
-    This marks the account inactive; it does not erase all profile, payment, audit, or archive records.
+    """Two named actions that must never be confused.
+
+    ``intent="hide"`` closes the listing and keeps the record, and says so.
+    ``intent="delete"`` closes it and schedules an erasure: on the stated date the
+    sweep removes the person from the profile row and from every other store, keeps
+    the interest rows with the notes blanked, keeps the payment rows tax law
+    requires, and leaves one audit line. Nothing is erased before that date.
     """
     clean_id = str(tsap_id or payload.get("tsap_id") or payload.get("id") or payload.get("user_id") or "").strip().upper()
     user = _find_user(clean_id)
     if not user:
         raise HTTPException(404, f"Profile ID '{clean_id}' not found")
 
-    # 🛡️ P0 IDOR FIX: idi mundu ANY caller ki — just tsap_id telisthe chalu —
-    # ANY other user's account ni deactivate/delete cheyyagaligedi, zero auth
-    # (sequential IDs valla mass-delete script kuda possible). Ippudu owner
-    # token తప్పనిసరి.
+    # 🛡️ P0 IDOR FIX: owner token required, or a control session for the team acting
+    # on the member. The actor is recorded either way: "the member removed
+    # themselves" and "the team removed them" are different events.
     require_owner(request, clean_id)
+    _ident = token_from_request(request)
+    if _ident and str(_ident.get("tsap_id") or "") == str(clean_id):
+        actor_kind, actor_id = "member", clean_id
+    else:
+        actor_kind, actor_id = "staff", _staff_actor_id(request)
     if EOPS.has_active_legal_hold(clean_id):
         raise HTTPException(
             423,
@@ -6467,14 +7031,35 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
     intent = str((payload or {}).get("intent") or "hide").strip().lower()
     if intent not in {"hide", "delete"}:
         raise HTTPException(400, "intent must be hide or delete")
+    if intent == "delete" and not _destructive_delete_enabled():
+        # Refuse rather than quietly downgrade to hide: a caller who asked for
+        # deletion must not be told "hidden" and believe the account is gone.
+        print("[DELETE] destructive intent refused: MANA_VIVAHA_ACCOUNT_ERASURE is off")
+        raise HTTPException(403, {
+            "error": "erasure_not_enabled",
+            "message_en": "Deleting an account is not available yet. Your account was not changed.",
+            "message_telugu": "\u0c16\u0c3e\u0c24\u0c3e \u0c24\u0c4a\u0c32\u0c17\u0c3f\u0c02\u0c2a\u0c41 \u0c07\u0c02\u0c15\u0c3e \u0c05\u0c02\u0c26\u0c41\u0c2c\u0c3e\u0c1f\u0c41\u0c32\u0c4b \u0c32\u0c47\u0c26\u0c41. \u0c2e\u0c40 \u0c16\u0c3e\u0c24\u0c3e\u0c32\u0c4b \u0c0f\u0c2e\u0c40 \u0c2e\u0c3e\u0c30\u0c32\u0c47\u0c26\u0c41.",
+        })
     ends_session = intent == "delete"
+
+    # A close with no reason used to fall back to "married_via_manavivaha", which
+    # recorded status married_fixed and returned wedding congratulations to a
+    # member who was leaving after a bad experience. Refuse rather than guess:
+    # no reason, no close.
+    _raw_reason = str((payload or {}).get("reason") or "").strip()
+    if not _raw_reason:
+        raise HTTPException(400, {
+            "error": "reason_required",
+            "message_en": "Choose a reason before closing the account. Nothing was changed.",
+            "message_telugu": "\u0c16\u0c3e\u0c24\u0c3e \u0c2e\u0c42\u0c38\u0c47 \u0c2e\u0c41\u0c02\u0c26\u0c41 \u0c15\u0c3e\u0c30\u0c23\u0c02 \u0c0e\u0c02\u0c1a\u0c41\u0c15\u0c4b\u0c02\u0c21\u0c3f. \u0c0f\u0c2e\u0c40 \u0c2e\u0c3e\u0c30\u0c4d\u0c1a\u0c32\u0c47\u0c26\u0c41.",
+        })
 
     reason = clean(payload.get("reason", "married_via_manavivaha"), 80, "deletion_reason")
     partner_name = clean(payload.get("partner_name", ""), 120, "partner_name")
     feedback = clean(payload.get("feedback", ""), 1000, "deletion_feedback")
     
-    is_married_here = reason in ("married_via_manavivaha", "found_match_here", "pelli_kudhirindi")
-    is_married_offline = reason in ("married_elsewhere", "offline_match", "other_portal")
+    is_married_here = intent == "hide" and reason in ("married_via_manavivaha", "found_match_here", "pelli_kudhirindi")
+    is_married_offline = intent == "hide" and reason in ("married_elsewhere", "offline_match", "other_portal")
     
     # Record the state this profile had before the member hid it, so "show my
     # profile again" can restore exactly that instead of guessing.
@@ -6488,8 +7073,19 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
     user["is_active"] = False
     user["deleted_at"] = datetime.utcnow().isoformat()
     user["deletion_reason"] = reason
-    user["deletion_feedback"] = feedback
-    user["partner_name"] = partner_name
+    # Free-text feedback and another person's name are the member's own words
+    # about people; an erasing account does not keep them, not even during the
+    # grace window.
+    if intent == "hide":
+        user["deletion_feedback"] = feedback
+        user["partner_name"] = partner_name
+    else:
+        user.pop("deletion_feedback", None)
+        user.pop("partner_name", None)
+        user.pop("partner_id", None)
+        # The stated grace window: closed and hidden now, data still there, one
+        # action restores it, and the erasure runs on its own at this exact date.
+        erasure_plan = ERASURE.begin(user)
     contact_reveal.invalidate_member(clean_id)   # deletion kills outstanding contact QR tokens
 
     # Voice intro access ends with deactivation: the guarded /voice route fails
@@ -6548,7 +7144,19 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
         except Exception:
             return False
 
-    if is_married_here:
+    if intent == "delete":
+        # Two actions, two truths. The member is told what is erased, what stays,
+        # and the exact date the erasure runs, before they can confirm.
+        _due = str(user.get("erasure_due_at") or "")
+        _due_day = _due[:10]
+        msg = (f"✅ {user.get('full_name')} గారు, మీ ఖాతా ఇప్పుడు మూసివేయబడింది మరియు వెతుకుడు నుంచి తీసేయబడింది. "
+               f"{_due_day} (UTC) నాడు మీ డేటా శాశ్వతంగా తొలగించబడుతుంది — పేరు, ఫోన్, ఇమెయిల్, పాస్‌వర్డ్, ప్రొఫైల్ వివరాలు, ఫోటోలు, "
+               "registration draft, verification పత్రాలు, మరియు మీరు పంపిన/అందుకున్న interest requests లోని note పాఠ్యం. "
+               "ఆ తేది తర్వాత మిగిలేది: ఎటువంటి వ్యక్తిగత వివరాలు లేని ఖాతా id; note తొలగించి, మీరు \"Removed member\" గా కనిపించే interest requests "
+               "(ఎదుటి సభ్యుడి రికార్డ్, credit లెక్క నిజంగా ఉండాలి); మరియు పన్ను చట్టం కోసం ఉంచే payment రికార్డులు (మొత్తం, స్థితి, provider reference — మీ పేరు, ఫోన్ వాటిలో ఉండవు). "
+               "Credits డబ్బుగా ఇవ్వబడవు; ఖాతా తొలగించాక వాటిని వాడలేరు. "
+               f"{_due_day} వరకు sign in చేసి ఖాతాను తిరిగి పొందవచ్చు; ఆ తర్వాత ఆ డేటాను తిరిగి పొందడం సాధ్యం కాదు.")
+    elif is_married_here:
         user["status"] = "married_fixed"
         user["marriage_fixed_at"] = datetime.utcnow().isoformat()
         msg = f"🎉 హృదయపూర్వక శుభాకాంక్షలు {user.get('full_name')} గారు! మన వివాహ ద్వారా మీకు వివాహం నిశ్చయమైనందుకు ఎంతో సంతోషిస్తున్నాము. మీ వైవాహిక జీవితం సుఖసంతోషాలతో వర్ధిల్లాలని మనస్ఫూర్తిగా కోరుకుంటున్నాం! 💐"
@@ -6563,9 +7171,18 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
         msg += (" మీరు ఆమోదించిన సంప్రదింపు అనుమతి ఇకపై ఉండదు — తరువాత ప్రొఫైల్ మళ్లీ చూపించినా "
                 "ఆ సంబంధం తిరిగి రాదు.")
     msg += " బయట save చేసిన copies ను తిరిగి తీసుకోలేము."
-    msg_en = (("Congratulations. Your profile is hidden from active public search. For a separate data-erasure request, use the privacy contact on /privacy."
+    msg_en = ((f"Your account is closed and hidden from search now. On {_due_day} (UTC) your data is erased permanently: "
+               "your name, phone, email, password, profile details, photographs, the registration draft, verification "
+               "documents, and the note text on the interest requests you sent or received. "
+               "What stays after that date: an account id that holds no personal data; your interest requests, with the "
+               "note blanked and you shown as \"Removed member\", so the other member's record and the credit audit stay "
+               "true; and the financial record of your payments that tax law requires us to keep - the amount, the status and the provider reference against an account id that carries no personal data, with no name and no phone on it. "
+               "Credits are not paid out in cash and cannot be used once the account is erased. "
+               f"Until {_due_day} you can sign in and restore the account; after that date the data cannot be brought back."
+               if intent == "delete" else
+               ("Congratulations. Your profile is hidden from active public search. For a separate data-erasure request, use the privacy contact on /privacy."
                if is_married_here or is_married_offline else
-               "Your profile is hidden from active public search. This action does not erase all stored records; use the privacy contact on /privacy for an erasure request.")
+               "Your profile is hidden from active public search. This action does not erase all stored records; use the privacy contact on /privacy for an erasure request."))
               + (" Contact you had already accepted ends here for good: showing your profile again will not bring that connection back."
                  if contact_was_revoked else "")
               + " Copies already saved or shared outside the service cannot be recalled.")
@@ -6601,6 +7218,21 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
             raise HTTPException(503, "Your session was ended and nothing else was changed. Please sign in again and retry.")
         raise HTTPException(503, "Nothing was changed. Please try again.")
 
+    # The change is durable, so the row can be written: never claim an action the
+    # rollback undid.
+    MEMBER_AUDIT.record(
+        "delete" if ends_session else "hide", clean_id, actor_kind, actor_id,
+        "%s %s" % (request.method, request.url.path),
+        from_status=str(user_before.get("status") or ""),
+        to_status=str(user.get("status") or ""),
+        # deleted_at is carried here explicitly. The restore route pops it from the
+        # member row, so after a member comes back this row is the only surviving
+        # copy of when they left.
+        details={"intent": intent, "reason": reason,
+                 "deleted_at": str(user.get("deleted_at") or ""),
+                 "contact_access_revoked": contact_was_revoked},
+    )
+
     return {
         "success": True,
         "tsap_id": clean_id,
@@ -6611,13 +7243,24 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
         "session_ended": session_ended,
         "contact_access_revoked": contact_was_revoked,
         "is_married": is_married_here or is_married_offline,
-        "congratulations": is_married_here
+        "congratulations": is_married_here,
+        # A delete is an erasure with a stated grace window. The member is told
+        # the exact date here, and the same date is what the sweep reads.
+        "erasure": ({"state": ERASURE.STATE_PENDING,
+                     "requested_at": user.get("erasure_requested_at"),
+                     "due_at": user.get("erasure_due_at"),
+                     "grace_days": ERASURE.grace_days(),
+                     "restorable_until": user.get("erasure_due_at"),
+                     "erased": ERASURE_NOTICE["erased"],
+                     "kept": ERASURE_NOTICE["kept"]}
+                    if intent == "delete" else None),
     }
 
 
 @app.post("/api/profile/{tsap_id}/restore")
 @app.post("/api/user/restore-visibility")
-def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optional[str] = None):
+def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optional[str] = None,
+                              response: Response = None):
     """Member-initiated undo of "Hide profile".
 
     Owner token required, so one member can never re-publish another member's
@@ -6631,15 +7274,67 @@ def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optiona
     user = _find_user(clean_id)
     if not user:
         raise HTTPException(404, f"Profile ID '{clean_id}' not found")
-    require_owner(request, clean_id)
+    # A closed account's credential opens exactly this route, for exactly its own
+    # record. The promise made when the account was closed was "sign in and take
+    # the account back", and this is the taking back; every other route still
+    # treats that credential as nobody, because token_from_request refuses it.
+    _closed_ident = closed_identity(request)
+    _closed_self = bool(
+        _closed_ident
+        and str(_closed_ident.get("tsap_id") or "").strip().upper() == clean_id
+        and _closed_account_window(user)
+    )
+    if _closed_self:
+        actor_kind, actor_id = "member", clean_id
+    else:
+        actor_kind, actor_id = _lifecycle_actor(request, clean_id)
     if EOPS.has_active_legal_hold(clean_id):
         raise HTTPException(423, "This profile has an active legal/dispute hold; changes are paused until the investigation concludes.")
+    if ERASURE.is_erased(user):
+        _erased_on = str(user.get("erased_at") or "")[:10]
+        raise HTTPException(409, {
+            "error": "account_erased",
+            "message_en": ("This account was erased on %s and nothing is left to restore. "
+                           "You can register again with a new profile." % (_erased_on or "the date recorded")),
+            "message_telugu": ("ఈ ఖాతా %s నాడు తొలగించబడింది; తిరిగి పొందడానికి ఏమీ లేదు. "
+                               "కొత్త ప్రొఫైల్‌తో మళ్లీ register చేసుకోవచ్చు." % (_erased_on or "నమోదైన తేది")),
+        })
+
+    if ERASURE.is_pending(user) and clean_id in ERASURE_LEDGER.erased_ids():
+        # The sweep has begun: the intent is already in the ledger and this route cannot take
+        # it back. Refusing is the only honest answer. Accepting the cancel and letting the
+        # restore put the person back would be undone by the next sweep or by a replay after a
+        # restore, and the member would have been told their cancel worked.
+        #
+        # The date is on the row at this moment, so it is stated rather than referred to: a
+        # member tapping cancel is not reading carefully, and "the date you were given" sends
+        # them looking for a date they cannot see from here. Same rendering as the
+        # erased-account refusal above, so the two screens name the day the same way.
+        _due = str(user.get("erasure_due_at") or "").strip()[:10]
+        _en = ("Your erasure has started and can no longer be cancelled. "
+               + ("The account will be erased on %s. " % _due if _due else "")
+               + "If this is a mistake, contact support now.")
+        _te = ("మీ ఖాతా తొలగింపు మొదలైంది; ఇక రద్దు చేయలేరు. "
+               + ("%s నాడు ఖాతా తొలగించబడుతుంది. " % _due if _due else "")
+               + "ఇది పొరపాటు అయితే ఇప్పుడే సపోర్ట్‌ను సంప్రదించండి.")
+        raise HTTPException(409, {"reason": "erasure_started", "message_en": _en, "message_te": _te})
 
     status = str(user.get("status") or "").strip().lower()
     if user.get("is_banned") or status == "banned":
         raise HTTPException(403, "A profile removed by the site team cannot be re-listed from here. Please contact support.")
     if status not in {"deleted", "married_fixed", "hidden"}:
         raise HTTPException(409, "This profile is not hidden, so there is nothing to restore.")
+
+    # A member undoing a staff decision about themselves is not a restore, it is a
+    # member overruling the team. The trail is what makes this checkable: the most
+    # recent removal says who caused it, and only the team can undo their own.
+    last_removal = MEMBER_AUDIT.last_removal(clean_id)
+    if last_removal and str(last_removal.get("actor_kind") or "") == "staff" and actor_kind != "staff":
+        raise HTTPException(403, {
+            "reason": "removed_by_staff",
+            "message_en": "This profile was removed by the site team, so it cannot be re-listed from here. Contact support and they can restore it.",
+            "message_te": "ఈ ప్రొఫైల్‌ను సైట్ టీమ్ తీసేసింది, అందుకే ఇక్కడ నుంచి మళ్లీ చూపించలేరు. Support ను సంప్రదించండి — వాళ్లు తిరిగి పెట్టగలరు.",
+        })
 
     user_before = copy.deepcopy(user)
     interests_before = copy.deepcopy(DB_INTERESTS)
@@ -6652,6 +7347,9 @@ def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optiona
         and prior_approved_flag is not False
     )
 
+    # Undo a scheduled erasure, not just the hiding: the member came back inside
+    # the window they were told about, so the erasure must not run.
+    erasure_cancelled = ERASURE.cancel(user)
     user["is_active"] = True
     user["restored_at"] = datetime.utcnow().isoformat()
     if restores_to_listing:
@@ -6711,6 +7409,16 @@ def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optiona
         DB_INTERESTS[:] = interests_before
         raise HTTPException(503, "The profile could not be restored safely. Please try again.")
 
+    MEMBER_AUDIT.record(
+        "restore", clean_id, actor_kind, actor_id,
+        "%s %s" % (request.method, request.url.path),
+        from_status=str(user_before.get("status") or ""),
+        to_status=str(user.get("status") or ""),
+        details={"restored_to_listing": bool(restores_to_listing),
+                 "reopened_requests": reopened,
+                 "not_reopened_requests": not_reopened},
+    )
+
     if restores_to_listing:
         message_en = "Your profile is visible to members again."
         message_te = "మీ ప్రొఫైల్ మళ్లీ సభ్యులకు కనిపిస్తుంది."
@@ -6728,7 +7436,10 @@ def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optiona
     if had_accepted_contacts:
         message_en += " Contact you had already accepted is not restored; those connections stay closed."
         message_te += " మీరు ఇప్పటికే ఆమోదించిన సంప్రదింపు అనుమతులు తిరిగి రావు — ఆ సంబంధాలు మూసుకుపోయినట్టే ఉంటాయి."
-    return {
+    if erasure_cancelled:
+        message_en += " The scheduled erasure of this account is cancelled; your data stays with the account."
+        message_te += " ఖాతా తొలగింపు షెడ్యూల్ రద్దు అయింది; మీ డేటా ఖాతాతోనే ఉంటుంది."
+    _restored = {
         "success": True,
         "tsap_id": clean_id,
         "profile_visibility": "visible" if restores_to_listing else "pending_review",
@@ -6736,9 +7447,19 @@ def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optiona
         "reopened_requests": reopened,
         "not_reopened_requests": not_reopened,
         "accepted_contacts_not_restored": had_accepted_contacts,
+        "erasure_cancelled": erasure_cancelled,
         "message_en": message_en,
         "message_telugu": message_te,
     }
+    if _closed_self:
+        # Came back through the closed screen: hand over a live session in the same
+        # response, so taking the account back finishes in one action instead of
+        # asking the member to sign in twice.
+        _live_token = sign_token(clean_id)
+        _set_member_session_cookie(response, _live_token)
+        _restored["auth_token"] = _browser_auth_token(_live_token)
+        _restored["session_restored"] = True
+    return _restored
 
 
 @app.get("/api/matches/smart-alerts")
@@ -7092,7 +7813,8 @@ def leaderboard(period: str = "all", limit: int = 10):
     # 🐞 FIX (B08): period='JUNK' accept ayye (empty board) + limit=-5/1e9 unvalidated
     period = req_choice(period or "all", "period", ("all", "today", "week", "month"), required=False, default="all")
     limit = clamp_int(limit, "limit", 1, 50, 10)
-    board = get_leaderboard(DB_USERS, limit=limit, period=period)
+    active_referrers = [u for u in DB_USERS if _is_approved_profile(u)]
+    board = get_leaderboard(active_referrers, limit=limit, period=period)
     return {"success": True, "period": period, "leaderboard": board,
             "reward_note": "Leaderboard is for recognition; no additional cash prize is promised.",
             # 🏆 Telugu lo kuda ade honest line — leaderboard recognition eh, cash prize kaadu.
@@ -8182,13 +8904,29 @@ def admin_export_users(request: Request):
     hdr = ["profile_id", "name", "gender", "age", "phone", "caste", "religion", "district", "state",
            "education", "job", "salary", "marital_status", "height", "star", "raasi", "created_at",
            "credits", "plan", "wallet", "lifetime_earned", "phone_verified", "has_photo", "boost_until", "banned"]
-    rows = [[u.get("tsap_id"), u.get("full_name"), u.get("gender"), u.get("age"), u.get("phone"),
-             u.get("caste"), u.get("religion"), u.get("district"), u.get("state"),
-             u.get("education"), u.get("job"), u.get("salary"), u.get("marital_status"), u.get("height"),
-             u.get("star"), u.get("raasi"), u.get("created_at"), u.get("credits"), u.get("plan"),
-             u.get("wallet", 0), u.get("lifetime_earned", 0), bool(u.get("phone_verified")),
-             bool(u.get("photo_url") or u.get("photo_path")), u.get("boost_until", ""), bool(u.get("is_banned"))]
-            for u in DB_USERS]
+    rows = []
+    for u in DB_USERS:
+        # A member who deleted their account is not an export row. The erased
+        # record holds no name to leak, and this keeps that true even if a field
+        # is ever added back: the row itself never leaves the system.
+        if ERASURE.is_erased(u):
+            continue
+        # Inside the stated grace window the data is deliberately still there, but
+        # the member has already asked to be removed: the export shows the record
+        # without the person.
+        if ERASURE.is_pending(u):
+            rows.append([u.get("tsap_id"), ERASURE.REMOVED_MEMBER, "", "", "",
+                         "", "", "", "", "", "", "", "", "", "", "",
+                         u.get("created_at"), u.get("credits"), u.get("plan"),
+                         u.get("wallet", 0), u.get("lifetime_earned", 0), False, False,
+                         "", bool(u.get("is_banned"))])
+            continue
+        rows.append([u.get("tsap_id"), u.get("full_name"), u.get("gender"), u.get("age"), u.get("phone"),
+                     u.get("caste"), u.get("religion"), u.get("district"), u.get("state"),
+                     u.get("education"), u.get("job"), u.get("salary"), u.get("marital_status"), u.get("height"),
+                     u.get("star"), u.get("raasi"), u.get("created_at"), u.get("credits"), u.get("plan"),
+                     u.get("wallet", 0), u.get("lifetime_earned", 0), bool(u.get("phone_verified")),
+                     bool(u.get("photo_url") or u.get("photo_path")), u.get("boost_until", ""), bool(u.get("is_banned"))])
     return _csv_response(hdr, rows, "manavivaha_profiles.csv")
 
 
@@ -9437,7 +10175,7 @@ def interest_inbox(tsap_id: str, request: Request = None):
     if not u:
         raise HTTPException(404, "⚠️ User దొరకలేదు — TSAP ID check చెయ్యండి")
     _expire_interest_state()
-    data = inbox_for(u, DB_USERS, _visible_interest_records())
+    data = inbox_for(u, DB_USERS, _visible_interest_records(), member_visible_fn=_is_approved_profile)
     data["credits"] = u.get("credits", 0)
     data["model"] = "owner acceptance → contact access in accepted-request account views; notification delivery is not guaranteed"
     return data
@@ -9450,7 +10188,7 @@ def interest_sent(tsap_id: str, request: Request = None):
     if not u:
         raise HTTPException(404, "⚠️ User దొరకలేదు — TSAP ID check చెయ్యండి")
     _expire_interest_state()
-    data = sent_for(u, DB_USERS, _visible_interest_records())
+    data = sent_for(u, DB_USERS, _visible_interest_records(), member_visible_fn=_is_approved_profile)
     data["credits"] = u.get("credits", 0)
     return data
 
@@ -10169,7 +10907,8 @@ def views_for(tsap_id: str, request: Request = None):
     # being looked at.
     owner_id = str(tsap_id or "").strip().upper()
     unique_viewers = [v for v in unique_viewers
-                      if not safety.is_blocked(owner_id, str(v.get("tsap_id") or "").strip().upper(), DB_BLOCKS)]
+                      if _is_approved_profile(v)
+                      and not safety.is_blocked(owner_id, str(v.get("tsap_id") or "").strip().upper(), DB_BLOCKS)]
     plan = (u or {}).get("plan", "FREE")
     whoviewed_until = str((u or {}).get("whoviewed_until") or "").strip()
     addon_active = False
@@ -10263,7 +11002,7 @@ def saved_list(tsap_id: str, request: Request = None):
         # so restoring the profile brings the entry back without pruning anybody
         # else's list. One rule, imported from interest.py, so the shortlist and the
         # request lists cannot drift apart on what "deactivated" means.
-        if interest_rules.profile_deactivated(u):
+        if not _is_approved_profile(u):
             continue
         # A blocked member is not a shortlist entry either: this is the list a
         # member reads when deciding who to contact, and the block is symmetric.
@@ -10503,6 +11242,23 @@ async def verify_selfie(file: UploadFile = File(...), tsap_id: str = Form(""), r
             "message_telugu": "🤳 Selfie upload అయింది — staff రివ్యూ పూర్తయ్యాక status update అవుతుంది. ఇది అన్ని profile వివరాలను verify చేయదు."}
 
 
+def _photo_review_departed(user: Optional[dict]) -> bool:
+    """True when this member has left, or asked to be forgotten and is inside the window.
+
+    The review queue is staff looking at a member's face. A member who confirmed
+    "Delete my account" is inside a stated 14-day window in which the account can
+    still be restored - but they have asked to be forgotten, and their pending
+    photographs must not sit in front of reviewers for that window, nor be fetchable
+    by anyone holding a staff key and a tsap_id they saw in yesterday's queue.
+    Erased members are covered too, so a row that survives erasure is still refused.
+    """
+    if not isinstance(user, dict):
+        return False
+    if ERASURE.is_pending(user) or ERASURE.is_erased(user):
+        return True
+    return str(user.get("status") or "").strip().lower() == "deleted"
+
+
 @app.get("/api/admin/photos/pending")
 def admin_photos_pending(request: Request):
     """📸 ADMIN — photo + selfie moderation queue (Layer-2 human review)."""
@@ -10510,6 +11266,12 @@ def admin_photos_pending(request: Request):
     with _PHOTO_REVIEW_LOCK:
         q = []
         for u in DB_USERS:
+            # A member who has left is not a review task. Selecting on the photo status
+            # alone put a departed member's face in front of reviewers for the whole
+            # erasure window, which is the one thing "Delete my account" promises not
+            # to do.
+            if _photo_review_departed(u):
+                continue
             _first = str(u.get("full_name", "")).split()[0] if str(u.get("full_name", "")).split() else ""
             if u.get("photo_status") == "pending":
                 revision = _photo_review_revision(u, "photo")
@@ -10532,6 +11294,12 @@ def admin_photo_content(tsap_id: str, request: Request, kind: str = "photo", rev
         profile = _find_user(str(tsap_id or "").strip().upper())
         if not profile:
             raise HTTPException(404, "Photo not found")
+        # Refused before the revision check, so a correct revision cannot carry a
+        # departed member's image out of here. The message is the same "not found" the
+        # route already gives, because a distinct refusal would confirm that an id
+        # belongs to a member who asked to be forgotten.
+        if _photo_review_departed(profile):
+            raise HTTPException(404, "Pending review media not found")
         media_kind = str(kind or "photo").strip().lower()
         if media_kind == "photo":
             status, media_url = profile.get("photo_status"), profile.get("photo_url")
@@ -10638,7 +11406,62 @@ def admin_photos_review(payload: dict, request: Request):
 import hashlib as _hashlib
 import secrets as _secrets
 
-PW_LOCKS: Dict[str, Dict[str, Any]] = {}   # phone → {fails, locked_until}
+# 🔑 Login failure throttle.
+#
+# A failed password must never deny the member access. The phone number is the
+# identifier members give each other on this site, so a counter keyed on the
+# phone alone is a denial weapon: five wrong guesses from anywhere refused the
+# real member for fifteen minutes, repeatable every fifteen minutes for five
+# POSTs. Throttling is therefore keyed on the PAIR (phone, client address): a
+# stranger gets slow on one number from one address, and the member on their own
+# address is untouched. The phone-wide counter below is kept for detection only
+# and never refuses a request - no second factor exists in production today
+# (phone OTP is unavailable, email is optional), so any phone-wide refusal would
+# be a refusal of the real member.
+#
+# What this does NOT stop, recorded here so the patch is not read as more than it is:
+# - Distributed guessing. The phone-wide tally no longer refuses anyone, so many
+#   addresses can keep guessing on one account, bounded only by the per-client bucket
+#   (20 POSTs / 300 s per address) and by PBKDF2 at 600k iterations, ~757 ms per hash
+#   on the live 1/8-core VM. The server, not the attacker, is the bottleneck there,
+#   and that CPU-cost denial exists today for any distributed flood: this change
+#   neither creates nor fixes it.
+# - An attacker who shares the member's public address still burns that address's
+#   bucket. On Indian mobile networks that is the common case, not the exotic one:
+#   carrier CGNAT puts many subscribers behind one public IPv4, and home Wi-Fi is the
+#   same story. The member then gets 429 for up to ~5 minutes (the bucket window),
+#   not 15, and it ends when they switch network.
+#   What that member actually sees: they open the app, type the right password once,
+#   and are told the network has made too many requests - a message about a crowd
+#   they are standing in, not about them. Waiting up to five minutes or switching to
+#   Wi-Fi/mobile data clears it. So yes, an ordinary member on Indian mobile data can
+#   meet this 429 without doing anything wrong, which is why the sentence says the
+#   limit is shared instead of accusing them.
+# - These counters live in memory and die with a restart, so a deploy clears an
+#   attacker's cooldown. Pre-existing, unchanged, and not fixed here.
+PW_FAIL_LIMIT = 5                          # wrong passwords per (phone, client) ...
+PW_FAIL_WINDOW = timedelta(minutes=15)     # ... inside this window
+PW_FAIL_MAX_PAIRS = 20000                  # memory bound for the pair table
+PW_FLOOD_PHONE = "*"                       # overflow key: per-client counting when the table is full
+# Durable home for the throttle. It sits in the same directory as the token-revocation
+# index, which in production is MANA_VIVAHA_STATE_DIR, so it needs no new configuration
+# and inherits the state directory's own startup checks. It is deliberately NOT part of
+# the core database file: that file is written by several modules that build a fresh
+# snapshot from a fixed key list, so a lockout stored there would be erased by the next
+# unrelated save. This is the pattern the token-revocation index already uses.
+PW_STATE_PATH = os.path.abspath(
+    os.getenv("TSAP_PW_FAIL_FILE", "").strip()
+    or os.path.join(os.path.dirname(TOKEN_VERSIONS_PATH), "pw_fails.json")
+)
+PW_STATE_MAX_BYTES = 4 * 1024 * 1024
+PW_PHONE_FAIL_ALERT = 25                   # phone-wide failures that raise an abuse event
+# How often the expiry sweep in _pw_prune_locked() may walk the whole table. Not a throttle
+# limit: it decides how stale a record may be before it is dropped, and one minute is far
+# inside the 15-minute window it enforces. See the sweep for why it is not every attempt.
+PW_EXPIRY_SWEEP_INTERVAL = timedelta(seconds=60)
+PW_PAIRS: Dict[str, Dict[str, Any]] = {}        # "phone|client" → {fails, locked_until}
+PW_PHONE_FAILS: Dict[str, Dict[str, Any]] = {}  # phone → {fails, first} — detection only
+_PW_SWEEP_AT: Optional[datetime] = None         # next time a full expiry sweep is due
 _PW_LOCK = threading.RLock()
 
 
@@ -10709,15 +11532,254 @@ def _check_password(pw: str, stored: str) -> bool:
         return False
 
 
-def _pw_locked(phone: str) -> str:
-    with _PW_LOCK:
-        rec = PW_LOCKS.get(phone) or {}
-        try:
-            if rec.get("locked_until") and datetime.fromisoformat(rec["locked_until"]) > datetime.utcnow():
-                return rec["locked_until"]
-        except Exception:
-            pass
+def _pw_pair(phone: str, client: str) -> str:
+    return f"{phone}|{client or 'unknown'}"
+
+
+def _pw_record_expired(rec: Dict[str, Any], now: datetime) -> bool:
+    """A pair record is droppable once neither its lock nor its counting window is live.
+
+    The timestamps in an IN-MEMORY record must stay naive UTC, because the comparison
+    below raises TypeError on a zoned one and the handler would then treat a LIVE LOCK as
+    expired - fail-open, with no trace, and it would look like the throttle randomly not
+    working. Only the ON-DISK copy is zoned, through _pw_iso_utc() on the way out and
+    _pw_parse_utc() on the way back in, which converts to naive UTC before a record ever
+    reaches this function. If you are here to "clean up" the naive timestamps, that pair
+    of functions is the seam, not this comparison.
+    """
+    try:
+        until = rec.get("locked_until")
+        if until and datetime.fromisoformat(until) > now:
+            return False
+        first = rec.get("first")
+        return not first or datetime.fromisoformat(first) <= now - PW_FAIL_WINDOW
+    except (TypeError, ValueError):
+        return True
+
+
+def _pw_iso_utc(value: Any) -> str:
+    """Serialise an in-memory (naive UTC) timestamp with its zone attached."""
+    try:
+        dt = datetime.fromisoformat(str(value))
+    except (TypeError, ValueError):
         return ""
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc).isoformat()
+
+
+def _pw_parse_utc(value: Any) -> Optional[datetime]:
+    """Read a stored timestamp back as naive UTC, the zone this module works in.
+
+    A zoned value is converted; a naive one is read as UTC, which is how this process
+    has always written it, so a file from before this change still loads. Unparseable
+    values return None and the record is treated as expired rather than guessed at.
+    """
+    try:
+        dt = datetime.fromisoformat(str(value))
+    except (TypeError, ValueError):
+        return None
+    if dt.tzinfo is not None:
+        dt = dt.astimezone(timezone.utc).replace(tzinfo=None)
+    return dt
+
+
+def _pw_save_state_locked() -> bool:
+    """Write the throttle state durably. Caller holds _PW_LOCK, so the mutation and the
+    write are one step: no reader of the file can see a counter the process has not
+    committed, and no other failed login can interleave between them.
+
+    Cost: one small JSON file (a few hundred bytes in normal use, bounded by the pair
+    cap) written per failed password, a successful login and a reset. At the route's own
+    limit of 20 login POSTs per 300 s per address that is a handful of writes a minute
+    even under attack, and each is an atomic replace of a tiny file.
+
+    A failed write is logged and ignored rather than failing the login. Do not make it
+    fatal: durability must never become a new way to deny a member their own account.
+    """
+    try:
+        atomic_json_dump(PW_STATE_PATH, {
+            "storage_format": "mana-vivaha-pw-fails-v1",
+            "saved_at": datetime.now(timezone.utc).isoformat(),
+            # Every timestamp leaves this process with its zone attached. A lockout is
+            # a decision about time; a stored "until" with no zone expires early or
+            # late depending on who reads it, and neither shows up as an error.
+            "pairs": {key: {"fails": int(rec.get("fails", 0) or 0),
+                            "first": _pw_iso_utc(rec.get("first")),
+                            "locked_until": _pw_iso_utc(rec.get("locked_until")) or None}
+                      for key, rec in PW_PAIRS.items()},
+        })
+        return True
+    except Exception as exc:
+        print("[AUTH] throttle state save failed:", str(exc)[:120])
+        return False
+
+
+def _pw_load_state() -> None:
+    """Restore the throttle state at boot, so a restart or a deploy does not hand an
+    attacker a fresh five attempts. A missing file is a fresh install; a corrupt or
+    unreadable one is reported and skipped, because refusing every login at boot would
+    be a worse failure than starting with an empty throttle."""
+    try:
+        with open(PW_STATE_PATH, "rb") as handle:
+            raw = handle.read(PW_STATE_MAX_BYTES + 1)
+    except FileNotFoundError:
+        return
+    except OSError as exc:
+        print("[AUTH] throttle state unreadable:", str(exc)[:120])
+        return
+    try:
+        data = json.loads(raw.decode("utf-8")) or {}
+    except Exception:
+        print("[AUTH] throttle state corrupt — starting with an empty throttle")
+        return
+    pairs = data.get("pairs") if isinstance(data, dict) else None
+    if not isinstance(pairs, dict):
+        return
+    now = datetime.utcnow()
+    restored = 0
+    unreadable = 0
+    with _PW_LOCK:
+        for key, rec in pairs.items():
+            if not isinstance(key, str) or not isinstance(rec, dict):
+                unreadable += 1
+                continue
+            raw_until = rec.get("locked_until")
+            first = _pw_parse_utc(rec.get("first"))
+            locked_until = _pw_parse_utc(raw_until)
+            if raw_until and locked_until is None:
+                # Fails open on purpose - a corrupt record must not lock a member out of
+                # their own account - but never silently: the day this starts happening
+                # every hour is the day something is writing this file wrong.
+                unreadable += 1
+                phone_tail, _, client = key.partition("|")
+                abuse_log("pw_lock_unreadable", phone_tail[-4:],
+                          {"client": client[:64], "field": "locked_until"})
+            normalised = {"fails": int(rec.get("fails", 0) or 0),
+                          "first": first.isoformat() if first else "",
+                          "locked_until": locked_until.isoformat() if locked_until else None}
+            if _pw_record_expired(normalised, now):
+                continue
+            PW_PAIRS[key] = normalised
+            restored += 1
+    if restored:
+        print(f"[AUTH] throttle state restored: {restored} pair(s)")
+    if unreadable:
+        print(f"[AUTH] throttle state: {unreadable} unreadable record(s) treated as expired")
+
+
+def _pw_prune_locked(now: datetime) -> None:
+    """Drop only records whose lock and counting window have both expired.
+
+    Nothing live is ever evicted. Dropping a live lock would mean an attacker could
+    turn throttling off by flooding the table with fresh pairs until the entry they
+    want gone is the oldest one - the cap would then be a switch, not a bound. When
+    the table is full of live records, _pw_fail() stops creating per-pair entries and
+    counts the attempt against the client instead (see PW_FLOOD_PHONE), so a flood of
+    new numbers still runs into a limit.
+    """
+    if len(PW_PAIRS) > PW_FAIL_MAX_PAIRS:
+        for key in [k for k, rec in PW_PAIRS.items() if _pw_record_expired(rec, now)]:
+            PW_PAIRS.pop(key, None)
+    # The detection-only tally is trimmed on EVERY failure, never from inside the pair-table
+    # branch above. It used to sit below a `return` taken whenever the pair table was within
+    # its cap, and within its cap is where that table normally sits: _pw_fail() sends a new
+    # pair to the overflow key at PW_FAIL_MAX_PAIRS, so the table reaches the cap and stops,
+    # and the trim therefore ran only while an overflow record was holding the table one over
+    # it. Once an expiry sweep emptied the table the guard took over again and this map grew
+    # unchecked until the next overflow record. Measured with the failure window shortened so
+    # the table empties between rounds, it settled at 2x the cap - 40,000 entries, ~15 MB of
+    # phone numbers held on the login route - and stayed there. That is a bound, but it is not
+    # the bound this cap states, and nothing here enforced it on purpose. Keep this trim
+    # outside the branch above.
+    if len(PW_PHONE_FAILS) > PW_FAIL_MAX_PAIRS:
+        # Detection-only tally: dropping the oldest entries loses alerting history,
+        # never a refusal, so this one may be trimmed rather than frozen.
+        for key in list(PW_PHONE_FAILS)[: len(PW_PHONE_FAILS) - PW_FAIL_MAX_PAIRS]:
+            PW_PHONE_FAILS.pop(key, None)
+    # A record also expires with the WINDOW, not only with the cap. Both maps below sit below
+    # their cap for as long as ordinary traffic keeps them there, and a record whose counting
+    # window closed and whose lock has run out cannot change any decision - it is only a
+    # member's phone number, and the address that tried it, still being held. In memory that
+    # is retention; the pair table is also the thing _pw_save_state_locked() writes to disk,
+    # so an entry that is never dropped is a phone number that stays in the state file too.
+    #
+    # This is the only O(n) walk here, so it is time-throttled rather than run per attempt: at
+    # the cap that walk is ~20,000 records, which is fine once a minute and not fine on every
+    # wrong password during the flood that created them. The cap trims above are the hard bound
+    # in between, and they are unaffected. A stale record therefore outlives its window by at
+    # most PW_EXPIRY_SWEEP_INTERVAL, and only until the next failed login asks for a sweep.
+    global _PW_SWEEP_AT
+    if _PW_SWEEP_AT is None or now >= _PW_SWEEP_AT:
+        _PW_SWEEP_AT = now + PW_EXPIRY_SWEEP_INTERVAL
+        for store in (PW_PAIRS, PW_PHONE_FAILS):
+            for key in [k for k, rec in store.items() if _pw_record_expired(rec, now)]:
+                store.pop(key, None)
+
+
+def _pw_locked(phone: str, client: str = "") -> str:
+    """The ISO lock expiry when this client is throttled for this phone, else "".
+
+    Deliberately client-scoped: another address's failed logins never refuse this one.
+
+    The client's OVERFLOW bucket is consulted as well as the (phone, client) pair, because
+    _pw_fail() sends a new pair there once the pair table is full, and the attempts that
+    bucket holds are this client's across many phones. It used to be written and never read
+    here: the bucket counted, reached its limit and refused nobody, so the client-wide limit
+    the throttle documents did not exist - a client walking distinct numbers with wrong
+    passwords was refused only by the pair table filling up, never by its own budget. Both
+    keys are keyed on the same client, so this still refuses no address but the one that
+    spent the budget.
+    """
+    with _PW_LOCK:
+        for key in (_pw_pair(phone, client), _pw_pair(PW_FLOOD_PHONE, client)):
+            rec = PW_PAIRS.get(key) or {}
+            try:
+                if rec.get("locked_until") and datetime.fromisoformat(rec["locked_until"]) > datetime.utcnow():
+                    return rec["locked_until"]
+            except Exception:
+                pass
+        return ""
+
+
+def _pw_snapshot(phone: str) -> Dict[str, Any]:
+    """Every failure record this phone owns, for a reset's rollback path."""
+    prefix = phone + "|"
+    with _PW_LOCK:
+        return {"pairs": {k: copy.deepcopy(v) for k, v in PW_PAIRS.items() if k.startswith(prefix)},
+                "wide": copy.deepcopy(PW_PHONE_FAILS.get(phone))}
+
+
+def _pw_clear(phone: str, client: str = "") -> None:
+    """A correct password clears THIS pair's failures. Other addresses keep theirs:
+    a member signing in must not hand a stranger a fresh budget to guess with."""
+    with _PW_LOCK:
+        PW_PAIRS.pop(_pw_pair(phone, client), None)
+        _pw_save_state_locked()
+
+
+def _pw_clear_all(phone: str) -> None:
+    """A completed reset clears this phone's whole failure state."""
+    prefix = phone + "|"
+    with _PW_LOCK:
+        for key in [k for k in PW_PAIRS if k.startswith(prefix)]:
+            PW_PAIRS.pop(key, None)
+        PW_PHONE_FAILS.pop(phone, None)
+        _pw_save_state_locked()
+
+
+def _pw_restore(phone: str, snapshot: Dict[str, Any]) -> None:
+    """Put a phone's failure records back exactly as _pw_snapshot() found them."""
+    prefix = phone + "|"
+    with _PW_LOCK:
+        for key in [k for k in PW_PAIRS if k.startswith(prefix)]:
+            PW_PAIRS.pop(key, None)
+        PW_PAIRS.update(copy.deepcopy((snapshot or {}).get("pairs") or {}))
+        wide = (snapshot or {}).get("wide")
+        if wide is None:
+            PW_PHONE_FAILS.pop(phone, None)
+        else:
+            PW_PHONE_FAILS[phone] = copy.deepcopy(wide)
 
 
 # ---------------------------------------------------------------------------
@@ -10773,34 +11835,140 @@ async def _check_password_async(pw: str, stored: str) -> bool:
     return await asyncio.get_running_loop().run_in_executor(_PW_HASH_POOL, _check_password, pw, stored)
 
 
-def _pw_fail(phone: str) -> int:
+def _login_throttled(locked_until: str, u: Optional[Dict[str, Any]]) -> HTTPException:
+    """The 429 for a throttled (phone, client) pair, written for THIS member.
+
+    Email recovery needs a verified email, which registration does not require, and
+    phone OTP is unavailable in production, so offering a reset by email to a member
+    who has neither sends them to a door that does not open. The wait is the real
+    number of minutes left, in both languages. A member with a verified email is
+    offered that route; a member without one is offered only what exists for them.
+    Neither message states whether the account has an email, so the refusal tells a
+    caller with the phone number nothing about the account behind it.
+    """
+    try:
+        wait_min = max(1, int((datetime.fromisoformat(locked_until) - datetime.utcnow()).total_seconds() // 60) + 1)
+    except (TypeError, ValueError):
+        wait_min = int(PW_FAIL_WINDOW.total_seconds() // 60)
+    has_verified_email = bool(u and str(u.get("email") or "").strip() and u.get("email_verified"))
+    if has_verified_email:
+        message_te = (f"🔒 ఈ నంబర్‌కి ఇక్కడ 5 సార్లు తప్పు పాస్‌వర్డ్ వచ్చింది — ఇంకా {wait_min} నిమిషాలు "
+                      f"ఆగి మళ్లీ ప్రయత్నించండి, లేదా మీ వెరిఫై చేసిన ఈమెయిల్‌తో 'పాస్‌వర్డ్ మర్చిపోయారా?' "
+                      f"ద్వారా రీసెట్ చేసుకోండి.")
+        message_en = (f"Too many wrong passwords on this number here. Wait {wait_min} more minute(s) and "
+                      f"try again, or reset the password with your verified email.")
+    else:
+        message_te = (f"🔒 ఈ నంబర్‌కి ఇక్కడ 5 సార్లు తప్పు పాస్‌వర్డ్ వచ్చింది — ఇంకా {wait_min} నిమిషాలు "
+                      f"ఆగి మళ్లీ ప్రయత్నించండి. పాస్‌వర్డ్ గుర్తులేకపోతే 'Help' పేజీలో సహాయం తీసుకోండి.")
+        message_en = (f"Too many wrong passwords on this number here. Wait {wait_min} more minute(s) and "
+                      f"try again. If you have forgotten the password, the Help page has the way to get help.")
+    return HTTPException(
+        429,
+        detail={"reason": "LOGIN_THROTTLED", "wait_minutes": wait_min,
+                "message_te": message_te, "message_en": message_en},
+        headers={"Retry-After": str(wait_min * 60)},
+    )
+
+
+def _pw_fail(phone: str, client: str = "") -> int:
+    """Count one wrong password for this (phone, client) pair and return the pair's
+    remaining count. Only the pair can become throttled; the phone-wide tally is
+    recorded for detection and alerts and never refuses anyone."""
+    now = datetime.utcnow()
     with _PW_LOCK:
-        rec = PW_LOCKS.get(phone) or {"fails": 0}
+        key = _pw_pair(phone, client)
+        rec = PW_PAIRS.get(key)
+        if rec is None and len(PW_PAIRS) >= PW_FAIL_MAX_PAIRS:
+            # Full of live records: count this attempt on the client as a whole, so a
+            # flood of fresh numbers is still bounded and no live lock is evicted.
+            key = _pw_pair(PW_FLOOD_PHONE, client)
+            rec = PW_PAIRS.get(key)
+        try:
+            counting = bool(rec) and datetime.fromisoformat(rec.get("first", "")) > now - PW_FAIL_WINDOW
+        except (TypeError, ValueError):
+            counting = False
+        if not counting:
+            rec = {"fails": 0, "first": now.isoformat()}
         rec["fails"] = int(rec.get("fails", 0)) + 1
-        if rec["fails"] >= 5:
-            rec["locked_until"] = (datetime.utcnow() + timedelta(minutes=15)).isoformat()
+        fails = rec["fails"]
+        if rec["fails"] >= PW_FAIL_LIMIT:
+            rec["locked_until"] = (now + PW_FAIL_WINDOW).isoformat()
             rec["fails"] = 0
-            abuse_log("pw_locked", phone[-4:])
-        PW_LOCKS[phone] = rec
-        return rec["fails"]
+            rec["first"] = now.isoformat()
+            abuse_log("pw_locked", phone[-4:], {"client": client or "unknown"})
+        PW_PAIRS[key] = rec
+        wide = PW_PHONE_FAILS.get(phone)
+        try:
+            fresh = bool(wide) and datetime.fromisoformat(wide.get("first", "")) > now - PW_FAIL_WINDOW
+        except (TypeError, ValueError):
+            fresh = False
+        if not fresh:
+            wide = {"fails": 0, "first": now.isoformat()}
+        wide["fails"] = int(wide.get("fails", 0)) + 1
+        PW_PHONE_FAILS[phone] = wide
+        if wide["fails"] % PW_PHONE_FAIL_ALERT == 0:
+            # Many addresses failing on one number is worth seeing; it blocks nobody.
+            abuse_log("pw_phone_burst", phone[-4:], {"fails": wide["fails"]})
+        # Prune once BOTH maps have taken this attempt, not between them. The trim used to
+        # run before the phone tally was written, so every call put one entry back after the
+        # trim had finished: the detection map sat at cap+1 and the cap it states was never
+        # the cap it held. The pair table is untouched by the move - its record went in
+        # above - and the save now writes the pruned table rather than one about to shrink.
+        _pw_prune_locked(now)
+        _pw_save_state_locked()
+        # Return the count INCLUDING this failure, not the post-reset one: on the fifth
+        # wrong password the reset above would otherwise report a fresh budget to the
+        # member who has just used their last attempt.
+        return fails
+
+
+_pw_load_state()
 
 
 @app.post("/api/auth/login-password")
-async def auth_login_password(payload: dict, response: Response = None):
-    """🔑 Number + password login (OTP alternative). 5 wrong → 15 min lock."""
+async def auth_login_password(payload: dict, request: Request, response: Response = None):
+    """🔑 Number + password login (OTP alternative).
+
+    Five wrong passwords throttle THAT address for this number for fifteen minutes.
+    A stranger's failures never refuse the member on another address: the phone
+    number is a shared identifier here, so it cannot be the unit of denial.
+    """
     d = payload or {}
     phone = "".join(ch for ch in str(d.get("phone", "")) if ch.isdigit())
     pw = str(d.get("password", ""))
+    client = client_ip(request) if request is not None else ""
     if len(phone) != 10 or not pw:
         raise HTTPException(400, "10-digit number + password ఇవ్వండి")
-    if _pw_locked(phone):
-        raise HTTPException(429, "🔒 5 సార్లు తప్పు — 15 నిమిషాల తర్వాత మళ్లీ ప్రయత్నించండి, లేదా వెరిఫై చేసిన ఈమెయిల్‌తో పాస్‌వర్డ్ రీసెట్ చేయండి. (ఫోన్ OTP అందుబాటులో లేదు.)")
+    # The member is looked up before the lock check so the refusal can be written for
+    # them: an email reset is offered only when that member really has a verified email.
     u = next((x for x in DB_USERS if x.get("phone") == phone), None)
+    locked_until = _pw_locked(phone, client)
+    if locked_until:
+        raise _login_throttled(locked_until, u)
     if not u or not u.get("password_hash") or not (await _check_password_async(pw, u["password_hash"])):
-        left = 5 - _pw_fail(phone)
-        raise HTTPException(401, f"❌ నంబర్ లేదా పాస్‌వర్డ్ తప్పు (మిగిలిన ప్రయత్నాలు: {max(left, 0)}). పాస్‌వర్డ్ మర్చిపోతే వెరిఫై చేసిన ఈమెయిల్‌తో రీసెట్ చేయండి; ఫోన్ OTP అందుబాటులో లేదు.")
-    with _PW_LOCK:
-        PW_LOCKS.pop(phone, None)
+        remaining = max(0, PW_FAIL_LIMIT - _pw_fail(phone, client))
+        # Same rule as the 429 below: say what to do, not what is missing. Naming the
+        # verified email and then ruling out phone OTP told a phone-only member only
+        # what they cannot use; Help is the route every member has. And when the
+        # attempt just spent was the last one, say so instead of printing a count.
+        if remaining == 0:
+            raise HTTPException(401, f"❌ నంబర్ లేదా పాస్‌వర్డ్ తప్పు. {PW_FAIL_LIMIT} సార్లు తప్పు అయ్యాయి — ఈ నంబర్‌కి ఇక్కడ 15 నిమిషాలు ఆగాలి. పాస్‌వర్డ్ గుర్తులేకపోతే 'Help' పేజీలో సహాయం తీసుకోండి.")
+        raise HTTPException(401, f"❌ నంబర్ లేదా పాస్‌వర్డ్ తప్పు (మిగిలిన ప్రయత్నాలు: {remaining}). పాస్‌వర్డ్ గుర్తులేకపోతే 'Help' పేజీలో సహాయం తీసుకోండి.")
+    _pw_clear(phone, client)
+    # A closed account keeps the way back and nothing else. The credential below is
+    # scoped so it opens no member route at all - not the profile, not search, not
+    # contacts - and the closed screen is the only place that reads it. No profile
+    # is returned here on purpose: the member is inside a closed account, and its
+    # details are not a session's to show.
+    _closed = _closed_account_window(u)
+    if _closed:
+        _closed_token = sign_token(u["tsap_id"], scope=CLOSED_SCOPE)
+        _set_member_session_cookie(response, _closed_token)
+        return {"success": True, "tsap_id": u["tsap_id"],
+                "auth_token": _browser_auth_token(_closed_token),
+                "has_account": True, "closed_only": True, "account_closed": _closed,
+                "message_telugu": _closed["message_te"], "message_en": _closed["message_en"],
+                "profile": None}
     auth_token = sign_token(u["tsap_id"])
     _set_member_session_cookie(response, auth_token)
     return {"success": True, "tsap_id": u["tsap_id"], "auth_token": _browser_auth_token(auth_token),
@@ -10871,14 +12039,12 @@ def _auth_reset_locked(payload: dict, response: Response = None):
     user_before = copy.deepcopy(u)
     was_verified = phone in VERIFIED_PHONES
     previous_verified_at = VERIFIED_PHONE_AT.get(phone)
-    with _PW_LOCK:
-        previous_pw_lock = copy.deepcopy(PW_LOCKS.get(phone))
+    previous_pw_lock = _pw_snapshot(phone)
     u["password_hash"] = _hash_password_blocking(new_pw)
     u["phone_verified"] = True
     VERIFIED_PHONES.add(phone)
     DB_OTPS.pop(phone, None)
-    with _PW_LOCK:
-        PW_LOCKS.pop(phone, None)
+    _pw_clear_all(phone)
     # 🔐 Phase 14: a password reset is a security event — invalidate every
     # token issued before this moment (any device/session that was logged
     # in with the old credentials, or any token an attacker may have
@@ -10898,11 +12064,7 @@ def _auth_reset_locked(payload: dict, response: Response = None):
             VERIFIED_PHONE_AT.pop(phone, None)
         else:
             VERIFIED_PHONE_AT[phone] = previous_verified_at
-        with _PW_LOCK:
-            if previous_pw_lock is None:
-                PW_LOCKS.pop(phone, None)
-            else:
-                PW_LOCKS[phone] = previous_pw_lock
+        _pw_restore(phone, previous_pw_lock)
         raise HTTPException(503, "Password reset could not be saved safely. Please try again.")
     auth_token = sign_token(u["tsap_id"])
     _set_member_session_cookie(response, auth_token)
@@ -12170,7 +13332,7 @@ def recently_viewed_profiles(viewer_id: str, request: Request, limit: int = 12):
             continue
         seen.add(target_id)
         profile = _find_user(target_id)
-        if not profile or profile.get("is_banned") or safety.is_blocked(viewer_id, target_id, DB_BLOCKS):
+        if not profile or not _is_approved_profile(profile) or safety.is_blocked(viewer_id, target_id, DB_BLOCKS):
             continue
         row = dict(safe_user(profile))
         private_photo = bool(profile.get("privacy_mode") == "private" or profile.get("photo_private"))
@@ -13973,7 +15135,8 @@ def _public_story(rec: dict) -> dict:
 @app.get("/api/stories")
 def stories_list(limit: int = 20):
     """Public member-submitted stories that were approved for display; approval is not verification."""
-    rows = A11.approved_stories(clamp_int(limit, "limit", 1, 50, 20))
+    rows = [row for row in A11.approved_stories(clamp_int(limit, "limit", 1, 50, 20))
+            if _is_approved_profile(_find_user(str(row.get("tsap_id") or "").strip().upper()))]
     return {"success": True, "count": len(rows), "stories": [_public_story(row) for row in rows],
             "publication_note": "Stories are member-submitted and moderated for publication; identity and relationship details are not independently verified."}
 
@@ -14360,7 +15523,9 @@ def api_unlock(payload: dict, request: Request = None):
     if res.get("success"):
         res["target"] = {"tsap_id": target["tsap_id"],
                          "name": S12.first_masked(target.get("full_name", "")),
-                         "age": target.get("age"), "caste": target.get("caste")}
+                         # Same rule as the profile card: the age on the contact card is
+                         # the member's age today, not the one stored at registration.
+                         "age": interest_rules.member_age(target), "caste": target.get("caste")}
     elif res.get("reason") == "persistence_failed":
         raise HTTPException(503, res.get("message_telugu", "Contact access could not be saved safely."))
     return res
@@ -14384,6 +15549,10 @@ def api_my_unlocks(viewer_id: str, request: Request = None):
             accepted_targets.add(to_id)
         elif to_id == me_id:
             accepted_targets.add(from_id)
+    accepted_targets = {
+        target_id for target_id in accepted_targets
+        if _is_approved_profile(_find_user(target_id))
+    }
     out = S12.my_unlocks(me["tsap_id"], DB_USERS, accepted_targets=accepted_targets)
     out["credits"] = me.get("credits", 0)
     return out
@@ -14797,33 +15966,85 @@ def api_admin_link_tg(payload: dict, request: Request):
 # ============================================================================
 # 🪐 WAVE 13 — ASTROLOGY EVIDENCE (Jathakam upload + review status)
 # ============================================================================
+def _astro_refusal() -> HTTPException:
+    """One answer for every astro read that must not say which reason applied.
+
+    A missing id, a profile this caller may not see, a member who blocked the
+    caller, a pair that is not a bride with a groom and a member who restricted
+    their birth details to named viewers are five different reasons and one
+    answer. Two answers, or two bodies under one status, are an oracle: a member
+    id is MV plus six digits over a 900,000-value space, so a caller holding one
+    known id can walk the other half and learn from the reply alone which ids
+    exist, which are approved and who has a horoscope on file. Rate limiting
+    slows that walk down; it does not close it, which is why the refusal is
+    fixed here and nowhere else. Do not add a reason, a hint, a count or the
+    rejected id to this message.
+    """
+    return HTTPException(404, "ఈ profile IDs కి జాతక వివరాలు అందుబాటులో లేవు — Jathakam evidence is not available for these profile IDs")
+
+
 @app.get("/api/astro/guna")
-def api_guna(bride_id: str = "", groom_id: str = ""):
+def api_guna(bride_id: str = "", groom_id: str = "", request: Request = None):
     """Return an honest unavailable state instead of a profile-field score.
 
     The old endpoint calculated 36-guna from editable star/rasi fields. Those
     fields are not a complete, verified birth chart, so a live request must not
     turn them into a score or verdict. The pure reference tables remain in the
     module for historical/test tooling, but this product endpoint is fail-closed.
+
+    Who may ask is part of the contract, not a detail of it. This route takes two
+    member ids and used to answer an anonymous caller, so an id that answers
+    differently when it exists was a member-existence oracle: absent ids were
+    404, an existing pair was 200 or 400, and the 400 said the ids were real.
+    The caller is now resolved before either id is looked up, the two profiles go
+    through the same visibility rule the chart and dosha routes use, and every
+    refusal - absent, invisible, blocked, not a bride with a groom - is
+    ``_astro_refusal()`` byte for byte. A caller who is neither member is refused
+    the same way, so holding one known id buys nothing.
+
+    The horoscope state is a birth detail, so it follows the member's per-viewer
+    grant exactly as star and rasi do: a viewer without the grant is told the
+    same generic absence a member who never uploaded a document reports. No
+    client calls this route today (checked: no app or web caller), so narrowing
+    it costs no member anything.
     """
-    a = _find_user(bride_id.upper()) if bride_id else None
-    b = _find_user(groom_id.upper()) if groom_id else None
-    if not a or not b:
-        raise HTTPException(404, "రెండు profile IDs ఇవ్వండి (bride_id + groom_id)")
+    a_id = str(bride_id or "").strip().upper()
+    b_id = str(groom_id or "").strip().upper()
+    identity = token_from_request(request) if request is not None else None
+    viewer_id = str((identity or {}).get("tsap_id") or "").strip().upper()
+    staff_surface = bool(request is not None and (is_admin(request) or is_automation(request)))
+    if auth_enforced():
+        # Auth first: an anonymous caller is told to sign in before any id is
+        # read, so the answer cannot depend on whether an id exists.
+        if not viewer_id and not staff_surface:
+            require_owner(request, "")
+        if not staff_surface and viewer_id not in (a_id, b_id):
+            raise _astro_refusal()
+    if not a_id or not b_id or a_id == b_id:
+        raise _astro_refusal()
+    a = _astro_profile_or_404(a_id, request)
+    b = _astro_profile_or_404(b_id, request)
     if a.get("gender") == "Groom" and b.get("gender") == "Bride":
         bride, groom = b, a
     elif a.get("gender") == "Bride" and b.get("gender") == "Groom":
         bride, groom = a, b
     else:
-        raise HTTPException(400, "Bride + Groom రెండు వేరు genders ayi ఉండాలి")
-    bride_state = AST.jathakam_status(bride.get("tsap_id", ""))
-    groom_state = AST.jathakam_status(groom.get("tsap_id", ""))
+        # Same bytes as an id that does not exist. This used to be a 400, which
+        # told a caller both ids were real and both were approved.
+        raise _astro_refusal()
+    evidence = {}
+    for label, profile in (("bride", bride), ("groom", groom)):
+        owner_id = str(profile.get("tsap_id") or "").strip().upper()
+        if PROFILE_GRANTS.birth_public_visible(owner_id, viewer_id, surface="astro_guna"):
+            evidence[label] = AST.jathakam_status(owner_id).get("state")
+        else:
+            evidence[label] = "unavailable"
     return {
         "available": False,
         "calculation_available": False,
         "status": "jathakam_review_required",
         "bride_id": bride.get("tsap_id"), "groom_id": groom.get("tsap_id"),
-        "evidence": {"bride": bride_state.get("state"), "groom": groom_state.get("state")},
+        "evidence": evidence,
         "reason_en": "No 36-guna result is generated from member-entered star/rasi fields. Submit both real horoscope documents and obtain an appropriate professional review first.",
         "reason": "సభ్యులు నమోదు చేసిన star/rasi వివరాల నుంచి 36-guna ఫలితం తయారు చేయము. ఇద్దరి నిజమైన జాతక పత్రాలను సమర్పించి తగిన professional రివ్యూ పొందండి.",
     }
@@ -14838,13 +16059,17 @@ def _astro_profile_or_404(tsap_id: str, request: Request = None) -> Dict:
     """Astrology routes expose only active public profiles or the authenticated owner's own record."""
     u = _find_user(str(tsap_id or "").strip().upper())
     if not u or _is_synthetic_profile(u):
-        raise HTTPException(404, "Profile dorakaledu")
+        raise _astro_refusal()
     identity = token_from_request(request) if request else None
     viewer_id = str((identity or {}).get("tsap_id", "")).strip().upper()
     owner_id = str(u.get("tsap_id", "")).strip().upper()
     if viewer_id != owner_id:
+        # One refusal for both branches: "Profile dorakaledu" for an id with no
+        # record and "Active approved profile not found" for an id that exists but
+        # is not visible told a caller which of the two it had, on the chart and
+        # dosha routes as well as this one.
         if not _is_approved_profile(u) or (viewer_id and safety.is_blocked(viewer_id, owner_id, DB_BLOCKS)):
-            raise HTTPException(404, "Active approved profile not found")
+            raise _astro_refusal()
     return u
 
 
@@ -15188,13 +16413,21 @@ def _operational_health_payload() -> dict:
         # per-viewer photos. An operator has to be able to see that without opening a
         # member's grants page, so it sits here with the rest of the health view.
         "profile_grants": PROFILE_GRANTS.audit_health(),
+        # A lifecycle row that failed to write must be a number an operator can see,
+        # not a line on a box nobody reads. Fail open, never fail quietly.
+        "member_audit": MEMBER_AUDIT.health(),
         "message_telugu": "✅ Server బాగానే ఉంది",
     }
 
 
 @app.get("/api/auth/capabilities")
 def auth_capabilities():
-    return JSONResponse(AUTH_POLICY.capabilities(os.environ), headers={"Cache-Control": "no-store"})
+    # erasure_self_service is answered by the same function the delete route calls,
+    # so the account page's control and the privacy copy cannot claim a door the
+    # route would refuse. The page asks; it does not assume.
+    payload = dict(AUTH_POLICY.capabilities(os.environ))
+    payload["erasure_self_service"] = _destructive_delete_enabled()
+    return JSONResponse(payload, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/ready")
@@ -15613,6 +16846,38 @@ def api_admin_profile_history(request: Request, tsap_id: str, limit: int = 100):
     return {"success": True, **PROFILE_HISTORY.summary(tsap_id, limit)}
 
 
+@app.get("/api/control/member-audit/{tsap_id}")
+def control_member_audit(request: Request, tsap_id: str, limit: int = 100):
+    """What happened to this member account, who did it and when. Read-only."""
+    if not (is_admin(request) or is_automation(request)):
+        CONTROL_AUTH.require(request)
+    rows = MEMBER_AUDIT.trail(tsap_id, limit=limit)
+    labels = {"hide": "hidden", "delete": "removed", "restore": "restored", "erase": "erased"}
+    for row in rows:
+        row["label"] = labels.get(str(row.get("action") or ""), str(row.get("action") or ""))
+    removal = next((r for r in rows if str(r.get("action")) in MEMBER_AUDIT.REMOVALS), None)
+    restored = next((r for r in rows if str(r.get("action")) == "restore"), None)
+
+    def _who(row):
+        return "%s %s" % (str(row.get("actor_kind") or ""), str(row.get("actor_id") or "")) if row else ""
+
+    if removal and restored and str(restored.get("at")) >= str(removal.get("at")):
+        current = "restored"
+    elif removal:
+        current = "removed"
+    else:
+        current = "active"
+    summary = {
+        "current_state": current,
+        "removed_at": str((removal or {}).get("at") or ""),
+        "removed_by": _who(removal),
+        "restored_at": str((restored or {}).get("at") or ""),
+        "restored_by": _who(restored),
+    }
+    return {"success": True, "tsap_id": str(tsap_id or "").strip().upper(),
+            "count": len(rows), "summary": summary, "rows": rows}
+
+
 @app.get("/api/pay/config")
 def api_pay_config():
     """Public: Razorpay key_id (publishable) + plans + active offers. Secret NEVER."""
@@ -16013,10 +17278,27 @@ def api_admin_ban(tsap_id: str, payload: dict, request: Request):
     u = _find_user(tsap_id.upper())
     if not u:
         raise HTTPException(404, "Profile dorakaledu")
+    user_before = copy.deepcopy(u)
     _write_ban_fields(u, True)
     u["is_approved"] = False
     u["banned_at"] = datetime.utcnow().isoformat()
     u["banned_reason"] = str((payload or {}).get("reason", "") or "")[:200]
+    if not _persist_core_state():
+        u.clear()
+        u.update(user_before)
+        _reindex_users()
+        raise HTTPException(503, "Profile ban could not be saved safely. Please retry.")
+    # A ban must not return success while the indexed member-search still has the
+    # previous approved row. The state save normally rebuilds this projection; make
+    # the required refresh explicit here because its other refreshes are best-effort.
+    try:
+        ESQL.rebuild_search_projection(DB_USERS, ECOSYSTEM3.parse_salary_bounds_inr)
+    except Exception as exc:
+        u.clear()
+        u.update(user_before)
+        _reindex_users()
+        _persist_core_state()
+        raise HTTPException(503, "Profile ban and search refresh could not be saved safely. Please retry.") from exc
     MAUD.audit("profile_ban", "admin", {"tsap_id": u["tsap_id"], "reason": u["banned_reason"]})
     return {"success": True, "tsap_id": u["tsap_id"], "banned": True,
             "message_telugu": "\u26D4 %s ban - search/matches/channels నుంచి పోతుంది" % u["tsap_id"]}
@@ -16038,9 +17320,23 @@ def api_admin_unban(tsap_id: str, request: Request):
             "message_en": "This member was closed (deleted or married) before the ban. Unbanning would bring a closed record back; restore the record deliberately if that is intended.",
             "message_te": "ఈ సభ్యుడు బాన్‌కు ముందే మూసివేయబడ్డారు (తొలగించబడింది లేదా వివాహం అయింది). అన్‌బాన్ చేస్తే మూసివేసిన రికార్డు తిరిగి వస్తుంది; అది కావాలంటే రికార్డును ఉద్దేశపూర్వకంగా పునరుద్ధరించండి.",
         })
+    user_before = copy.deepcopy(u)
     u["is_approved"] = True
     _write_ban_fields(u, False)
     u["unbanned_at"] = datetime.utcnow().isoformat()
+    if not _persist_core_state():
+        u.clear()
+        u.update(user_before)
+        _reindex_users()
+        raise HTTPException(503, "Profile unban could not be saved safely. Please retry.")
+    try:
+        ESQL.rebuild_search_projection(DB_USERS, ECOSYSTEM3.parse_salary_bounds_inr)
+    except Exception as exc:
+        u.clear()
+        u.update(user_before)
+        _reindex_users()
+        _persist_core_state()
+        raise HTTPException(503, "Profile unban and search refresh could not be saved safely. Please retry.") from exc
     MAUD.audit("profile_unban", "admin", {"tsap_id": u["tsap_id"]})
     return {"success": True, "tsap_id": u["tsap_id"], "banned": False,
             "message_telugu": "\u2705 %s unban + approve - malli live" % u["tsap_id"]}
@@ -16246,6 +17542,12 @@ def _rebind_core_from_store() -> bool:
         DB_REPORTS.extend(_snap.get("reports", []) or [])
         DB_BLOCKS.clear()
         DB_BLOCKS.extend(_snap.get("blocks", []) or [])
+        # The id and phone indexes are built from these lists and were left pointing at
+        # the pre-restore objects: the restore reported success, the files on disk were
+        # right, and every lookup kept serving a world that no longer existed until the
+        # next restart. Rebuilt here, inside the same lock, so the index and the lists
+        # can never disagree.
+        _reindex_users()
     return True
 
 
@@ -16304,6 +17606,17 @@ async def api_admin_backup_import(request: Request):
     res["core_reloaded"] = core
     res["note"] = ("core reload ayindi; wa/push satellites kosam restart best"
                    if core else "files restore ayayi — backend restart cheyandi")
+    # The restore just put a snapshot back in place; replay the ledger now so an
+    # account erased after that snapshot was taken does not come back as a member
+    # between this response and the next restart. Kept at the end of the handler
+    # and away from the index rebuild above, so the two changes stay independent.
+    try:
+        _replay = ERASURE_LEDGER.replay(DB_USERS, _erase_account_now, source="restore")
+        res["erasure_replay"] = {"replayed": len(_replay["replayed"]),
+                                 "conflicts": len(_replay["conflicts"]),
+                                 "failed": len(_replay["failed"])}
+    except Exception as _exc:
+        res["erasure_replay"] = {"error": str(_exc)[:120]}
     return {"success": True, **res}
 
 
