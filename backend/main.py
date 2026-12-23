@@ -417,6 +417,89 @@ def is_banned_member(user: Dict[str, Any]) -> bool:
     return str(user.get("status") or "").strip().lower() in BANNED_STATUSES
 
 
+# --- 🚪 A closed record is not work, and it is not a live member either ---
+DEPARTED_STATUSES = frozenset({"deleted", "departed", "inactive"})
+
+
+def is_departed_member(user: Dict[str, Any]) -> bool:
+    """Whether this record's account is closed: deleted, departed, or deactivated.
+
+    Narrower than ``_is_approved_profile`` on purpose, and not that predicate reused:
+    candidate selection also rejects banned, pending, rejected, married_fixed and
+    hidden, and three of those are records this work must keep. A banned member is
+    kept because a ban can be appealed and lifted. A married_fixed member is a live
+    member whose status is a real state. A pending member is work the queue exists
+    for.
+
+    Erasure is read first because "Delete my account" sets the status to "deleted"
+    and then keeps the record through the grace window: a record inside that window,
+    or one already erased, has left. ``account_closed`` and the erasure states are
+    checked as well, so a record whose status a later action overwrote is still
+    closed rather than live.
+    """
+    if not isinstance(user, dict):
+        return False
+    if ERASURE.is_pending(user) or ERASURE.is_erased(user):
+        return True
+    if user.get("account_closed") is True:
+        return True
+    if str(user.get("account_status") or "").strip().lower() in {"erasure_pending", "erasure_erased"}:
+        return True
+    return str(user.get("status") or "").strip().lower() in DEPARTED_STATUSES
+
+
+def member_state(user: Dict[str, Any]) -> str:
+    """One derived word for a record's state: active, pending, banned or departed.
+
+    A staff row used to carry only ``is_approved`` and ``is_banned``, and those two
+    fields answer the same way about a departed member, a banned member and a member
+    awaiting review: false, false. Three states, one payload. The raw status string
+    is not a substitute either - it carries eight values, and "deleted" does not say
+    whether the erasure is pending or done, which is the distinction a data request
+    turns on.
+
+    Order matters. A record that was closed and then banned is still closed, so
+    departed wins over banned: it must not appear on a call sheet, and "departed" is
+    the word a support lookup needs. ``married_fixed`` is active - that member is
+    live and the status is a real state.
+    """
+    if not isinstance(user, dict):
+        return "pending"
+    if is_departed_member(user):
+        return "departed"
+    if is_banned_member(user):
+        return "banned"
+    if str(user.get("status") or "").strip().lower() in {"approved", "married_fixed"}:
+        return "active"
+    flag = user.get("is_approved")
+    if flag is True or str(flag).strip().lower() in {"1", "true", "yes", "approved"}:
+        return "active"
+    return "pending"
+
+
+def is_call_sheet_member(user: Dict[str, Any]) -> bool:
+    """Whether this record belongs on a list somebody will telephone.
+
+    A call sheet is not a record view, so it does not answer the way ``member_state`` does.
+    Two states that are live on a record are still not people to ring:
+
+    * ``married_fixed`` - the member is live, and their record is real, so an export keeps
+      them and the directory shows them. But calling someone who has just married to sell
+      them matrimony is the worst call this product can make, and worse than calling a
+      departed member because the person is still there to be embarrassed by it.
+    * ``banned`` - the site team removed them. Nobody rings a banned member to sell them a
+      membership, whatever can be appealed later.
+
+    Departed covers the rest: they left. The three answers differ because the questions do,
+    and keeping them in one function is what stops a second list appearing beside this one.
+    """
+    if not isinstance(user, dict):
+        return False
+    if member_state(user) in {"departed", "banned"}:
+        return False
+    return str(user.get("status") or "").strip().lower() != "married_fixed"
+
+
 def _write_ban_fields(user: Dict[str, Any], banned: bool) -> None:
     """Write the ban where it lives: the status.
 
@@ -659,6 +742,12 @@ def control_profile_queue(request: Request, status: str = "pending", limit: int 
         current = str(user.get("status", "pending"))
         if status != "all" and current != status:
             continue
+        if status == "all" and is_departed_member(user):
+            # The queue is work: approve, reject, and the duplicate hint that rides the
+            # approval row. A member who has left is not work, and this endpoint carries
+            # no phone or email to begin with, so there is nothing here to label instead.
+            # A banned member is kept, the same way the admin review queue keeps one.
+            continue
         if query and not any(query in str(user.get(k, "")).casefold() for k in ("tsap_id", "full_name", "district")):
             continue
         # A possible duplicate belongs on the approval row: a human approves every
@@ -678,6 +767,7 @@ def control_profile_queue(request: Request, status: str = "pending", limit: int 
                      "age": user.get("age"),
                      "district": str(user.get("district", ""))[:80],
                      "status": current,
+                     "member_state": member_state(user),
                      "photo_status": str(user.get("photo_status", "none")),
                      "duplicate_of": _dup_of,
                      "duplicate_matched": _dup_fields,
@@ -1342,7 +1432,7 @@ def control_reports(request: Request, limit: int = 50):
     item = CONTROL_AUTH.require(request)
     limit = max(1, min(int(limit), 100))
     try:
-        result = safety.moderation_queue(DB_REPORTS, DB_USERS, limit)
+        result = safety.moderation_queue(DB_REPORTS, DB_USERS, limit, member_state=member_state)
         if item["role"] != "owner":
             for report in result.get("items", []):
                 report.pop("reporter_id", None)
@@ -2241,6 +2331,11 @@ def control_directory(
             "phone_masked": mask_phone(u.get("phone", "")),
             "contact_revealed": bool(include_contact),
             "status": str(u.get("status", "pending")),
+            # The directory deliberately shows every record, and showing them all
+            # indistinguishably was the defect: a departed member, a banned member and a
+            # member awaiting review read the same in the row. This is the word the badge
+            # and the exported sheet read, so the row can be acted on without guessing.
+            "member_state": member_state(u),
             "plan": str(u.get("plan", "FREE") or "FREE"),
             "plan_name": {"S_99": "స్వాగతం (Silver)", "S_199": "శుభారంభం (Gold)", "S_299": "కళ్యాణం (Platinum)", "S_499": "కళ్యాణ వైభోగం (Diamond)", "S_999": "మంగళసూత్రం (VIP)"}.get(str(u.get("plan", "FREE")), str(u.get("plan", "FREE"))),
             "is_premium": bool(u.get("is_premium") or str(u.get("plan", "FREE")).upper() not in ("FREE", "", "NONE")),
@@ -2328,6 +2423,11 @@ def control_demand_matrix(request: Request):
     item = CONTROL_AUTH.require(request)
     caste_map = defaultdict(lambda: {"brides": 0, "grooms": 0, "recorded_checks": 0})
     for u in DB_USERS:
+        if is_departed_member(u):
+            # This matrix is an aggregate about the live marketplace. A member who has left
+            # is not demand, and counting them makes a community look better supplied - or
+            # more short of grooms - than it is, which is a decision made on a wrong number.
+            continue
         c = str(u.get("caste", "Other")).strip() or "Other"
         g = str(u.get("gender", "Bride")).capitalize()
         if g in ("Groom", "Male"):
@@ -2370,7 +2470,12 @@ def control_demand_matrix(request: Request):
 def control_high_intent_leads(request: Request, limit: int = 50):
     """Owner-only access to unpaid-member contact details; does not imply purchase intent."""
     item = CONTROL_AUTH.require(request, roles=_CONTROL_OWNER_ROLES)
-    unpaid = [u for u in DB_USERS if not (u.get("is_premium") or str(u.get("plan", "FREE")).upper() not in ("FREE", "", "NONE"))]
+    # A call sheet is work on a person, and every row carries their phone number. A member
+    # who has left, one the team removed, and one who has just married are all not work for
+    # a caller: the record is out of this list entirely rather than shown with a label,
+    # because a label on a phone number still hands the number to whoever opens the sheet.
+    unpaid = [u for u in DB_USERS if is_call_sheet_member(u)
+              and not (u.get("is_premium") or str(u.get("plan", "FREE")).upper() not in ("FREE", "", "NONE"))]
     unpaid.sort(key=lambda u: str(u.get("created_at", "")), reverse=True)
 
     rows = []
@@ -8986,7 +9091,8 @@ def admin_export_users(request: Request):
     require_admin(request)
     hdr = ["profile_id", "name", "gender", "age", "phone", "caste", "religion", "district", "state",
            "education", "job", "salary", "marital_status", "height", "star", "raasi", "created_at",
-           "credits", "plan", "wallet", "lifetime_earned", "phone_verified", "has_photo", "boost_until", "banned"]
+           "credits", "plan", "wallet", "lifetime_earned", "phone_verified", "has_photo", "boost_until", "banned",
+           "status", "member_state"]
     rows = []
     for u in DB_USERS:
         # A member who deleted their account is not an export row. The erased
@@ -8997,19 +9103,25 @@ def admin_export_users(request: Request):
         # Inside the stated grace window the data is deliberately still there, but
         # the member has already asked to be removed: the export shows the record
         # without the person.
+        # This export keeps every row, including a member who has left: history that is
+        # dropped from a file cannot be recovered, and a support lookup or a client
+        # handover is answered from this file. What it could not do was say which rows
+        # those were - the banned boolean was the only state column - so a departed row
+        # and a member awaiting review looked identical. `member_state` is that column.
         if ERASURE.is_pending(u):
             rows.append([u.get("tsap_id"), ERASURE.REMOVED_MEMBER, "", "", "",
                          "", "", "", "", "", "", "", "", "", "", "",
                          u.get("created_at"), u.get("credits"), u.get("plan"),
                          u.get("wallet", 0), u.get("lifetime_earned", 0), False, False,
-                         "", bool(u.get("is_banned"))])
+                         "", bool(u.get("is_banned")), str(u.get("status") or ""), member_state(u)])
             continue
         rows.append([u.get("tsap_id"), u.get("full_name"), u.get("gender"), u.get("age"), u.get("phone"),
                      u.get("caste"), u.get("religion"), u.get("district"), u.get("state"),
                      u.get("education"), u.get("job"), u.get("salary"), u.get("marital_status"), u.get("height"),
                      u.get("star"), u.get("raasi"), u.get("created_at"), u.get("credits"), u.get("plan"),
                      u.get("wallet", 0), u.get("lifetime_earned", 0), bool(u.get("phone_verified")),
-                     bool(u.get("photo_url") or u.get("photo_path")), u.get("boost_until", ""), bool(u.get("is_banned"))])
+                     bool(u.get("photo_url") or u.get("photo_path")), u.get("boost_until", ""), bool(u.get("is_banned")),
+                     str(u.get("status") or ""), member_state(u)])
     return _csv_response(hdr, rows, "manavivaha_profiles.csv")
 
 
@@ -9931,6 +10043,13 @@ def _trust_queue(limit: int = 100) -> dict:
                      "reasons": [{"code": c} for c in repeat.get("reasons", [])]},
             detail="to %s: %s" % (rec.get("to_id", ""),
                                    ", ".join(str(h.get("phrase")) for h in text.get("hits", [])[:4]))))
+    # Label, never exclude. A signal about a member who has left is still a signal a
+    # reviewer has to close, and the row is evidence, so dropping it to tidy the list would
+    # drop a safety signal. The reviewer gets the state instead of having to infer it from
+    # fields that say the same thing about three different states.
+    for item in items:
+        owner_record = _find_user(str(item.get("tsap_id") or ""))
+        item["member_state"] = member_state(owner_record) if owner_record else ""
     items.sort(key=lambda r: (-int(r.get("score") or 0), str(r.get("tsap_id"))))
     cap = max(1, min(int(limit or 100), 500))
     return {"count": len(items), "items": items[:cap],
@@ -14128,7 +14247,8 @@ def api_moderation_queue(limit: int = 50, request: Request = None):
         _signals = _trust_queue(limit).get("items") or []
     except Exception:
         _signals = []
-    return safety.moderation_queue(DB_REPORTS, DB_USERS, limit, signals=_signals)
+    return safety.moderation_queue(DB_REPORTS, DB_USERS, limit, signals=_signals,
+                                   member_state=member_state)
 
 
 @app.post("/api/moderation/resolve/{report_id}")
@@ -17282,6 +17402,12 @@ def api_admin_profiles(
         items = [u for u in items if _queue_status(u) == "approved" and not is_banned_member(u)]
     elif status == "banned":
         items = [u for u in items if is_banned_member(u)]
+    elif status == "all":
+        # Every record staff can act on. A member who has left is not one of them: the
+        # approve and reject buttons on this row act on an account that no longer exists,
+        # and one click brings a deleted member back. A banned member stays here, because
+        # a ban can be appealed and lifted, and that is a decision staff make in this view.
+        items = [u for u in items if not is_departed_member(u)]
 
     # Paid vs Unpaid filter
     paid_status = (paid_status or "all").strip().lower()
@@ -17339,7 +17465,8 @@ def api_admin_profiles(
                      "is_verified": safety.has_verification_evidence(u), "id_verified": bool(u.get("id_verified")),
                      "id_verification_method": u.get("id_verification_method", ""),
                      "id_verified_at": u.get("id_verified_at", ""), "is_approved": bool(u.get("is_approved")),
-                     "is_banned": bool(u.get("is_banned")), "warnings": int(u.get("warnings", 0) or 0),
+                     "is_banned": bool(u.get("is_banned")), "member_state": member_state(u),
+                     "warnings": int(u.get("warnings", 0) or 0),
                      "credits": u.get("credits", 0), "plan": plan_name, "is_paid_member": is_paid,
                      "has_photo": bool(u.get("photo_urls")), "photo_status": u.get("photo_status", "none"),
                      "created_at": u.get("created_at", ""), "card_url": u.get("card_url", ""),
