@@ -178,9 +178,21 @@ class DepartedMemberViews(unittest.TestCase):
         self.assertNotIn("E***", names)
         self.assertIn("A***", names)
 
-    def test_public_guna_status_route_rejects_departed_member(self):
-        r = client.get(f"/api/astro/guna?bride_id={DEPARTED}&groom_id={ACTIVE}")
+    def test_guna_route_rejects_departed_member_without_saying_so(self):
+        # Anonymous callers are told to sign in before either id is read, so the
+        # answer cannot depend on whether a member exists.
+        anonymous = client.get(f"/api/astro/guna?bride_id={DEPARTED}&groom_id={ACTIVE}")
+        self.assertEqual(anonymous.status_code, 401, anonymous.text)
+        self.assertEqual(
+            anonymous.content,
+            client.get(f"/api/astro/guna?bride_id={DEPARTED}&groom_id=NO-SUCH-ID").content)
+        # Signed in, the departed member's id answers exactly as an id with no
+        # record at all: a different body would say that the member exists.
+        r = client.get(f"/api/astro/guna?bride_id={DEPARTED}&groom_id={ACTIVE}", headers=auth(ACTIVE))
         self.assertEqual(r.status_code, 404, r.text)
+        absent = client.get(f"/api/astro/guna?bride_id=NO-SUCH-ID&groom_id={ACTIVE}", headers=auth(ACTIVE))
+        self.assertEqual(absent.status_code, 404, absent.text)
+        self.assertEqual(r.content, absent.content)
 
 
 if __name__ == "__main__":

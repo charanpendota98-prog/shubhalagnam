@@ -266,7 +266,8 @@ def run_e2e_stress_test():
     assert res_streak.status_code in (200, 400)
 
     # 3. Astro Vedic Guna Match between sample bride & sample groom
-    res_guna = client.get(f"/api/astro/guna?bride_id={sample_bride['tsap_id']}&groom_id={sample_groom['tsap_id']}")
+    res_guna = client.get(f"/api/astro/guna?bride_id={sample_bride['tsap_id']}&groom_id={sample_groom['tsap_id']}",
+                          headers=member_headers(sample_bride))
     print(f"  ✓ Vedic 36-Guna Astro matching: {res_guna.status_code} — Gunas: {res_guna.json().get('total_36')}/36")
     assert res_guna.status_code == 200
 

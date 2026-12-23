@@ -242,8 +242,12 @@ ga_swap = client.get(f"/api/astro/guna?bride_id={G2}&groom_id={BID}").json()
 check("G3 gender auto-swap", ga_swap.get("bride_id") == BID and ga_swap.get("total_36") == ga.get("total_36"))
 ga_bad = client.get("/api/astro/guna?bride_id=TSAP-X-1&groom_id=TSAP-X-2")
 check("G4 tappu IDs → 404", ga_bad.status_code == 404)
+# A pair that is not a bride with a groom used to answer 400, which told a caller
+# both ids were real. It is now the same refusal an absent id gets, byte for byte,
+# because two answers under one status are a member-existence oracle.
 ga_same = client.get(f"/api/astro/guna?bride_id={BID}&groom_id={BID}")
-check("G5 same ID → 400", ga_same.status_code == 400, ga_same.status_code)
+check("G5 same ID → the absent-id refusal, not a 400", ga_same.status_code == ga_bad.status_code
+      and ga_same.content == ga_bad.content, (ga_same.status_code, ga_same.text[:120]))
 gd = client.get(f"/api/astro/dosha/{BID}").json()
 check("G6 dosha API", gd.get("tsap_id") == BID and "verdict_telugu" in gd)
 fake = b"\xff\xd8" + b"0" * 2048
