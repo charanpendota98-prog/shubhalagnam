@@ -33,6 +33,13 @@ type RouteMeta = {
   intro?: "hero" | "compact" | "none";
 };
 
+/* First segments that are real routes without their own ROUTES entry (read from
+   src/app/(telugu)/). They keep DEFAULT_META; anything else is a dead path. */
+const KNOWN_UNMAPPED = new Set([
+  "/admin", "/bureau", "/compare", "/contact", "/control", "/data-deletion",
+  "/data-rights", "/growth", "/help", "/owner", "/p", "/public-preview", "/r", "/review",
+]);
+
 const DEFAULT_META: RouteMeta = {
   zone: "Mana Vivaha",
   zoneTe: "మన వివాహ",
@@ -92,6 +99,17 @@ export default function RouteFrame({ children }: { children: ReactNode }) {
   const te = lang === "te";
   const key = routeKey(pathname);
   const meta = { ...DEFAULT_META, ...(ROUTES[key] || {}) } as RouteMeta;
+  /* A route-level signal, read during the server render. ROUTES covers the pages
+     that have a breadcrumb of their own; every other path used to inherit
+     DEFAULT_META's "Member workspace" / "సభ్యుల పేజీ", which told a visitor on a
+     dead link they were inside an account area. The app's real first segments are
+     listed here so a path that is not one of them is known to be a not-found and
+     can say so in the served bytes rather than correcting itself after hydration. */
+  const knownUnmapped = KNOWN_UNMAPPED.has(key);
+  if (!ROUTES[key] && !knownUnmapped) {
+    meta.label = "Page not found";
+    meta.labelTe = "పేజీ దొరకలేదు";
+  }
   // Blog articles carry their own h1 (the article title); the generic blog intro
   // band would add a second h1, so fall back to the slim context bar there.
   const isBlogArticle = key === "/blog" && pathname.split("/").filter(Boolean).length > 1;
