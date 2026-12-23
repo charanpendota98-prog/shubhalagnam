@@ -16030,6 +16030,34 @@ def _astro_refusal() -> HTTPException:
     return HTTPException(404, "ఈ profile IDs కి జాతక వివరాలు అందుబాటులో లేవు — Jathakam evidence is not available for these profile IDs")
 
 
+def _astro_public_or_refusal(tsap_id: str, request: Request = None) -> Dict:
+    """Chart and dosha answer a signed-in caller, and say one thing to everyone else.
+
+    These two routes are public for an approved profile, and a signed-out caller used to
+    get 200 with the member's tsap_id for one while every other id got 404. That is the
+    same oracle guna had, narrowed: it named every approved record, and on a site with a
+    single approved member it named that one. The status must not depend on whether the
+    record exists, so a signed-out caller is refused before the member is looked up, with
+    the one refusal the other astro routes already use.
+
+    Chosen over answering 200 for every id: that would make an id with no record look
+    like a member with no chart, which is a lie about a typo and takes the 404 away from
+    every caller who is entitled to it. Nothing signed out calls these routes (checked:
+    no app or web caller), and the payload a signed-out caller would have received is a
+    fail-closed "unavailable" placeholder with no chart data in it, so a shared link
+    loses nothing it could show.
+
+    A signed-in caller keeps the rule that was already here: an approved profile answers,
+    anything else gets the same refusal, and the owner always sees their own record.
+    """
+    identity = token_from_request(request) if request is not None else None
+    viewer_id = str((identity or {}).get("tsap_id") or "").strip().upper()
+    trusted_surface = bool(request is not None and (is_admin(request) or is_automation(request)))
+    if auth_enforced() and not viewer_id and not trusted_surface:
+        raise _astro_refusal()
+    return _astro_profile_or_404(tsap_id, request)
+
+
 @app.get("/api/astro/guna")
 def api_guna(bride_id: str = "", groom_id: str = "", request: Request = None):
     """Return an honest unavailable state instead of a profile-field score.
@@ -16123,7 +16151,7 @@ def _astro_profile_or_404(tsap_id: str, request: Request = None) -> Dict:
 @app.get("/api/astro/dosha/{tsap_id}")
 def api_dosha(tsap_id: str, request: Request = None):
     """Return pending/unavailable state; never infer dosha from profile fields."""
-    u = _astro_profile_or_404(tsap_id, request)
+    u = _astro_public_or_refusal(tsap_id, request)
     evidence = AST.jathakam_status(u["tsap_id"])
     return {
         "success": True, "available": False, "calculation_available": False,
@@ -16137,7 +16165,7 @@ def api_dosha(tsap_id: str, request: Request = None):
 @app.get("/api/astro/chart/{tsap_id}")
 def api_astro_chart(tsap_id: str, request: Request = None):
     """Return evidence status, never a star/rasi-only chart."""
-    u = _astro_profile_or_404(tsap_id, request)
+    u = _astro_public_or_refusal(tsap_id, request)
     evidence = AST.jathakam_status(u["tsap_id"])
     return {
         "success": False, "available": False, "calculation_available": False,

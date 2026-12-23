@@ -55,8 +55,8 @@ PUBLIC_ALLOWLIST = {
     # un-guarding pass the test.
     "/api/search/{tsap_id}": "ID search is open by design; the phone stays hidden until an interest is accepted.",
     "/api/profiles/{tsap_id}/similar": "Returns other approved profiles of the same gender, like a search result.",
-    "/api/astro/chart/{tsap_id}": "Returns an 'unavailable' placeholder for an approved public profile; no chart data exists.",
-    "/api/astro/dosha/{tsap_id}": "Returns an 'unavailable' placeholder for an approved public profile; no dosha is inferred.",
+    "/api/astro/chart/{tsap_id}": "Answers a signed-in caller an 'unavailable' placeholder for an approved public profile; no chart data exists. A signed-out caller gets the one astro refusal for every id, so the status cannot say which ids are members.",
+    "/api/astro/dosha/{tsap_id}": "Answers a signed-in caller an 'unavailable' placeholder for an approved public profile; no dosha is inferred. A signed-out caller gets the one astro refusal for every id, so the status cannot say which ids are members.",
     "/api/og/profile/{tsap_id}": "Public WhatsApp/link share card for an approved profile.",
     "/api/og/profile/{tsap_id}.png": "Public share card (same handler as above).",
 }
