@@ -101,6 +101,8 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
   },
   "home-note-pelli-choopulu": {
     src: "/editorial/scenes/home-note-pelli-choopulu.webp",
+    srcPhoneSet:
+      "/editorial/scenes/home-note-pelli-choopulu-780.webp 780w, /editorial/scenes/home-note-pelli-choopulu.webp 960w",
     width: 960,
     height: 720,
     faith: "Hindu",
