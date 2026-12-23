@@ -12450,9 +12450,7 @@ def _otp_key(phone: str, purpose: str) -> str:
     that never happened cannot erase the cooldown.  Codes still share one slot
     per number; giving each purpose its own slot is the next commit.
     """
-    if purpose == "throttle":
-        return f"{phone}{_OTP_KEY_SEP}throttle"
-    return str(phone)
+    return f"{phone}{_OTP_KEY_SEP}{purpose}"
 
 
 def _otp_get(phone: str, purpose: str):

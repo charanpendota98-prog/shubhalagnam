@@ -134,6 +134,16 @@ class OtpBudgetTests(unittest.TestCase):
         self.assertEqual(self.send(ip=self.ip_a).status_code, 429)
         self.assertEqual(self.send(ip=self.ip_b).status_code, 200)
 
+    # 7. A reset code no longer overwrites a login code.
+    def test_reset_code_and_login_code_keep_their_own_slots(self):
+        self.assertEqual(self.send(purpose="login", ip=self.ip_a).status_code, 200)
+        self.assertEqual(self.send(purpose="reset", ip=self.ip_b).status_code, 200)
+        self.assertIsNotNone(M.DB_OTPS.get(f"{PHONE}|login"))
+        self.assertIsNotNone(M.DB_OTPS.get(f"{PHONE}|reset"))
+        self.assertEqual(M.DB_OTPS.get(f"{PHONE}|login").get("purpose"), "login")
+        r = self.verify(CODE, ip=self.ip_a)
+        self.assertEqual(r.status_code, 200, r.text)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
