@@ -1,10 +1,10 @@
 # Sub-community names with no Telugu source: the record of absence
 
-22 December 2026. This note exists so no future lane runs these searches again. It covers the thirty rows that print English.
+22 December 2026. This note exists so no future lane runs these searches again. It covers the thirty-nine rows that print English.
 
 One of them is not waiting on a search: **Dhobi** is with Cherry, and it prints English until he answers. **Neravati** was decided on the tiebreak below and now prints Telugu.
 
-**An English word on a Telugu card is a visible gap. A wrong Telugu name is an invisible, public statement about who someone is.** That is why the count is thirty and not 0, and it is the first thing to read before filling anything in quickly.
+**An English word on a Telugu card is a visible gap. A wrong Telugu name is an invisible, public statement about who someone is.** That is why the count is thirty-nine and not 0, and it is the first thing to read before filling anything in quickly.
 
 ## Why the count is one and not seven
 
@@ -42,7 +42,7 @@ The register these seven kinds come from is the S1 to S34 list in the sourced ta
 
 None of them prints these words as a community name. Where a hit existed it was one of the excluded kinds below.
 
-## The thirty
+## The thirty-nine
 
 **This note does not list them, on purpose.** The map is the list - every row whose printed value equals its catalogue value - and the count is pinned by `test_the_counts_are_the_ones_the_register_records` in `backend/test_subcommunity_labels.py`. An enumerated copy here drifted from the map twice on 22 December, which is exactly the failure the rest of this work exists to stop.
 
@@ -50,7 +50,16 @@ They fall into three groups, and only one of them is a gap:
 
 - **Seven whose name belongs to another language** (`NOT_TELUGU` in the map): Hatagar, Hattikankana, Unnikankana, Vaniyan, Vanniyar Raju, Namdev Darji, Shimpi. English is the correct form for those; a Telugu spelling would be our transliteration.
 - **One whose language is unestablished**: Silavanth. Thurston's Sīlavant, and nothing shows whether Telugu speakers use it. It prints English, and it is deliberately not in `NOT_TELUGU`, because that set claims the other language is established and this row only claims we have not verified it.
+- **Nine that were composed from a branch word and a community word, and were taken back to English on 23 December** (see the section below).
 - **Twenty-two Telugu communities with no Telugu form found.** Seven of those are with Cherry (the six on the review list - Godachati Kamma, Madiga Dasari, Sadar, Sistla, Vaidiki Brahmin (Telaganya), Padma Velama - plus Dhobi), and fifteen have not been asked of anyone: Bant, Dhanujaya, Gampa Kamma, Ganjam Reddy, Gopala, Illuvellani Kamma, Kabbili, Mala Ayawaru, Pandava Kalinga, Penta Telaga, Raju Balija, Sadhu Balija, Samban, Sarindla, Trivarnika Vysya.
+
+## The nine that went back to English
+
+On 23 December the map briefly printed nine joined names: six Reddy branches (Gudati, Pakanati, Pedakanti, Pokanati, Renati, Velnati) and three Vaidiki Brahmin branches (Mulakanadu, Velanadu, Venginadu). Each was the branch word plus the community word, and each part had a source: the branch words and రెడ్డి from S10 (ఔచిత్యమ్, July 2024), the branch words and బ్రాహ్మణ from S4 (te.wikipedia, బ్రాహ్మణ).
+
+They are English again, and the rule that took them back is the rule for every future row: **two sourced words joined by us is still a name we made up.** A member does not ask whether the words are real, they ask whether that is what their community is called, and only a source printing the whole name answers that. No source prints any of the nine joined.
+
+Nothing is lost: the joined form and its source id sit in a comment beside each of the nine rows in `backend/subcommunity_labels.py`, so a future lane can see exactly what was tried rather than trying it again. `COMPOSED` in the map is now empty and its docstring carries the rule. If a source ever prints one of these nine as a name, the row moves to Telugu with that source cited and the comment goes away.
 
 Four of the twenty-two are disputed rather than merely unfound, and the reason is beside each in the map: **Godachati Kamma** (a rendered list offers గొడజాతి in the position the English lists give Godachati, and nothing pairs the spellings), **Madiga Dasari** (Telugu papers write మాదిగ, దాసరి as two communities in one organisation's name, never the compound), **Sadar** (every Telugu hit is the Hyderabad Yadava festival సదర్, and the row sits under Lingayat), **Sistla** (a house name: the Telugu for it is the surname itself, and only name-meaning sites print it).
 

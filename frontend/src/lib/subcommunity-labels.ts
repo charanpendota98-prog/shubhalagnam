@@ -75,10 +75,10 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
     "Smartha": "స్మార్త",
     "Sri Vaishnava (Iyengar)": "శ్రీ వైష్ణవ",
     "Vaidiki Brahmin (Kasalanadu)": "కాసనాట్లు",
-    "Vaidiki Brahmin (Mulakanadu)": "ములకనాడు వైదిక బ్రాహ్మణ",
+    "Vaidiki Brahmin (Mulakanadu)": "Vaidiki Brahmin (Mulakanadu)",
     "Vaidiki Brahmin (Telaganya)": "Vaidiki Brahmin (Telaganya)",
-    "Vaidiki Brahmin (Velanadu)": "వెలనాడు వైదిక బ్రాహ్మణ",
-    "Vaidiki Brahmin (Venginadu)": "వేంగినాడు వైదిక బ్రాహ్మణ",
+    "Vaidiki Brahmin (Velanadu)": "Vaidiki Brahmin (Velanadu)",
+    "Vaidiki Brahmin (Venginadu)": "Vaidiki Brahmin (Venginadu)",
   },
   "Devanga": {
     "Devanga Chettiar": "దేవాంగ చెట్టియార్",
@@ -232,15 +232,15 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
     "Chitteti Reddy": "చిట్టెపు",
     "Deshathi Reddy": "దేసట్టి",
     "Ganjam Reddy": "Ganjam Reddy",
-    "Gudati Reddy": "గుడాటి రెడ్డి",
+    "Gudati Reddy": "Gudati Reddy",
     "Konda Reddy": "కొండ రెడ్డి",
     "Motati Reddy": "మోటాటి",
     "Neravati Reddy": "నెరవాటి",
-    "Pakanati Reddy": "పాకనాటి రెడ్డి",
-    "Pedakanti Reddy": "పెడకంటి రెడ్డి",
-    "Pokanati Reddy": "పోకనాటి రెడ్డి",
-    "Renati Reddy": "రేనాటి రెడ్డి",
-    "Velnati Reddy": "వెలనాటి రెడ్డి",
+    "Pakanati Reddy": "Pakanati Reddy",
+    "Pedakanti Reddy": "Pedakanti Reddy",
+    "Pokanati Reddy": "Pokanati Reddy",
+    "Renati Reddy": "Renati Reddy",
+    "Velnati Reddy": "Velnati Reddy",
   },
   "SC Others": {
     "Bindla": "బైండ్ల",
@@ -307,24 +307,11 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
 
 /** Rows that are branch plus parent, joined by us rather than quoted from a source. */
 export const COMPOSED: ReadonlySet<string> = new Set([
-  "Vaidiki Brahmin (Mulakanadu)",
-  "Vaidiki Brahmin (Velanadu)",
-  "Vaidiki Brahmin (Venginadu)",
-  // Chitteti, Deshathi, Motati and Neravati were composed when this set was written and
-  // are not any more: their values are the branch word on its own, each attested in a
-  // source, so nothing of ours is in the string. They came out because the category
-  // stopped being true of them, not because the risk changed.
-  // Niyogi Brahmin (Nandavarika) and Vaidiki Brahmin (Kasalanadu) came out on 22 December
-  // for the same reason: a Telugu source prints each string whole. Vaidiki Brahmin
-  // (Telaganya) came out because its join asserted a relation the source does not state,
-  // so that row prints English. A row may only be here if the backend set has it too;
-  // backend/test_subcommunity_labels.py compares the two sets by name.
-  "Gudati Reddy",
-  "Pakanati Reddy",
-  "Pedakanti Reddy",
-  "Pokanati Reddy",
-  "Renati Reddy",
-  "Velnati Reddy",
+  // Empty since 23 December 2026. It held nine rows built from a branch word and a community
+  // word that a source prints separately; a joined string is a guess with better manners,
+  // because the question is whether that is what the community is called, and no source prints
+  // any of the nine. They print English now and the forms we had are in the backend comments.
+  // The set stays because the rule stays; see backend/subcommunity_labels.py.
 ]);
 
 export interface SubCommunityLabelOptions {
