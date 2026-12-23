@@ -8,7 +8,7 @@
  */
 import "./workspace.css";
 import { createPortal } from "react-dom";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ProfileReviewPanel from "@/components/ProfileReviewPanel";
 import { memberVisibility } from "@/lib/member-visibility";
 import TrustBadge from "@/components/TrustBadge";
@@ -42,11 +42,10 @@ import Tilt3D from "@/components/Tilt3D";
 import SceneStage from "@/components/SceneStage";
 import NotificationPrefs from "@/components/NotificationPrefs";
 import {
-  CASTES,
-  CASTES_DETAILED,
   CASTE_SUBCASTES,
   CASTE_TELUGU,
   OTHER_COMMUNITY_OPTION,
+  REGISTRATION_COMMUNITIES,
   EDUCATIONS,
   HEIGHTS,
   JOBS,
@@ -69,6 +68,7 @@ import {
   CHILDREN_OPTIONS,
   isNeverMarriedStatus,
 } from "@/lib/telugu-data";
+import { casteChoices } from "@/lib/match-caste-choices.mjs";
 
 type Row = Record<string, any>;
 type Tab = "preferences" | "edit" | "family" | "ledger" | "privacy" | "devices" | "support" | "streak" | "unlocks" | "boost" | "voice" | "jathakam" | "share" | "alerts";
@@ -831,10 +831,19 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
     castes.flatMap((c) => CASTE_SUBCASTES[c] || [])
   );
 
-  const filteredCastes = CASTES_DETAILED.filter((c) => {
+  // Every community a member can register as, not the Hindu catalogue alone: the
+  // picker offered 61 names, so a member could search Sheikh but not ask for one, and
+  // a member whose own community is Converted Christian could not say so. Saved values
+  // stay in the list so a retired label never disappears from a member's own record.
+  const casteOptions = useMemo(
+    () => sortUniqueOptions([...casteChoices(REGISTRATION_COMMUNITIES, ""), ...castes]),
+    [castes]
+  );
+
+  const filteredCastes = casteOptions.filter((name) => {
     if (!casteSearch.trim()) return true;
     const q = casteSearch.toLowerCase();
-    return c.en.toLowerCase().includes(q) || c.te.includes(q);
+    return name.toLowerCase().includes(q) || (CASTE_TELUGU[name] || "").toLowerCase().includes(q);
   });
 
   // Locations are grouped by what they actually are, so a district is never
@@ -1213,13 +1222,13 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
 
               {/* Caste Chips */}
               <div className="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto p-2 border border-slate-100 rounded-2xl bg-slate-50/50">
-                {filteredCastes.map((c) => {
-                  const isSel = castes.includes(c.en);
+                {filteredCastes.map((name) => {
+                  const isSel = castes.includes(name);
                   return (
                     <button
                       type="button"
-                      key={c.en}
-                      onClick={() => toggleCaste(c.en)}
+                      key={name}
+                      onClick={() => toggleCaste(name)}
                       className={`mv-btn min-h-11 px-3 py-1.5 text-xs font-bold ${
                         isSel
                           ? "bg-[#7A0C2E] text-white shadow-xs"
@@ -1227,7 +1236,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
                       }`}
                     >
                       <span>{isSel ? "✓" : "+"}</span>
-                      <span>{te ? c.display : c.en}</span>
+                      <span>{te ? `${CASTE_TELUGU[name] || name} (${name})` : name}</span>
                     </button>
                   );
                 })}
@@ -1679,7 +1688,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
     return () => { active = false; cancelAnimationFrame(frame); observer?.disconnect(); };
   }, [msg]);
   const selectedCaste = String(profile.caste || "");
-  const isListedCaste = CASTES.some((caste) =>
+  const isListedCaste = casteOptions.some((caste) =>
     caste !== OTHER_COMMUNITY_OPTION && caste.toLocaleLowerCase("en") === selectedCaste.toLocaleLowerCase("en")
   );
   const casteSelectValue = isListedCaste ? selectedCaste : OTHER_COMMUNITY_OPTION;
@@ -2084,7 +2093,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
                 className="w-full p-2.5 border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-maroon"
               >
                 <option value="">{T("ఎంచుకోండి", "Select…")}</option>
-                {CASTES.map((c) => (
+                {casteOptions.map((c) => (
                   <option key={c} value={c}>
                     {c === OTHER_COMMUNITY_OPTION ? c : te ? `${CASTE_TELUGU[c] || c} (${c})` : c}
                   </option>
