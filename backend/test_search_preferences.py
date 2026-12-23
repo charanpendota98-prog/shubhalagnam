@@ -290,6 +290,23 @@ try:
 finally:
     _tsap_log.removeHandler(_capture)
 
+# Membership must not depend on the sort. Until this was fixed the whole preferences
+# block sat behind `elif not score_requested`, so a member who switched to the score
+# sort was shown profiles their age, community and marital choices exclude: two sorts
+# of one page, two populations. A sort may change ORDER; it may never change WHO.
+M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
+os.environ["MANA_VIVAHA_MATCH_SCORE_ENABLED"] = "1"
+try:
+    with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
+        by_new = c.get("/api/search?limit=50&sort=new")
+        by_score = c.get("/api/search?limit=50&sort=score")
+    check("R29 the gates hold on every sort, not only the default one",
+          sorted(ids(by_new)) == sorted(ids(by_score)) == ["EDU1", "EDU2", "IN001"]
+          and set(ids(by_score)) < ALL_OTHERS,
+          (sorted(ids(by_new)), sorted(ids(by_score))))
+finally:
+    os.environ.pop("MANA_VIVAHA_MATCH_SCORE_ENABLED", None)
+
 print(f"\nSEARCH PREFERENCES: {PASS} passed, {len(FAILED)} failed")
 if FAILED:
     print("FAILED:", FAILED)
