@@ -37,8 +37,11 @@ POLICY: Dict[str, str] = {
     "TECH_FIX_HOURS": "24",        # /refund: credits missing after payment, target fix or refund in 24h
     "GST_HOURS": "24",             # /refund: ask for a GST invoice within 24 hours
     "SUPPORT_REPLY_HOURS": "24",   # /refund footer: reply within 24h
-    "ACK_HOURS": "24",             # /privacy: complaint acknowledged within 24h
-    "GRIEVANCE_DAYS": "7",         # /privacy: complaint resolved within 7 days
+    # The one complaint clock: 48 hours to acknowledge, one month to redress
+    # (frontend/src/lib/complaint-clocks.ts and backend/ecosystem3.py hold the
+    # same two numbers).
+    "ACK_HOURS": "48",             # complaint acknowledged within 48h
+    "GRIEVANCE_DAYS": "30",        # complaint redress within one month
     "MIN_AGE_BRIDE": "18",         # /privacy: bride 18+
     "MIN_AGE_GROOM": "21",         # /privacy: groom 21+
     "WORK_FROM": "9",              # /refund footer: Mon-Sat, 9 AM to 8 PM IST

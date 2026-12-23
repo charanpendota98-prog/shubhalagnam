@@ -4,6 +4,7 @@ import "@/components/trust-workspace.css";
 /** PRIVACY POLICY — neat Telugu / clean English via toggle. DPDP Act 2023 (India). */
 import Link from "@/components/LocaleLink";
 import { SITE_CONFIG } from "@/lib/site-config";
+import { complaintClock } from "@/lib/complaint-clocks";
 import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
 import { useLang } from "@/lib/lang";
 import LegalSectionIndex, { legalIndexItems, legalSectionId } from "@/components/LegalSectionIndex";
@@ -246,7 +247,7 @@ export default function PrivacyPage() {
           {POLICY_SUPPORT_EMAIL ? <div>Email: <LocaleAnchor className="underline break-all" href={`mailto:${POLICY_SUPPORT_EMAIL}`}>{POLICY_SUPPORT_EMAIL}</LocaleAnchor></div> : null}
           {SITE_CONFIG.owner.contactNumber ? <div>WhatsApp/Phone: {SITE_CONFIG.owner.contactNumber}</div> : null}
           {SITE_CONFIG.owner.location ? <div>Address: {SITE_CONFIG.owner.location}</div> : null}
-          <div>{te ? "ఫిర్యాదు: అందినట్టు 24 గంటల్లో తెలియజేస్తాం, 7 రోజుల్లో పరిష్కరిస్తాం" : "Complaint: acknowledged within 24h, resolved within 7 days"}</div>
+          <div>{te ? `ఫిర్యాదు: ${complaintClock(true)}` : `Complaint: ${complaintClock(false)}`}</div>
           {!POLICY_SUPPORT_EMAIL ? <div role="status">{te ? "ఈ deployment లో privacy/grievance contact configure కాలేదు. Public launch కు ముందు operator నిజమైన contact configure చేసి చెక్ చేయాలి." : "No privacy or grievance contact is configured for this deployment. The operator must configure and verify a real contact before public launch."}</div> : null}
         </div>
       </div>

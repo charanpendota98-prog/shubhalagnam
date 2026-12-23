@@ -2,6 +2,7 @@
 
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
+import { complaintClock } from "@/lib/complaint-clocks";
 import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
 
 /**
@@ -60,8 +61,8 @@ export default function HelpPageClient() {
         </h2>
         <p className="mt-2">
           {te
-            ? "ఫిర్యాదు ఫారంలో మీ ప్రొఫైల్ ID తో రాయండి. ఫిర్యాదు అందినట్టు 24 గంటల్లో తెలియజేస్తాం."
-            : "Write it in the complaint form with your profile ID. We acknowledge a complaint within 24 hours."}{" "}
+            ? `ఫిర్యాదు ఫారంలో మీ ప్రొఫైల్ ID తో రాయండి. ${complaintClock(true)}`
+            : `Write it in the complaint form with your profile ID. ${complaintClock(false)}`}{" "}
           <Link href="/complaint" className="font-bold underline">
             {te ? "ఫిర్యాదు ఫారం" : "Complaint form"}
           </Link>

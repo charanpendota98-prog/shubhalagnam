@@ -5,6 +5,7 @@ import "@/components/trust-workspace.css";
 /** TERMS OF USE — neat Telugu / clean English via toggle. */
 import Link from "@/components/LocaleLink";
 import { SITE_CONFIG } from "@/lib/site-config";
+import { complaintClock } from "@/lib/complaint-clocks";
 import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
 // Legal copy avoids a hard-coded channel count: CHANNEL_STATS.total is auto-generated
 // with external_status_checked=false (live links unverified), so no number is stated
@@ -273,14 +274,14 @@ export default function TermsPage() {
           {te ? (
             <>
               <li>Referral, wallet, account లేదా ఈ terms గురించి ఫిర్యాదు ఉంటే, {POLICY_SUPPORT_EMAIL ? <><b>{POLICY_SUPPORT_EMAIL}</b> కి email చెయ్యండి.</> : <>support channel ద్వారా చెప్పండి.</>} అన్ని ఫిర్యాదులు ఈ contact ద్వారానే వస్తాయి.</li>
-              <li>ఫిర్యాదు అందినట్టు 24 గంటల్లో తెలియజేస్తాం, 7 రోజుల్లో పరిష్కరిస్తాం. Referral commission నిలిపివేత లేదా reversal పై appeal చేస్తే, మీ account వివరాలతో మళ్ళీ review చేస్తాం.</li>
-              <li>చెల్లింపు లేదా ప్లాన్ వివాదం అయితే §9 లో చెప్పిన గడువు వర్తిస్తుంది: 48 గంటల్లో అందిందని చెబుతాం, 30 రోజుల్లో పరిష్కరించడానికి ప్రయత్నిస్తాం.</li>
+              <li>{complaintClock(true)} Referral commission నిలిపివేత లేదా reversal పై appeal చేస్తే, మీ account వివరాలతో మళ్ళీ review చేస్తాం.</li>
+              <li>చెల్లింపు లేదా ప్లాన్ వివాదం అయితే ఇదే గడువు వర్తిస్తుంది: {complaintClock(true)}</li>
             </>
           ) : (
             <>
               <li>For a complaint about referrals, your wallet, your account or these terms, {POLICY_SUPPORT_EMAIL ? <>email <b>{POLICY_SUPPORT_EMAIL}</b>.</> : <>use the support channel.</>} All grievances go through this contact.</li>
-              <li>We acknowledge a complaint within 24 hours and resolve it within 7 days. If a referral commission is held or reversed you can appeal, and we will review it again with your account details.</li>
-              <li>A dispute about a payment or a plan follows section 9: acknowledged within 48 hours, and we try to resolve it within 30 days.</li>
+              <li>{complaintClock(false)} If a referral commission is held or reversed you can appeal, and we will review it again with your account details.</li>
+              <li>A dispute about a payment or a plan follows the same clock: {complaintClock(false)}</li>
             </>
           )}
         </ul>

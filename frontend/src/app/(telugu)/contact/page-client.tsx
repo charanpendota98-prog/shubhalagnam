@@ -2,6 +2,7 @@
 
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
+import { complaintClock } from "@/lib/complaint-clocks";
 import { SITE_CONFIG } from "@/lib/site-config";
 
 /**
@@ -56,8 +57,8 @@ export default function ContactPageClient() {
           </li>
           <li>
             {te
-              ? "ఇమెయిల్ అందిన 24 గంటల్లో స్పందిస్తాం; ఫిర్యాదు అయితే ఆ స్పందనతోనే అందినట్టు తెలుస్తుంది. ఫిర్యాదును 7 రోజుల్లో పరిష్కరిస్తాం."
-              : "We reply within 24 hours of your email, and that reply acknowledges a complaint. A complaint is resolved within 7 days."}
+              ? complaintClock(true)
+              : complaintClock(false)}
           </li>
         </ul>
       </section>
@@ -111,8 +112,8 @@ export default function ContactPageClient() {
         </p>
         <p className="mt-1">
           {te
-            ? "మీకు ఒక reference number వస్తుంది. ఫిర్యాదు అందినట్టు 24 గంటల్లో తెలియజేసి, 7 రోజుల్లో పరిష్కరిస్తాం."
-            : "You get a reference number. We acknowledge a complaint within 24 hours and resolve it within 7 days."}
+            ? `మీకు ఒక reference number వస్తుంది. ${complaintClock(true)}`
+            : `You get a reference number. ${complaintClock(false)}`}
         </p>
         <ul className="mt-3 space-y-1.5">
           <li>

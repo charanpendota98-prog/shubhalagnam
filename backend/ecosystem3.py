@@ -1604,8 +1604,12 @@ TICKET_CATEGORIES = {"billing", "verification", "privacy_dpdp", "safety_appeal",
 # has to be watched. What is different is that there is no member row behind it:
 # the address or phone the person typed is the only route back, and a reply that
 # cannot be delivered says so on the ticket instead of looking answered.
-PUBLIC_COMPLAINT_ACK_HOURS = 24
-PUBLIC_COMPLAINT_RESOLVE_DAYS = 7
+# The Consumer Protection (E-Commerce) Rules 2020 clock, and the only complaint
+# clock the site publishes: frontend/src/lib/complaint-clocks.ts holds the same
+# two numbers for the pages, and backend/tests/test_public_complaint.py fails if
+# they ever disagree.
+PUBLIC_COMPLAINT_ACK_HOURS = 48
+PUBLIC_COMPLAINT_RESOLVE_DAYS = 30
 PUBLIC_COMPLAINT_MIN_SUBJECT = 4
 PUBLIC_COMPLAINT_MIN_MESSAGE = 10
 PUBLIC_COMPLAINT_MAX_SUBJECT = 120
@@ -1733,9 +1737,11 @@ def _complaint_copy_body(rec: Dict[str, Any]) -> str:
         f"Subject: {rec.get('subject')}\n\n"
         "Your message, as recorded:\n"
         f"{first}\n\n"
-        "What happens next: we acknowledge a complaint within 24 hours and resolve it within "
-        "7 days. A payment or plan dispute is acknowledged within 48 hours and resolved within "
-        "one month.\n\n"
+        # The same clock the pages print and the record stamps: 48 hours to
+        # acknowledge, one month to redress. A payment or plan dispute is not a
+        # separate clock any more.
+        "What happens next: we acknowledge a complaint within 48 hours and try to resolve "
+        "it within one month.\n\n"
         "If the text above is not what you meant to send, reply quoting the ticket number and "
         "we will correct the record.\n\n"
         "- Mana Vivaha\n"

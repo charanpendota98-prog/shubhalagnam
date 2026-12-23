@@ -115,7 +115,11 @@ def test_signed_out_ticket_keeps_no_identity_and_promises_no_contact(monkeypatch
     assert j["signed_in"] is False and j["reachable"] is False
     tk = STORE.get_ticket(j["ticket_id"])
     assert tk["tsap_id"] == "" and tk["reachable"] is False
-    assert "not signed in" in j["message"]["en"] and "no way to contact you" in j["message"]["en"]
+    # The line must still promise no contact, and must not tell a locked-out
+    # person to sign in: keep the number and send a contact instead.
+    msg = j["message"]["en"]
+    assert "not signed in" in msg and "we cannot reply to you" in msg
+    assert "raise it again" not in msg.lower() and "keep this number" in msg.lower()
     assert "@" not in j["message"]["en"]
 
 

@@ -99,11 +99,11 @@ def test_a_signed_out_person_raises_a_complaint_and_gets_a_reference(client):
     assert ticket["contact"] == "person@example.com"
     assert ticket["contact_kind"] == "email"
     assert ticket["messages"][0]["text"] == _complaint()["message"]
-    # The published clocks are stamped on the record, not left for staff to hold in
-    # their heads: 24 hours to acknowledge, 7 days to resolve.
+    # The published clock is stamped on the record, not left for staff to hold in
+    # their heads: 48 hours to acknowledge, one month to redress.
     created = datetime.fromisoformat(ticket["created_at"])
-    assert datetime.fromisoformat(ticket["ack_due_at"]) == created + timedelta(hours=24)
-    assert datetime.fromisoformat(ticket["resolve_due_at"]) == created + timedelta(days=7)
+    assert datetime.fromisoformat(ticket["ack_due_at"]) == created + timedelta(hours=48)
+    assert datetime.fromisoformat(ticket["resolve_due_at"]) == created + timedelta(days=30)
 
 
 def test_the_complaint_reaches_the_admin_queue_with_its_clock(client):
@@ -412,3 +412,30 @@ def test_the_requests_page_and_the_faq_state_the_same_chat_fact_as_safety():
     assert "There is no chat between members" in faq_src
     assert re.search(r"help chat answers from approved information", faq_src, re.I)
     assert not re.search(r"no in-site chat", faq_src, re.I)
+
+
+CLOCKS_TS = Path(__file__).resolve().parents[2] / "frontend" / "src" / "lib" / "complaint-clocks.ts"
+BOT_ROUTER = Path(__file__).resolve().parents[1] / "routers" / "support_bot_router.py"
+
+
+@pytest.mark.skipif(not CLOCKS_TS.exists(), reason="frontend tree is not part of this checkout")
+def test_one_complaint_clock_across_the_pages_and_the_record():
+    """Four clocks became one: 48 hours to acknowledge, one month to redress."""
+    clocks = CLOCKS_TS.read_text(encoding="utf-8")
+    assert "COMPLAINT_ACK_HOURS = 48" in clocks
+    assert "COMPLAINT_REDRESS_DAYS = 30" in clocks
+    assert E.PUBLIC_COMPLAINT_ACK_HOURS == 48
+    assert E.PUBLIC_COMPLAINT_RESOLVE_DAYS == 30
+
+    for page in ("contact", "terms", "privacy", "help"):
+        src = (Path(__file__).resolve().parents[2] / "frontend" / "src" / "app" / "(telugu)" / page / "page-client.tsx").read_text(encoding="utf-8")
+        assert "complaintClock(" in src, page
+        assert not re.search(r"complaint within 24 hours", src, re.I), page
+
+
+@pytest.mark.skipif(not BOT_ROUTER.exists(), reason="backend tree is not part of this checkout")
+def test_a_locked_out_person_is_not_told_to_sign_in():
+    """The ticket confirmation is read by people who cannot sign in at all."""
+    router = BOT_ROUTER.read_text(encoding="utf-8")
+    assert not re.search(r"raise it again", router, re.I)
+    assert "Keep this number" in router

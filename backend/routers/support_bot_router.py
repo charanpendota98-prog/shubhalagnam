@@ -112,15 +112,19 @@ def _ticket_reply(tid: str, signed_in: bool, reachable: bool, contact: str) -> d
         te = ("Ticket %s తయారైంది. మీ profile లో నమోదు చేసిన phone లేదా email కి మా team మిమ్మల్ని "
               "సంప్రదిస్తుంది." % tid)
     elif signed_in:
-        en = ("Ticket %s created. Your profile has no phone or email on it, so our team has no way to "
-              "contact you about this. Add one on your account page, then raise it again." % tid)
-        te = ("Ticket %s తయారైంది. మీ profile లో phone లేదా email లేదు, కాబట్టి మా team మిమ్మల్ని "
-              "సంప్రదించలేరు. Account page లో ఒకటి add చేసి, మళ్ళీ raise చేయండి." % tid)
+        en = ("Ticket %s created. Keep this number: it is how our team finds your complaint. There is no "
+              "phone or email on your profile, so we cannot reply to you about it." % tid)
+        te = ("Ticket %s తయారైంది. ఈ నంబర్ ఉంచుకోండి: మా team మీ ఫిర్యాదును ఇదే నంబర్ తో కనుగొంటుంది. "
+              "మీ profile లో phone లేదా email లేదు, కాబట్టి మేము మీకు reply ఇవ్వలేము." % tid)
     else:
-        en = ("Ticket %s created. You are not signed in, so our team has no way to contact you about it. "
-              "Sign in and raise it again from your account and we can answer you." % tid)
-        te = ("Ticket %s తయారైంది. మీరు sign in చేయలేదు, కాబట్టి మా team మిమ్మల్ని సంప్రదించలేరు. "
-              "Sign in చేసి మీ account నుంచి మళ్ళీ raise చేయండి." % tid)
+        # A locked-out member is the person most likely to read this line, so it must
+        # not tell them to sign in: that is the one thing they cannot do.
+        en = ("Ticket %s created. Keep this number: it is how our team finds your complaint. You are not "
+              "signed in and no contact was given, so we cannot reply to you. Give a phone number or "
+              "email with the complaint, or send this number with a contact later, and we can answer." % tid)
+        te = ("Ticket %s తయారైంది. ఈ నంబర్ ఉంచుకోండి: మా team మీ ఫిర్యాదును ఇదే నంబర్ తో కనుగొంటుంది. "
+              "మీరు sign in చేయలేదు, contact ఇవ్వలేదు, కాబట్టి మేము reply ఇవ్వలేము. ఫిర్యాదుతో phone లేదా "
+              "email ఇవ్వండి, లేదా తర్వాత ఈ నంబర్ తో పాటు contact పంపండి, అప్పుడు మేము సమాధానం ఇవ్వగలం." % tid)
     return {"success": True, "ticket_id": tid, "signed_in": bool(signed_in), "reachable": bool(reachable),
             "contact_given": bool(contact), "message": {"en": en, "te": te}}
 

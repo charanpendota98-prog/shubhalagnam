@@ -1,5 +1,6 @@
 "use client";
 
+import { complaintClock } from "@/lib/complaint-clocks";
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
 import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
@@ -40,8 +41,8 @@ const RIGHTS: { te: string; en: string; teWhat: string; enWhat: string; href?: s
   {
     te: "ఫిర్యాదు (grievance)",
     en: "Complain (grievance)",
-    teWhat: "ఇమెయిల్ చెయ్యండి. 24 గంటల్లో అందిందని చెప్పి, 7 రోజుల్లో పరిష్కరిస్తాం.",
-    enWhat: "Email us. We acknowledge within 24 hours and resolve within 7 days.",
+    teWhat: `ఇమెయిల్ చెయ్యండి. ${complaintClock(true)}`,
+    enWhat: `Email us. ${complaintClock(false)}`,
   },
   {
     te: "నామినేషన్ (nomination)",
