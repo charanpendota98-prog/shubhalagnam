@@ -109,6 +109,14 @@ The twenty-one rows with no Telugu form found were read against the register aga
 
 **What that closes and what it does not.** The register is closed for these rows: every entry that covers their parent community has been read, and none of them prints the name. What remains open is not the register but two kinds of source the lane has not read - a community association publishing its own sub-division names in Telugu (route 3 below), and a Telugu newspaper feature on one of these communities (route 4). Those are new evidence, not a second pass over what we have, and nobody should re-read the register looking for them.
 
+### The newspaper route, tried on 23 December
+
+The other untried route was a Telugu newspaper feature naming one of these communities. Eleven names were searched in Telugu script across the Telugu news domains - Andhra Jyothy, Eenadu, Sakshi, Namasthe Telangana, Suryaa, Andhra Prabha, V6 Velugu, Samayam and Andhra Bhoomi: రాజు బలిజ, సాధు బలిజ, పెంట తెలగ, గంజాం రెడ్డి, పాండవ కళింగ, బంటు, ధనుంజయ, కబ్బిలి, ఇల్లువెల్లని, మాల అయవారు and గొడచాటి.
+
+What came back was not the communities. బంటు and ధనుంజయ return people's names (బంటు వెంకటేశ్వర్లు, ధనుంజయరెడ్డి); కబ్బిలి returns కపిలి folk material and a dictionary story; పెంట తెలగ returns తెలగ కులస్థులు, the parent community, and a festival at a place called Penta; గంజాం returns the Odisha district; పాండవ కళింగ and గొడచాటి return temple and jatara pieces that share the words and not the community; మాల అయవారు returns మాల coverage without the sub-group; రాజు బలిజ and సాధు బలిజ return Balija coverage that names neither.
+
+So the route is tried and empty for these eleven, and that is a statement about this date and these domains rather than a law: a paper can publish a feature tomorrow. Nobody should re-run these eleven, and anyone who does run the route should pick a name not on this list.
+
 ## The tiebreak, when no state list carries the name
 
 **Where no state list carries the name, the named-author source wins.** The state lists are the first authority wherever they have anything to say: two names in one entry are one community, two entries are two communities. When they say nothing about a name, the source with a named author and an editorial standard decides it, ahead of a community association site. That is the rule that decided Chitteti (చిట్టెపు), Deshathi (దేసట్టి), Motati (మోటాటి) and Neravati (నెరవాటి): the Telugu research monthly ఔచిత్యమ్ in each case, against the community site greatreddys. It is written down here so the next six are not decided by whoever happens to be on shift.
