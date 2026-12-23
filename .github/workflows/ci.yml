@@ -144,7 +144,39 @@ jobs:
       - name: Verify tests did not mutate tracked runtime fixtures
         run: git diff --exit-code -- backend/weekly_showcase.json
       - name: Run the backup script's self-test (fail-closed on a missing key)
-        run: bash deploy/oci/mv-backup.sh --self-test
+        # The script refuses to ship a backup with no operating machinery, which is right on the
+        # box and wrong on a runner that has no /home/ubuntu/bin: without the three host
+        # directories fifteen of its forty-two cases fail for the runner's sake, not the code's.
+        # Point them at fixtures so CI exercises the same cases the box does.
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/hostbin /tmp/hostlocal /tmp/hostunits
+          printf '#!/bin/sh\ntrue\n' > /tmp/hostbin/mv-pm2.sh; chmod +x /tmp/hostbin/mv-pm2.sh
+          printf '#!/bin/sh\ntrue\n' > /tmp/hostlocal/mv-log-rotate.sh; chmod +x /tmp/hostlocal/mv-log-rotate.sh
+          printf '[Unit]\nDescription=fixture\n' > /tmp/hostunits/mv-backup.service
+          HOST_BIN=/tmp/hostbin HOST_LOCALBIN=/tmp/hostlocal HOST_UNITS=/tmp/hostunits \
+            bash deploy/oci/mv-backup.sh --self-test
+      - name: The backup script's self-test still fails closed on a missing key
+        # The HOST_* fixtures above must not turn the key check into a pass. Prove the refusal
+        # survives them: a run with no ENC_KEY_FILE has to exit non-zero and leave no archive.
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/hostbin /tmp/hostlocal /tmp/hostunits
+          printf '#!/bin/sh\ntrue\n' > /tmp/hostbin/mv-pm2.sh; chmod +x /tmp/hostbin/mv-pm2.sh
+          printf '#!/bin/sh\ntrue\n' > /tmp/hostlocal/mv-log-rotate.sh; chmod +x /tmp/hostlocal/mv-log-rotate.sh
+          printf '[Unit]\nDescription=fixture\n' > /tmp/hostunits/mv-backup.service
+          root=$(mktemp -d)
+          mkdir -p "$root/data/state" "$root/data/media"
+          printf '{"users":{}}\n' > "$root/data/state/data_db.json"
+          if DATA="$root/data" DEST="$root/backups" WORKROOT="$root" \
+             HOST_BIN=/tmp/hostbin HOST_LOCALBIN=/tmp/hostlocal HOST_UNITS=/tmp/hostunits \
+             bash deploy/oci/mv-backup.sh; then
+            echo "FAIL: a run with no key succeeded"; exit 1
+          fi
+          found=$(find "$root" -name '*.tar.gz' -o -name '*.enc' | wc -l)
+          [ "$found" -eq 0 ] || { echo "FAIL: a refused run left $found archive(s)"; exit 1; }
+          echo "OK: refused without a key and left no archive"
+
 
   frontend:
     name: Frontend lint, static gates, and production build
