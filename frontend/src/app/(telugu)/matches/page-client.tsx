@@ -326,6 +326,15 @@ export default function MatchesPage() {
 
   const [prefLoading, setPrefLoading] = useState(false);
   const [prefApplied, setPrefApplied] = useState(false);
+  // Set from the API's own preferences block: the list is ordered by the member's
+  // saved preferences, not filtered by them. The page has to say so, because a member
+  // who set a district preference and sees another district further down would
+  // otherwise read the order as the preference being ignored.
+  const [prefsRanked, setPrefsRanked] = useState(false);
+  // The API widens the list when the member's own gate choices leave it empty, and it
+  // names each step it took. A widened list the member is not told about is a quiet
+  // overrule: they would be shown people outside what they asked for with no reason.
+  const [prefsRelaxed, setPrefsRelaxed] = useState<string[]>([]);
 
   const applySavedPreferences = async () => {
     try {
@@ -786,6 +795,13 @@ export default function MatchesPage() {
       }
       setSigninRequired(false);
       setTeaser({ count: 0, cards: [] });
+      if (curId === reqId.current) {
+        const prefsBlock = (raw as Row)?.preferences as Row | undefined;
+        setPrefsRanked(prefsBlock?.applied === true);
+        setPrefsRelaxed(prefsBlock?.widened === true
+          ? ((prefsBlock.relaxed as Row[]) || []).map((step) => String(step?.detail || "")).filter(Boolean)
+          : []);
+      }
       const data = readMatchPage(raw, offset, MATCH_PAGE_SIZE);
       if (curId === reqId.current) {
         if (!append) setPersonalFilterNote(data.personalFilterNote);
@@ -1774,9 +1790,20 @@ export default function MatchesPage() {
                 <p className="text-xs text-slate-500">
                   {filters.verified_only
                     ? (te ? "ఫోన్ OTP, ఫోటో రివ్యూ లేదా గవర్నమెంట్ ID రివ్యూలో మినిమమ్ ఒకటి నమోదు అయింది" : "At least one phone OTP, photo review or government-ID review is recorded")
-                    : (te ? "మీ ప్రాధాన్యతలకు సరిపోయే ప్రొఫైల్స్" : "Profiles matching your preferences")}
+                    : prefsRelaxed.length > 0
+                      ? (te ? "మీ ప్రాధాన్యతలను కొంచెం సడలించి, వాటి ప్రకారం క్రమబద్ధీకరించాం" : "We widened your preferences a little, and ordered the list by them.")
+                      : prefsRanked
+                      ? (te ? "మీరు కోరిన ప్రాధాన్యతల ప్రకారం క్రమబద్ధీకరించాం — మిగతా ప్రొఫైల్స్ కింద ఉన్నాయి" : "Ordered by what you asked for. Everyone else is still below.")
+                      : (te ? "మీ ప్రాధాన్యతలకు సరిపోయే ప్రొఫైల్స్" : "Profiles matching your preferences")}
                 </p>
               </div>
+
+              {prefsRelaxed.length > 0 && (
+                <div role="status" className="match-results-controls w-full rounded-xl border border-gold/50 bg-amber-50 px-3.5 py-2 text-xs text-amber-900">
+                  <strong>{te ? "మీ ప్రాధాన్యతలకు సరిపోయే ప్రొఫైల్స్ ఏవీ లేవు, కాబట్టి షరతులు సడలించాం:" : "No profiles matched your preferences, so we widened them:"}</strong>{" "}
+                  {prefsRelaxed.join("; ")}
+                </div>
+              )}
 
               <div className="match-results-controls flex items-center gap-2">
                 {/* Mobile Filter Trigger Button */}
