@@ -1727,7 +1727,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
     const nameError = registrationNameError(f.full_name, te);
     if (nameError) e.push({field:"full_name", message: nameError});
     if (!f.dob) e.push({field:"dob", message: T("పుట్టిన తేదీ ఎంచుకోండి (Select date of birth)", "Select date of birth")});
-    else if ((ageFromDob(f.dob) ?? 0) < (f.gender === "Groom" ? 21 : 18)) e.push({field:"dob", message: T("చట్టబద్ధమైన కనీస వయస్సు నెరవేరే సరైన పుట్టిన తేదీ ఇవ్వండి", "Enter a DOB meeting the minimum legal age (21 for Groom, 18 for Bride)")});
+    else if ((ageFromDob(f.dob) ?? 0) < (f.gender === "Groom" ? 21 : 18)) e.push({field:"dob", message: T("పుట్టిన తేదీ సరిగా లేదు. వరుడికి కనీసం 21 ఏళ్లు, వధువుకు 18 ఏళ్లు ఉండాలి.", "Enter a DOB meeting the minimum legal age (21 for Groom, 18 for Bride)")});
     if (!f.religion) e.push({field:"religion", message: T("మతం ఎంచుకోండి (Select religion)", "Select religion")});
     if (!f.caste) e.push({field:"caste", message: T(`${community.noun} ఎంచుకోండి (Select caste / community)`, "Select caste / community")});
     if (f.caste === "Other / self-described" && !String(f.caste_custom || "").trim()) e.push({field:"caste_custom", message: T(`మీ ${community.noun} పేరు నమోదు చేయండి`, "Enter your community name")});
@@ -1759,7 +1759,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
       const nameError = registrationNameError(f.full_name, te);
     if (nameError) e.push({field:"full_name", message: nameError});
       if (!f.dob) e.push({field:"dob", message: T("పుట్టిన తేదీ ఎంచుకోండి (Select date of birth)", "Select date of birth")});
-      else if ((ageFromDob(f.dob) ?? 0) < (f.gender === "Groom" ? 21 : 18)) e.push({field:"dob", message: T("చట్టబద్ధమైన కనీస వయస్సు నెరవేరే సరైన పుట్టిన తేదీ ఇవ్వండి", "Enter a DOB meeting the minimum legal age (21 for Groom, 18 for Bride)")});
+      else if ((ageFromDob(f.dob) ?? 0) < (f.gender === "Groom" ? 21 : 18)) e.push({field:"dob", message: T("పుట్టిన తేదీ సరిగా లేదు. వరుడికి కనీసం 21 ఏళ్లు, వధువుకు 18 ఏళ్లు ఉండాలి.", "Enter a DOB meeting the minimum legal age (21 for Groom, 18 for Bride)")});
       if (!f.height) e.push({field:"height", message: T("ఎత్తు ఎంచుకోండి (Select your height)", "Select your height")});
       if (!f.marital_status) e.push({field:"marital_status", message: T("వైవాహిక స్టేటస్ ఎంచుకోండి (Select marital status)", "Select marital status")});
       if (!f.religion) e.push({field:"religion", message: T("మతం ఎంచుకోండి (Select religion)", "Select religion")});
