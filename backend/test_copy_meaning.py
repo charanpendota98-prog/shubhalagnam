@@ -50,6 +50,7 @@ DECLARED = {
     "Don't have an account yet?": 'the Telugu asks whether there is still no account; a question, not an assertion',
     'Your shortlist is still loading. Please retry.': 'the Telugu says the shortlist is not ready yet, which is what still loading means',
     'Matrimony card preview unavailable': "the Telugu says the preview is not available, the English says it is unavailable: the same fact",
+    'Keep my account': "the Telugu button says no, keep it: a cancel label, which is the same action as keep",
     'Any community': 'the Telugu filter label says there is no community limit; the English says any community: the same choice',
 }
 
@@ -88,7 +89,8 @@ EN_NEGATION = re.compile(
 #: Telugu negation markers. లేదా is "or" and must not be read as లేదు, so it is
 #: removed before the search rather than excluded by a pattern that will rot.
 TE_NEGATION = (
-    "కాదు", "లేదు", "లేద", "లేరు", "లేవు", "వద్దు", "లేక", "లేకుండా", "లేని",
+    # "లేద" on its own was removed: it matches inside మిగిలేది, "what remains".
+    "కాదు", "లేదు", "లేరు", "లేవు", "వద్దు", "లేక", "లేకుండా", "లేని",
     "కాలేదు", "కావు", "వద్ద",
     # Negative verb forms: Telugu says "does not apply" with a single word, and a
     # marker list that only carries కాదు and లేదు misses every one of them.
@@ -98,7 +100,7 @@ TE_NEGATION = (
     # guessed at: first-person plural negatives (చేయము, పంపము), potentials
     # (ఉండకూడదు, చెల్లదు) and the negative participles (తెలియజేయని).
     "చేయము", "పంపము", "అమ్మము", "ఇవ్వము", "చూపించము", "చూపించం(?!డి)", "ఊహించము", "భద్రపరచము", "చెప్పము",
-    "అవ్వవు", "సూచించవు",
+    "అవ్వవు", "సూచించవు", "గుర్తించవు",
     "కూడదు", "చెల్లదు", "కనిపించవు", "రావు", "తెలియజేయని", "చేయలేదు", "లేకపోయింది",
     "అందుబాటులో లేదు", "సిద్ధంగా లేదు",
     # Negative passives: "నిల్వ చేయబడవు" is "are not stored".
