@@ -64,6 +64,10 @@ M.DB_USERS[:] = [
            education="B.Com", job="Software / IT Professional"),
 ]
 VIEWER = {"tsap_id": "VIEW1", "gender": "Male", "caste": "Reddy", "district": "Hyderabad",
+          # Registration requires a religion, so the fixture carries one: without it the
+          # Hindu-only sub-community gate cannot apply, and a fixture that omits a
+          # required field tests a member who cannot exist.
+          "religion": "Hindu",
           "status": "approved", "is_approved": True, "account_status": "active",
           "partner_preferences": {"castes": ["Kamma"], "districts": ["Guntur"],
                                   "age_min": 24, "age_max": 27, "saved_at": "2026-12-05T09:00:00+00:00"}}
@@ -436,6 +440,51 @@ check("R45 the diet step carries its own Telugu",
       (seven_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1])
 for _row in M.DB_USERS:
     _row["diet"] = ""
+M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
+
+# Sub-community pairs with community and is Hindu-only, so the gate is only applied
+# when the viewer is Hindu - the religion-first rule, tested in R47b.
+_sub_balija = member("SUBB", "Female", "Kamma", "Guntur", 26, "2026-12-12T09:00:00+00:00")
+_sub_balija["sub_caste"] = "Kamma (Any)"
+_sub_other = member("SUBO", "Female", "Kamma", "Guntur", 26, "2026-12-13T09:00:00+00:00")
+_sub_other["sub_caste"] = "Chowdary"
+M.DB_USERS.extend([_sub_balija, _sub_other])
+M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"],
+                                            sub_castes=["Chowdary"])
+with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
+    by_sub = c.get("/api/search?limit=50")
+check("R46 a sub-community outside the choice keeps a member out of pass one",
+      "SUBB" not in ids(by_sub) and "SUBO" in ids(by_sub), ids(by_sub))
+check("R47 a candidate with no sub-community stays in",
+      {"IN001", "EDU1", "EDU2"} <= set(ids(by_sub)), ids(by_sub))
+M.DB_USERS.remove(_sub_balija)
+# Every remaining candidate must fail the sub-community gate, or the diet step admits
+# them all and the chain stops before the last step can be reached. Each step ignores
+# one more gate than the one before, so the pool only grows: a step is reached only
+# while every candidate still fails something further down the chain.
+for _row in M.DB_USERS:
+    _row["sub_caste"] = "Chowdary"
+    _row["diet"] = "Vegetarian"
+M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"],
+                                            castes=["Balija"], educations=["B.Sc"],
+                                            min_salary="50 LPA", jobs=["Pilot"],
+                                            sub_castes=["Balija"], diet="Non-Vegetarian")
+with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
+    eight_steps = c.get("/api/search?limit=50")
+_steps8 = [step.get("key") for step in
+           (eight_steps.json().get("preferences", {}).get("relaxed") or [])]
+check("R48 sub-community is relaxed last, after every other step",
+      _steps8 == ["age", "caste", "marital_status", "educations", "min_salary",
+                  "jobs", "diet", "sub_castes"],
+      (_steps8, eight_steps.json().get("preferences")))
+check("R49 the sub-community step carries its own Telugu",
+      (eight_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1].get("detail_te")
+      == "ఉపకులం ఎంపిక వర్తించలేదు",
+      (eight_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1])
+for _row in M.DB_USERS:
+    _row["diet"] = ""
+    _row["sub_caste"] = ""
+M.DB_USERS.remove(_sub_other)
 M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
 
 # Membership must not depend on the sort. Until this was fixed the whole preferences

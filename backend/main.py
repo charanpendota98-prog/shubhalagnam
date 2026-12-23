@@ -5579,6 +5579,7 @@ _RELAXED_TE = {
     "min_salary": lambda _stated, _widened: "ఆదాయ పరిమితి ఎంపిక వర్తించలేదు",
     "jobs": lambda _stated, _widened: "ఉద్యోగ ఎంపిక వర్తించలేదు",
     "diet": lambda _stated, _widened: "ఆహార ఎంపిక వర్తించలేదు",
+    "sub_castes": lambda _stated, _widened: "ఉపకులం ఎంపిక వర్తించలేదు",
 }
 
 
@@ -5697,6 +5698,14 @@ def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict
     pref_subcastes = values("sub_castes")
     cand_subcaste = str(candidate.get("sub_caste") or "").strip()
     if pref_subcastes and cand_subcaste:
+        # Sub-community pairs with community and is a Hindu-only field, so the gate
+        # applies only when the viewer is Hindu: a Muslim or Christian member never
+        # sees the field, and a saved value from before the religion-first rule must
+        # not silently exclude candidates.
+        if (str(user.get("religion") or "").strip().casefold() == "hindu"
+                and not _has_overlap(cand_subcaste, pref_subcastes)
+                and "sub_castes" not in ignore_gates and not rank_only):
+            return False, []
         add_check("sub_caste", "Sub-community", _has_overlap(cand_subcaste, pref_subcastes),
                   f"Candidate lists {cand_subcaste}; compare it with the selected sub-community options.",
                   f"అభ్యర్థి వివరం {cand_subcaste}; దానిని ఎంచుకున్న ఉపకులం ఎంపికలతో పోల్చండి.")
@@ -12597,6 +12606,10 @@ def advanced_search(
                 ("diet", _widened,
                  ("caste", "marital_status", "educations", "min_salary", "jobs", "diet"),
                  {"detail": "diet choice not applied"}),
+                ("sub_castes", _widened,
+                 ("caste", "marital_status", "educations", "min_salary", "jobs", "diet",
+                  "sub_castes"),
+                 {"detail": "sub-community choice not applied"}),
             )
             for _key, _pool_prefs, _ignore, _payload in _steps:
                 preferences["relaxed"].append(_relaxed_step(_key, **_payload))
