@@ -15966,33 +15966,85 @@ def api_admin_link_tg(payload: dict, request: Request):
 # ============================================================================
 # 🪐 WAVE 13 — ASTROLOGY EVIDENCE (Jathakam upload + review status)
 # ============================================================================
+def _astro_refusal() -> HTTPException:
+    """One answer for every astro read that must not say which reason applied.
+
+    A missing id, a profile this caller may not see, a member who blocked the
+    caller, a pair that is not a bride with a groom and a member who restricted
+    their birth details to named viewers are five different reasons and one
+    answer. Two answers, or two bodies under one status, are an oracle: a member
+    id is MV plus six digits over a 900,000-value space, so a caller holding one
+    known id can walk the other half and learn from the reply alone which ids
+    exist, which are approved and who has a horoscope on file. Rate limiting
+    slows that walk down; it does not close it, which is why the refusal is
+    fixed here and nowhere else. Do not add a reason, a hint, a count or the
+    rejected id to this message.
+    """
+    return HTTPException(404, "ఈ profile IDs కి జాతక వివరాలు అందుబాటులో లేవు — Jathakam evidence is not available for these profile IDs")
+
+
 @app.get("/api/astro/guna")
-def api_guna(bride_id: str = "", groom_id: str = ""):
+def api_guna(bride_id: str = "", groom_id: str = "", request: Request = None):
     """Return an honest unavailable state instead of a profile-field score.
 
     The old endpoint calculated 36-guna from editable star/rasi fields. Those
     fields are not a complete, verified birth chart, so a live request must not
     turn them into a score or verdict. The pure reference tables remain in the
     module for historical/test tooling, but this product endpoint is fail-closed.
+
+    Who may ask is part of the contract, not a detail of it. This route takes two
+    member ids and used to answer an anonymous caller, so an id that answers
+    differently when it exists was a member-existence oracle: absent ids were
+    404, an existing pair was 200 or 400, and the 400 said the ids were real.
+    The caller is now resolved before either id is looked up, the two profiles go
+    through the same visibility rule the chart and dosha routes use, and every
+    refusal - absent, invisible, blocked, not a bride with a groom - is
+    ``_astro_refusal()`` byte for byte. A caller who is neither member is refused
+    the same way, so holding one known id buys nothing.
+
+    The horoscope state is a birth detail, so it follows the member's per-viewer
+    grant exactly as star and rasi do: a viewer without the grant is told the
+    same generic absence a member who never uploaded a document reports. No
+    client calls this route today (checked: no app or web caller), so narrowing
+    it costs no member anything.
     """
-    a = _find_user(bride_id.upper()) if bride_id else None
-    b = _find_user(groom_id.upper()) if groom_id else None
-    if not a or not b or not _is_approved_profile(a) or not _is_approved_profile(b):
-        raise HTTPException(404, "రెండు profile IDs ఇవ్వండి (bride_id + groom_id)")
+    a_id = str(bride_id or "").strip().upper()
+    b_id = str(groom_id or "").strip().upper()
+    identity = token_from_request(request) if request is not None else None
+    viewer_id = str((identity or {}).get("tsap_id") or "").strip().upper()
+    staff_surface = bool(request is not None and (is_admin(request) or is_automation(request)))
+    if auth_enforced():
+        # Auth first: an anonymous caller is told to sign in before any id is
+        # read, so the answer cannot depend on whether an id exists.
+        if not viewer_id and not staff_surface:
+            require_owner(request, "")
+        if not staff_surface and viewer_id not in (a_id, b_id):
+            raise _astro_refusal()
+    if not a_id or not b_id or a_id == b_id:
+        raise _astro_refusal()
+    a = _astro_profile_or_404(a_id, request)
+    b = _astro_profile_or_404(b_id, request)
     if a.get("gender") == "Groom" and b.get("gender") == "Bride":
         bride, groom = b, a
     elif a.get("gender") == "Bride" and b.get("gender") == "Groom":
         bride, groom = a, b
     else:
-        raise HTTPException(400, "Bride + Groom రెండు వేరు genders ayi ఉండాలి")
-    bride_state = AST.jathakam_status(bride.get("tsap_id", ""))
-    groom_state = AST.jathakam_status(groom.get("tsap_id", ""))
+        # Same bytes as an id that does not exist. This used to be a 400, which
+        # told a caller both ids were real and both were approved.
+        raise _astro_refusal()
+    evidence = {}
+    for label, profile in (("bride", bride), ("groom", groom)):
+        owner_id = str(profile.get("tsap_id") or "").strip().upper()
+        if PROFILE_GRANTS.birth_public_visible(owner_id, viewer_id, surface="astro_guna"):
+            evidence[label] = AST.jathakam_status(owner_id).get("state")
+        else:
+            evidence[label] = "unavailable"
     return {
         "available": False,
         "calculation_available": False,
         "status": "jathakam_review_required",
         "bride_id": bride.get("tsap_id"), "groom_id": groom.get("tsap_id"),
-        "evidence": {"bride": bride_state.get("state"), "groom": groom_state.get("state")},
+        "evidence": evidence,
         "reason_en": "No 36-guna result is generated from member-entered star/rasi fields. Submit both real horoscope documents and obtain an appropriate professional review first.",
         "reason": "సభ్యులు నమోదు చేసిన star/rasi వివరాల నుంచి 36-guna ఫలితం తయారు చేయము. ఇద్దరి నిజమైన జాతక పత్రాలను సమర్పించి తగిన professional రివ్యూ పొందండి.",
     }
@@ -16007,13 +16059,17 @@ def _astro_profile_or_404(tsap_id: str, request: Request = None) -> Dict:
     """Astrology routes expose only active public profiles or the authenticated owner's own record."""
     u = _find_user(str(tsap_id or "").strip().upper())
     if not u or _is_synthetic_profile(u):
-        raise HTTPException(404, "Profile dorakaledu")
+        raise _astro_refusal()
     identity = token_from_request(request) if request else None
     viewer_id = str((identity or {}).get("tsap_id", "")).strip().upper()
     owner_id = str(u.get("tsap_id", "")).strip().upper()
     if viewer_id != owner_id:
+        # One refusal for both branches: "Profile dorakaledu" for an id with no
+        # record and "Active approved profile not found" for an id that exists but
+        # is not visible told a caller which of the two it had, on the chart and
+        # dosha routes as well as this one.
         if not _is_approved_profile(u) or (viewer_id and safety.is_blocked(viewer_id, owner_id, DB_BLOCKS)):
-            raise HTTPException(404, "Active approved profile not found")
+            raise _astro_refusal()
     return u
 
 
