@@ -396,7 +396,7 @@ export default function MePage() {
                   ? (te ? "ప్రొఫైల్ ఆమోదం కోసం వేచి ఉంది" : "Profile is waiting for approval")
                   : visibility === "rejected"
                     ? (te ? "ప్రొఫైల్ కనిపించదు" : "Profile not visible")
-                    : (te ? "ప్రొఫైల్ వెతుకుడులో కనిపిస్తోంది" : "Profile visible in search")}
+                    : (te ? "ప్రొఫైల్ searchలో కనిపిస్తోంది" : "Profile visible in search")}
             </span>
           )}
           {visibility === "rejected" && (
@@ -430,7 +430,7 @@ export default function MePage() {
           <button type="button"
             onClick={() => setShowDeleteModal(true)}
             className="pill pill--quiet min-h-11 whitespace-nowrap px-3.5 text-xs"
-            title={te ? "వివాహం కుదిరింది / ప్రొఫైల్‌ను పబ్లిక్ వెతుకుడు నుంచి దాచండి" : "Mark as married or hide the profile from public search"}
+            title={te ? "వివాహం కుదిరింది / ప్రొఫైల్‌ను పబ్లిక్ search నుంచి దాచండి" : "Mark as married or hide the profile from public search"}
           >
             <Heart aria-hidden="true" className="h-4 w-4 shrink-0" />
             <span>
@@ -520,7 +520,7 @@ export default function MePage() {
           {/* Account Deletion Footer Trigger */}
           <div className="mt-12 pt-6 border-t border-slate-200 text-center space-y-2">
             <p className="text-xs text-slate-500 font-medium">
-              {te ? "మీకు వివాహం నిశ్చయమైందా లేదా ప్రొఫైల్‌ను పబ్లిక్ వెతుకుడు నుంచి దాచాలనుకుంటున్నారా?" : "Are you getting married, or would you like to hide your profile from public search?"}
+              {te ? "మీకు వివాహం నిశ్చయమైందా లేదా ప్రొఫైల్‌ను పబ్లిక్ search నుంచి దాచాలనుకుంటున్నారా?" : "Are you getting married, or would you like to hide your profile from public search?"}
             </p>
             {visibility === "visible" && (
             <button type="button"
@@ -529,7 +529,7 @@ export default function MePage() {
             >
               <span className="inline-flex items-center gap-1"><Heart aria-hidden="true" className="h-4 w-4 shrink-0" />{te ? "వివాహం నిశ్చయమైంది" : "I am getting married"}</span>
               <span>•</span>
-              <span className="inline-flex items-center gap-1"><EyeOff aria-hidden="true" className="h-4 w-4 shrink-0" />{te ? "ప్రొఫైల్‌ను పబ్లిక్ వెతుకుడు నుంచి దాచండి" : "Hide profile from public search"}</span>
+              <span className="inline-flex items-center gap-1"><EyeOff aria-hidden="true" className="h-4 w-4 shrink-0" />{te ? "ప్రొఫైల్‌ను పబ్లిక్ search నుంచి దాచండి" : "Hide profile from public search"}</span>
             </button>
             )}
           </div>
@@ -555,7 +555,7 @@ export default function MePage() {
                   <Heart aria-hidden="true" className="mx-auto h-12 w-12" />
                 </div>
                 <h3 id="profile-visibility-title" className="text-xl font-black text-[#7A0C2E]">
-                  {deleteSuccessResult.congratulations ? (te ? "హృదయపూర్వక శుభాకాంక్షలు!" : "Congratulations on your wedding!") : (te ? "ప్రొఫైల్ పబ్లిక్ వెతుకుడు నుంచి దాచాం" : "Profile hidden from public search")}
+                  {deleteSuccessResult.congratulations ? (te ? "హృదయపూర్వక శుభాకాంక్షలు!" : "Congratulations on your wedding!") : (te ? "ప్రొఫైల్ పబ్లిక్ search నుంచి దాచాం" : "Profile hidden from public search")}
                 </h3>
                 <p className="text-xs text-slate-700 leading-relaxed max-w-md mx-auto">
                   {deleteSuccessResult.message}
@@ -590,7 +590,7 @@ export default function MePage() {
 
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-slate-700 block">
-                    {te ? "ప్రొఫైల్‌ను పబ్లిక్ వెతుకుడు నుంచి దాచడానికి కారణాన్ని ఎంచుకోండి:" : "Choose why you want to hide your profile from public search:"}
+                    {te ? "ప్రొఫైల్‌ను పబ్లిక్ search నుంచి దాచడానికి కారణాన్ని ఎంచుకోండి:" : "Choose why you want to hide your profile from public search:"}
                   </label>
 
                   <div className="space-y-2 text-xs">
@@ -706,7 +706,7 @@ export default function MePage() {
                 </div>
 
                 <p className="text-xs leading-relaxed text-slate-600">
-                  {te ? "మీ వివరాలు ఇతరులకు వెతుకుడులో కనిపించవు. అంగీకరించిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన సంప్రదింపు అనుమతి రద్దు అవుతుంది. సేవ్ చేసిన వివరాలు, చెల్లింపు వివరాలు, చెక్ రికార్డులు, పాత రికార్డులు డిలీట్ అవ్వవు. యాప్ వెలుపల సేవ్ చేసిన కాపీలు మిగలవచ్చు. డేటాను పూర్తిగా తొలగించాలంటే ఈ పేజీలోనే " : "This hides the profile from public search and revokes in-app contact access through accepted requests. Stored, payment, audit, and archive records are not erased, and copies saved outside the app may remain. To erase the data itself, use "}
+                  {te ? "మీ వివరాలు ఇతరులకు searchలో కనిపించవు. అంగీకరించిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన సంప్రదింపు అనుమతి రద్దు అవుతుంది. సేవ్ చేసిన వివరాలు, చెల్లింపు వివరాలు, చెక్ రికార్డులు, పాత రికార్డులు డిలీట్ అవ్వవు. యాప్ వెలుపల సేవ్ చేసిన కాపీలు మిగలవచ్చు. డేటాను పూర్తిగా తొలగించాలంటే ఈ పేజీలోనే " : "This hides the profile from public search and revokes in-app contact access through accepted requests. Stored, payment, audit, and archive records are not erased, and copies saved outside the app may remain. To erase the data itself, use "}
                   <b>{te ? "నా ఖాతాను తొలగించండి" : "Delete my account"}</b>{te ? " వాడండి." : " on this page."}
                 </p>
                 {/* Hiding also changes what the OTHER member's inbox shows. Say it
@@ -735,7 +735,7 @@ export default function MePage() {
                     className="mt-0.5 h-5 w-5 shrink-0 accent-rose-700 cursor-pointer"
                   />
                   <label htmlFor="confirmDelete" className="cursor-pointer font-medium leading-relaxed">
-                    {te ? "నా ప్రొఫైల్‌ను పబ్లిక్ వెతుకుడు నుంచి దాచడానికి ఒప్పుకుంటున్నాను. అంగీకరించిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన సంప్రదింపు యాక్సెస్ రద్దు అవుతుంది. సేవ్ చేసిన రికార్డులు డిలీట్ అవ్వవు." : "I agree to hide my profile from public search and revoke in-app contact access through accepted requests. This does not erase stored records."}
+                    {te ? "నా ప్రొఫైల్‌ను పబ్లిక్ search నుంచి దాచడానికి ఒప్పుకుంటున్నాను. అంగీకరించిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన సంప్రదింపు యాక్సెస్ రద్దు అవుతుంది. సేవ్ చేసిన రికార్డులు డిలీట్ అవ్వవు." : "I agree to hide my profile from public search and revoke in-app contact access through accepted requests. This does not erase stored records."}
                   </label>
                 </div>
 
@@ -754,7 +754,7 @@ export default function MePage() {
                     onClick={handleDeleteAccount}
                     className="flex-1 py-2.5 rounded-2xl bg-rose-700 hover:bg-rose-800 text-white font-extrabold text-xs shadow-md transition disabled:opacity-50"
                   >
-                    {deleting ? (te ? "ప్రొఫైల్ దాచబడుతోంది…" : "Hiding profile…") : te ? "ప్రొఫైల్‌ను పబ్లిక్ వెతుకుడు నుంచి దాచండి" : "Hide profile from public search"}
+                    {deleting ? (te ? "ప్రొఫైల్ దాచబడుతోంది…" : "Hiding profile…") : te ? "ప్రొఫైల్‌ను పబ్లిక్ search నుంచి దాచండి" : "Hide profile from public search"}
                   </button>
                 </div>
               </>
@@ -1204,7 +1204,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
               {te ? "మీకు ఎలాంటి సంబంధం కావాలి?" : "What are you looking for in a match?"}
             </h2>
             <p className="mt-1 max-w-xl text-xs text-white/85 sm:text-sm">
-              {te ? "మీ వయస్సు, సమాజం, విద్య, ఉద్యోగం మరియు ప్రాంత ప్రాధాన్యతలను సేవ్ చేసుకోండి. సరిపోలే ప్రొఫైల్‌లను వెతుకుడులో చూడండి." : "Save your preferred age, community, education, occupation, and locations. Use them to filter member-submitted profiles."}
+              {te ? "మీ వయస్సు, సమాజం, విద్య, ఉద్యోగం మరియు ప్రాంత ప్రాధాన్యతలను సేవ్ చేసుకోండి. సరిపోలే ప్రొఫైల్‌లను searchలో చూడండి." : "Save your preferred age, community, education, occupation, and locations. Use them to filter member-submitted profiles."}
             </p>
           </div>
 
@@ -2165,7 +2165,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
               </h2>
             </div>
             <p className="text-xs text-slate-600 telugu mt-1">
-              {T("వివరాలు పూర్తి చేస్తే కుటుంబాలకు మీ ప్రొఫైల్‌ను రివ్యూ చేయడానికి మరింత సమాచారం ఉంటుంది. వెతుకుడు స్థానం లేదా స్పందనలకు హామీ లేదు.", "More complete details help families review your profile. Profile completeness does not guarantee search placement or responses.")}
+              {T("వివరాలు పూర్తి చేస్తే కుటుంబాలకు మీ ప్రొఫైల్‌ను రివ్యూ చేయడానికి మరింత సమాచారం ఉంటుంది. search స్థానం లేదా స్పందనలకు హామీ లేదు.", "More complete details help families review your profile. Profile completeness does not guarantee search placement or responses.")}
             </p>
           </div>
 
@@ -2713,7 +2713,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
 
         {/* Save Button */}
         <div className="pt-2 flex items-center justify-between border-t border-slate-100">
-          <span className="text-xs text-slate-500 font-medium">{T("సేవ్ చేసిన తర్వాత మీ వివరాలు నవీకరించబడతాయి; వెతుకుడు స్థానం లేదా స్పందనలకు హామీ లేదు.", "Saving updates your details; it does not guarantee search placement or responses.")}</span>
+          <span className="text-xs text-slate-500 font-medium">{T("సేవ్ చేసిన తర్వాత మీ వివరాలు నవీకరించబడతాయి; search స్థానం లేదా స్పందనలకు హామీ లేదు.", "Saving updates your details; it does not guarantee search placement or responses.")}</span>
           <button
             type="submit"
             disabled={saving}

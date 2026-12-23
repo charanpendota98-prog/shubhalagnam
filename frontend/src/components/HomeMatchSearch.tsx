@@ -181,9 +181,9 @@ export default function HomeMatchSearch() {
   const selectedDistrict = district ? (te && DISTRICT_TELUGU[district] ? DISTRICT_TELUGU[district] : district) : (te ? "అన్ని జిల్లాలు" : "All districts");
   const chips = QUICK_CHIPS.filter((chip) => !(gender === "Groom" && chip.label === "Housewife"));
 
-  return <section className="home-search-card" aria-label={te ? "ప్రొఫైల్ వెతుకుడు" : "Profile search"}>
+  return <section className="home-search-card" aria-label={te ? "ప్రొఫైల్ search" : "Profile search"}>
     <div className="home-search-card__heading"><span><SlidersHorizontal size={18} aria-hidden="true"/></span><div><p>{te ? "మీ ఎంపికతో మొదలు పెట్టండి" : "A good place to start"}</p><h2>{te ? "మీకు నచ్చే సంబంధాన్ని వెతకండి" : "Find your kind of person"}</h2></div></div>
-    <form onSubmit={submit} role="search" aria-label={te ? "ప్రొఫైల్ వెతుకుడు" : "Profile search"}>
+    <form onSubmit={submit} role="search" aria-label={te ? "ప్రొఫైల్ search" : "Profile search"}>
 
       <div className="home-search-card__who" role="group" aria-label={te ? "వధువు లేదా వరుడు" : "Bride or Groom"}>
         <span className="home-search-card__label">{te ? "మీరు వెతికేది" : "Looking for"}</span>

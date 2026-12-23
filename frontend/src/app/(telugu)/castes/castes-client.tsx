@@ -304,7 +304,7 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
               />
               {search ? (
                 <button type="button" onClick={() => setSearch("")} className="min-h-12 rounded-2xl border border-white/30 bg-white/15 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
-                  {te ? "వెతుకుడు తీసేయండి" : "Clear search"}
+                  {te ? "search తీసేయండి" : "Clear search"}
                 </button>
               ) : null}
             </div>
@@ -318,7 +318,7 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
           eyebrow={te ? "సమాజాలు & హబ్‌లు" : "Telugu Communities & Hubs"}
           title={te ? "మీ కులం ఎంచుకోండి — సంబంధాలు చూడండి" : "Select Your Community — Explore Alliances"}
           subtitle={directoryMode === "HUBS"
-            ? (te ? "ప్రతి లిస్టు చేసిన హబ్‌కు వధువు, వరుడు మార్గాలు మరియు సంబంధాల వెతుకుడు." : "Each listed hub links to bride and groom pages plus profile discovery.")
+            ? (te ? "ప్రతి లిస్టు చేసిన హబ్‌కు వధువు, వరుడు మార్గాలు మరియు సంబంధాల search." : "Each listed hub links to bride and groom pages plus profile discovery.")
             : (te ? "ప్రస్తుత నమోదు ఎంపికలు, వాటి ఉపసమాజాలు మరియు సభ్యుల ఎంటర్ చేసిన ప్రొఫైళ్లను చూడండి." : "Browse current registration choices, their sub-communities, and member-entered profile searches.")}
           telugu={te}
         />

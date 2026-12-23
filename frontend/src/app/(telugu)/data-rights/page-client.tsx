@@ -66,7 +66,7 @@ export default function DataRightsPageClient() {
         </h1>
         <p className="telugu mt-2 max-w-2xl text-sm text-amber-100/90">
           {te
-            ? "ఏ హక్కు కోసం ఎక్కడ అడగాలో ఇక్కడ ఉంది. ప్రతి అభ్యర్థన ఇమెయిల్ ద్వారానే వస్తుంది."
+            ? "ఏ హక్కు కోసం ఎక్కడ అడగాలో ఇక్కడ ఉంది. ప్రతి రిక్వెస్ట్ ఇమెయిల్ ద్వారానే వస్తుంది."
             : "This page says where to ask for each right. Every request comes through email."}
         </p>
       </header>
@@ -123,7 +123,7 @@ export default function DataRightsPageClient() {
         </p>
         <p className="mt-2">
           {te
-            ? "మీ ప్రొఫైల్ ID రాయండి. ఇమెయిల్ అందిన 24 గంటల్లో స్పందిస్తాం. ప్రత్యేక అధికారి పేరు ఇవ్వము; అన్ని అభ్యర్థనలు ఈ ఇమెయిల్ ద్వారానే వస్తాయి."
+            ? "మీ ప్రొఫైల్ ID రాయండి. ఇమెయిల్ అందిన 24 గంటల్లో స్పందిస్తాం. ప్రత్యేక అధికారి పేరు ఇవ్వము; అన్ని రిక్వెస్ట్లు ఈ ఇమెయిల్ ద్వారానే వస్తాయి."
             : "Include your profile ID. We reply within 24 hours of your email. We do not name an individual officer; every request comes through this email."}
         </p>
         <p className="mt-2">

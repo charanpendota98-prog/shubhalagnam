@@ -151,7 +151,7 @@ export default function Phase2MemberWorkspace({
         setAlertEnabled(nextEnabled);
         setToast(
           nextEnabled
-            ? (te ? "సేవ్ చేసిన వెతుకుడు అలర్ట్‌లు ఆన్ అయ్యాయి." : "Opt-in saved-search digest alerts enabled.")
+            ? (te ? "సేవ్ చేసిన search అలర్ట్‌లు ఆన్ అయ్యాయి." : "Opt-in saved-search digest alerts enabled.")
             : (te ? "అలర్ట్‌లు ఆఫ్ చేశాం." : "Saved-search alerts turned off."),
         );
         await loadData();
@@ -327,7 +327,7 @@ export default function Phase2MemberWorkspace({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-extrabold text-[#7A0C2E]">
-              <Bell aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /> {te ? "సేవ్ చేసిన వెతుకుడు అలర్ట్స్ & డైజెస్ట్" : "Saved-Search Opt-In Digest & Quiet Hours"}
+              <Bell aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /> {te ? "సేవ్ చేసిన search అలర్ట్స్ & డైజెస్ట్" : "Saved-Search Opt-In Digest & Quiet Hours"}
             </h2>
             <p className="text-xs text-slate-600 mt-1">
               {te
@@ -395,17 +395,17 @@ export default function Phase2MemberWorkspace({
             </button>
           )}
           <Link href="/matches" className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold text-slate-700">
-            {te ? "మ్యాచెస్ పేజీలో వెతుకుడు సేవ్ చేయండి →" : "Manage Saved Searches on Matches →"}
+            {te ? "మ్యాచెస్ పేజీలో search సేవ్ చేయండి →" : "Manage Saved Searches on Matches →"}
           </Link>
         </div>
 
         <div className="border-t border-slate-100 pt-3 space-y-2">
           <h3 className="text-xs font-extrabold uppercase text-slate-500">
-            {te ? "మీ సేవ్ చేసిన వెతుకుడుల తాజా డైజెస్ట్" : "Current Saved-Search Preview Digest"}
+            {te ? "మీ సేవ్ చేసిన searchల తాజా డైజెస్ట్" : "Current Saved-Search Preview Digest"}
           </h3>
           {(digestData?.digests || []).length === 0 ? (
             <p className="text-xs text-slate-500">
-              {te ? "ఇంకా సేవ్ చేసిన వెతుకుడులు లేవు. Matches పేజీలో ఫిల్టర్లు ఎంచుకుని Save Search నొక్కండి." : "No saved searches yet. Save a filter combination on the Matches page to see matching profiles here."}
+              {te ? "ఇంకా సేవ్ చేసిన searches లేవు. Matches పేజీలో ఫిల్టర్లు ఎంచుకుని Save Search నొక్కండి." : "No saved searches yet. Save a filter combination on the Matches page to see matching profiles here."}
             </p>
           ) : (
             <div className="space-y-2">

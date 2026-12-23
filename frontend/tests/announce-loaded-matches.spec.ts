@@ -120,11 +120,11 @@ for (const lang of ["en", "te"] as Lang[]) {
         return route.fulfill({ json: { success: true, categories: {}, saved: [], saved_ids: [] } });
       });
 
-      const loading = lang === "en" ? "Loading your saved searches." : "మీ దాచుకున్న వెతుకుడులు లోడ్ అవుతున్నాయి.";
+      const loading = lang === "en" ? "Loading your saved searches." : "మీ దాచుకున్న searches లోడ్ అవుతున్నాయి.";
       const n = empty ? 0 : 2;
       const loaded = empty
-        ? lang === "en" ? "Saved searches loaded. There are none yet." : "వెతుకుడులు లోడ్ అయ్యాయి. దాచుకున్న వెతుకుడులు ఇంకా లేవు."
-        : lang === "en" ? `Saved searches loaded: ${n}.` : `వెతుకుడులు లోడ్ అయ్యాయి: ${n}.`;
+        ? lang === "en" ? "Saved searches loaded. There are none yet." : "searches లోడ్ అయ్యాయి. దాచుకున్న searches ఇంకా లేవు."
+        : lang === "en" ? `Saved searches loaded: ${n}.` : `searches లోడ్ అయ్యాయి: ${n}.`;
 
       await page.goto(localeHref("/matches", lang));
       const region = page.getByTestId("status-matches-saved-searches");

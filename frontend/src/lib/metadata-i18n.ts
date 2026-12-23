@@ -58,7 +58,7 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Account deletion", description: "What deleting an account does and does not do, and how to ask for full erasure." },
   },
   "/data-rights": {
-    te: { title: "మీ డేటా హక్కులు", description: "మీ డేటా మీద ఉన్న హక్కులు, ఏ అభ్యర్థన ఎక్కడ అడగాలి." },
+    te: { title: "మీ డేటా హక్కులు", description: "మీ డేటా మీద ఉన్న హక్కులు, ఏ రిక్వెస్ట్ ఎక్కడ అడగాలి." },
     en: { title: "Your data rights", description: "The rights you have over your data and where to send each request." },
   },
   "/districts": {
@@ -148,7 +148,7 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Safety & Fraud Prevention", description: "Guidance on recognizing and reporting suspicious behavior and protecting your personal information." },
   },
   "/search": {
-    te: { title: "ప్రొఫైల్ ID వెతుకుడు", description: "మీకు తెలిసిన ప్రొఫైల్ IDతో సభ్యుల వివరాల కోసం వెతకండి." },
+    te: { title: "ప్రొఫైల్ ID search", description: "మీకు తెలిసిన ప్రొఫైల్ IDతో సభ్యుల వివరాల కోసం వెతకండి." },
     en: { title: "Search by Profile ID", description: "Look up a member profile using a profile ID you already know." },
   },
   "/second-marriage": {
@@ -188,7 +188,7 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Community Events & Wedding Bundles", description: "Verified community events, wedding service bundles and association portals." },
   },
   "/saved-searches": {
-    te: { title: "సేవ్ చేసిన వెతుకుడులు & అలర్ట్స్", description: "మీరు సేవ్ చేసిన వెతుకుడులు; సరిపోయే కొత్త ప్రొఫైల్ వచ్చినప్పుడు అలర్ట్." },
+    te: { title: "సేవ్ చేసిన searches & అలర్ట్స్", description: "మీరు సేవ్ చేసిన searches; సరిపోయే కొత్త ప్రొఫైల్ వచ్చినప్పుడు అలర్ట్." },
     en: { title: "Saved searches & alerts", description: "Your saved searches, with an alert when a matching profile arrives." },
   },
   "/shortlist": {

@@ -20,7 +20,17 @@ const stubs = (page: any) => page.route('**/api/**', (r: any) => {
   return r.fulfill({json: {success: true, items: [], rows: [], total: 0}});
 });
 
-const GONE = [/కమ్యూనిటీ/, /సెర్చ్/, /అభ్యర్థన/, /ధృవీకర/, /సమీక్ష/, /శోధన/, /మొబైల్/];
+// The banned words are read from docs/telugu-term-decisions.json rather than listed
+// here, so the file is the source of truth and this spec is one of its readers. A term
+// added there is enforced on these pages without editing this file, and a term removed
+// there stops being enforced - which is the point of keeping one list.
+const decisions = JSON.parse(
+  require('node:fs').readFileSync(
+    require('node:path').resolve(process.cwd(), '..', 'docs', 'telugu-term-decisions.json'),
+    'utf8',
+  ),
+);
+const GONE = (decisions.banned_telugu as string[]).map((word: string) => new RegExp(word));
 
 for (const lang of ['te', 'en'] as const) {
   test(`caste page carries the chosen words ${lang} 390`, async ({page}) => {
@@ -48,7 +58,7 @@ for (const lang of ['te', 'en'] as const) {
     await page.goto(localeHref('/me', lang));
     const body = page.locator('body');
     if (lang === 'te') {
-      await expect(body).toContainText('ప్రొఫైల్ వెతుకుడులో కనిపిస్తోంది');
+      await expect(body).toContainText('ప్రొఫైల్ searchలో కనిపిస్తోంది');
       await expect(body).toContainText('రిక్వెస్ట్');
       await expect(body).not.toContainText(/సెర్చ్/);
       await expect(body).not.toContainText(/అభ్యర్థన/);

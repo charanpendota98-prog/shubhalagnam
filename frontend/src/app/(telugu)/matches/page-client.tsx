@@ -301,8 +301,8 @@ export default function MatchesPage() {
           setSavedSearchNotice({
             tone: "error",
             text: errorTelugu || (needsLogin
-              ? (te ? "సేవ్ చేసిన వెతుకుడులు చూడటానికి మళ్లీ లాగిన్ అవ్వండి." : "Sign in again to load saved searches.")
-              : (te ? "వెతుకుడులు లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Could not load saved searches. Please retry.")),
+              ? (te ? "సేవ్ చేసిన searches చూడటానికి మళ్లీ లాగిన్ అవ్వండి." : "Sign in again to load saved searches.")
+              : (te ? "searches లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Could not load saved searches. Please retry.")),
             canRetry: !needsLogin,
           });
           return;
@@ -315,7 +315,7 @@ export default function MatchesPage() {
         setSavedSearchesLoadError(true);
         setSavedSearchNotice({
           tone: "error",
-          text: te ? "వెతుకుడులు లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Could not load saved searches. Please retry.",
+          text: te ? "searches లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Could not load saved searches. Please retry.",
           canRetry: true,
         });
       })
@@ -847,7 +847,7 @@ export default function MatchesPage() {
     if (!sessionReady || !myTsapId || !sessionAuthenticated) return;
     setSavedSearchNotice(null);
     saveSearchAttempt.current = null;
-    setSaveSearchName(`${te ? "నా వెతుకుడు" : "My search"} ${savedSearches.length + 1}`);
+    setSaveSearchName(`${te ? "నా search" : "My search"} ${savedSearches.length + 1}`);
     setSaveSearchDialogOpen(true);
   };
 
@@ -858,11 +858,11 @@ export default function MatchesPage() {
       return;
     }
     if (savedSearches.length >= 20) {
-      setSavedSearchNotice({ tone: "error", text: te ? "20 వెతుకుడులు మాత్రమే ఉంచవచ్చు." : "You can keep up to 20 saved searches." });
+      setSavedSearchNotice({ tone: "error", text: te ? "20 searches మాత్రమే ఉంచవచ్చు." : "You can keep up to 20 saved searches." });
       return;
     }
     if (!sessionReady || !myTsapId || !sessionAuthenticated) {
-      setSavedSearchNotice({ tone: "error", text: te ? "ఈ వెతుకుడును దాచుకోవడానికి లాగిన్ అవ్వండి." : "Sign in to save this search." });
+      setSavedSearchNotice({ tone: "error", text: te ? "ఈ searchను దాచుకోవడానికి లాగిన్ అవ్వండి." : "Sign in to save this search." });
       return;
     }
 
@@ -885,7 +885,7 @@ export default function MatchesPage() {
         },
       });
       if (status === 0) {
-        setSavedSearchNotice({ tone: "error", text: te ? "ఈ వెతుకుడు దాచుకున్నారో లేదో నిర్ధారించలేకపోయాం. ఇదే పేరుతో, ఇదే ఫిల్టర్లతో మళ్లీ ప్రయత్నించడం సురక్షితం." : "Could not confirm the search was saved. Retrying with the same name and filters is safe." });
+        setSavedSearchNotice({ tone: "error", text: te ? "ఈ search దాచుకున్నారో లేదో నిర్ధారించలేకపోయాం. ఇదే పేరుతో, ఇదే ఫిల్టర్లతో మళ్లీ ప్రయత్నించడం సురక్షితం." : "Could not confirm the search was saved. Retrying with the same name and filters is safe." });
         return;
       }
       if (!ok || !data?.success || !data.search?.search_id) {
@@ -893,7 +893,7 @@ export default function MatchesPage() {
           tone: "error",
           text: errorTelugu || (needsLogin
             ? (te ? "మళ్లీ లాగిన్ అయ్యి ప్రయత్నించండి." : "Sign in again and retry.")
-            : apiDisplayMessage(data, te, te ? "వెతుకుడును సేవ్ చేయలేకపోయాం." : "Could not save this search.")),
+            : apiDisplayMessage(data, te, te ? "searchను సేవ్ చేయలేకపోయాం." : "Could not save this search.")),
         });
         return;
       }
@@ -902,10 +902,10 @@ export default function MatchesPage() {
       setSavedSearchPanelOpen(true);
       setSavedSearchNotice({
         tone: "success",
-        text: te ? "వెతుకుడు మీ ఖాతాలో మాత్రమే సేవ్ అయింది. నోటిఫికేషన్లు ఆఫ్లో ఉన్నాయి." : "Search saved privately to your account. Notifications are off.",
+        text: te ? "search మీ ఖాతాలో మాత్రమే సేవ్ అయింది. నోటిఫికేషన్లు ఆఫ్లో ఉన్నాయి." : "Search saved privately to your account. Notifications are off.",
       });
     } catch {
-      setSavedSearchNotice({ tone: "error", text: te ? "వెతుకుడును సేవ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not save this search. Please try again." });
+      setSavedSearchNotice({ tone: "error", text: te ? "searchను సేవ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not save this search. Please try again." });
     } finally {
       setSavingSearch(false);
     }
@@ -950,12 +950,12 @@ export default function MatchesPage() {
       applySavedSearch(match);
       setSavedSearchNotice({
         tone: "success",
-        text: `${te ? "మీ వెతుకుడు అప్లై అయింది" : "Applied your saved search"}: ${match.name || (te ? "సేవ్ చేసిన వెతుకుడు" : "Saved search")}`,
+        text: `${te ? "మీ search అప్లై అయింది" : "Applied your saved search"}: ${match.name || (te ? "సేవ్ చేసిన search" : "Saved search")}`,
       });
     } else {
       setSavedSearchNotice({
         tone: "error",
-        text: te ? "ఆ వెతుకుడు ఇక లేదు. మీ వెతుకుడుల నుంచి ఒకటి ఎంచుకోండి." : "That saved search no longer exists — pick one from your saved searches.",
+        text: te ? "ఆ search ఇక లేదు. మీ searchల నుంచి ఒకటి ఎంచుకోండి." : "That saved search no longer exists — pick one from your saved searches.",
       });
     }
   }, [savedSearchesLoaded, savedSearches, deepLinkApplied, te, applySavedSearch]);
@@ -974,7 +974,7 @@ export default function MatchesPage() {
         return;
       }
       setSavedSearches((current) => current.map((item) => item.search_id === savedSearch.search_id ? { ...item, alert: false } : item));
-      setSavedSearchNotice({ tone: "success", text: te ? "ఈ వెతుకుడుకు నోటిఫికేషన్లు ఆఫ్ చేశారు." : "Notifications are off for this search." });
+      setSavedSearchNotice({ tone: "success", text: te ? "ఈ searchకు నోటిఫికేషన్లు ఆఫ్ చేశారు." : "Notifications are off for this search." });
     } catch {
       setSavedSearchNotice({ tone: "error", text: te ? "నోటిఫికేషన్లు ఆఫ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not turn off notifications. Please retry." });
     } finally {
@@ -996,14 +996,14 @@ export default function MatchesPage() {
         { method: "DELETE", retries: 0 },
       );
       if (!ok || !data?.success) {
-        setSavedSearchNotice({ tone: "error", text: errorTelugu || (te ? "వెతుకుడును తొలగించలేకపోయాం." : "Could not delete this search.") });
+        setSavedSearchNotice({ tone: "error", text: errorTelugu || (te ? "searchను తొలగించలేకపోయాం." : "Could not delete this search.") });
         return;
       }
       setSavedSearches((current) => current.filter((item) => item.search_id !== savedSearch.search_id));
       setConfirmDeleteSearchId("");
-      setSavedSearchNotice({ tone: "success", text: te ? "వెతుకుడు తొలగించాం." : "Saved search deleted." });
+      setSavedSearchNotice({ tone: "success", text: te ? "search తొలగించాం." : "Saved search deleted." });
     } catch {
-      setSavedSearchNotice({ tone: "error", text: te ? "వెతుకుడును తొలగించలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not delete this search. Please retry." });
+      setSavedSearchNotice({ tone: "error", text: te ? "searchను తొలగించలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not delete this search. Please retry." });
     } finally {
       setDeletingSearchId("");
     }
@@ -2027,7 +2027,7 @@ export default function MatchesPage() {
                 </button>
               </div>
             )}
-            <section aria-label={te ? "వెతుకుడు సాధనాలు" : "Search tools"} className="matches-secondary space-y-4">
+            <section aria-label={te ? "search సాధనాలు" : "Search tools"} className="matches-secondary space-y-4">
       {/* ---------- Sticky Top Quick-Pill Bar ---------- */}
       <details className="matches-quick-tools mv-surface">
           <summary className="min-h-11 cursor-pointer px-4 py-3 font-bold text-maroon"><ChevronRight aria-hidden="true" className="mv-summary-caret mr-1.5 inline h-4 w-4" />{te ? "త్వరిత ఫిల్టర్లు" : "Quick filters"}</summary>
@@ -2177,9 +2177,9 @@ export default function MatchesPage() {
             <section aria-labelledby="saved-searches-heading" className="mv-surface mv-surface__body sm:!p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0 flex-1 basis-52">
-                  <h2 id="saved-searches-heading" className="text-sm font-black text-slate-900"><Bookmark aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "సేవ్ చేసిన వెతుకుడులు" : "Saved searches"}</h2>
+                  <h2 id="saved-searches-heading" className="text-sm font-black text-slate-900"><Bookmark aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "సేవ్ చేసిన searches" : "Saved searches"}</h2>
                   <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                    {te ? "మీ ఖాతాకు మాత్రమే. కొత్త వెతుకుడులకు నోటిఫికేషన్లు స్వయంగా ఆన్ కావు." : "Private to your account. Notifications are never enabled for a new saved search."}
+                    {te ? "మీ ఖాతాకు మాత్రమే. కొత్త searchesకు నోటిఫికేషన్లు స్వయంగా ఆన్ కావు." : "Private to your account. Notifications are never enabled for a new saved search."}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -2195,7 +2195,7 @@ export default function MatchesPage() {
                       title={!hasSearchCriteria ? (te ? "ముందుగా మినిమమ్ ఒక ఫిల్టర్ ఎంచుకోండి" : "Choose at least one filter first") : undefined}
                       className="min-h-11 rounded-xl maroon-gradient px-3.5 text-xs font-bold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {te ? "ప్రస్తుత వెతుకుడును సేవ్ చేయండి" : "Save current search"}
+                      {te ? "ప్రస్తుత searchను సేవ్ చేయండి" : "Save current search"}
                     </button>
                   ) : (
                     <Link href="/login?next=%2Fmatches" className="inline-flex min-h-11 items-center rounded-xl border border-maroon/30 px-3.5 text-xs font-bold text-maroon">
@@ -2209,7 +2209,7 @@ export default function MatchesPage() {
                     onClick={() => setSavedSearchPanelOpen((open) => !open)}
                     className="min-h-11 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-bold text-slate-800"
                   >
-                    {savedSearchPanelOpen ? (te ? "క్లోజ్ చేయండి" : "Hide") : (te ? "నా వెతుకుడులు" : "Manage")}
+                    {savedSearchPanelOpen ? (te ? "క్లోజ్ చేయండి" : "Hide") : (te ? "నా searches" : "Manage")}
                     {sessionReady && myTsapId && sessionAuthenticated ? ` (${savedSearches.length}/20)` : ""}
                   </button>
                 </div>
@@ -2230,10 +2230,10 @@ export default function MatchesPage() {
                         ? "ready"
                         : "loading"
                 }
-                loading={te ? "మీ దాచుకున్న వెతుకుడులు లోడ్ అవుతున్నాయి." : "Loading your saved searches."}
+                loading={te ? "మీ దాచుకున్న searches లోడ్ అవుతున్నాయి." : "Loading your saved searches."}
                 loaded={savedSearches.length === 0
-                  ? (te ? "వెతుకుడులు లోడ్ అయ్యాయి. దాచుకున్న వెతుకుడులు ఇంకా లేవు." : "Saved searches loaded. There are none yet.")
-                  : (te ? `వెతుకుడులు లోడ్ అయ్యాయి: ${savedSearches.length}.` : `Saved searches loaded: ${savedSearches.length}.`)}
+                  ? (te ? "searches లోడ్ అయ్యాయి. దాచుకున్న searches ఇంకా లేవు." : "Saved searches loaded. There are none yet.")
+                  : (te ? `searches లోడ్ అయ్యాయి: ${savedSearches.length}.` : `Saved searches loaded: ${savedSearches.length}.`)}
               />
 
               {savedSearchNotice && (
@@ -2250,16 +2250,16 @@ export default function MatchesPage() {
               {savedSearchPanelOpen && (
                 <div id="saved-search-panel" className="mt-3 space-y-2 border-t border-slate-100 pt-3">
                   {!sessionReady || !savedSearchesLoaded ? (
-                    <p className="text-sm text-slate-500">{te ? "వెతుకుడులు లోడ్ అవుతున్నాయి…" : "Loading saved searches…"}</p>
+                    <p className="text-sm text-slate-500">{te ? "searches లోడ్ అవుతున్నాయి…" : "Loading saved searches…"}</p>
                   ) : !myTsapId || !sessionAuthenticated ? (
                     <div className="rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
-                      <p>{te ? "వెతుకుడులు మీ ఖాతాలోనే ఉంటాయి. వాటిని చూడటానికి లాగిన్ అవ్వండి." : "Saved searches are private to your account. Sign in to view them."}</p>
+                      <p>{te ? "searches మీ ఖాతాలోనే ఉంటాయి. వాటిని చూడటానికి లాగిన్ అవ్వండి." : "Saved searches are private to your account. Sign in to view them."}</p>
                       <Link href="/login?next=%2Fmatches" className="mt-2 inline-flex min-h-11 items-center font-bold text-maroon underline">{te ? "లాగిన్ అవ్వండి" : "Sign in"}</Link>
                     </div>
                   ) : savedSearchesLoadError ? (
-                    <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{te ? "వెతుకుడులు లోడ్ కాలేదు. పైన మళ్లీ ప్రయత్నించండి బటన్ ఉపయోగించండి." : "Saved searches could not be loaded. Use the Retry button above."}</p>
+                    <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{te ? "searches లోడ్ కాలేదు. పైన మళ్లీ ప్రయత్నించండి బటన్ ఉపయోగించండి." : "Saved searches could not be loaded. Use the Retry button above."}</p>
                   ) : savedSearches.length === 0 ? (
-                    <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">{te ? "ఇంకా వెతుకుడులు లేవు. ప్రస్తుత ఫిల్టర్లను సేవ్ చేసి తర్వాత వాటికి తిరిగి రావచ్చు." : "No saved searches yet. Save the current filters to return to them later."}</p>
+                    <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">{te ? "ఇంకా searches లేవు. ప్రస్తుత ఫిల్టర్లను సేవ్ చేసి తర్వాత వాటికి తిరిగి రావచ్చు." : "No saved searches yet. Save the current filters to return to them later."}</p>
                   ) : (<>
                     <Link href="/saved-searches" className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800">
                       {te ? "అలర్ట్స్, కొత్తవి నిర్వహించండి" : "Manage alerts and what is new"}
@@ -2307,10 +2307,10 @@ export default function MatchesPage() {
                         {confirmDeleteSearchId === savedSearch.search_id && (
                           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-100 bg-white p-2 text-xs text-slate-700">
                             <span>{alertsEnabled
-                              ? (te ? "తొలగిస్తే ఈ వెతుకుడుకు వచ్చే అలర్ట్స్ కూడా ఆగుతాయి." : "Deleting also stops future alerts for this saved search.")
+                              ? (te ? "తొలగిస్తే ఈ searchకు వచ్చే అలర్ట్స్ కూడా ఆగుతాయి." : "Deleting also stops future alerts for this saved search.")
                               : legacyAlertNeedsConsent
-                                ? (te ? "ఈ పాత వెతుకుడుకు స్పష్టమైన అలర్ట్ ఒప్పుకోలు నమోదు అవ్వలేదు; వెతుకుడు మాత్రమే తొలగించబడుతుంది." : "No explicit alert consent is recorded for this legacy search; this search will be deleted.")
-                                : (te ? "ఈ వెతుకుడు మాత్రమే తొలగించబడుతుంది." : "Only this saved search will be deleted.")}</span>
+                                ? (te ? "ఈ పాత searchకు స్పష్టమైన అలర్ట్ ఒప్పుకోలు నమోదు అవ్వలేదు; search మాత్రమే తొలగించబడుతుంది." : "No explicit alert consent is recorded for this legacy search; this search will be deleted.")
+                                : (te ? "ఈ search మాత్రమే తొలగించబడుతుంది." : "Only this saved search will be deleted.")}</span>
                             <button type="button" onClick={() => setConfirmDeleteSearchId("")} className="min-h-11 rounded-lg px-3 font-bold text-slate-700 underline">{te ? "రద్దు" : "Cancel"}</button>
                           </div>
                         )}
@@ -2781,7 +2781,7 @@ export default function MatchesPage() {
           <div role="dialog" aria-modal="true" aria-labelledby="save-search-dialog-title" className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 id="save-search-dialog-title" className="text-lg font-black text-slate-900">{te ? "ఈ వెతుకుడును సేవ్ చేయండి" : "Save this search"}</h2>
+                <h2 id="save-search-dialog-title" className="text-lg font-black text-slate-900">{te ? "ఈ searchను సేవ్ చేయండి" : "Save this search"}</h2>
                 <p className="mt-1 text-sm text-slate-600">{te ? "ఈ పేరు మీ ఖాతా‌లో ప్రైవేట్‌గా ఉంటుంది." : "This name and its filters are saved privately to your account."}</p>
               </div>
               <button type="button" onClick={() => setSaveSearchDialogOpen(false)} aria-label={te ? "క్లోజ్ చేయండి" : "Close dialog"} className="grid min-h-11 min-w-11 place-items-center rounded-full bg-slate-100 text-lg">×</button>
@@ -2791,7 +2791,7 @@ export default function MatchesPage() {
               onSubmit={(event) => { event.preventDefault(); void saveCurrentSearch(); }}
             >
               <label className="block space-y-1.5 text-sm font-bold text-slate-800">
-                <span>{te ? "వెతుకుడు పేరు" : "Search name"}</span>
+                <span>{te ? "search పేరు" : "Search name"}</span>
                 <input
                   type="text"
                   required
@@ -2806,13 +2806,13 @@ export default function MatchesPage() {
               </label>
               <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-3 text-xs leading-relaxed text-emerald-950">
                 {te
-                  ? "ఈ వెతుకుడు మీ ఖాతాలో మాత్రమే ఉంటుంది. నోటిఫికేషన్లు, WhatsApp సందేశాలు లేదా ఇతర అలర్ట్స్ పంపము."
+                  ? "ఈ search మీ ఖాతాలో మాత్రమే ఉంటుంది. నోటిఫికేషన్లు, WhatsApp సందేశాలు లేదా ఇతర అలర్ట్స్ పంపము."
                   : "This saved search stays in your account. It will not enable notifications, WhatsApp messages, or other alerts."}
               </div>
               {(filters.exclude_viewed || filters.exclude_interested || filters.skip_same_gothram || Number(filters.min_completeness) > 0) && (
                 <p className="rounded-xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
                   {te
-                    ? "చూసినవి/రిక్వెస్ట్ ఉన్నవి దాచడం, గోత్రం తప్పించడం, ప్రొఫైల్ శాతం ఎంపికలు వెతుకుడులో స్టోరేజ్ కావు. మిగతా ఫిల్టర్లు స్టోరేజ్ అవుతాయి."
+                    ? "చూసినవి/రిక్వెస్ట్ ఉన్నవి దాచడం, గోత్రం తప్పించడం, ప్రొఫైల్ శాతం ఎంపికలు searchలో స్టోరేజ్ కావు. మిగతా ఫిల్టర్లు స్టోరేజ్ అవుతాయి."
                     : "Hide-viewed, hide-requests, same-gothram and profile-completeness options are not stored in saved searches. The other filters are."}
                 </p>
               )}

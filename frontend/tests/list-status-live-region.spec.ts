@@ -201,13 +201,13 @@ for (const lang of ["en", "te"] as Lang[]) {
         return route.fulfill({ json: { success: true } });
       });
 
-      const loading = lang === "en" ? "Loading your saved searches." : "దాచుకున్న వెతుకుడులు లోడ్ అవుతున్నాయి.";
+      const loading = lang === "en" ? "Loading your saved searches." : "దాచుకున్న searches లోడ్ అవుతున్నాయి.";
       const n: number = empty ? 0 : 2;
       const loaded = empty
-        ? lang === "en" ? "Saved searches loaded. There are none yet." : "వెతుకుడులు లోడ్ అయ్యాయి. దాచుకున్న వెతుకుడులు ఇంకా లేవు."
+        ? lang === "en" ? "Saved searches loaded. There are none yet." : "searches లోడ్ అయ్యాయి. దాచుకున్న searches ఇంకా లేవు."
         : lang === "en"
           ? `Saved searches loaded. ${n} saved search${n === 1 ? "" : "es"}.`
-          : `వెతుకుడులు లోడ్ అయ్యాయి. ${n} దాచుకున్న వెతుకుడులు ఉన్నాయి.`;
+          : `searches లోడ్ అయ్యాయి. ${n} దాచుకున్న searches ఉన్నాయి.`;
 
       await page.goto(localeHref("/saved-searches", lang));
       const region = await expectAccessibleLiveRegion(page, loading, loaded);
@@ -217,7 +217,7 @@ for (const lang of ["en", "te"] as Lang[]) {
       hold.release();
       await expectLoadedInSameRegion(page, region, loading, loaded);
       if (empty) {
-        await expect(page.getByText(lang === "en" ? "No saved searches yet" : "దాచుకున్న వెతుకుడులు ఇంకా లేవు", { exact: true })).toBeVisible();
+        await expect(page.getByText(lang === "en" ? "No saved searches yet" : "దాచుకున్న searches ఇంకా లేవు", { exact: true })).toBeVisible();
       } else {
         await expect(page.getByText("Fictional search A", { exact: true })).toBeVisible();
       }

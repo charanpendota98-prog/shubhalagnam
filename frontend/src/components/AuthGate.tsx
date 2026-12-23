@@ -36,7 +36,7 @@ export default function AuthGate({ title = "", note = "", admin = false }: { tit
       </div>
       <p className={`mt-2 text-xs text-amber-700 ${te ? "telugu" : ""}`}>
         <LockKeyhole className="mr-1 inline-block h-3 w-3 align-text-bottom" aria-hidden="true" focusable="false" />{te
-          ? "పబ్లిక్ ప్రొఫైల్ లేదా వెతుకుడులో ఫోన్ నంబర్లు కనిపించవు. ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో సంప్రదింపు వివరాలు కనిపిస్తాయి; సందేశం చేరుతుందని హామీ లేదు."
+          ? "పబ్లిక్ ప్రొఫైల్ లేదా searchలో ఫోన్ నంబర్లు కనిపించవు. ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో సంప్రదింపు వివరాలు కనిపిస్తాయి; సందేశం చేరుతుందని హామీ లేదు."
           : "Phone numbers are not shown in public profile/search. Owner acceptance grants contact access in the request you sent; the WhatsApp message may not arrive."}
       </p>
       <p className={`mt-1.5 text-xs leading-relaxed text-amber-700 ${te ? "telugu" : ""}`}>

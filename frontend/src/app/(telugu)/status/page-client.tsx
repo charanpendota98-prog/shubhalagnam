@@ -209,7 +209,7 @@ export default function StatusPageClient() {
 
         <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
           <div className="text-xs font-semibold uppercase tracking-wide text-stone-500">
-            {te ? "ప్రొఫైల్ వెతుకుడు ఇండెక్స్" : "Profile search index"}
+            {te ? "ప్రొఫైల్ search ఇండెక్స్" : "Profile search index"}
           </div>
           <div data-testid="status-search" className="mt-2 text-base font-bold text-stone-900">
             {loading && !data ? "…" : data?.components?.search_v2_projection ? stateLabel(data.components.search_v2_projection, te) : unavailable}
@@ -217,7 +217,7 @@ export default function StatusPageClient() {
           <p className="text-xs text-stone-600 mt-2">
             {indexed === null
               ? te
-                ? "ప్రస్తుత చెక్ ఇచ్చిన వెతుకుడు ఇండెక్స్ స్టేటస్"
+                ? "ప్రస్తుత చెక్ ఇచ్చిన search ఇండెక్స్ స్టేటస్"
                 : "Search index state returned by the current check"
               : indexed > 0
                 ? te

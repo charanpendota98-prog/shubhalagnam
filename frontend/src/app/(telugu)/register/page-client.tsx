@@ -1023,7 +1023,7 @@ function RequiredProfilePhoto({
             <span className={`block text-xs font-extrabold text-slate-800 ${te ? "telugu" : ""}`}>{te ? "నా ఫోటోను ప్రైవేట్‌గా ఉంచండి" : "Keep my photo private"}</span>
             <span className={`mt-0.5 block text-[11px] leading-relaxed text-slate-600 ${te ? "telugu" : ""}`}>
               {te
-                ? "ఫోటో, ప్రొఫైల్ రివ్యూ ఆమోదం తర్వాత మీ ఫోటో పబ్లిక్ ప్రొఫైల్, వెతుకుడు పేజీల్లో కనిపించవచ్చు; ఆ పేజీ చూడగల ఎవరైనా చూడగలరు. ఫోటో పరిశీలన గుర్తింపు వెరిఫై కాదు. ఫోటోను ప్రైవేట్‌గా ఉంచాలంటే ఈ బాక్స్ టిక్ చేయండి: అది పబ్లిక్ పేజీల్లో, వెతుకుడులో కనిపించదు; మీరు అంగీకరించిన సభ్యులకే, మరియు రివ్యూ, సహాయం కోసం సైట్ సిబ్బందికి మాత్రమే కనిపిస్తుంది."
+                ? "ఫోటో, ప్రొఫైల్ రివ్యూ ఆమోదం తర్వాత మీ ఫోటో పబ్లిక్ ప్రొఫైల్, search పేజీల్లో కనిపించవచ్చు; ఆ పేజీ చూడగల ఎవరైనా చూడగలరు. ఫోటో పరిశీలన గుర్తింపు వెరిఫై కాదు. ఫోటోను ప్రైవేట్‌గా ఉంచాలంటే ఈ బాక్స్ టిక్ చేయండి: అది పబ్లిక్ పేజీల్లో, searchలో కనిపించదు; మీరు అంగీకరించిన సభ్యులకే, మరియు రివ్యూ, సహాయం కోసం సైట్ సిబ్బందికి మాత్రమే కనిపిస్తుంది."
                 : "Your photo may appear on public profile and search pages after photo and profile review; anyone who can access the page may view it. Photo review is not identity verification. Tick this box to keep your photo private: it stays off public pages and search, and is shown only to members whose photo request you approve, and to site staff for review and support."}
             </span>
           </span>
@@ -2373,7 +2373,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
             <div className="rounded-2xl border border-gold/40 bg-gradient-to-r from-amber-50 via-rose-50 to-amber-50 p-4">
               <div className="font-bold text-slate-900"><ChartNoAxesCombined aria-hidden="true" className="mv-registration-result-icon" /> {T("ప్రొఫైల్ వివరాలు తర్వాత కూడా పూర్తి చేయవచ్చు", "You can complete profile details later")}</div>
               <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
-                {T("నమోదు తర్వాత మీ ప్రొఫైల్‌లో వివరాలను ఎప్పుడైనా సవరించవచ్చు. ఎక్కువ వివరాలు ఇచ్చినంత మాత్రాన వెతుకుడులో స్థానం లేదా స్పందనలు వస్తాయని హామీ లేదు.", "After registration, update your details any time in My Profile. Adding details does not guarantee search placement or responses.")}
+                {T("నమోదు తర్వాత మీ ప్రొఫైల్‌లో వివరాలను ఎప్పుడైనా సవరించవచ్చు. ఎక్కువ వివరాలు ఇచ్చినంత మాత్రాన searchలో స్థానం లేదా స్పందనలు వస్తాయని హామీ లేదు.", "After registration, update your details any time in My Profile. Adding details does not guarantee search placement or responses.")}
               </p>
             </div>
 
@@ -3043,7 +3043,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                   required
                   maxLength={10}
                   placeholder={te ? "10 అంకెల ఫోన్ నంబర్" : "10-digit mobile number"}
-                  hint={te ? "ఈ నంబర్ మీ ప్రొఫైల్‌లో లేదా వెతుకుడులో ఎవరికీ కనిపించదు. సంప్రదింపు వివరాలు పరస్పర సమ్మతి తర్వాతే పంచబడతాయి." : "This number is not shown on your profile or in search. Contact details are shared only after both sides agree."}
+                  hint={te ? "ఈ నంబర్ మీ ప్రొఫైల్‌లో లేదా searchలో ఎవరికీ కనిపించదు. సంప్రదింపు వివరాలు పరస్పర సమ్మతి తర్వాతే పంచబడతాయి." : "This number is not shown on your profile or in search. Contact details are shared only after both sides agree."}
                 />
                 <div className="space-y-1.5 relative">
                   <label className="text-xs font-bold text-slate-800 flex items-center justify-between">
@@ -3109,8 +3109,8 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 <span>{T("ఉచిత రిజిస్ట్రేషన్ & గోప్యత", "Free registration and privacy")}</span>
               </div>
               <div className="text-slate-600 space-y-1">
-                <div><b>{T("ఉచితంగా లభించేది:", "Included with FREE:")}</b> {T("ఉచిత రిజిస్ట్రేషన్, సభ్యులు అందించిన ప్రొఫైల్‌ల వెతుకుడు, 3 ఉచిత ఆసక్తి రిక్వెస్ట్లు.", "Free registration, search across member-submitted profiles, and 3 free interest requests.")}</div>
-                <div><b>{T("ఉచితంగా లభించనిది:", "Not included:")}</b> {T("బహిరంగ ప్రొఫైల్/వెతుకుడు పేజీల్లో ఫోన్ నంబర్లు చూపించము. ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్ల పేజీలో సంప్రదింపు వివరాలు అందుబాటులోకి వస్తాయి; WhatsApp సందేశం చేరుతుందని హామీ లేదు. చెల్లింపు ప్లాన్ అంగీకారాన్ని దాటవేయదు.", "Phone numbers are not shown in public profile/search. After the profile owner accepts, contact details appear in the request you sent; the WhatsApp message may not arrive. A paid plan does not bypass consent.")}</div>
+                <div><b>{T("ఉచితంగా లభించేది:", "Included with FREE:")}</b> {T("ఉచిత రిజిస్ట్రేషన్, సభ్యులు అందించిన ప్రొఫైల్‌ల search, 3 ఉచిత ఆసక్తి రిక్వెస్ట్లు.", "Free registration, search across member-submitted profiles, and 3 free interest requests.")}</div>
+                <div><b>{T("ఉచితంగా లభించనిది:", "Not included:")}</b> {T("బహిరంగ ప్రొఫైల్/search పేజీల్లో ఫోన్ నంబర్లు చూపించము. ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్ల పేజీలో సంప్రదింపు వివరాలు అందుబాటులోకి వస్తాయి; WhatsApp సందేశం చేరుతుందని హామీ లేదు. చెల్లింపు ప్లాన్ అంగీకారాన్ని దాటవేయదు.", "Phone numbers are not shown in public profile/search. After the profile owner accepts, contact details appear in the request you sent; the WhatsApp message may not arrive. A paid plan does not bypass consent.")}</div>
               </div>
             </div>
 
@@ -3218,7 +3218,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-emerald-600 font-bold"><Check aria-hidden="true" className="h-4 w-4" /></span>
-                    <span>{T("సంబంధాల వెతుకుడు అందుబాటులో ఉంది", "Search member-submitted profiles")}</span>
+                    <span>{T("సంబంధాల search అందుబాటులో ఉంది", "Search member-submitted profiles")}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-emerald-600 font-bold"><Check aria-hidden="true" className="h-4 w-4" /></span>
@@ -3729,7 +3729,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                         required
                         maxLength={10}
                         placeholder={te ? "10 అంకెల ఫోన్ నంబర్" : "10-digit mobile number"}
-                        hint={te ? "ఈ నంబర్ మీ ప్రొఫైల్‌లో లేదా వెతుకుడులో ఎవరికీ కనిపించదు. సంప్రదింపు వివరాలు పరస్పర సమ్మతి తర్వాతే పంచబడతాయి." : "This number is not shown on your profile or in search. Contact details are shared only after both sides agree."}
+                        hint={te ? "ఈ నంబర్ మీ ప్రొఫైల్‌లో లేదా searchలో ఎవరికీ కనిపించదు. సంప్రదింపు వివరాలు పరస్పర సమ్మతి తర్వాతే పంచబడతాయి." : "This number is not shown on your profile or in search. Contact details are shared only after both sides agree."}
                       />
                       <TextField
                         label="పాస్‌వర్డ్ (Password)"

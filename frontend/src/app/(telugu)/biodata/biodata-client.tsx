@@ -577,7 +577,7 @@ export default function BiodataPage() {
                   {loading ? "…" : te ? "వివరాలు నింపండి" : "Load details"}
                 </button>
               </div>
-              {lookupMessage && <p role="status" aria-live="polite" aria-label={te ? "ప్రొఫైల్ వెతుకుడు స్టేటస్" : "Profile lookup status"} className={`mt-1 text-[11px] font-semibold ${lookupMessage.ok ? "text-emerald-700" : "text-rose-700"}`}>{lookupMessage.text}</p>}
+              {lookupMessage && <p role="status" aria-live="polite" aria-label={te ? "ప్రొఫైల్ search స్టేటస్" : "Profile lookup status"} className={`mt-1 text-[11px] font-semibold ${lookupMessage.ok ? "text-emerald-700" : "text-rose-700"}`}>{lookupMessage.text}</p>}
             </div>
 
 

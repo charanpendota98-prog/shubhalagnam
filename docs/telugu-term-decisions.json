@@ -1,0 +1,80 @@
+{
+  "note": "The terms this site has actually decided, and the rule behind each. Seeded on 23 December 2026 from the decisions already enforced in the code and in frontend/tests/te-vocabulary-surfaces.spec.ts, plus the rulings taken that day. This file is the source of truth: the vocabulary spec reads banned_telugu from here, and backend/test_telugu_terms.py fails if a banned term appears in the frontend or if a term this file replaces comes back.",
+  "updated": "2026-12-23",
+  "rules": [
+    {
+      "id": "common-english-stays-latin",
+      "rule": "A common English word stays in Latin inside a Telugu sentence and is not transliterated into Telugu script.",
+      "why": "The owner's rule, restated in a voice note on 2026-12-10: keep the main, commonly used words in English, and use only everyday Telugu for the rest. A transliteration of an English word is neither one thing nor the other, and it is how వెతుకుడు was invented for 'searches' by someone translating rather than speaking.",
+      "date": "2026-12-10"
+    },
+    {
+      "id": "spoken-over-formal",
+      "rule": "Where two forms of the same verb exist, the spoken one wins: అవ్వండి over చేయండి, పంపాం over పంపబడింది for actions the member takes.",
+      "why": "The site's copy pass on 2026-12-12 established the spoken register, and a formal verb in a button reads as a form to fill rather than an action to take.",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "owner-word-wins",
+      "rule": "Where the owner has named a thing himself, his word is the term even when a dictionary form exists.",
+      "why": "He named the horoscope-matching feature జాతకం in a voice note on 2026-12-08 and rejected పొరుతం / Porutham.",
+      "date": "2026-12-08"
+    }
+  ],
+  "terms": [
+    {
+      "english": "search, searches",
+      "decision": "Latin: search / searches",
+      "reason": "వెతుకుడు is a legal nominalisation of the everyday verb వెతుకు that nobody says; the spoken noun is వెతుకులాట and the written one is శోధన, which is formal and already banned on these pages. 'Searches' is a common English word in exactly this sentence, so it stays Latin under the first rule.",
+      "replaces": "వెతుకుడు and its inflections",
+      "replaced_count": 132,
+      "date": "2026-12-23"
+    },
+    {
+      "english": "request",
+      "decision": "రిక్వెస్ట్",
+      "reason": "Established in the 2026-12-12 pass and asserted on the rendered pages; అభ్యర్థన is banned.",
+      "date": "2026-12-12"
+    },
+    {
+      "english": "community",
+      "decision": "సమాజం",
+      "reason": "కమ్యూనిటీ is banned on the community pages; సమాజం is the everyday word for a community of people.",
+      "date": "2026-12-12"
+    },
+    {
+      "english": "review",
+      "decision": "రివ్యూ",
+      "reason": "సమీక్ష is banned; the site says రివ్యూ for staff review everywhere a member meets it.",
+      "date": "2026-12-12"
+    },
+    {
+      "english": "verify, verification",
+      "decision": "verify / వెరిఫై",
+      "reason": "ధృవీకర is banned; verification is a word members already use in English.",
+      "date": "2026-12-12"
+    },
+    {
+      "english": "mobile",
+      "decision": "Latin: mobile",
+      "reason": "మొబైల్ is banned; the word is English in everyday use.",
+      "date": "2026-12-12"
+    },
+    {
+      "english": "horoscope matching",
+      "decision": "జాతకం",
+      "reason": "The owner's own word, given on 2026-12-08. Not పొరుతం and not Porutham.",
+      "date": "2026-12-08"
+    }
+  ],
+  "banned_telugu": [
+    "కమ్యూనిటీ",
+    "సెర్చ్",
+    "అభ్యర్థన",
+    "ధృవీకర",
+    "సమీక్ష",
+    "శోధన",
+    "మొబైల్",
+    "వెతుకుడు"
+  ]
+}

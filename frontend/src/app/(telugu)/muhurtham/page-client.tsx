@@ -220,7 +220,7 @@ export default function MuhurthamPage() {
               {te ? "ముహూర్తాలు దొరకలేదు" : "No muhurthams matched"}
             </div>
             <p className="text-xs text-gray-500 mt-1 telugu">
-              {te ? "ప్లీజ్ వేరొక నెలను ఎంచుకోండి లేదా వెతుకుడు పదాన్ని మార్చండి." : "Please select another month or clear search."}
+              {te ? "ప్లీజ్ వేరొక నెలను ఎంచుకోండి లేదా search పదాన్ని మార్చండి." : "Please select another month or clear search."}
             </p>
           </div>
         )}

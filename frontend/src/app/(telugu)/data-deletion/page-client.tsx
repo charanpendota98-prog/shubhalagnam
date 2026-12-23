@@ -116,7 +116,7 @@ export default function DataDeletionPageClient() {
           </li>
           <li>
             {te
-              ? "లాగిన్ అవ్వలేకపోతే ఇమెయిల్ చెయ్యండి — మీ ప్రొఫైల్ ID తో అభ్యర్థన నమోదు చేస్తాం."
+              ? "లాగిన్ అవ్వలేకపోతే ఇమెయిల్ చెయ్యండి — మీ ప్రొఫైల్ ID తో రిక్వెస్ట్ నమోదు చేస్తాం."
               : "If you cannot sign in, email us with your profile ID and we record the request."}
           </li>
         </ul>

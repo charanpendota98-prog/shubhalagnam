@@ -352,7 +352,7 @@ function DistrictLinks({ te, casteKey, role, activeSlug }: {
       </div>
       <p className="mt-3 text-[11px] leading-relaxed text-gray-500">
         {te
-          ? "జిల్లాలో ఎన్ని ప్రొఫైళ్లు ఉన్నాయో మారుతూ ఉంటుంది; వెతుకుడులో ప్రస్తుత లభ్యత కనిపిస్తుంది."
+          ? "జిల్లాలో ఎన్ని ప్రొఫైళ్లు ఉన్నాయో మారుతూ ఉంటుంది; searchలో ప్రస్తుత లభ్యత కనిపిస్తుంది."
           : "How many profiles a district has changes daily; search shows what is currently available."}
       </p>
     </div>

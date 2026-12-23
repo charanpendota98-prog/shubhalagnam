@@ -150,7 +150,7 @@ export default function VisitDigest({ myId }: { myId: string }) {
   }
 
   const profileText = digest.profileState === "listed"
-    ? (te ? "ప్రొఫైల్ వెతుకుడులో కనిపిస్తోంది" : "Profile is in public search")
+    ? (te ? "ప్రొఫైల్ searchలో కనిపిస్తోంది" : "Profile is in public search")
     : digest.profileState === "hidden"
     ? (te ? "ప్రొఫైల్ దాచబడింది" : "Profile is hidden")
     : digest.profileState === "pending"

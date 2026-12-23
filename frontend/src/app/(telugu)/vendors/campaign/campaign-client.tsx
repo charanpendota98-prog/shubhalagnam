@@ -141,7 +141,7 @@ export default function VendorCampaignPage() {
         <div>
           <p className="text-xs font-bold">{te ? "స్లాట్లు" : "Slots"}</p>
           <div className="mt-1 flex flex-wrap gap-1.5">
-            {[["matches_sidebar", te ? "💞 సంబంధాలు" : "💞 Matches"], ["home_hero", te ? "🏠 Home hero (rate quote ప్రకారం)" : "🏠 Home hero (rate from quote)"], ["profile_banner", te ? "👤 ప్రొఫైల్" : "👤 Profile"], ["search_top", te ? "🔎 సెర్చ్" : "🔎 Search"]].map(([v, l]) => (
+            {[["matches_sidebar", te ? "💞 సంబంధాలు" : "💞 Matches"], ["home_hero", te ? "🏠 Home hero (rate quote ప్రకారం)" : "🏠 Home hero (rate from quote)"], ["profile_banner", te ? "👤 ప్రొఫైల్" : "👤 Profile"], ["search_top", te ? "🔎 search" : "🔎 Search"]].map(([v, l]) => (
               <button type="button" key={v} aria-pressed={f.slots.includes(v)} onClick={() => updateForm({ ...f, slots: toggle(f.slots, v) })}
                 className={`rounded-full px-3 py-1 text-[12px] font-bold ${f.slots.includes(v) ? "bg-[#7A0C2E] text-white" : "bg-gray-100"}`}>{l}</button>
             ))}

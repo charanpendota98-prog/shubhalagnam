@@ -11,7 +11,7 @@ const BUCKETS = [
   { key: "recently_joined", en: "✨ Recently Joined", te: "✨ ఇటీవల చేరినవి" },
   { key: "location_matches", en: "📍 Same Location", te: "📍 మీ ప్రాంత సంబంధాలు" },
   { key: "similar_preferences", en: "🤝 Similar Background", te: "🤝 సమాన విద్య/ఉద్యోగం" },
-  { key: "saved_search_matches", en: "🔖 Saved Search", te: "🔖 సేవ్ చేసిన వెతుకుడు" },
+  { key: "saved_search_matches", en: "🔖 Saved Search", te: "🔖 సేవ్ చేసిన search" },
 ] as const;
 
 function extractItems(bucket: any): any[] {
