@@ -4890,3 +4890,23 @@ html[data-lang="en"] .brand-name-telugu {
 }
 
 }
+
+/* With results on the page the stage is not selling it, the profiles are: at 390 the
+   hero plus the notice pushed the first card off the first screen, and "Explore
+   profiles" is advice for a visitor who has not searched yet, not for someone
+   already looking at matches. The front door keeps its full stage; a results page
+   does not. */
+@media (max-width: 639px) {
+  .matches-intro--results .mv-stage { min-height: clamp(120px, 34vw, 168px); }
+  .matches-intro--results .mv-stage__lead { display: none; }
+}
+
+/* When the widened notice is on the page at 390, the sentence under the count says the
+   same thing a line above a notice that says it at more length, and it costs the first
+   profile card its place on the first screen: card top 779 against a nav that starts at
+   790, which is 11px of card. Drop the sentence only in that state, and only on a phone.
+   With no notice it is the only explanation of the ordering, so it stays, and desktop
+   never loses it. */
+@media (max-width: 639px) {
+  .match-results-header--widened .match-results-subtitle { display: none; }
+}

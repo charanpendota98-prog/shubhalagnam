@@ -51,7 +51,7 @@ import {
 import { SITE_CONFIG } from "@/lib/site-config";
 import { DEFAULT_MATCH_FILTERS, parseMatchFilters } from "@/lib/match-filter-query.mjs";
 import { casteChoices } from "@/lib/match-caste-choices.mjs";
-import { widenedNotice } from "@/lib/match-widened-notice.mjs";
+import { widenedNotice, widenedStepText } from "@/lib/match-widened-notice.mjs";
 import { REASON_DISCLAIMER, matchReasons, relaxSuggestions, widenedAgeLabel } from "@/lib/match-reasons.mjs";
 import { dietSummary, summarizeSavedSearch } from "@/lib/saved-search-summary.mjs";
 import ProfileRail from "@/components/ProfileRail";
@@ -1341,7 +1341,7 @@ export default function MatchesPage() {
   return (
     <div className="mv-matches-workspace min-h-dvh bg-[#FAF7F2] pb-24 sm:pb-28">
       <Tilt3D />
-      <div className="matches-intro max-w-7xl mx-auto px-4 pt-5">
+      <div className={`matches-intro max-w-7xl mx-auto px-4 pt-5${rows.length > 0 ? " matches-intro--results" : ""}`}>
         <SceneStage
           scene="detail-shortlist"
           step="01"
@@ -1783,7 +1783,7 @@ export default function MatchesPage() {
           {/* ================= RIGHT COLUMN: MATCHES LIST (8 cols) ================= */}
           <div className="lg:col-span-8 space-y-4">
             {/* Header / Summary Bar */}
-            <div className="mv-surface mv-surface__body mv-card flex flex-wrap items-center justify-between gap-3 !p-3.5 sm:!p-4">
+            <div className={`mv-surface mv-surface__body mv-card flex flex-wrap items-center justify-between gap-3 !p-3.5 sm:!p-4${prefsRelaxed.length > 0 ? " match-results-header--widened" : ""}`}>
               <div>
                 <h2 aria-live="polite" aria-atomic="true" className="text-base font-black text-slate-900 sm:text-lg">
                   <Search aria-hidden="true" className="mr-1 inline h-4 w-4" />{!headingLive ? "" : loading || searchPending
@@ -1796,7 +1796,7 @@ export default function MatchesPage() {
                         ? (te ? `${total} ప్రొఫైల్స్‌లో ${rows.length} చూపిస్తున్నాం` : `Showing ${rows.length} of ${total} matching profiles`)
                         : (te ? `${total} సరిపోలే ప్రొఫైల్స్ లభించాయి` : `${total} matching profiles found`)}
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="match-results-subtitle text-xs text-slate-500">
                   {filters.verified_only
                     ? (te ? "ఫోన్ OTP, ఫోటో రివ్యూ లేదా గవర్నమెంట్ ID రివ్యూలో మినిమమ్ ఒకటి నమోదు అయింది" : "At least one phone OTP, photo review or government-ID review is recorded")
                     : prefsRelaxed.length > 0
@@ -1809,7 +1809,18 @@ export default function MatchesPage() {
 
               {prefsRelaxed.length > 0 && (
                 <div role="status" className="match-results-controls w-full rounded-xl border border-gold/50 bg-amber-50 px-3.5 py-2 text-xs text-amber-900">
-                  <strong>{widenedNotice(prefsRelaxed, te)}</strong>
+                  {/* A phone gets the criterion and the band on one line, with the whole
+                      sentence behind a disclosure. The full notice measured 88px at 390
+                      and pushed the first profile card off the first screen: a visitor
+                      opened Matches and saw no matches. Every word here comes from the
+                      module; the page composes nothing. */}
+                  <details className="sm:hidden">
+                    <summary className="cursor-pointer font-bold">
+                      {prefsRelaxed.map((step) => widenedStepText(step, te)).filter(Boolean).join(" · ")}
+                    </summary>
+                    <p className="mt-1">{widenedNotice(prefsRelaxed, te)}</p>
+                  </details>
+                  <strong className="hidden sm:inline">{widenedNotice(prefsRelaxed, te)}</strong>
                 </div>
               )}
 
