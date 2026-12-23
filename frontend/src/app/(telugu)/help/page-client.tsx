@@ -64,12 +64,12 @@ export default function HelpPageClient() {
             {te ? "సహాయ కేంద్రం" : "Help centre"}
           </Link>
         </p>
-        <p className="mt-2">
-          {te ? "ఫోన్ సహాయం కోసం సంప్రదింపు పేజీ చూడండి." : "For phone support see the contact page."}{" "}
-          <Link href="/contact" className="font-bold underline">
-            {te ? "సంప్రదింపు" : "Contact"}
-          </Link>
-        </p>
+        {/* There is no phone line to point at. This paragraph used to say "For phone
+            support see the contact page", but /contact carries no number and /refund
+            says in its own words that phone contact is not configured, so the sentence
+            promised a channel that does not exist. When Cherry supplies a care number,
+            the sentence comes back here with the number in it; until then the page says
+            nothing about a phone. The email route is the Contact card above. */}
       </section>
     </div>
   );
