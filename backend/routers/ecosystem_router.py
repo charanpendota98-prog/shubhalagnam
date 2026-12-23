@@ -11,7 +11,7 @@ from collections import deque
 
 from typing import Any, Callable, Dict
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 
 import ecosystem3 as ECOSYSTEM3
 import moderation_sla
@@ -36,6 +36,35 @@ def _complaint_ceiling_hit() -> bool:
             return True
         _PUBLIC_COMPLAINT_HITS.append(now)
         return False
+
+
+# Status lookups are public and cheap, but a reference is a guessable token, so
+# the lookup gets its own per-address budget: enough for a person refreshing
+# their own reference, far too few to walk the space.
+PUBLIC_STATUS_PER_HOUR_PER_IP = 60
+_PUBLIC_STATUS_HITS: "Dict[str, deque]" = {}
+_PUBLIC_STATUS_LOCK = threading.Lock()
+
+
+def _status_lookup_hit(ip: str) -> bool:
+    now = time.time()
+    key = str(ip or "-")
+    with _PUBLIC_STATUS_LOCK:
+        bucket = _PUBLIC_STATUS_HITS.setdefault(key, deque())
+        while bucket and bucket[0] < now - 3600:
+            bucket.popleft()
+        if len(bucket) >= PUBLIC_STATUS_PER_HOUR_PER_IP:
+            return True
+        bucket.append(now)
+        if len(_PUBLIC_STATUS_HITS) > 5000:
+            _PUBLIC_STATUS_HITS.clear()
+        return False
+
+
+def reset_status_lookup_budget() -> None:
+    """Test hook: the budget is process state."""
+    with _PUBLIC_STATUS_LOCK:
+        _PUBLIC_STATUS_HITS.clear()
 
 
 def reset_complaint_ceiling() -> None:
@@ -488,9 +517,21 @@ def build_ecosystem_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRoute
                 "te": "మీ ఫిర్యాదు రికార్డ్ కాలేదు. మళ్లీ ప్రయత్నించండి."})
         tid = str(rec.get("ticket_id") or "")
         reachable = bool(rec.get("reachable"))
+        # An email is only a reply route once the person confirms it, so the receipt
+        # says what was sent and what it is for. Nothing about the complaint goes
+        # into that message: the address is unverified by definition.
+        verification_sent = False
+        if reason == "created" and rec.get("contact_kind") == "email":
+            ok_v, _msg, token, _rec = ECOSYSTEM3.start_complaint_contact_verification(tid, actor="public_form")
+            if ok_v and token:
+                link = ECOSYSTEM3.send_complaint_contact_link(rec, token)
+                verification_sent = bool(isinstance(link, dict) and link.get("ok"))
         if reachable:
             en = "We saved your complaint for staff to review. Keep reference %s." % tid
             te = "మీ ఫిర్యాదు మా దగ్గరికి వచ్చింది. ఈ నంబర్ రాసుకోండి: %s." % tid
+            if verification_sent:
+                en += (" We sent a confirmation link to %s; open it and we can reply there." % rec.get("contact"))
+                te += (" %s కి confirmation లింక్ పంపాం; దాన్ని తెరిచాక మేము మీకు రిప్లై ఇవ్వగలం." % rec.get("contact"))
         else:
             en = "We saved your complaint. Keep reference %s. Without a phone number or email, we have no way to reply." % tid
             te = "మీ ఫిర్యాదు మా దగ్గరికి వచ్చింది. ఈ నంబర్ రాసుకోండి: %s. ఫోన్ లేదా ఈమెయిల్ ఇవ్వలేదు కాబట్టి మీకు రిప్లై ఇవ్వలేం." % tid
@@ -498,6 +539,40 @@ def build_ecosystem_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRoute
                              "contact_reachable": reachable, "message": {"en": en, "te": te},
                              "copy": {"subject": rec["subject"], "message": rec["messages"][0]["text"]}},
                             headers={"Cache-Control": "no-store"})
+
+    @router.get("/api/complaints/{reference}/status")
+    def api_public_complaint_status(reference: str, request: Request = None):
+        """Did you get it, and is anyone on it. Nothing else.
+
+        The reference is a token, not a credential, so this returns status and
+        dates only: no complaint body, no contact, no staff notes.
+        """
+        ip = client_ip(request) if request is not None else "-"
+        if _status_lookup_hit(ip):
+            raise HTTPException(429, detail={"en": "Too many lookups. Please try again later.",
+                                             "te": "చాలా సార్లు చూశారు. కొంత సేపటి తర్వాత ప్రయత్నించండి."})
+        row = ECOSYSTEM3.complaint_status(reference)
+        if not row:
+            raise HTTPException(404, detail={"en": "No complaint was found for that reference.",
+                                             "te": "ఈ నంబర్ కి ఫిర్యాదు కనిపించలేదు."})
+        return JSONResponse({"success": True, **row},
+                            headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"})
+
+    @router.get("/api/complaints/verify")
+    def api_public_complaint_verify(token: str = "", request: Request = None):
+        """Where the confirmation link lands. Says nothing about the complaint."""
+        ok, msg, _rec = ECOSYSTEM3.confirm_complaint_contact(token)
+        if ok:
+            body = ("<h1>Email confirmed</h1><p>We can reply to this address now. "
+                    "Your complaint itself is unchanged.</p>")
+            status = 200
+        else:
+            body = ("<h1>This link did not work</h1><p>%s</p>" % msg.replace("<", "&lt;"))
+            status = 400
+        return HTMLResponse("<!doctype html><meta charset=utf-8><title>Email confirmation</title>"
+                            "<body style=\"font-family:system-ui;max-width:32rem;margin:3rem auto;padding:0 1rem\">"
+                            + body + "</body>", status_code=status,
+                            headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"})
 
     @router.get("/api/support/tickets/{tsap_id}")
     def api_member_support_tickets(tsap_id: str, request: Request = None):
@@ -511,6 +586,34 @@ def build_ecosystem_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRoute
         require_admin(request, staff_ok=True)
         items = ECOSYSTEM3.list_admin_tickets(status)
         return {"success": True, "count": len(items), "tickets": items}
+
+    @router.post("/api/admin/support/tickets/{ticket_id}/contact")
+    def api_admin_attach_contact(ticket_id: str, payload: dict, request: Request = None):
+        """Staff add a reply route to a complaint that arrived without one.
+
+        Validated like the public form, recorded with who did it and when, and it
+        will not silently overwrite a contact that is already there. An email is
+        sent the same confirmation link the form sends, so nothing goes to an
+        address until the person confirms it.
+        """
+        role = require_admin(request, staff_ok=True)
+        d = payload or {}
+        try:
+            ok, msg, rec = ECOSYSTEM3.attach_public_complaint_contact(
+                ticket_id, str(d.get("contact") or ""), actor=str(role),
+                replace=bool(d.get("replace")),
+            )
+        except ValueError:
+            raise HTTPException(400, "Enter a phone number or an email we can reply to.")
+        if not ok:
+            raise HTTPException(400 if "already has a contact" in msg or "required" in msg else 404, msg)
+        verification_sent = False
+        if rec.get("contact_kind") == "email":
+            ok_v, _m, token, rec = ECOSYSTEM3.start_complaint_contact_verification(ticket_id, actor=str(role))
+            if ok_v and token:
+                link = ECOSYSTEM3.send_complaint_contact_link(rec, token)
+                verification_sent = bool(isinstance(link, dict) and link.get("ok"))
+        return {"success": True, "ticket": rec, "verification_sent": verification_sent}
 
     @router.post("/api/admin/support/tickets/{ticket_id}/reply")
     def api_admin_reply_support_ticket(ticket_id: str, payload: dict, request: Request = None):

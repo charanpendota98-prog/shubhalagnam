@@ -177,7 +177,11 @@ def test_public_copy_is_only_in_receipt_and_staff_note_sends_no_mail(client, mon
     row = client.post(f"/api/admin/support/tickets/{made['reference']}/reply",
                       json={"reply": "A private staff note.", "status": "closed"}, headers=ADMIN).json()["ticket"]
     assert row["status"] == "open" and row["reply_delivery"]["status"] == "not_sent"
-    assert sent == []
+    # One message leaves: the confirmation link, which carries no complaint text.
+    # A staff note sends nothing.
+    assert len(sent) == 1
+    assert "token=" in sent[0][2]
+    assert _complaint()["message"] not in sent[0][2] and _complaint()["subject"] not in sent[0][2]
 
 
 def test_phone_staff_call_and_review_closure_are_distinct(client, monkeypatch):
@@ -280,7 +284,8 @@ def test_a_quoted_script_token_keeps_the_complaint_but_not_a_telemetry_sample(cl
     snap = client.get("/api/admin/abuse", headers=ADMIN)
     assert snap.status_code == 200, snap.text
     assert marker not in snap.text and "onclick=" not in snap.text
-    assert sent == []
+    assert len(sent) == 1 and "token=" in sent[0][2]
+    assert marker not in sent[0][2] and "onclick=" not in sent[0][2]
 
 
 def test_the_sanitizer_telemetry_keeps_no_input_text_at_all():
@@ -439,3 +444,70 @@ def test_a_locked_out_person_is_not_told_to_sign_in():
     router = BOT_ROUTER.read_text(encoding="utf-8")
     assert not re.search(r"raise it again", router, re.I)
     assert "Keep this number" in router
+
+
+def _capture_mail(monkeypatch):
+    sent = []
+    def fake(to, subject, text):
+        sent.append((to, subject, text))
+        return {"ok": True, "channel": "email", "detail": "sent"}
+    monkeypatch.setattr(email_channel, "send_email", fake)
+    return sent
+
+
+def test_a_reference_returns_status_only(client):
+    made = client.post("/api/complaints", json=_complaint(contact="")).json()
+    r = client.get("/api/complaints/%s/status" % made["reference"])
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert set(body) == {"success", "reference", "status", "created_at", "updated_at"}, body
+    assert body["status"] == "open"
+    assert made["copy"]["message"] not in r.text
+    assert client.get("/api/complaints/CMP-000000-000000/status").status_code == 404
+
+
+def test_staff_can_attach_a_contact_and_the_record_says_who_and_when(client, monkeypatch):
+    sent = _capture_mail(monkeypatch)
+    made = client.post("/api/complaints", json=_complaint(contact="")).json()
+    ref = made["reference"]
+    r = client.post("/api/admin/support/tickets/%s/contact" % ref, json={"contact": "later@example.test"}, headers=ADMIN)
+    assert r.status_code == 200, r.text
+    t = r.json()["ticket"]
+    assert t["contact"] == "later@example.test" and t["contact_kind"] == "email"
+    assert t["contact_verified"] is False
+    assert t["contact_history"][-1]["by"] and t["contact_history"][-1]["at"]
+    assert sent and "token=" in sent[-1][2]
+    assert made["copy"]["message"] not in sent[-1][2]
+    assert client.post("/api/admin/support/tickets/%s/contact" % ref,
+                       json={"contact": "other@example.test"}, headers=ADMIN).status_code == 400
+    replaced = client.post("/api/admin/support/tickets/%s/contact" % ref,
+                           json={"contact": "other@example.test", "replace": True}, headers=ADMIN)
+    assert replaced.status_code == 200
+    assert replaced.json()["ticket"]["contact_history"][-1]["replaced_existing"] is True
+    assert client.post("/api/admin/support/tickets/%s/contact" % ref,
+                       json={"contact": "not-a-contact"}, headers=ADMIN).status_code == 400
+    assert client.post("/api/admin/support/tickets/%s/contact" % ref,
+                       json={"contact": "x@example.test"}).status_code in (401, 403)
+
+
+def test_a_reply_is_sent_only_after_the_address_is_confirmed(client, monkeypatch):
+    sent = _capture_mail(monkeypatch)
+    made = client.post("/api/complaints", json=_complaint(contact="person@example.test")).json()
+    ref = made["reference"]
+    assert sent, "the form sends the confirmation link"
+    token = sent[-1][2].split("token=")[1].split()[0].strip()
+    assert token
+
+    blocked = client.post("/api/admin/support/tickets/%s/reply" % ref,
+                          json={"reply": "Synthetic reply", "public_action": "reply_email"}, headers=ADMIN)
+    assert blocked.status_code == 400, blocked.text
+
+    assert client.get("/api/complaints/verify?token=%s" % token).status_code == 200
+    before = len(sent)
+    ok = client.post("/api/admin/support/tickets/%s/reply" % ref,
+                     json={"reply": "Synthetic reply body", "public_action": "reply_email"}, headers=ADMIN)
+    assert ok.status_code == 200, ok.text
+    t = ok.json()["ticket"]
+    assert t["reply_delivery"]["status"] == "email_sent" and t["status"] == "answered"
+    assert len(sent) == before + 1 and sent[-1][0] == "person@example.test"
+    assert client.get("/api/complaints/%s/status" % ref).json()["status"] == "answered"

@@ -1884,10 +1884,15 @@ def reply_support_ticket(ticket_id: str, reply_text: str, responder: str, status
         now = _utc_iso()
         is_public = rec.get("source") == "public"
         if is_public:
-            if public_action not in ("save_note", "record_call", "close_reviewed"):
+            if public_action not in ("save_note", "record_call", "close_reviewed", "reply_email"):
                 return False, "Unsupported complaint action.", {}
             if public_action == "record_call" and rec.get("contact_kind") != "phone":
                 return False, "This complaint has no phone contact.", {}
+            if public_action == "reply_email":
+                if rec.get("contact_kind") != "email":
+                    return False, "This complaint has no email contact.", {}
+                if not rec.get("contact_verified"):
+                    return False, "That email address is not confirmed yet, so nothing was sent.", {}
             rec["status"] = "closed" if public_action == "close_reviewed" else "open"
         else:
             if public_action != "save_note":
@@ -1901,11 +1906,27 @@ def reply_support_ticket(ticket_id: str, reply_text: str, responder: str, status
             "at": now,
         }
         if is_public:
-            # Staff record what happened; nothing is sent or marked delivered here.
+            # A note and a call stay internal. A reply goes out only to an address
+            # the person confirmed, and the record keeps what the provider said.
             reply["action"] = public_action
-            rec["reply_delivery"] = {"status": {
-                "save_note": "not_sent", "record_call": "call_recorded", "close_reviewed": "reviewed_no_delivery_claim",
-            }[public_action], "at": now}
+            if public_action == "reply_email":
+                try:
+                    from email_channel import send_email
+                    sent = send_email(rec.get("contact") or "", "Reply to your complaint %s" % rec.get("ticket_id"), txt)
+                except Exception as exc:
+                    sent = {"ok": False, "channel": "email", "detail": str(exc)[:80]}
+                rec["reply_delivery"] = {
+                    "status": "email_sent" if sent.get("ok") else "email_failed",
+                    "channel": sent.get("channel") or "email",
+                    "detail": str(sent.get("detail") or "")[:80],
+                    "at": now,
+                }
+                if sent.get("ok"):
+                    rec["status"] = "answered"
+            else:
+                rec["reply_delivery"] = {"status": {
+                    "save_note": "not_sent", "record_call": "call_recorded", "close_reviewed": "reviewed_no_delivery_claim",
+                }[public_action], "at": now}
         rec.setdefault("messages", []).append(reply)
         try:
             saved = save_state()
@@ -1916,6 +1937,152 @@ def reply_support_ticket(ticket_id: str, reply_text: str, responder: str, status
             rec.update(previous)
             return False, "Support reply could not be saved. Please retry.", {}
         return True, rec["status"], copy.deepcopy(rec)
+
+
+# ---------------------------------------------------------------------------
+# Public complaint: a verified reply route, a staff attach action, and a status
+# lookup that leaks nothing.
+#
+# The reference number is a token, not a credential: six hex characters per day
+# prefix is guessable at scale, so nothing that returns complaint content may be
+# reachable by reference alone. A status lookup answers the only question a person
+# has - did you get it, is anyone on it - and returns nothing else.
+# ---------------------------------------------------------------------------
+PUBLIC_COMPLAINT_VERIFY_HOURS = 48
+PUBLIC_SITE_URL = (os.getenv("PUBLIC_SITE_URL") or "https://manavivaha.in").rstrip("/")
+
+
+def _contact_token_hash(token: str) -> str:
+    return hashlib.sha256(("complaint-contact:" + str(token or "")).encode("utf-8")).hexdigest()
+
+
+def start_complaint_contact_verification(ticket_id: str, actor: str = "system") -> Tuple[bool, str, str, Dict[str, Any]]:
+    """Mint a one-time link for the email on a complaint. Returns (ok, msg, token, rec).
+
+    The token is stored hashed. The message that carries it says nothing about the
+    complaint, because the address is by definition not yet verified.
+    """
+    token = secrets.token_urlsafe(32)
+    now_dt = datetime.utcnow()
+    with _LOCK:
+        state = _ensure_loaded()
+        rec = next((t for t in state["support_tickets"] if t.get("ticket_id") == ticket_id), None)
+        if not rec:
+            return False, "Support ticket not found.", "", {}
+        if rec.get("source") != "public":
+            return False, "This action is only for a public complaint.", "", {}
+        if rec.get("contact_kind") != "email":
+            return False, "This complaint has no email contact to verify.", "", {}
+        rec["contact_verified"] = False
+        rec["contact_verification"] = {
+            "status": "pending",
+            "token_hash": _contact_token_hash(token),
+            "sent_at": _utc_iso(now_dt),
+            "expires_at": _utc_iso(now_dt + timedelta(hours=PUBLIC_COMPLAINT_VERIFY_HOURS)),
+            "by": clean(actor or "system", 60, "actor"),
+        }
+        if not save_state():
+            return False, "Could not save the verification request.", "", {}
+        return True, "pending", token, copy.deepcopy(rec)
+
+
+def confirm_complaint_contact(token: str) -> Tuple[bool, str, Dict[str, Any]]:
+    """Mark the address on a complaint verified, once, before the link expires."""
+    wanted = _contact_token_hash(token)
+    if not str(token or "").strip():
+        return False, "This link is not valid.", {}
+    with _LOCK:
+        state = _ensure_loaded()
+        for rec in state["support_tickets"]:
+            ver = rec.get("contact_verification") or {}
+            if ver.get("token_hash") != wanted:
+                continue
+            expires = _parse_iso(ver.get("expires_at"))
+            if expires is not None and datetime.utcnow() > expires.replace(tzinfo=None):
+                return False, "This link has expired.", {}
+            if ver.get("status") == "confirmed":
+                return True, "confirmed", copy.deepcopy(rec)
+            rec["contact_verified"] = True
+            ver["status"] = "confirmed"
+            ver["confirmed_at"] = _utc_iso()
+            rec["contact_verification"] = ver
+            if not save_state():
+                return False, "Could not save the confirmation.", {}
+            return True, "confirmed", copy.deepcopy(rec)
+    return False, "This link is not valid.", {}
+
+
+def attach_public_complaint_contact(ticket_id: str, contact: str, actor: str, replace: bool = False) -> Tuple[bool, str, Dict[str, Any]]:
+    """Staff attach a reply route to a complaint that arrived without one.
+
+    A locked-out person often cannot give a contact at the moment they complain.
+    Refusing to record one later would make the reference number useless, so staff
+    can add it, and the record says who did it and when. An existing contact is not
+    overwritten unless the caller says so.
+    """
+    kind, value = normalize_complaint_contact(contact)
+    if not value:
+        return False, "A phone number or email is required.", {}
+    with _LOCK:
+        state = _ensure_loaded()
+        rec = next((t for t in state["support_tickets"] if t.get("ticket_id") == ticket_id), None)
+        if not rec:
+            return False, "Support ticket not found.", {}
+        if rec.get("source") != "public":
+            return False, "This action is only for a public complaint.", {}
+        previous = str(rec.get("contact") or "")
+        if previous and not replace:
+            return False, "This complaint already has a contact. Confirm before replacing it.", {}
+        now = _utc_iso()
+        rec.setdefault("contact_history", []).append({
+            "at": now,
+            "by": clean(actor or "staff", 60, "actor"),
+            "kind": kind,
+            "replaced_existing": bool(previous),
+        })
+        rec["contact"] = value
+        rec["contact_kind"] = kind
+        rec["reachable"] = True
+        rec["contact_verified"] = False
+        rec["updated_at"] = now
+        if not save_state():
+            return False, "Could not save the contact.", {}
+        return True, "attached", copy.deepcopy(rec)
+
+
+def complaint_status(reference: str) -> Dict[str, Any]:
+    """Status only: open, answered, closed and the dates. Never the complaint."""
+    ref = clean(reference, 40, "reference").upper()
+    if not ref:
+        return {}
+    state = _ensure_loaded()
+    rec = next((t for t in state["support_tickets"]
+                if t.get("ticket_id") == ref and t.get("source") == "public"), None)
+    if not rec:
+        return {}
+    return {
+        "reference": rec.get("ticket_id"),
+        "status": rec.get("status") or "open",
+        "created_at": rec.get("created_at"),
+        "updated_at": rec.get("updated_at"),
+    }
+
+
+def send_complaint_contact_link(rec: Dict[str, Any], token: str) -> Dict[str, Any]:
+    """Send the verification link. No complaint content travels with it."""
+    addr = str(rec.get("contact") or "")
+    if not addr or "@" not in addr:
+        return {"ok": False, "channel": "email", "detail": "no_address"}
+    link = "%s/api/complaints/verify?token=%s" % (PUBLIC_SITE_URL, token)
+    text = ("Open this link to confirm this email address for a complaint you raised: %s\n\n"
+            "The link expires in %d hours. This message does not include your complaint.\n"
+            "If you did not raise a complaint, ignore this email." % (link, PUBLIC_COMPLAINT_VERIFY_HOURS))
+    try:
+        from email_channel import send_email  # local import keeps this module importable without email config
+        res = send_email(addr, "Confirm your email address", text)
+        return res if isinstance(res, dict) else {"ok": bool(res), "channel": "email", "detail": "unknown"}
+    except Exception as exc:  # a mail failure must not lose the complaint
+        return {"ok": False, "channel": "email", "detail": str(exc)[:80]}
 
 
 def submit_vendor_quote_request(
