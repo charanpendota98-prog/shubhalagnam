@@ -282,6 +282,7 @@ def _production_storage_paths() -> list:
         ("referral partners", RP19.JSON_FILE, False),
         ("referral partner export", RP19.CSV_FILE, False),
         ("erasure ledger", ERASURE_LEDGER.ledger_path(), False),
+        ("erasure audit log", ERASURE.audit_log_path(), False),
         ("retention log", RETENTION.LOG_FILE, False),
         ("retention archives", RETENTION.BACKUP_DIR, True),
         ("smart reveal state", S12.PERSIST_FILE, False),
