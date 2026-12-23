@@ -22,6 +22,13 @@ SHA="$1"; NF_ECO="$2"; NB_ECO="$3"; RF_ECO="$4"; RB_ECO="$5"; EXPECT="$6"; PREV=
 OLD_F="$8"; OLD_B="$9"; NF_PORT="${10}"; NB_PORT="${11}"; OF_PORT="${12}"; OB_PORT="${13}"
 OUT="/home/ubuntu/flip-result-${SHA}.json"; LOG="/home/ubuntu/flip-${SHA}.log"
 
+# SCRATCH DIR FOR THE REAL-READ PROBE. It was defined only inside dry_run() as `local R`, and the
+# real path at the probe used it anyway: under set -u every attempt died on "R: unbound variable"
+# before curl ran, the loop could only time out, and the log printed "HTTP  in 0ms" - a probe that
+# never fired, reading as a backend that answered nothing.
+R="${MV_FLIP_SCRATCH:-/tmp/mv-flip-scratch-$$}"
+mkdir -p "$R" || { echo "cannot create scratch $R" >&2; exit 2; }
+
 # ── DRY RUN: every privileged operation, in order, starting nothing ───────────────────────────
 DRY_FAIL=0; DRY_N=0
 dry(){ local d="$1"; shift; DRY_N=$((DRY_N+1))
@@ -235,7 +242,62 @@ only_live_pair_resident(){
 # <<< preflight-gates
 
 STORE_PATH_USED="not-recorded"
-result(){ printf '{"outcome":"%s","detail":"%s","buildId_seen":"%s","finished_utc":"%s","store_path":"%s"}\n' "$1" "$2" "$3" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$STORE_PATH_USED" > "$OUT"; }
+store_proof(){ # $1 = label -> one line: doc_hash, sha256, and the store it read
+  # CONTENT IS THE VERDICT, BYTES ARE INFORMATION. A flip that starts a backend against the live
+  # store and then aborts must prove the content unchanged before it reports did_not_flip: the
+  # 07:33 abort wrote data_db.json with identical content and a moved saved_at, and a byte
+  # comparison would have called that a change while a content comparison calls it what it is.
+  # doc_hash answers "did the content change"; sha256 answers "did the file change"; the pair is
+  # the useful signal, so both are printed and only doc_hash decides.
+  local label="$1" st pid doc sha
+  st="${STORE_PATH_USED:-}"
+  # STORE_PATH_USED carries the literal "not-recorded" until the flip itself sets it, and a
+  # non-path there made this helper declare the store unresolvable at the one moment it mattered.
+  case "$st" in /*) ;; *) st="" ;; esac
+  [ -n "$st" ] && sudo -n test -f "$st" || st=""
+  if [ -z "$st" ]; then
+    pid=$(sudo -n ss -lptnH "sport = :$OB_PORT" 2>/dev/null | grep -oE 'pid=[0-9]+' | head -1 | cut -d= -f2)
+    [ -n "$pid" ] && st=$(sudo -n sh -c "tr '\0' '\n' < /proc/$pid/environ" 2>/dev/null | sed -n 's/^TSAP_DB_FILE=//p' | head -1)
+  fi
+  if [ -z "$st" ] || ! sudo -n test -f "$st"; then
+    printf '%s doc_hash=UNRESOLVED sha256=UNRESOLVED (no store path could be resolved)\n' "$label"
+    return 0
+  fi
+  doc=$(sudo -n python3 /home/ubuntu/bin/mv-store-count.py --store "$st" 2>/dev/null | sed -n 's/.*doc_hash=//p' | head -1)
+  sha=$(sudo -n sha256sum "$st" 2>/dev/null | awk '{print $1}')
+  printf '%s doc_hash=%s sha256=%s store=%s\n' "$label" "${doc:-UNREADABLE}" "${sha:-UNREADABLE}" "$st"
+}
+
+result(){
+  local oc="$1" det="$2" seen="$3" post pre_doc pre_sha post_doc post_sha note=""
+  post=$(store_proof post)
+  if [ -n "${STORE_PROOF_PRE:-}" ]; then
+    pre_doc=$(printf '%s' "$STORE_PROOF_PRE" | sed -n 's/.*doc_hash=\([^ ]*\).*/\1/p')
+    pre_sha=$(printf '%s' "$STORE_PROOF_PRE" | sed -n 's/.*sha256=\([^ ]*\).*/\1/p')
+    post_doc=$(printf '%s' "$post" | sed -n 's/.*doc_hash=\([^ ]*\).*/\1/p')
+    post_sha=$(printf '%s' "$post" | sed -n 's/.*sha256=\([^ ]*\).*/\1/p')
+    case "${pre_doc:-}:${post_doc:-}" in
+      *UNRESOLVED*|*UNREADABLE*|:*|*:) doc_eq="NOT PROVED (a side could not be read)" ;;
+      *) if [ "${pre_doc:-x}" = "${post_doc:-y}" ]; then doc_eq="EQUAL"; else doc_eq="CHANGED"; fi ;;
+    esac
+    if [ "${pre_sha:-x}" = "${post_sha:-y}" ]; then sha_eq="same bytes"; else sha_eq="file rewritten, content per doc_hash"; fi
+    note="; store doc_hash pre=${pre_doc:-?} post=${post_doc:-?} ${doc_eq}; sha256 pre=${pre_sha:-?} post=${post_sha:-?} (${sha_eq})"
+    say "store proof [${oc}]: doc_hash pre=${pre_doc:-?} post=${post_doc:-?} ${doc_eq} | sha256 pre=${pre_sha:-?} post=${post_sha:-?} (${sha_eq})"
+    if [ "$oc" = "did_not_flip" ] && [ "$doc_eq" = "NOT PROVED (a side could not be read)" ]; then
+      oc="did_not_flip_STORE_PROOF_UNAVAILABLE"
+      note="$note; the store content was NOT proved unchanged because a side could not be read, so this is NOT reported as a clean did_not_flip"
+      say "store proof: refusing to report did_not_flip - the store content could not be read on one side"
+    fi
+    if [ "$oc" = "did_not_flip" ] && [ "$doc_eq" = "CHANGED" ]; then
+      oc="did_not_flip_STORE_CONTENT_CHANGED"
+      note="$note; THE STORE CONTENT CHANGED ACROSS THIS ABORT, so this is NOT reported as a clean did_not_flip"
+      say "store proof: refusing to report did_not_flip - the store CONTENT moved across this abort"
+    fi
+  else
+    note="; store proof: no pre-start hash was taken, so this record does not claim the store is unchanged"
+  fi
+  printf '{"outcome":"%s","detail":"%s","buildId_seen":"%s","finished_utc":"%s","store_path":"%s"}\n' "$oc" "$det$note" "$seen" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$STORE_PATH_USED" > "$OUT"
+}
 bid(){ curl -s -m 5 "http://127.0.0.1:${1}/healthz" 2>/dev/null | grep -o '"buildId":"[^"]*"' | cut -d'"' -f4; }
 wait_bid(){ local port="$1" want="$2" i seen=""; for i in $(seq 1 30); do seen=$(bid "$port"); [ "$seen" = "$want" ] && { echo "$seen"; return 0; }; sleep 2; done; echo "$seen"; return 1; }
 pub_bid(){ curl -s -m 8 https://manavivaha.in/healthz 2>/dev/null | grep -o '"buildId":"[^"]*"' | cut -d'"' -f4; }
@@ -411,6 +473,8 @@ if ! only_live_pair_resident; then
 fi
 take_swap_baseline
 
+STORE_PROOF_PRE=$(store_proof pre)
+say "store proof: nothing has started yet; ${STORE_PROOF_PRE}"
 write_marker starting false
 NF_APP=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['apps'][0]['name'])" "$NF_ECO")
 NB_APP=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['apps'][0]['name'])" "$NB_ECO")
@@ -476,8 +540,23 @@ start_new_colour(){
 # Compared by sha256 of the VALUE: never the value itself, never the file (other keys in the file
 # change for their own reasons). Unreadable refuses too - a guard that cannot see its subject must
 # not be indistinguishable from one that saw no problem.
-admin_key_sha_of_file(){ # <env file> -> sha256 of the ADMIN_KEY value, or nothing
-  python3 - "$1" <<'PYEOF' 2>/dev/null
+# BOTH READS GO THROUGH PRIVILEGE, and the reason is the whole point: the release env file is
+# 0600 app-user and /proc/<pid>/environ is 0400 of the process owner, so the deploy user gets
+# Permission denied for both. That empty answer used to be indistinguishable from "there is no
+# key", and the guard refused a key that was present and identical on both sides. Each helper now
+# also records WHY it got nothing, per side, so the message can tell a denial from an absence.
+admin_key_sha_of_file(){ # <env file> -> sha256 of the ADMIN_KEY value; sets ADMIN_KEY_WHY_FILE
+  local f="$1" tmp rc out
+  ADMIN_KEY_WHY_FILE=""
+  tmp=$(mktemp) || { ADMIN_KEY_WHY_FILE="cannot create a temp file"; return 0; }
+  sudo -n cat "$f" >"$tmp" 2>/dev/null
+  rc=$?
+  if [ "$rc" -ne 0 ]; then
+    if sudo -n test -e "$f"; then ADMIN_KEY_WHY_FILE="Permission denied reading $f"
+    else ADMIN_KEY_WHY_FILE="not found: $f"; fi
+    rm -f "$tmp"; return 0
+  fi
+  out=$(python3 - "$tmp" <<'PYEOF'
 import hashlib, sys
 for line in open(sys.argv[1], errors="replace"):
     t = line.strip()
@@ -486,16 +565,34 @@ for line in open(sys.argv[1], errors="replace"):
             print(hashlib.sha256(t[len(p):].encode()).hexdigest())
             raise SystemExit(0)
 PYEOF
+)
+  rm -f "$tmp"
+  if [ -n "${out:-}" ]; then printf '%s\n' "$out"
+  else ADMIN_KEY_WHY_FILE="no ADMIN_KEY line in $f"; fi
 }
-admin_key_sha_of_pid(){ # <pid> -> sha256 of the ADMIN_KEY value in that process env, or nothing
-  python3 - "$1" <<'PYEOF' 2>/dev/null
+admin_key_sha_of_pid(){ # <pid> -> sha256 of that process's ADMIN_KEY; sets ADMIN_KEY_WHY_PID
+  local pid="$1" tmp rc out
+  ADMIN_KEY_WHY_PID=""
+  if [ ! -d "/proc/$pid" ]; then ADMIN_KEY_WHY_PID="not found: no process $pid"; return 0; fi
+  tmp=$(mktemp) || { ADMIN_KEY_WHY_PID="cannot create a temp file"; return 0; }
+  sudo -n cat "/proc/$pid/environ" >"$tmp" 2>/dev/null
+  rc=$?
+  if [ "$rc" -ne 0 ]; then
+    ADMIN_KEY_WHY_PID="Permission denied reading /proc/$pid/environ"
+    rm -f "$tmp"; return 0
+  fi
+  out=$(python3 - "$tmp" <<'PYEOF'
 import hashlib, sys
-raw = open("/proc/%s/environ" % sys.argv[1], "rb").read()
+raw = open(sys.argv[1], "rb").read()
 for item in raw.split(b"\0"):
     if item.startswith(b"ADMIN_KEY="):
         print(hashlib.sha256(item.split(b"=", 1)[1]).hexdigest())
         raise SystemExit(0)
 PYEOF
+)
+  rm -f "$tmp"
+  if [ -n "${out:-}" ]; then printf '%s\n' "$out"
+  else ADMIN_KEY_WHY_PID="no ADMIN_KEY variable in /proc/$pid/environ"; fi
 }
 admin_key_guard(){
   local new_env="$COLD_BACK/run-api.env" live_pid live_sha new_sha
@@ -508,7 +605,7 @@ admin_key_guard(){
   live_sha=$(admin_key_sha_of_pid "$live_pid")
   new_sha=$(admin_key_sha_of_file "$new_env")
   if [ -z "${live_sha:-}" ] || [ -z "${new_sha:-}" ]; then
-    say "ADMIN_KEY GUARD FAIL: unreadable key (live pid $live_pid -> '${live_sha:0:12}..', new env $new_env -> '${new_sha:0:12}..'); refusing"
+    say "ADMIN_KEY GUARD FAIL: could not read a key to compare. live pid $live_pid: ${ADMIN_KEY_WHY_PID:-no key and no reason recorded}; new env $new_env: ${ADMIN_KEY_WHY_FILE:-no key and no reason recorded}. A permission denial and a missing key are different faults and are named as such here; refusing"
     result "did_not_start" "the admin-key guard could not read an ADMIN_KEY from the live process or from $new_env; nothing started" ""
     return 2
   fi
@@ -517,7 +614,7 @@ admin_key_guard(){
     result "did_not_start" "admin key mismatch between the live process and $new_env; nothing started, old colour serving" ""
     return 2
   fi
-  say "admin-key guard ok: $new_env carries the live key (sha256 ${new_sha:0:12}..)"
+  say "admin-key guard ok: $new_env carries the live key (sha256 ${new_sha:0:12}.. live ${live_sha:0:12}.. both read through privilege)"
   return 0
 }
 # <<< admin-key identity
