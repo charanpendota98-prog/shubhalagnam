@@ -134,6 +134,17 @@ with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"})
           and _unknown.get("key") == "districts",
           _unknown)
 
+    # Every criterion this module can write Telugu for must be exercised here, or a
+    # table entry ships with its absence case as the only test of it. Marital status
+    # was in the table and untested until this check existed.
+    _missing_te = [k for k in M._RELAXED_TE
+                   if not M._relaxed_step(k, stated=[1, 2], widened_to=[0, 3]).get("detail_te")]
+    check("R5e every criterion with Telugu wording actually produces it",
+          _missing_te == [], _missing_te)
+    check("R5f the marital status step carries its own Telugu",
+          M._relaxed_step("marital_status").get("detail_te") == "వైవాహిక స్థితి ఎంపిక వర్తించలేదు",
+          M._relaxed_step("marital_status"))
+
     check("R5a each widening step names only itself",
           [step.get("detail") for step in relaxed] == ["age 24-27 widened to 21-30",
                                                       "community choice not applied"],
