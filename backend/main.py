@@ -5179,6 +5179,10 @@ async def register(
                         os.remove(artifact)
                     except OSError:
                         pass
+                # The 4:5 teaser derivative is a second file written from the same
+                # upload. Leaving it behind is a member's photograph on disk with no
+                # member, which is what a failed registration must not leave.
+                _drop_portrait_derivative(photo_portrait_url)
                 raise HTTPException(503, "Registration could not be saved safely. No registration was accepted; please retry.")
             # The baseline for this profile's change trail, written only once the
             # registration is durably stored: a row for a member who was not saved
