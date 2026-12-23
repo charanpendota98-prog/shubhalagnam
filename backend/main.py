@@ -6606,6 +6606,19 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
             raise HTTPException(503, "Your session was ended and nothing else was changed. Please sign in again and retry.")
         raise HTTPException(503, "Nothing was changed. Please try again.")
 
+    # Who closed the account, and when, recorded after the save so the trail never
+    # describes a deletion that was rolled back. Without this row the record says
+    # "deleted" and names no actor, so support cannot answer the member who asks who
+    # deleted them, and cannot tell a member's own deletion from one made with a
+    # borrowed token. The member's own hide and the destructive delete are separate
+    # events in the trail, because they are separate promises.
+    try:
+        PROFILE_HISTORY.record_update(clean_id, user_before, user, actor=clean_id,
+                                      source="member",
+                                      event="account_deleted" if ends_session else "account_hidden")
+    except Exception:
+        logging.getLogger("tsap").warning("deletion trail row failed for %s", clean_id)
+
     return {
         "success": True,
         "tsap_id": clean_id,
@@ -10508,6 +10521,22 @@ async def verify_selfie(file: UploadFile = File(...), tsap_id: str = Form(""), r
             "message_telugu": "🤳 Selfie upload అయింది — staff రివ్యూ పూర్తయ్యాక status update అవుతుంది. ఇది అన్ని profile వివరాలను verify చేయదు."}
 
 
+_PHOTO_REVIEW_CLOSED_STATUSES = frozenset({"deleted", "married_fixed"})
+
+
+def _photo_review_out_of_scope(user: Dict[str, Any]) -> bool:
+    """Whether this record's photos are still a review question.
+
+    A closed account is out of review: the member deleted it, or closed it because they
+    married. Nothing a reviewer decides there changes what anyone sees, so a row in the
+    queue is only a distraction - and serving its pending photo to staff keeps a closed
+    member's face on a staff screen for no purpose at all.
+    """
+    if str((user or {}).get("status") or "").strip().lower() in _PHOTO_REVIEW_CLOSED_STATUSES:
+        return True
+    return bool((user or {}).get("is_banned"))
+
+
 @app.get("/api/admin/photos/pending")
 def admin_photos_pending(request: Request):
     """📸 ADMIN — photo + selfie moderation queue (Layer-2 human review)."""
@@ -10515,6 +10544,8 @@ def admin_photos_pending(request: Request):
     with _PHOTO_REVIEW_LOCK:
         q = []
         for u in DB_USERS:
+            if _photo_review_out_of_scope(u):
+                continue
             _first = str(u.get("full_name", "")).split()[0] if str(u.get("full_name", "")).split() else ""
             if u.get("photo_status") == "pending":
                 revision = _photo_review_revision(u, "photo")
@@ -10537,6 +10568,8 @@ def admin_photo_content(tsap_id: str, request: Request, kind: str = "photo", rev
         profile = _find_user(str(tsap_id or "").strip().upper())
         if not profile:
             raise HTTPException(404, "Photo not found")
+        if _photo_review_out_of_scope(profile):
+            raise HTTPException(404, "Pending review media not found")
         media_kind = str(kind or "photo").strip().lower()
         if media_kind == "photo":
             status, media_url = profile.get("photo_status"), profile.get("photo_url")
