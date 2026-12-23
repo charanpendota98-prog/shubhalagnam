@@ -194,7 +194,11 @@ export default function SiteFooter() {
           ))}
           <div>
             {te ? "ఫిర్యాదులు, సహాయం" : "Complaints and support"}:{" "}
-            {te ? "ఏ పేజీలోనైనా Support నొక్కి ticket పెట్టండి" : "tap Support on any page to raise a ticket"}
+            {/* Name the control the visitor can actually see. The pill is labelled
+                "?సహాయం" in Telugu and "?Help" in English, bottom right on every page;
+                it never says "Support", so a visitor sent to look for Support finds
+                nothing. The ticket path behind it is unchanged. */}
+            {te ? "ఏ పేజీలోనైనా Help (సహాయం) నొక్కి ticket పెట్టండి" : "tap Help on any page to raise a ticket"}
             {" · "}
             {/* Two routes, kept together on purpose. The mailbox is the written complaints
                 route a reviewer looks for in a footer; the Help centre is a real door that
