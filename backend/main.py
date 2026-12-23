@@ -418,6 +418,30 @@ def _is_approved_profile(profile: Optional[Dict]) -> bool:
     return status == "approved"
 
 
+def _console_bucket(user: Dict[str, Any]) -> str:
+    """The staff console's status bucket for one record.
+
+    "approved" is answered by ``_is_approved_profile`` - the same function every
+    member-facing listing asks - so the console cannot answer that question differently
+    from the site. The console used to answer it twice over: the directory accepted any
+    truthy ``is_approved`` whatever the status said, while the queue read the status
+    alone. Both can disagree with the site, in opposite directions: a record approved and
+    then set back to pending counted as approved in the console and was invisible on the
+    site, and a record whose status says approved but whose flag was cleared counted in
+    the queue and was invisible too.
+
+    A record that claims approval but fails the predicate is not dropped from the
+    console: it is shown under "pending", because a human has to look at it. It just
+    never counts as approved.
+    """
+    if _is_approved_profile(user):
+        return "approved"
+    current = str(user.get("status") or "").strip().lower()
+    if current and current != "approved":
+        return current
+    return "pending"
+
+
 def _is_public_referral_profile(profile: Optional[Dict]) -> bool:
     """Referral assets are public marketing material only after approval and consent.
 
@@ -615,7 +639,10 @@ def control_profile_queue(request: Request, status: str = "pending", limit: int 
     rows = []
     for user in DB_USERS:
         current = str(user.get("status", "pending"))
-        if status != "all" and current != status:
+        # The bucket, not the raw status: "approved" has to mean what the site means by it,
+        # and a record that claims approval without meeting the predicate stays visible
+        # under pending rather than disappearing from the console.
+        if status != "all" and _console_bucket(user) != status:
             continue
         if query and not any(query in str(user.get(k, "")).casefold() for k in ("tsap_id", "full_name", "district")):
             continue
@@ -779,8 +806,8 @@ def control_analytics(request: Request):
             return None
 
     total = len(DB_USERS)
-    pending = sum(1 for u in DB_USERS if str(u.get("status", "pending")) == "pending")
-    approved = sum(1 for u in DB_USERS if u.get("is_approved") or str(u.get("status")) == "approved")
+    pending = sum(1 for u in DB_USERS if _console_bucket(u) == "pending")
+    approved = sum(1 for u in DB_USERS if _is_approved_profile(u))
     rejected = sum(1 for u in DB_USERS if str(u.get("status")) == "rejected")
     with_photo = sum(1 for u in DB_USERS if str(u.get("photo_status", "none")) not in {"none", ""})
     recorded_checks = sum(1 for u in DB_USERS if safety.has_verification_evidence(u))
@@ -841,7 +868,7 @@ def control_analytics(request: Request):
     photo_ids = {str(u.get("tsap_id", "")).upper() for u in DB_USERS
                  if str(u.get("photo_status", "none")) not in {"none", ""}}
     approved_ids = {str(u.get("tsap_id", "")).upper() for u in DB_USERS
-                    if u.get("is_approved") or str(u.get("status")) == "approved"}
+                    if _is_approved_profile(u)}
     interest_senders = {str(r.get("from_id", "")).upper() for r in DB_INTERESTS}
     funnel = [
         {"step": "registered", "count": total},
@@ -2089,7 +2116,7 @@ def control_directory(
 
     # 1. Status filter
     if status and status != "all":
-        items = [u for u in items if str(u.get("status", "pending")) == status or (status == "approved" and u.get("is_approved"))]
+        items = [u for u in items if _console_bucket(u) == status]
 
     # 2. Date Range filter
     if date_range == "today":
@@ -17152,9 +17179,9 @@ def api_admin_profiles(
     # here was `not is_approved and not is_banned`, which is status-blind: a member who had
     # deleted their account appeared in this queue as a row a moderator could act on.
     if status == "pending":
-        items = [u for u in items if _queue_status(u) == "pending" and not is_banned_member(u)]
+        items = [u for u in items if _console_bucket(u) == "pending" and not is_banned_member(u)]
     elif status == "approved":
-        items = [u for u in items if _queue_status(u) == "approved" and not is_banned_member(u)]
+        items = [u for u in items if _is_approved_profile(u) and not is_banned_member(u)]
     elif status == "banned":
         items = [u for u in items if is_banned_member(u)]
 
