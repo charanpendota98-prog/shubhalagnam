@@ -36,6 +36,10 @@ type RouteMeta = {
 /* First segments that are real routes without their own ROUTES entry (read from
    src/app/(telugu)/). They keep DEFAULT_META; anything else is a dead path. */
 const KNOWN_UNMAPPED = new Set([
+  // /account-closed is live and has no ROUTES entry: it is what a member sees immediately
+  // after their account is erased, so a "Page not found" breadcrumb there tells them the
+  // page does not exist on the one page whose job is to confirm the erasure went through.
+  "/account-closed",
   "/admin", "/bureau", "/compare", "/contact", "/control", "/data-deletion",
   "/data-rights", "/growth", "/help", "/owner", "/p", "/public-preview", "/r", "/review",
 ]);
