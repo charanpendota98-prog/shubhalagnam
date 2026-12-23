@@ -118,3 +118,23 @@ wrong for 9h45m because ISR only re-renders on the first request after expiry.
 `mv-flip.sh` therefore waits for `GET /api/safety/tips` - the read `/safety` actually makes - to
 answer inside the page's own 800ms budget before it starts the front, logs the measured
 milliseconds, and fails the flip (front never started, old colour untouched) if it never does.
+
+## Before anyone switches `phone_otp` on
+
+`AUTH_POLICY.capabilities(env)["phone_otp"]` is FALSE on the live host, deliberately. With it false, `POST /api/otp/send` refuses in production with:
+
+    Phone OTP is unavailable. Use your phone number and password, or recover with a previously
+    verified email.
+
+That is the current login story: phone + password, with recovery through a verified email.
+
+DO NOT FLIP THE FLAG WITHOUT READING THIS. It looks harmless and it is not. `otp_channels.send_otp` tries channels in the order `OTP_CHANNELS` gives, defaulting to `wa,telegram,sms`. Measured on the live host on 2026-12-23, every one of those three fails:
+
+  wa        the publisher reports `whatsapp=off` in every startup line, no WhatsApp bridge process runs, and the WA state file the env names does not exist
+  telegram  needs `BOT_TOKEN`; there is no `BOT_TOKEN` in the live environment, and telegram=dry-run
+  sms       needs `MSG91_KEY` or `FAST2SMS_KEY`; neither is set
+  email     works, but `OTP_CHANNELS` is unset so email is not in the order
+
+Flipping `phone_otp` on today therefore returns `{"ok": false, "channel": "none", "detail": "no_channel_configured"}` and a member is left staring at a screen with no code. Before the flag goes on, one channel must be proven to deliver a real OTP to a real phone, and `OTP_CHANNELS` must name it.
+
+Email is the one channel proven to work: `EMAIL_MODE=resend` with a verified sending domain, and a real send returned `{"ok": true, "channel": "email", "detail": "resend_sent"}` on 2026-12-23.
