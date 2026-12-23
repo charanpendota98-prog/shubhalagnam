@@ -13289,9 +13289,12 @@ def advanced_search(
 
     if not saved_prefs:
         preferences["reason"] = "sign_in_required" if not viewer else "no_saved_preferences"
-    elif not score_requested:
-        # The compatibility score is a ranker of its own, and two rankers disagreeing
-        # about the order of one list is how a member is told the page is broken.
+    else:
+        # This runs on every sort, including the score sort. The gates decide WHO is in
+        # the list and the sort decides only the order; while this block sat behind
+        # `elif not score_requested`, choosing the score sort silently showed a member
+        # profiles their age, community and marital choices exclude. Two sorts of one
+        # page showing two populations is a visibility defect, not a ranking one.
         pool = _inside_preferences(saved_prefs)
         if not pool:
             try:
@@ -13338,8 +13341,9 @@ def advanced_search(
     # Sort raw matched profiles BEFORE expensive serialization/comparison (MV-018)
     score_by_id: Dict[str, dict] = {}
     if score_requested and viewer:
-        # One pass over the pool this route already filtered. Nothing is removed:
-        # a missed preference lowers a rank, it never hides a profile. The decay
+        # One pass over the pool this route already filtered and gated above. Nothing
+        # is removed here: the gates decided membership and this only orders what is
+        # left, so a missed nice-to-have cannot hide a profile. The decay
         # clock is a day bucket, so two pages of one list cannot disagree about
         # the order and duplicate or skip a row.
         score_as_of = _MS.as_of_bucket()
@@ -13363,10 +13367,12 @@ def advanced_search(
     else:
         items.sort(key=lambda u: str(u.get("created_at", "")), reverse=True)
 
-    if preferences["applied"]:
+    if preferences["applied"] and not score_requested:
         # Preferences are the primary key and the chosen sort breaks ties. sort() is
         # stable, so this reorders only across fit groups and never scrambles the
-        # order inside one.
+        # order inside one. The score sort is exempt because it is a ranker of its own:
+        # a count of met choices must not overrule it, or the member who asked for
+        # compatibility order gets a list ordered by something else.
         items.sort(key=lambda u: -prefs_met.get(str(u.get("tsap_id") or "").strip().upper(), 0))
 
     total_matched = len(items)
@@ -13450,8 +13456,11 @@ def advanced_search(
         # Which rule produced this order, said in the response rather than left to
         # the reader. The page renders its Best fit / Newest control from this, and
         # its one line about ordering, so a control and an order cannot disagree.
-        "ranking_basis": ("preferences_then_" if preferences["applied"] else "") +
-                         ("compatibility_score_v1" if score_by_id else
+        # The score sort names itself alone: it gates on the saved preferences (who is
+        # in the list) but its ORDER is the compatibility score, and a basis string
+        # that claimed otherwise would describe an order this route did not produce.
+        "ranking_basis": ("compatibility_score_v1" if score_by_id else
+                          ("preferences_then_" if preferences["applied"] else "") +
                           ("creation_time_descending" if sort == "new" else sort)),
         "compatibility_score_calculated": bool(score_by_id),
         "compatibility_score_version": "score-v1" if score_by_id else None,
