@@ -309,6 +309,17 @@ const TAP_PROBE = () => {
   return { swallowed, atBottom: Math.abs(scrollY + vh - document.documentElement.scrollHeight) < 2 };
 };
 
+/** The first-paint failure, naming the control, what it says and what covers it. */
+function firstPaintExplain(
+  where: string,
+  swallowed: Array<{ target: string; covering: string; at: string }>,
+): string {
+  return [
+    `${where}: a fixed layer is painted over a control before the visitor scrolls`,
+    ...swallowed.map((s) => `  ${s.covering} covers ${s.target} at ${s.at}`),
+  ].join("\n");
+}
+
 /** One failure message that reads like a bug report, not a count. */
 function explain(where: string, covers: Cover[]): string {
   return [
@@ -418,6 +429,36 @@ for (const lang of ["te", "en"] as const) {
         expect(probe.covers, explain(`${route} ${lang} @${w} ${barState}`, probe.covers)).toEqual([]);
       });
       }
+    }
+  }
+}
+
+/* THE FIRST PAINT, which neither loop above can see. Both of them call
+   settleAtEnd() before probing, so they measure the last screen of the document
+   and nothing else. At 390 the home search form's Min Age and Max Age selects sat
+   100% under the tab bar at scroll 0, in both languages, and every test in this
+   file was green because the probe had already scrolled them out from under it.
+   A strip reserved at the end of the page only helps content at the end of the
+   page, and a guard that only looks there cannot see a defect on the first one.
+   Same probes, no scroll.
+   It asserts on CONTROLS rather than on text, deliberately: the standard at the
+   top of this file makes text that scrolls clear legal, so a text probe at scroll
+   0 would fail every route for the tab bar sitting over body text. A control
+   under a fixed layer at first paint is the reachability question, and it is the
+   shape of the defect that was missed. */
+for (const lang of ["te", "en"] as const) {
+  for (const { w, h } of WIDTHS) {
+    for (const route of ROUTES) {
+      test(`no fixed layer covers a control at first paint: ${route} ${lang} @${w}`, async ({ page }) => {
+        await page.setViewportSize({ width: w, height: h });
+        await page.addInitScript((l) => localStorage.setItem("tsap_lang", l), lang);
+        await page.goto(localeHref(route, lang), { waitUntil: "domcontentloaded" });
+        await page.waitForTimeout(1200);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.waitForTimeout(200);
+        const probe = await page.evaluate(TAP_PROBE);
+        expect(probe.swallowed, firstPaintExplain(`${route} ${lang} @${w}`, probe.swallowed)).toEqual([]);
+      });
     }
   }
 }
