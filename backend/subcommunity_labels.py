@@ -62,7 +62,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Kanyaka Parameswari": "కన్యకా పరమేశ్వరి",  # S29; the community's own kuladevatha, written in Telugu by the community
         "Komati": "కోమటి",  # S14
         "Sadhu Chetty": "సాధు చెట్టి",  # S2
-        "Trivarnika Vysya": "Trivarnika Vysya",  # no Telugu source yet
+        "Trivarnika Vysya": "త్రివర్ణిక వైశ్య",  # S14; the article carries the community as its own section heading and calls them త్రివర్ణిక వైశ్యులు in its population sentence
     },
     "Balija": {
         "Gajula Balija": "గాజుల బలిజ",  # S13

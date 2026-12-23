@@ -34,7 +34,7 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
     "Kanyaka Parameswari": "కన్యకా పరమేశ్వరి",
     "Komati": "కోమటి",
     "Sadhu Chetty": "సాధు చెట్టి",
-    "Trivarnika Vysya": "Trivarnika Vysya",
+    "Trivarnika Vysya": "త్రివర్ణిక వైశ్య",
   },
   "Balija": {
     "Gajula Balija": "గాజుల బలిజ",

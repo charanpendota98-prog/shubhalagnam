@@ -43,21 +43,20 @@ TELUGU = re.compile(r"[\u0C00-\u0C7F]")
 #: Koitur), 161 -> 164; Telaganya went back to English on the composed rule, 164 -> 163;
 #: and Padma Velama went back, 163 -> 162, because nothing attests పద్మ for that
 #: community - the Velama page prints పద్మనాయక, which is a different compound.
-NAMES_FINGERPRINT = "c6d4ef1831a19104f0156476e75c763b396402ea46c7492ee0faaf81c19eadcd"
+NAMES_FINGERPRINT = "9380e357911cda7a49d1cd95e464eb4661ead07d0c72cd5daf8572219def01d7"
 MAP_ROWS = 192
-NAMED_ROWS = 153
+NAMED_ROWS = 154
 
 #: The source id beside each row, as signed off. A row may change its id, but only in a
 #: commit that moves this hash too, which is what makes the change visible in review.
-SOURCE_ID_FINGERPRINT = "cb6671bbbf8b7bcd60ff3b994742dbecc175edc7170154297188a3dada7caf4a"
+SOURCE_ID_FINGERPRINT = "ebed0dd69541d1c8afa7c1752887df77fe4c678d03c18a9dbb8e48bb191f4ec6"
 ENGLISH_ROWS = (
     "Bant", "Dhanujaya", "Dhobi", "Gampa Kamma", "Ganjam Reddy", "Godachati Kamma",
     "Gopala", "Gudati Reddy", "Hatagar", "Hattikankana", "Illuvellani Kamma",
     "Kabbili", "Madiga Dasari", "Mala Ayawaru", "Namdev Darji", "Padma Velama",
     "Pakanati Reddy", "Pandava Kalinga", "Pedakanti Reddy", "Penta Telaga",
     "Pokanati Reddy", "Raju Balija", "Renati Reddy", "Sadar", "Sadhu Balija",
-    "Samban", "Sarindla", "Shimpi", "Silavanth", "Sistla", "Trivarnika Vysya",
-    "Unnikankana", "Vaidiki Brahmin (Mulakanadu)", "Vaidiki Brahmin (Telaganya)",
+    "Samban", "Sarindla", "Shimpi", "Silavanth", "Sistla", "Unnikankana", "Vaidiki Brahmin (Mulakanadu)", "Vaidiki Brahmin (Telaganya)",
     "Vaidiki Brahmin (Velanadu)", "Vaidiki Brahmin (Venginadu)", "Vaniyan",
     "Vanniyar Raju", "Velnati Reddy",
 )
