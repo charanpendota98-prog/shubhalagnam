@@ -1,4 +1,5 @@
 import { apiDisplayMessage, readApiJson } from "@/lib/api";
+import { cache } from "react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { CHANNEL_STATS } from "@/lib/channels";
@@ -33,19 +34,41 @@ async function siteBase(): Promise<string> {
   return SITE;
 }
 
-async function fetchProfile(id: string) {
+/* ONE READ PER REQUEST, NOT THREE.
+   Three places used to read the same profile URL for one page view: this metadata
+   function, the 404 decision below, and the layout's title check. Each read spent a unit
+   of the backend's per-IP search budget, and the page is the only thing on the site that
+   spends it for an ordinary profile view.
+   `cache` is per-request only: between requests nothing is reused, so a profile that is
+   deleted or withdrawn between renders is still seen the next time. What changes is that
+   the reads inside one render share one GET instead of repeating it.
+   No cache on purpose otherwise: this is what the share link's title, description and OG
+   image are built from, and the read carries the render deadline (lib/server-read.mjs), so
+   a backend that accepts the connection and never answers costs this page its profile
+   metadata, not its render. */
+const readProfileRaw = cache(async (id: string): Promise<{ ok: boolean; status: number; body: string }> => {
   try {
-    /* No cache on purpose: a profile can be deleted or withdrawn between renders, and this
-       is what its share link's title, description and OG image are built from. The read
-       carries the render deadline (lib/server-read.mjs), so a backend that accepts the
-       connection and never answers costs this page its profile metadata, not its render. */
     const r = await serverReadNoStore(`${BACKEND}/api/search/${encodeURIComponent(id)}`);
-    if (!r.ok) return null;
-    const d = await readApiJson(r);
-    return (d && (d.profile || d)) as Record<string, any> | null;
+    return { ok: r.ok, status: r.status, body: await r.text() };
   } catch {
-    return null;
+    return { ok: false, status: 0, body: "" };
   }
+});
+
+/* A status of 0 means the read never answered; 502 keeps Response's constructor happy and
+   readApiJson treats it the same way it treated the thrown case before. */
+function rawAsResponse(raw: { ok: boolean; status: number; body: string }): Response {
+  return new Response(raw.body, {
+    status: raw.status >= 200 && raw.status <= 599 ? raw.status : 502,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+async function fetchProfile(id: string) {
+  const raw = await readProfileRaw(id);
+  if (!raw.ok) return null;
+  const d = await readApiJson(rawAsResponse(raw));
+  return (d && (d.profile || d)) as Record<string, any> | null;
 }
 
 /**
@@ -61,21 +84,16 @@ async function fetchProfile(id: string) {
 const PROFILE_NOT_FOUND = /profile[^.]*not found/i;
 
 export async function profileState(id: string): Promise<"found" | "missing" | "unknown"> {
-  try {
-    const r = await serverReadNoStore(`${BACKEND}/api/search/${encodeURIComponent(id)}`);
-    if (r.status === 404) {
-      const body = await r.text();
-      let detail = "";
-      try {
-        const parsed = JSON.parse(body) as { detail?: unknown };
-        detail = typeof parsed?.detail === "string" ? parsed.detail : "";
-      } catch { /* not JSON: not a profile answer */ }
-      return PROFILE_NOT_FOUND.test(detail) ? "missing" : "unknown";
-    }
-    return r.ok ? "found" : "unknown";
-  } catch {
-    return "unknown";
+  const raw = await readProfileRaw(id);
+  if (raw.status === 404) {
+    let detail = "";
+    try {
+      const parsed = JSON.parse(raw.body) as { detail?: unknown };
+      detail = typeof parsed?.detail === "string" ? parsed.detail : "";
+    } catch { /* not JSON: not a profile answer */ }
+    return PROFILE_NOT_FOUND.test(detail) ? "missing" : "unknown";
   }
+  return raw.ok ? "found" : "unknown";
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
