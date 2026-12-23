@@ -748,7 +748,7 @@ def _profile_deactivated(u: Optional[Dict]) -> bool:
     # married_fixed is unreachable here today (a married member is never serialized
     # to another member by any other path), and it stays: the belt-and-braces clause
     # is what stops it becoming reachable later without anyone noticing.
-    if str(u.get("status") or "").strip().lower() in {"deleted", "married_fixed"}:
+    if str(u.get("status") or "").strip().lower() in {"deleted", "married_fixed", "hidden", "inactive"}:
         return True
     return u.get("is_active") is False
 
@@ -787,6 +787,50 @@ def counterpart_unavailable(row: Dict, counterpart: Optional[Dict]) -> bool:
     return _profile_deactivated(counterpart) and _never_connected(row)
 
 
+UNAVAILABLE_MEMBER = "Unavailable member"
+
+
+def _counterpart_label(counterpart: Optional[Dict], member_visible: bool) -> str:
+    """The one label this counterpart gets, or "" when the member may be shown.
+
+    Erased is checked first and always says so. Erasure is a state the member chose
+    to be in and it is permanent, and reporting "unavailable" for an erased member
+    would tell a stranger the record still exists and is merely restricted.
+
+    Every other reason - staff-hidden, blocked, unapproved, masked, or anything
+    added later - shares the second label, so a stranger cannot tell a moderation
+    action from a member's own privacy choice. The reason stays in the audit log and
+    never in the response.
+    """
+    if _profile_erased(counterpart):
+        return REMOVED_MEMBER
+    return "" if member_visible else UNAVAILABLE_MEMBER
+
+
+_HISTORY_FIELDS = (
+    "request_id", "from_id", "to_id", "from_name", "to_name", "status", "created_at",
+    "status_at", "expires_at", "credit_spent", "credit_refunded", "revoked_at",
+)
+_QUEUE_FIELDS = ("owner_queued", "sender_queued", "queued_at", "recorded_at", "created_at")
+
+
+def member_request_view(row: Dict, *, hide_sender: bool = False, hide_recipient: bool = False) -> Dict:
+    """Keep the request history but never send stored personal copies of a hidden member."""
+    if not (hide_sender or hide_recipient):
+        return dict(row)
+    item = {key: row[key] for key in _HISTORY_FIELDS if key in row}
+    if hide_sender:
+        item["from_name"] = UNAVAILABLE_MEMBER
+    if hide_recipient:
+        item["to_name"] = UNAVAILABLE_MEMBER
+    # Notes, translated text, observations and unknown legacy fields may quote either party.
+    item.update(counterpart_unavailable=True, note="", note_en="", contact_shared=False)
+    if isinstance(row.get("notification_queue"), dict):
+        item["notification_queue"] = {key: row["notification_queue"][key] for key in _QUEUE_FIELDS
+                                      if key in row["notification_queue"]}
+    return item
+
+
 def inbox_for(user: Dict, users: List[Dict], interests: List[Dict],
               member_visible_fn=None) -> Dict:
     """Received requests — contact owner accept చేసిన తర్వాత మాత్రమే కనిపిస్తుంది."""
@@ -796,24 +840,22 @@ def inbox_for(user: Dict, users: List[Dict], interests: List[Dict],
     out = []
     for i in recv:
         req_user = next((u for u in users if u["tsap_id"] == i["from_id"]), None)
-        item = dict(i)
+        hidden = _profile_deactivated(req_user)
+        item = member_request_view(i, hide_sender=hidden)
         # Strip old numeric match/trust fields and generated reasons from persisted requests.
         for key in ("score", "match_score", "compatibility_score", "trust_score", "grade", "reasons"):
             item.pop(key, None)
         member_visible = (bool(member_visible_fn(req_user)) if member_visible_fn
                           else not _profile_deactivated(req_user))
-        item["requester"] = ({"full_name": REMOVED_MEMBER} if _profile_erased(req_user)
+        erased = _profile_erased(req_user)
+        label = _counterpart_label(req_user, member_visible)
+        item["requester"] = ({"full_name": REMOVED_MEMBER} if erased
                              else safe_user(req_user) if member_visible else {})
-        if _profile_erased(req_user):
-            item["from_name"] = REMOVED_MEMBER
-        elif not member_visible:
-            # Keep the request record but never reuse the name snapshot after the
-            # member is no longer eligible to be shown.
-            item["from_name"] = "Unavailable member"
-        # An erased member is shown as "Removed member", not as this neutral label:
-        # erasure is the permanent act and says so. This mask is for a hidden member
-        # who can come back.
-        item["counterpart_unavailable"] = (not member_visible and not _profile_erased(req_user))
+        if label:
+            item["from_name"] = label
+        # Erasure says so; every other reason shares one neutral label, and the
+        # shared label is what the row carries so nothing downstream re-derives it.
+        item["counterpart_unavailable"] = bool(label and not erased)
         if item["counterpart_unavailable"]:
             # The note is the member's own words to someone who never answered it.
             item["note"] = ""
@@ -846,20 +888,21 @@ def sent_for(user: Dict, users: List[Dict], interests: List[Dict],
     out = []
     for i in sent:
         to_user = next((u for u in users if u["tsap_id"] == i["to_id"]), None)
-        item = dict(i)
+        hidden = _profile_deactivated(to_user)
+        item = member_request_view(i, hide_recipient=hidden)
         # Do not surface legacy score labels or unreviewed generated reasons.
         # Factual observations on newly-created requests are neutral and explicit.
         for key in ("score", "match_score", "compatibility_score", "trust_score", "grade", "reasons"):
             item.pop(key, None)
         member_visible = (bool(member_visible_fn(to_user)) if member_visible_fn
                           else not _profile_deactivated(to_user))
-        item["profile"] = ({"full_name": REMOVED_MEMBER} if _profile_erased(to_user)
+        erased = _profile_erased(to_user)
+        label = _counterpart_label(to_user, member_visible)
+        item["profile"] = ({"full_name": REMOVED_MEMBER} if erased
                            else safe_user(to_user) if member_visible else {})
-        if _profile_erased(to_user):
-            item["to_name"] = REMOVED_MEMBER
-        elif not member_visible:
-            item["to_name"] = "Unavailable member"
-        item["counterpart_unavailable"] = (not member_visible and not _profile_erased(to_user))
+        if label:
+            item["to_name"] = label
+        item["counterpart_unavailable"] = bool(label and not erased)
         if item["counterpart_unavailable"]:
             item["note"] = ""
             item["note_en"] = ""

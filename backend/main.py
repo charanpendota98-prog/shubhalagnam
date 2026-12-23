@@ -8060,6 +8060,26 @@ def creator_campaign_status(identity: str, campaign_id: str, payload: dict, requ
         raise HTTPException(503, "Campaign could not be saved safely")
 
 
+def _linked_member_hidden(tsap_id: str) -> bool:
+    """Only matched member rows can withdraw attribution from a separate record."""
+    member = _find_user(str(tsap_id or "")) if tsap_id else None
+    return member is not None and interest_rules.profile_deactivated(member)
+
+
+def _referral_history_rows(rows: list, *, source_key: str, name_key: str, private_keys=()) -> list:
+    """Suppress display copies, not reward facts or the underlying accounting rows."""
+    return [{**{k: v for k, v in row.items() if k not in private_keys},
+             name_key: interest_rules.UNAVAILABLE_MEMBER}
+            if _linked_member_hidden(row.get(source_key)) else row for row in rows]
+
+
+def _member_referral_wallet(user, *, types=None, limit=100):
+    data = REFERRAL.wallet_statement(user, types=types, limit=limit)
+    data["entries"] = _referral_history_rows(data["entries"], source_key="from", name_key="from_name",
+                                              private_keys=("note",))
+    return data
+
+
 @app.get("/api/referral/{tsap_id}")
 def referral_home(tsap_id: str, request: Request = None):
     """
@@ -8069,6 +8089,9 @@ def referral_home(tsap_id: str, request: Request = None):
     user = _user_or_404(tsap_id)
     require_owner(request, tsap_id)
     d = referral_dashboard(user, DB_USERS)
+    d["recent_registrations"] = _referral_history_rows(
+        d["recent_registrations"], source_key="tsap_id", name_key="name", private_keys=("gender", "caste", "district"))
+    d["ledger"] = _referral_history_rows(d["ledger"], source_key="from", name_key="from_name", private_keys=("note",))
     d["share_kit"] = referral_share_kit(user)
     return d
 
@@ -8079,8 +8102,7 @@ def referral_wallet(tsap_id: str, request: Request = None, types: str = "", limi
     user = _user_or_404(tsap_id)
     require_owner(request, tsap_id)
     parts = [t for t in re.split(r"[^a-z_]+", (types or "").lower()) if t]
-    return REFERRAL.wallet_statement(user, types=parts or None,
-                                     limit=clamp_int(limit, "limit", 1, 500, 100))
+    return _member_referral_wallet(user, types=parts or None, limit=clamp_int(limit, "limit", 1, 500, 100))
 
 
 @app.get("/api/referral/{tsap_id}/rewards-wallet")
@@ -8115,7 +8137,7 @@ def referral_wallet_csv(tsap_id: str, request: Request = None):
 
     user = _user_or_404(tsap_id)
     require_owner(request, tsap_id)
-    data = REFERRAL.wallet_statement(user, types=None, limit=500)
+    data = _member_referral_wallet(user, limit=500)
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow(["date", "type", "description", "amount_inr", "balance_after_inr",
@@ -8147,7 +8169,9 @@ def referral_earnings(tsap_id: str, request: Request = None):
     """💎 Per-friend earnings explainer — stage, why, and what would have to happen next."""
     user = _user_or_404(tsap_id)
     require_owner(request, tsap_id)
-    return REFERRAL.earnings_explainer(user, DB_USERS)
+    data = REFERRAL.earnings_explainer(user, DB_USERS)
+    data["rows"] = _referral_history_rows(data["rows"], source_key="tsap_id", name_key="name")
+    return data
 
 
 @app.get("/api/referral/{tsap_id}/insights")
@@ -10333,6 +10357,13 @@ def interest_status(request_id: str, request: Request):
         require_owner(request, rec.get("to_id", ""))
     if _interest_pair_blocked(rec):
         raise HTTPException(403, "Request details are unavailable for this blocked pair")
+    viewer_id = str((token_from_request(request) or {}).get("tsap_id") or "").upper()
+    sender_id, recipient_id = (str(rec.get(key) or "").upper() for key in ("from_id", "to_id"))
+    rec = interest_rules.member_request_view(
+        rec,
+        hide_sender=viewer_id != sender_id and interest_rules.profile_deactivated(_find_user(sender_id)),
+        hide_recipient=viewer_id != recipient_id and interest_rules.profile_deactivated(_find_user(recipient_id)),
+    )
     queue_state = rec.get("notification_queue") if isinstance(rec.get("notification_queue"), dict) else None
     status = str(rec.get("status", "pending"))
     response_done = status in {"accepted", "declined", "expired", "withdrawn"}
@@ -10899,7 +10930,7 @@ def views_for(tsap_id: str, request: Request = None):
         vid = v.get("viewer_id")
         if vid and vid not in [x["tsap_id"] for x in unique_viewers]:
             vu = _find_user(vid)
-            if vu:
+            if not interest_rules.profile_deactivated(vu):
                 unique_viewers.append(vu)
     # A block ends the relationship in both directions (safety.is_blocked is
     # symmetric). Without this, a member who blocked you still appears by name in
@@ -15135,7 +15166,13 @@ def _public_story(rec: dict) -> dict:
 @app.get("/api/stories")
 def stories_list(limit: int = 20):
     """Public member-submitted stories that were approved for display; approval is not verification."""
-    rows = [row for row in A11.approved_stories(clamp_int(limit, "limit", 1, 50, 20))
+    def visible_story(row):
+        return not any(_linked_member_hidden(row.get(key)) for key in ("tsap_id", "partner_id"))
+
+    # Main's approval predicate already fails closed for hidden, inactive and banned
+    # members; the stack's linked-member check covers the partner a story names, which
+    # that predicate cannot see. Both are kept, because they answer different questions.
+    rows = [row for row in A11.approved_stories(clamp_int(limit, "limit", 1, 50, 20), visible=visible_story)
             if _is_approved_profile(_find_user(str(row.get("tsap_id") or "").strip().upper()))]
     return {"success": True, "count": len(rows), "stories": [_public_story(row) for row in rows],
             "publication_note": "Stories are member-submitted and moderated for publication; identity and relationship details are not independently verified."}
