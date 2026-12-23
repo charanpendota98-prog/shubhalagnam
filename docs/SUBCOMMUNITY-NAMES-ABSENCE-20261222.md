@@ -96,6 +96,19 @@ Not another search. These, specifically:
 
 A machine translation of an English article; a script converter run over the English spelling; a blog with no named author; a name built from the English spelling; an English colonial ethnography (Thurston) that gives the word but not in Telugu. Those are the sources that exist for most of the 30, and they are why the rows are empty.
 
+## The register is exhausted for the twenty-one, checked 23 December 2026
+
+The twenty-one rows with no Telugu form found were read against the register again on 23 December, source by source rather than by searching the web, because the register is where a name already paid for would be. It gave nothing, and the sources tried are these, so the next lane starts from the list rather than from the beginning:
+
+- **S20, te.wikipedia మాల** is an 842-character stub and carries no sub-group names, so Mala Ayawaru and Sarindla get nothing from it.
+- **S25, the AP Scheduled Castes list**, and **S12, the SC order list**, enumerate communities without sub-groups; Samban, Mala Ayawaru and Sarindla appear only as English labels or not at all.
+- **S19, te.wikipedia మాదిగదాసు**, now points at the 2019 snapshot because the live page is gone, and it names the community only in its title.
+- **S32, te.wikipedia యాదవ**, has no గోపాల; **S7, జంగం**, has no సిలవంత్; **S13, విశ్వబ్రాహ్మణ**, and **S36, Dharshini News**, carry no బలిజ sub-divisions.
+- **S4, te.wikipedia బ్రాహ్మణ**, names తెలగాణ్యులు and the నాడు branch words but joins none of them, which is why Telaganya, Mulakanadu and Venginadu stay English.
+- **S10, ఔచిత్యమ్**, lists పోకనాటి among bare branch names and never joins it to రెడ్డి.
+
+**What that closes and what it does not.** The register is closed for these rows: every entry that covers their parent community has been read, and none of them prints the name. What remains open is not the register but two kinds of source the lane has not read - a community association publishing its own sub-division names in Telugu (route 3 below), and a Telugu newspaper feature on one of these communities (route 4). Those are new evidence, not a second pass over what we have, and nobody should re-read the register looking for them.
+
 ## The tiebreak, when no state list carries the name
 
 **Where no state list carries the name, the named-author source wins.** The state lists are the first authority wherever they have anything to say: two names in one entry are one community, two entries are two communities. When they say nothing about a name, the source with a named author and an editorial standard decides it, ahead of a community association site. That is the rule that decided Chitteti (చిట్టెపు), Deshathi (దేసట్టి), Motati (మోటాటి) and Neravati (నెరవాటి): the Telugu research monthly ఔచిత్యమ్ in each case, against the community site greatreddys. It is written down here so the next six are not decided by whoever happens to be on shift.
