@@ -9,8 +9,10 @@ build was green is a bigger decision than a gate is allowed to make.
 
 READ-ONLY. Both ledgers are opened read-only (sqlite mode=ro, JSON read).
 
-EXIT: 0 everything recorded or exempt; 3 refused, one line per problem; 2 the gate could not see its
-subject (missing manifest, unreadable ledger), which is also a refusal.
+EXIT: 0 everything recorded or exempt; 3 refused, one line per problem. There is no third code: a
+missing manifest, a missing migrations directory and an unreadable ledger are all refusals and all
+exit 3, because a gate that cannot see its subject must not pass and must not be distinguishable
+from a gate that saw a problem.
 
 WHERE IT RUNS: early in mv-flip.sh, before the new colour is started and long before the old backend
 is stopped, so a refusal costs nothing public.

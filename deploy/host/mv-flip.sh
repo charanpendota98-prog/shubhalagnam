@@ -329,8 +329,13 @@ say "cold-tree identity: front tree is exactly its manifest, backend tree is exa
 # Caddy untouched, no public gap. A gate that ran later could only refuse into a 502.
 MV_MIG_STATE_DIR="${MV_MIG_STATE_DIR:-/home/ubuntu/manavivaha-data/state}"
 MV_MIG_STORE="${MV_MIG_STORE:-/home/ubuntu/manavivaha-data/state/data_db.json}"
+if [ -z "${COLD_BACK:-}" ]; then
+  say "migration gate: COLD_BACK is not set at this point, so the release migrations directory cannot be named -> nothing started, Caddy untouched"
+  result "did_not_start" "migration gate refused: COLD_BACK was not set when the gate ran, so the directory holding this release migrations could not be named; nothing started, old colour serving, Caddy untouched" ""
+  exit 2
+fi
 if ! python3 /home/ubuntu/bin/mv-migration-gate.py \
-      --migrations-dir "${COLD_BACK:-/nonexistent-tree}/backend/migrations" \
+      --migrations-dir "$COLD_BACK/backend/migrations" \
       --manifest /home/ubuntu/bin/migrations.manifest.json \
       --state-dir "$MV_MIG_STATE_DIR" --store "$MV_MIG_STORE"; then
   say "migration gate: a migration in this release is not recorded by its store and is not exempt -> nothing started, old colour serving, Caddy untouched"
