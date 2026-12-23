@@ -15038,12 +15038,25 @@ def channels_links(caste: str = "", gender: str = "", state: str = "", district:
 #              voice · gamify · boost · support)
 # ============================================================================
 @app.get("/api/gothram/check")
-def gothram_check(a: str, b: str):
-    """Compare only active public profiles; never expose their raw gothram or decide eligibility."""
+def gothram_check(a: str, b: str, request: Request = None):
+    """Compare only active public profiles; never expose their raw gothram or decide eligibility.
+
+    Gothram is public under a member's default mode and withheld under per-viewer, so the
+    answer to "same or different" is a disclosure of the field itself, one bit at a time:
+    a caller learns whether a member they cannot see shares their gothram. The route asks
+    the same visibility question /api/search asks for that field for that caller, so it
+    stays public where the field is public and refuses where the member withheld it -
+    with the same 404 the not-approved arm already returns, so the refusal says nothing
+    about which reason applied.
+    """
     a_id, b_id = str(a or "").strip().upper(), str(b or "").strip().upper()
     me, other = _find_user(a_id), _find_user(b_id)
+    identity = token_from_request(request) if request is not None else None
+    viewer_id = str((identity or {}).get("tsap_id") or "").strip().upper()
     if (not _is_approved_profile(me) or not _is_approved_profile(other)
-            or safety.is_blocked(a_id, b_id, DB_BLOCKS)):
+            or safety.is_blocked(a_id, b_id, DB_BLOCKS)
+            or not PROFILE_GRANTS.birth_public_visible(a_id, viewer_id, surface="gothram_check")
+            or not PROFILE_GRANTS.birth_public_visible(b_id, viewer_id, surface="gothram_check")):
         raise HTTPException(404, "రెండు active, approved public profile IDs అవసరం")
     comparison = A11.gothram_check(me, other)
     return {"success": True, "a": a_id, "b": b_id,
