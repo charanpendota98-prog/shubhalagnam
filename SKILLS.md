@@ -395,6 +395,21 @@ with four type errors that a build would have caught in seconds, because the lan
 had no `node_modules` and said so. The gate is the backstop. A lane that can build does not push
 an unbuilt branch in the first place.
 
+### A backend test that is a script, and the exit code that lies in both directions
+
+A backend test file that defines tests but calls none of them passes under pytest and proves
+nothing. The matrix runs `backend/test_*.py` as a script, so a file with its own `check()` harness
+and its own `__main__` is executed correctly by CI - but `pytest` on the same file collects nothing
+and exits 5 with "no tests ran". Treat exit 5 as a false red, and check whether the file is a
+script before believing either result. The shape to look for: no `def test_` functions, a
+module-level harness, and an `if __name__ == '__main__'` block.
+
+It cuts both ways, which is why it is written down: `backend/test_astro_guna_oracle.py` has 37
+assertions and prints `{"pass": 37, "fail": []}` when run as a script, and collects as ZERO tests
+under pytest - so the same file reads as a broken suite or as a silent pass depending on how it is
+invoked. `ci.yml` runs them as scripts and `scripts/backend-scripts-run-something.test.mjs` checks
+the shape, so the mechanism exists; this paragraph is for the human reading a log.
+
 ## 17. Checklists
 
 **A release, branch to main.** 1. `git fetch origin` and rebase onto current
