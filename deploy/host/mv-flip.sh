@@ -394,13 +394,44 @@ start_new_colour(){
     $PM2 delete "$NB_APP" >/dev/null 2>&1
     return 1
   fi
-  say "new backend answers on $NB_PORT after ${NB_READY_S}s; now starting the new frontend on $NF_PORT"
+  # A LISTENING BACKEND IS NOT A BACKEND THAT ANSWERS THE READ THE PRERENDER MAKES.
+  # Measured on dd05420d: the front began serving at 03:35:14 and the new backend answered
+  # /api/health at 03:35:09. The first /safety prerender landed in that gap, its read timed out at
+  # 800ms, and the page baked an empty select - one option list with zero entries in 104KB of HTML
+  # - and sat wrong for 9h45m because ISR only re-renders on the first request after expiry.
+  # /api/health is not that read: it answers before the store, the queues and the community
+  # snapshot are warm. So the front does not start until the real read answers INSIDE the page's
+  # own budget, and a backend that never manages it fails the flip instead of baking a bad page.
+  REAL_READ_PATH="/api/safety/tips"
+  REAL_READ_BUDGET_MS=800
+  NB_READ_MS=""
+  local last_code=000 last_ms=0
+  for i in $(seq 1 30); do
+    out=$(curl -s -m 5 -o "$R/realread.json" -w '%{http_code} %{time_total}'           "http://127.0.0.1:${NB_PORT}${REAL_READ_PATH}" 2>/dev/null || echo "000 0")
+    last_code=${out%% *}; last_ms=$(python3 -c "print(int(float('${out##* }' or 0)*1000))" 2>/dev/null || echo 0)
+    if [ "$last_code" = "200" ] && [ "$last_ms" -le "$REAL_READ_BUDGET_MS" ] &&        python3 -c "import json,sys;d=json.load(open(sys.argv[1]));sys.exit(0 if d else 1)" "$R/realread.json" 2>/dev/null; then
+      NB_READ_MS=$last_ms
+      break
+    fi
+    sleep 2
+  done
+  if [ -z "${NB_READ_MS:-}" ]; then
+    say "the new backend answered /api/health but ${REAL_READ_PATH} never answered inside the ${REAL_READ_BUDGET_MS}ms the /safety prerender allows (last: HTTP ${last_code} in ${last_ms}ms over 60s); the new front was never started and the old colour is untouched"
+    $PM2 delete "$NB_APP" >/dev/null 2>&1
+    return 2
+  fi
+  say "real read ${REAL_READ_PATH} answered in ${NB_READ_MS}ms on $NB_PORT after ${NB_READY_S}s (the /safety prerender budget is ${REAL_READ_BUDGET_MS}ms); now starting the new frontend on $NF_PORT"
   $PM2 start "$NF_ECO" >/dev/null 2>&1
   return 0
 }
 # <<< start-new-colour
 if ! start_new_colour; then
-  result "did_not_flip" "the new backend never answered on $NB_PORT; the new front was never started, the old colour is serving, Caddy untouched" ""
+  rc=$?
+  if [ "$rc" = "2" ]; then
+    result "did_not_flip" "the new backend answered /api/health on $NB_PORT but its real read /api/safety/tips never answered inside the 800ms the /safety prerender allows; the new front was never started, so no page was baked empty, the old colour is serving, Caddy untouched" ""
+  else
+    result "did_not_flip" "the new backend never answered on $NB_PORT; the new front was never started, the old colour is serving, Caddy untouched" ""
+  fi
   say "ABORT staggered start"; exit 1
 fi
 if seen=$(wait_bid "$NF_PORT" "$EXPECT"); then
