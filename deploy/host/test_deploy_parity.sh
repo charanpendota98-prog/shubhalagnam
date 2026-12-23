@@ -27,6 +27,13 @@ PAIRS="
 deploy/oci/mv-backup.sh|mv-backup.sh
 deploy/host/mv-flip.sh|mv-flip.sh
 deploy/host/mv-flip-refusals.sh|mv-flip-refusals.sh
+deploy/host/mv-pm2.sh|mv-pm2.sh
+deploy/host/mv-postflip-checks.sh|mv-postflip-checks.sh
+deploy/host/mv-postflip-pages.py|mv-postflip-pages.py
+deploy/host/mv-release-drift.sh|mv-release-drift.sh
+deploy/host/mv-store-count.py|mv-store-count.py
+deploy/host/mv-verify-tree.sh|mv-verify-tree.sh
+deploy/host/store_subset.py|store_subset.py
 "
 
 while [ $# -gt 0 ]; do
