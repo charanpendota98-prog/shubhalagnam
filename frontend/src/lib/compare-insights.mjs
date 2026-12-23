@@ -78,6 +78,19 @@ export function differenceRows(matrix) {
  * @param {Check[]} checks
  * @returns {{ met: number, notMet: number, total: number }}
  */
+/**
+ * Rows a member has withheld. A withheld field is not a comparison result and must
+ * not be dropped: a missing row reads as a field the member never filled in, which
+ * is the opposite of "they share it only with people they choose". Returned in the
+ * same shape as preferenceNotes so both render through one list.
+ */
+export function withheldNotes(checks) {
+  const rows = Array.isArray(checks) ? checks : [];
+  return rows
+    .filter((row) => row?.status === "withheld")
+    .map((row) => ({ key: String(row.key || ""), label: String(row.label || ""), note: String(row.note || ""), note_te: row.note_te, met: null, withheld: true }));
+}
+
 export function tallyPreferences(checks) {
   const rows = Array.isArray(checks) ? checks : [];
   let met = 0;
