@@ -255,14 +255,29 @@ store_proof(){ # $1 = label -> one line: doc_hash, sha256, and the store it read
   # non-path there made this helper declare the store unresolvable at the one moment it mattered.
   case "$st" in /*) ;; *) st="" ;; esac
   [ -n "$st" ] && sudo -n test -f "$st" || st=""
+  # FOUR SOURCES, in order: the flip's own path, the path cached by the pre call, the old backend's
+  # environment, the new backend's environment. The post read must not depend on a process the flip
+  # has already stopped - that is exactly what made the completed flip's post proof UNRESOLVED while
+  # the pre side resolved. The cache test goes through sudo for the same reason the read does: the
+  # state directory is 0700 app-user, so a plain [ -f ] as the deploy user answers no.
+  if [ -z "$st" ] && [ -n "${STORE_PATH_CACHED:-}" ] && sudo -n test -f "${STORE_PATH_CACHED}"; then
+    st="$STORE_PATH_CACHED"
+  fi
   if [ -z "$st" ]; then
-    pid=$(sudo -n ss -lptnH "sport = :$OB_PORT" 2>/dev/null | grep -oE 'pid=[0-9]+' | head -1 | cut -d= -f2)
-    [ -n "$pid" ] && st=$(sudo -n sh -c "tr '\0' '\n' < /proc/$pid/environ" 2>/dev/null | sed -n 's/^TSAP_DB_FILE=//p' | head -1)
+    local port pid
+    for port in "$OB_PORT" "$NB_PORT"; do
+      pid=$(sudo -n ss -lptnH "sport = :$port" 2>/dev/null | grep -oE 'pid=[0-9]+' | head -1 | cut -d= -f2)
+      if [ -n "${pid:-}" ]; then
+        st=$(sudo -n sh -c "tr '\0' '\n' < /proc/$pid/environ" 2>/dev/null | sed -n 's/^TSAP_DB_FILE=//p' | head -1)
+        [ -n "$st" ] && break
+      fi
+    done
   fi
   if [ -z "$st" ] || ! sudo -n test -f "$st"; then
     printf '%s doc_hash=UNRESOLVED sha256=UNRESOLVED (no store path could be resolved)\n' "$label"
     return 0
   fi
+  STORE_PATH_CACHED="$st"
   doc=$(sudo -n python3 /home/ubuntu/bin/mv-store-count.py --store "$st" 2>/dev/null | sed -n 's/.*doc_hash=//p' | head -1)
   sha=$(sudo -n sha256sum "$st" 2>/dev/null | awk '{print $1}')
   printf '%s doc_hash=%s sha256=%s store=%s\n' "$label" "${doc:-UNREADABLE}" "${sha:-UNREADABLE}" "$st"
