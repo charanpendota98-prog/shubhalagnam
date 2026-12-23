@@ -16643,19 +16643,17 @@ def api_profile_gender_confirm(payload: dict, request: Request):
 GENDER_CONFIRMATION_CHANNELS = ("phone", "in_person", "whatsapp", "email", "other")
 
 
-@app.post("/api/admin/profile/{tsap_id}/gender-confirmation")
-def api_admin_gender_confirmation(payload: dict, request: Request, tsap_id: str):
-    """Staff record what the member told them. Not the same claim as the member's own.
+def _record_gender_confirmation(tsap_id: str, payload: dict, actor: str) -> Dict[str, Any]:
+    """Record what a member told staff about their own gender, whoever recorded it.
 
-    Most members cannot sign in yet, so their answer arrives by phone or in person.
-    The record says exactly that - who was told what, on what day, by which member of
-    staff - and never that the member confirmed something on the site, because they
-    did not. It does not write the gender either: it settles or blocks the row the
-    same way the member's own confirmation does, and a change still goes through the
-    correction route with a trail.
+    One body of code for both doors: the admin key path and the console path differ only
+    in how the caller was authenticated and how the actor is named. The record says
+    exactly what happened - who was told what, on what day, by which channel, and which
+    member of staff wrote it down - and never that the member confirmed something on the
+    site, because they did not. It does not write the gender either: it settles or blocks
+    the row the same way the member's own confirmation does, and a change still goes
+    through the correction route with a trail.
     """
-    role = require_admin(request)
-    actor = _control_actor(request, role)
     d = payload or {}
     clean_id = str(tsap_id or "").strip().upper()
     user = _find_user(clean_id)
@@ -16707,6 +16705,28 @@ def api_admin_gender_confirmation(payload: dict, request: Request, tsap_id: str)
             "recorded_gender": value, "channel": channel, "said_on": said_date,
             "matches_record": value == str(user.get("gender") or ""),
             "blocked": _gender_review_block(user), "actor": actor, "recorded_as": sentence}
+
+
+@app.post("/api/admin/profile/{tsap_id}/gender-confirmation")
+def api_admin_gender_confirmation(payload: dict, request: Request, tsap_id: str):
+    """Staff record what the member told them, through the admin key path."""
+    role = require_admin(request)
+    return _record_gender_confirmation(tsap_id, payload, _control_actor(request, role))
+
+
+@app.post("/api/control/profile/{tsap_id}/gender-confirmation")
+def control_gender_confirmation(payload: dict, request: Request, tsap_id: str):
+    """The same recording, from the console, on a control session.
+
+    The queue row cannot be settled without this: a held row has no way out, and the
+    admin-key route is not reachable from a control session. This adds a door rather
+    than widening the admin guard, so nothing else inherits a permission it was not
+    written for. The body of the work is the same function the admin route calls.
+    """
+    item = _control_write_guard(request, roles=_CONTROL_WRITE_ROLES)
+    actor = "control:" + str(item.get("username") or "staff")
+    return _record_gender_confirmation(tsap_id, payload, actor)
+
 
 
 @app.post("/api/admin/profile/{tsap_id}/correction")
