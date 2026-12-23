@@ -118,6 +118,10 @@ export default function MePage() {
   // What the reviewer wrote, and when. Shown verbatim: it is their words, written
   // for the member now that the prompt asks for that, and we do not soften it.
   const [rejectInfo, setRejectInfo] = useState<{ note: string; at: string } | null>(null);
+  // Who hid the profile, when it was not the member. The site team and the report-review
+  // flag both leave the member hidden and signed in, so this page is the only place they
+  // can find out; the staff note stays internal and is never rendered.
+  const [hiddenBy, setHiddenBy] = useState<"member" | "staff" | "report_review" | "">("");
   const [restoring, setRestoring] = useState(false);
   const [visibilityMsg, setVisibilityMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -161,6 +165,8 @@ export default function MePage() {
       // badge cannot say one thing and the rest of the page another.
       const state = memberVisibility(data.profile);
       setVisibility(state);
+      const by = String(data.profile.hidden_by || "").trim().toLowerCase();
+      setHiddenBy(by === "staff" || by === "report_review" || by === "member" ? by : "");
       if (state === "rejected") {
         setRejectInfo({
           note: String(data.profile.reject_note || "").trim(),
@@ -416,7 +422,27 @@ export default function MePage() {
               ) : null}
             </div>
           )}
-          {visibility === "hidden" && (
+          {visibility === "hidden" && (hiddenBy === "staff" || hiddenBy === "report_review") && (
+            // The Telugu below is everyday Telugu written for this notice, not a
+            // transliteration, and it waits on the same native-speaker check as the
+            // rest of the member-facing copy. Short and non-accusatory: the member may
+            // be entirely innocent and is certainly uninformed. It promises no button,
+            // because a hold is not the member's to lift - the restore route refuses the
+            // same field this notice branches on.
+            <div className="w-full rounded-2xl border border-amber-200 bg-amber-50 p-3 text-[12px] text-amber-900">
+              <div className="font-bold">
+                {te ? "మీ ప్రొఫైల్ ఎందుకు దాచబడింది" : "Why your profile is hidden"}
+              </div>
+              <p className="mt-1">
+                {hiddenBy === "staff"
+                  ? (te ? "సైట్ టీమ్ మీ ప్రొఫైల్‌ను వెతుకుడు నుంచి దాచింది. టీమ్ రివ్యూ చేసే వరకు అది దాచబడి ఉంటుంది. సపోర్ట్ టికెట్ తెరిస్తే వారు మీతో కలిసి చూస్తారు."
+                        : "The site team has hidden your profile from search. It stays hidden until the team reviews it. Open a support ticket and they will look at it with you.")
+                  : (te ? "మీ ప్రొఫైల్ గురించి వచ్చిన ఫిర్యాదు రివ్యూ జరుగుతోంది, అందుకే అది వెతుకుడులో కనిపించదు. ఆ రివ్యూ పూర్తయ్యే వరకు అది దాచబడి ఉంటుంది. ఏమైనా చెప్పాలంటే సపోర్ట్ టికెట్ తెరవండి."
+                        : "A report about your profile is being reviewed, so it is not in search. It stays hidden until that review finishes. Open a support ticket if you want to add anything.")}
+              </p>
+            </div>
+          )}
+          {visibility === "hidden" && hiddenBy !== "staff" && hiddenBy !== "report_review" && (
             <button type="button"
               onClick={() => { void showProfileAgain(); }}
               disabled={restoring}
