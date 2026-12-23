@@ -476,6 +476,11 @@ export default function Dashboard() {
 
   const owner = me?.role === "owner";
   const financeAccess = owner || me?.role === "finance";
+  // Who may hide a member is the server's call (main._CONTROL_WRITE_ROLES). Everyone who
+  // can hide can see the holds they create - an action with no view of its own consequence
+  // is how the original gap started. Clearing a hold carries a name, so it stays narrower.
+  const canHideMembers = ["owner", "worker", "moderator", "support"].includes(String(me?.role || ""));
+  const canClearHolds = owner || me?.role === "moderator";
   const gotoLogin = useCallback(() => {Object.keys(queueSequences.current).forEach(k=>queueSequences.current[k]++);setMe(null);setAn(null);setQueue([]);setReports([]);setStoryQueue([]);setSpotlights([]);setPayouts([]);router.push("/control/login");}, [router]);
   const resetGrantForm = () => {
     setGrantPlanCode("");
@@ -2641,7 +2646,7 @@ export default function Dashboard() {
             <div className="flex flex-wrap gap-2">
               {(owner
                 ? (["pending", "approved", "rejected", "hidden", "all"] as const)
-                : (me?.role === "moderator" ? (["pending", "hidden"] as const) : (["pending"] as const))
+                : (canHideMembers ? (["pending", "hidden"] as const) : (["pending"] as const))
               ).map((s) => (
                 <button type="button"
                   key={s}
@@ -2710,15 +2715,21 @@ export default function Dashboard() {
                               : tr("సైట్ టీమ్ హోల్డ్", "Site-team hold")}
                             {q.hidden_reason ? ` · ${q.hidden_reason}` : ""}
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => releaseHold(q.tsap_id)}
-                            disabled={busyId === q.tsap_id}
-                            aria-label={`${tr("హోల్డ్ తీసేయండి", "Clear hold")} ${q.full_name}`}
-                            className="min-h-11 whitespace-nowrap rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs disabled:opacity-50"
-                          >
-                            {tr("హోల్డ్ తీసేయండి", "Clear hold")}
-                          </button>
+                          {canClearHolds ? (
+                            <button
+                              type="button"
+                              onClick={() => releaseHold(q.tsap_id)}
+                              disabled={busyId === q.tsap_id}
+                              aria-label={`${tr("హోల్డ్ తీసేయండి", "Clear hold")} ${q.full_name}`}
+                              className="min-h-11 whitespace-nowrap rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs disabled:opacity-50"
+                            >
+                              {tr("హోల్డ్ తీసేయండి", "Clear hold")}
+                            </button>
+                          ) : (
+                            <span className="text-[11px] font-bold text-slate-500">
+                              {tr("తీసేయాలంటే మోడరేటర్ కావాలి", "A moderator can clear this")}
+                            </span>
+                          )}
                         </>
                       ) : <span className="text-xs font-bold capitalize text-slate-500">{q.status}</span>}
                     </div>
