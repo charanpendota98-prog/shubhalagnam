@@ -2001,10 +2001,13 @@ def confirm_complaint_contact(token: str) -> Tuple[bool, str, Dict[str, Any]]:
             if expires is not None and datetime.utcnow() > expires.replace(tzinfo=None):
                 return False, "This link has expired.", {}
             if ver.get("status") == "confirmed":
-                return True, "confirmed", copy.deepcopy(rec)
+                # Single use. A replay is not a second confirmation and must not
+                # read as one: the record is already where it needs to be.
+                return False, "This link has already been used.", copy.deepcopy(rec)
             rec["contact_verified"] = True
             ver["status"] = "confirmed"
             ver["confirmed_at"] = _utc_iso()
+            ver["used"] = True
             rec["contact_verification"] = ver
             if not save_state():
                 return False, "Could not save the confirmation.", {}

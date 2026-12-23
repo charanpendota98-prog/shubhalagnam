@@ -511,3 +511,36 @@ def test_a_reply_is_sent_only_after_the_address_is_confirmed(client, monkeypatch
     assert t["reply_delivery"]["status"] == "email_sent" and t["status"] == "answered"
     assert len(sent) == before + 1 and sent[-1][0] == "person@example.test"
     assert client.get("/api/complaints/%s/status" % ref).json()["status"] == "answered"
+
+
+def test_a_refused_reply_leaves_the_ticket_exactly_as_it_was(client, monkeypatch):
+    """A refusal must not be a half-action: no status change, no message, no mail."""
+    sent = _capture_mail(monkeypatch)
+    made = client.post("/api/complaints", json=_complaint(contact="person@example.test")).json()
+    ref = made["reference"]
+    before = [t for t in E.list_admin_tickets("all") if t["ticket_id"] == ref][0]
+    mail_before = len(sent)
+    r = client.post("/api/admin/support/tickets/%s/reply" % ref,
+                    json={"reply": "Synthetic reply", "public_action": "reply_email"}, headers=ADMIN)
+    assert r.status_code == 400
+    after = [t for t in E.list_admin_tickets("all") if t["ticket_id"] == ref][0]
+    assert after["status"] == before["status"] == "open"
+    assert len(after["messages"]) == len(before["messages"])
+    assert after.get("reply_delivery") == before.get("reply_delivery")
+    assert len(sent) == mail_before
+
+
+def test_the_confirmation_link_cannot_be_used_twice(client, monkeypatch):
+    sent = _capture_mail(monkeypatch)
+    made = client.post("/api/complaints", json=_complaint(contact="person@example.test")).json()
+    ref = made["reference"]
+    token = sent[-1][2].split("token=")[1].split()[0].strip()
+    assert client.get("/api/complaints/verify?token=%s" % token).status_code == 200
+    mail_after_first = len(sent)
+    second = client.get("/api/complaints/verify?token=%s" % token)
+    assert second.status_code == 400, second.text
+    assert "already been used" in second.text
+    assert len(sent) == mail_after_first, "a replay must not send anything"
+    ticket = [t for t in E.list_admin_tickets("all") if t["ticket_id"] == ref][0]
+    assert ticket["contact_verified"] is True
+    assert ticket["contact_verification"]["status"] == "confirmed"
