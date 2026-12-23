@@ -30,6 +30,20 @@ export default function StickyCTA() {
   const pathname = useBasePathname();
   const { lang } = useLang();
 
+  /* The label wraps and the bar grows with the text instead of clipping it.
+     At the browser's default text size the bar stays 65px and nothing moves;
+     with the reader's text size doubled the label takes a second line and the
+     bar rises to fit it, because the measured height is published below and the
+     page reserves whatever it measures. Truncating was the alternative and it
+     answers low vision by making the label shorter, which is the wrong trade.
+
+     The size is written in rem on purpose: the icons beside it are rem-based
+     already, so an absolute 10px label stayed 10px while the icon doubled with
+     the reader's text size, and the label ended up the smallest thing in the
+     bar it is supposed to name. overflow-wrap:anywhere rather than break-words,
+     because a Telugu label is one long word: break-words has nowhere to break it
+     and the five labels ran into each other at doubled text. */
+
   /* The tab bar's real height is 65px plus the iOS home-indicator inset, and the
      inset is only non-zero when the browser reports one. Publish the measured
      height so the page can reserve exactly that much space: a guessed 64px left
@@ -62,7 +76,7 @@ export default function StickyCTA() {
 
   return (
     <nav ref={navRef} className="mobile-bottom-nav no-print lg:hidden border-t border-gold/30 bg-white/95 backdrop-blur-md shadow-lg" aria-label={lang === "te" ? "ఫోన్ నావిగేషన్" : "Mobile navigation"}>
-      <div className="mx-auto flex h-[64px] max-w-lg items-center justify-around px-1.5">
+      <div className="mx-auto flex min-h-[64px] max-w-lg items-stretch justify-around px-1.5">
         {BOTTOM_NAV.map((item) => {
           const active = item.href === "/"
             ? pathname === "/"
@@ -72,11 +86,11 @@ export default function StickyCTA() {
             <Link
               key={item.href}
               href={item.href}
-              className="group flex flex-col items-center justify-center flex-1 h-full gap-0.5"
+              className="group flex flex-col items-center justify-center flex-1 gap-0.5"
               aria-current={active ? "page" : undefined}
             >
               <span
-                className={`flex items-center justify-center w-9 h-7 rounded-full transition-all duration-200 ${
+                className={`flex items-center justify-center w-9 h-7 max-w-full shrink-0 rounded-full transition-all duration-200 ${
                   active ? "bg-maroon-soft scale-110" : "group-active:bg-gray-100"
                 }`}
               >
@@ -88,7 +102,7 @@ export default function StickyCTA() {
                   aria-hidden="true"
                 />
               </span>
-              <span className={`text-[10px] tracking-tight truncate transition-colors ${active ? "font-extrabold text-maroon" : "font-bold text-gray-600 group-hover:text-maroon/70"}`}>
+              <span className={`block w-full px-0.5 text-[0.625rem] tracking-tight text-center leading-tight [overflow-wrap:anywhere] transition-colors ${active ? "font-extrabold text-maroon" : "font-bold text-gray-600 group-hover:text-maroon/70"}`}>
                 {lang === "te" ? item.te : item.en}
               </span>
             </Link>
