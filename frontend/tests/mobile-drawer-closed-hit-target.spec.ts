@@ -194,49 +194,35 @@ test('the guard reports a control left hit-testable in a closed panel', async ({
  * contrast problem and a green run. Page-wide, the exemption has to name the
  * exact nodes it covers, which is what `data-drawer-group` is for.
  *
- * One finding is pre-existing and is NOT fixed here: the drawer's three group
- * labels ("Menu", "Explore", "Partners") are 10px uppercase in gold-deep on the
- * cream panel and fail color-contrast (serious) at every width in both
- * languages. It is in markup this patch does not touch - verified by running
- * this same scan against the parent commit rebuilt separately, which reports
- * the identical three nodes. It is reported separately rather than fixed inside
- * a header patch. The exemption is anchored to `data-drawer-group` on those
- * labels, NOT to a utility class: a class is a styling decision that can move,
- * and a class-keyed exemption would silently cover any other element that
- * happened to carry it. Every node of the violation must be one of the labels,
- * or the violation is not exempt.
+ * The drawer's three group labels ("Menu", "Explore", "Partners") used to fail
+ * color-contrast (serious) at every width in both languages: 10px uppercase in gold-deep
+ * (#B8912A), which measures 2.90:1 on the panel's rendered rgb(255,253,248). They now use the palette's own
+ * text-safe gold, --ds-gold-text (#8A6A1F), which measures 4.96:1 on the same background. The size, weight and
+ * tracking are unchanged - the colour moved, not the type.
+ *
+ * The exemption that used to permit that finding is gone in the same change, because an
+ * allowance that outlives the defect it allowed is a spec that tolerates a bug that no
+ * longer exists. The scan stays page-wide: a scan narrowed to the drawer cannot see a
+ * regression outside it, so the fixture test below plants an unreadable element outside
+ * the drawer and requires it to be reported.
  */
-const PRE_EXISTING = 'data-drawer-group=""';
-
 async function scanOpenDrawer(page: import('@playwright/test').Page) {
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
-  const blocking = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-  /* Exempted per NODE, not per violation. axe reports one color-contrast
-     violation for the whole page, so exempting a violation that happens to
-     contain the labels would also exempt every other contrast failure in it;
-     and requiring every node to be a label would let one bad node hide the
-     labels' own known finding. Each node is judged on its own. */
-  const isKnown = (v: { id: string }, n: { html: string }) =>
-    v.id === 'color-contrast' && n.html.includes(PRE_EXISTING);
-  const knownIds = new Set(blocking.filter((v) => v.nodes.some((n) => isKnown(v, n))).map((v) => v.id));
-  const unexpected = blocking
-    .map((v) => ({ v, nodes: v.nodes.filter((n) => !isKnown(v, n)) }))
-    .filter((entry) => entry.nodes.length > 0)
-    .map((entry) => ({
-      id: entry.v.id,
-      impact: entry.v.impact,
-      nodes: entry.nodes.length,
-      targets: entry.nodes.map((n) => n.target),
-      html: entry.nodes.map((n) => n.html.slice(0, 200)),
-      help: entry.v.help,
+  return results.violations
+    .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+    .map((v) => ({
+      id: v.id,
+      impact: v.impact,
+      nodes: v.nodes.length,
+      targets: v.nodes.map((n) => n.target),
+      help: v.help,
     }));
-  return { known: [...knownIds], unexpected };
 }
 
 for (const lang of ['te', 'en'] as const) {
-  for (const width of [390, 768]) {
+  for (const width of [320, 390, 768]) {
     test(`the open mobile drawer adds no axe violations ${lang} ${width}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       await openMatches(page, lang);
@@ -246,32 +232,26 @@ for (const lang of ['te', 'en'] as const) {
       await expect(page.locator('#mobile-menu')).not.toHaveAttribute('inert');
       await page.waitForTimeout(320);
 
-      const { known, unexpected } = await scanOpenDrawer(page);
-      if (known.length > 0) {
-        console.log(`known pre-existing (drawer group labels, ${lang} ${width}): ${known.join(', ')}`);
-      }
-      expect(unexpected, `axe violations with the drawer open ${lang} ${width}`).toEqual([]);
+      const violations = await scanOpenDrawer(page);
+      expect(violations, `axe violations with the drawer open ${lang} ${width}`).toEqual([]);
     });
   }
 }
 
-test('the exemption covers the drawer labels and nothing else', async ({ page }) => {
+test('the page-wide scan reports a contrast failure outside the drawer', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openMatches(page, 'te');
   await page.locator('summary[aria-controls="mobile-menu"]').click();
   await expect(page.locator('details.header-menu-disclosure')).toHaveJSProperty('open', true);
   await page.waitForTimeout(320);
 
-  const before = await scanOpenDrawer(page);
-  expect(before.unexpected, 'the drawer is clean apart from the labels before the fixture').toEqual([]);
-  expect(before.known, 'the known finding is the group-label contrast').toEqual(['color-contrast']);
+  expect(await scanOpenDrawer(page), 'the open drawer is clean').toEqual([]);
 
-  /* A failing element OUTSIDE the drawer, carrying the utility class the old
-     exemption keyed on. It must be reported: an exemption that covers it is an
-     exemption that would swallow a contrast regression anywhere on the page. */
+  /* An unreadable element OUTSIDE the drawer. There is no exemption any more, so the scan
+     has to report it; if this ever passes, the scan has been narrowed and the drawer is no
+     longer being judged against the whole page. */
   await page.evaluate(() => {
     const p = document.createElement('p');
-    p.className = 'font-extrabold';
     p.textContent = 'outside the drawer, deliberately unreadable';
     p.style.cssText = 'position:fixed;left:8px;top:8px;z-index:2147483647;background:#ffffff;color:#d0d0d0;font-size:14px;padding:4px';
     p.id = 'outside-drawer-contrast-fixture';
@@ -280,9 +260,8 @@ test('the exemption covers the drawer labels and nothing else', async ({ page })
 
   const after = await scanOpenDrawer(page);
   expect(
-    after.unexpected.some((v) => v.id === 'color-contrast'),
-    'a contrast failure outside the drawer must not be exempted',
+    after.some((v) => v.id === 'color-contrast'),
+    'a contrast failure outside the drawer must be reported',
   ).toBe(true);
-  expect(after.known, 'the known finding is still only the labels').toEqual(['color-contrast']);
   await page.evaluate(() => document.getElementById('outside-drawer-contrast-fixture')?.remove());
 });
