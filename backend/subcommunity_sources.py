@@ -31,7 +31,9 @@ SOURCES: Dict[str, Tuple[str, str]] = {
     "S16": ("te.wikipedia, కురుమ", "https://te.wikipedia.org/wiki/కురుమ"),
     "S17": ("the site's own live caste map, frontend/src/lib/telugu-data.ts CASTE_NAMES (a name already shipped at caste level)", ""),
     "S18": ("te.wikipedia, లంబాడి", "https://te.wikipedia.org/wiki/లంబాడి"),
-    "S19": ("te.wikipedia, మాదిగదాసు", "https://te.wikipedia.org/wiki/మాదిగదాసు"),
+    # The live article is gone as of 23 December 2026 (the title returns nothing); the 2019
+    # Kiwix snapshot of Telugu Wikipedia carries it, and that is what the URL points at now.
+    "S19": ("te.wikipedia, మాదిగదాసు (2019 Kiwix snapshot; the live page returns nothing)", "http://med.iiab.me/kiwix/wikipedia_te_all_maxi_2019-04/A/%E0%B0%AE%E0%B0%BE%E0%B0%A6%E0%B0%BF%E0%B0%97%E0%B0%A6%E0%B0%BE%E0%B0%B8%E0%B1%81"),
     "S20": ("te.wikipedia, మాల", "https://te.wikipedia.org/wiki/మాల"),
     "S21": ("Janahitham News (Telugu daily), మేరు సంఘం report", "https://janahithamnews.com/kamareddy/sant-namdev-maharaj-676th-death-anniversary"),
     "S22": ("te.wikipedia, చెంచులు", "https://te.wikipedia.org/wiki/చెంచులు"),
