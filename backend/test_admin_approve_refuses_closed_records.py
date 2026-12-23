@@ -138,8 +138,16 @@ class AdminApproveRefusesClosedRecords(unittest.TestCase):
         self.assertIn(pending_id, pending_rows)
         self.assertNotIn(deleted_id, pending_rows,
                          "a deleted member must not sit in the queue a moderator works from")
-        self.assertIn(deleted_id, self.queue_ids("all"),
-                      "the record still exists and is visible when all statuses are asked for")
+        # This used to assert the opposite: that a deleted record was still visible when every
+        # status was asked for. That was visibility without a label, and "all" is a list staff
+        # act on - the row carries approve and reject buttons - so a later decision made it an
+        # exclusion. The record itself still exists, and it is still shown where it is labelled:
+        # the control directory and the profiles export, both of which keep every row and say
+        # which state it is in. See backend/tests/test_closed_members_in_admin_views.py.
+        self.assertNotIn(deleted_id, self.queue_ids("all"),
+                         "all mode excludes a closed record; a banned one stays, because a ban can be lifted")
+        self.assertIsNotNone(self.record(deleted_id),
+                             "excluding a record from a queue must not remove the record")
 
     def test_an_approved_record_with_no_status_key_reads_as_approved(self):
         # The live store's normal shape: 20 of the 21 records carried no status at all, and the
