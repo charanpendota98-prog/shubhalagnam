@@ -847,6 +847,48 @@ body:has([data-testid="pwa-install-bar"]) {
    "Later" and "Install" buttons and swallowed their taps. The bar now stacks on
    top of whatever the pill reserves, and each element publishes its own strip so
    the page can reserve the taller of them. */
+/* Below 640 the help launcher is not a floating layer at all. Measured at 390,
+   the fixed pill sat over body text on 21 of 25 routes - worst 2,715 px2 on
+   /about in Telugu, 2,439 on /privacy - because on a phone there is no column
+   of empty margin to float in: the text runs the full width. Reserving a strip
+   at the end of the page does not help there, because the text it covers is in
+   the middle of the page. So on a phone it takes its place in the page flow, in
+   the slot that already exists below the footer, and floats again from 640 up
+   where there is room beside the text. */
+/* The back-to-top control floats over the footer's last row at 1024 and up, and
+   the footer is where the text and form fields it covered live - a slot below
+   the footer reserves nothing for content inside it. So the footer itself
+   reserves the strip the button occupies, published by the button while it is
+   on screen and released when it goes. */
+.site-footer {
+  padding-bottom: var(--back-to-top-reserve, 0px);
+}
+
+/* The launcher's own placement lives here rather than in utilities, because a
+   utility cannot be overridden from this file: globals.css lands in the base
+   layer and utilities beat base whatever the specificity. Keeping both halves
+   of the rule in the same layer is what makes the phone override below work. */
+.help-launcher {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(var(--bottom-nav-h, 0px) + 1rem);
+}
+@media (max-width: 639px) {
+  .help-launcher.help-launcher {
+    position: static;
+    right: auto;
+    bottom: auto;
+  }
+}
+/* The same switch for enlarged text, which no width query can see: the component
+   decides it from the measured root font (see SupportBot) and marks the element.
+   The media query above stays for the first paint, before hydration can set it. */
+.help-launcher[data-in-flow="true"] {
+  position: static;
+  right: auto;
+  bottom: auto;
+}
+
 @media (min-width: 768px) {
   [data-testid="pwa-install-bar"] {
     bottom: calc(max(var(--help-pill-reserve, 0px), var(--bottom-nav-h, 0px)) + 1rem);

@@ -63,6 +63,16 @@ import { test, expect } from "@playwright/test";
  * A reserve measured at the default font size is the reserve that breaks the
  * moment someone zooms. When you measure, measure at a doubled root font too.
  *
+ * AND A SERVER THAT ANSWERS /healthz IS NOT A SERVER THAT IS SERVING THE BUILD.
+ * Starting .next/standalone/server.js by hand without copying public/ and
+ * .next/static into it makes every stylesheet and script 404, and the page then
+ * renders unstyled: a <summary> measured as a full-width 1264x18 block near the
+ * bottom of the document instead of the 44x44 header control it is, which read
+ * as a second menu control and cost an afternoon of disagreement between two
+ * lanes. The tell was a probe reporting "no pill" on a page that always has one.
+ * If you measure by hand, copy the assets, and treat an unexpected element
+ * shape as a broken server before you treat it as a finding.
+ *
  * THE PAGE IS TESTED AS CONFIGURED. A component whose presence depends on a
  * remote answer - the help launcher only renders when /api/support-bot/config
  * says enabled - must be forced ON here. A blanket mock that answers every
@@ -81,7 +91,18 @@ const WIDTHS = [
 /** The routes where a fixed control was measured covering content: home (the tab
  *  bar and the install bar), the match list, and a community page. /channels is
  *  kept because the install bar used to sit over it on every route. */
-const ROUTES = ["/", "/matches", "/castes/reddy-bride-hyderabad", "/channels"];
+const ROUTES = [
+  "/",
+  "/matches",
+  "/castes/reddy-bride-hyderabad",
+  "/channels",
+  // The legal pages carry the longest body text and the launcher sat over it at
+  // 390 on /refund. They share one component, so they are checked separately
+  // rather than assumed to behave alike.
+  "/refund",
+  "/privacy",
+  "/terms",
+];
 
 /** Planted-overlay self-check: a fixed layer the size a third-party banner
  *  would be, so the guard is proven to catch the class and not just the two
@@ -197,6 +218,97 @@ const PROBE = () => {
   };
 };
 
+/**
+ * The tap half of the check, and the reason it exists: a fixed layer that covers
+ * almost no text can still swallow every tap aimed at a control beneath it. The
+ * help pill (z-65) sat on the install bar (z-40) at 1280, covered a few hundred
+ * px2 and took the bar's own "Later" and "Install" taps. Every coverage
+ * measurement passed it; the only thing that caught it was a spec trying to
+ * click Later and being told another element would receive the click.
+ *
+ * So: every interactive target that a painted fixed element sits over is
+ * hit-tested at its centre, and the check fails when the browser would deliver
+ * the tap to a different fixed layer instead of the target. Run at the end of
+ * the document, like the coverage check, so a control that is merely scrolled
+ * under the tab bar mid-page - allowed, see THE STANDARD above - is not filed.
+ */
+const TAP_PROBE = () => {
+  const vw = innerWidth;
+  const vh = innerHeight;
+
+  const painted = (el: Element) => {
+    const cs = getComputedStyle(el);
+    if (cs.position !== "fixed") return false;
+    if (cs.pointerEvents === "none") return false;
+    if (cs.visibility === "hidden" || cs.display === "none") return false;
+    if (parseFloat(cs.opacity || "1") < 0.05) return false;
+    if (el.closest("[aria-hidden='true']")) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw;
+  };
+
+  const name = (el: Element) => {
+    const tag = el.tagName.toLowerCase();
+    const id = (el as HTMLElement).id ? `#${(el as HTMLElement).id}` : "";
+    const testid = el.getAttribute("data-testid");
+    const aria = el.getAttribute("aria-label");
+    const text = (el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 30);
+    return [
+      `${tag}${id}`,
+      testid ? `[data-testid="${testid}"]` : "",
+      aria ? `"${aria}"` : "",
+      text ? ` "${text}"` : "",
+    ].join("");
+  };
+
+  const fixed = Array.from(document.querySelectorAll("body *")).filter(painted);
+  const TARGETS = 'a[href],button,input,select,textarea,summary,[role="button"],[role="link"],[role="tab"],[role="checkbox"],[role="switch"],[role="radio"]';
+
+  const swallowed: Array<{ target: string; covering: string; at: string }> = [];
+  for (const el of Array.from(document.querySelectorAll(TARGETS))) {
+    const cs = getComputedStyle(el);
+    if (cs.visibility === "hidden" || cs.display === "none" || parseFloat(cs.opacity || "1") < 0.05) continue;
+    if (el.closest("[aria-hidden='true']")) continue;
+    const r = el.getBoundingClientRect();
+    if (!(r.width > 2 && r.height > 2)) continue;
+    /* Is it painted at all? A control scrolled out of its own list still reports
+       a rect where it is not drawn - the /matches filter panel keeps its checkbox
+       rows inside a max-h-40 scroller - and hit-testing that rect reads as a
+       fixed layer stealing a tap from something nobody can see. Same rule the
+       coverage probe uses: the rect must survive every clipping ancestor. */
+    let clipped = false;
+    for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+      const acs = getComputedStyle(a);
+      if (!/(auto|scroll|hidden|clip)/.test(acs.overflowY + acs.overflowX)) continue;
+      const ar = a.getBoundingClientRect();
+      if (!(r.bottom > ar.top && r.top < ar.bottom && r.right > ar.left && r.left < ar.right)) clipped = true;
+      break;
+    }
+    if (clipped) continue;
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    if (cx < 0 || cx > vw || cy < 0 || cy > vh) continue;
+    // The fixed layers this target's centre falls inside.
+    const over = fixed.filter((f) => {
+      if (f === el || f.contains(el) || el.contains(f)) return false;
+      const fr = f.getBoundingClientRect();
+      return cx >= fr.left && cx <= fr.right && cy >= fr.top && cy <= fr.bottom;
+    });
+    if (!over.length) continue;
+    const top = document.elementFromPoint(cx, cy);
+    if (!top) continue;
+    if (top === el || el.contains(top)) continue;
+    const covering = over.find((f) => top === f || f.contains(top)) || (top.closest("[data-testid],nav,button,[role='dialog']") as Element | null);
+    if (!covering) continue;
+    swallowed.push({
+      target: name(el),
+      covering: name(covering as Element),
+      at: `${Math.round(cx)},${Math.round(cy)}`,
+    });
+  }
+  return { swallowed, atBottom: Math.abs(scrollY + vh - document.documentElement.scrollHeight) < 2 };
+};
+
 /** One failure message that reads like a bug report, not a count. */
 function explain(where: string, covers: Cover[]): string {
   return [
@@ -246,6 +358,21 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+/** The planted layer both checks must catch: the size a third-party banner
+ *  would be, at a z-index above every control the page has. */
+async function plantOverlay(page: import("@playwright/test").Page) {
+  await page.evaluate(() => {
+    const d = document.createElement("div");
+    d.setAttribute("data-testid", "planted-fixed-overlay");
+    d.setAttribute("role", "dialog");
+    d.setAttribute("aria-label", "planted overlay");
+    d.style.cssText = "position:fixed;left:0;right:0;bottom:0;height:45vh;background:#eee;z-index:70";
+    d.textContent = "Planted overlay";
+    document.body.appendChild(d);
+  });
+  await page.waitForTimeout(150);
+}
+
 /* Two states a visitor keeps, and they reserve differently: with the install bar
    armed the page holds the taller strip, and after "Later" the bar is gone and
    the band shrinks back to what the tab bar and the help launcher need. A guard
@@ -284,18 +411,7 @@ for (const lang of ["te", "en"] as const) {
           }
         }
 
-        if (PLANT_OVERLAY) {
-          await page.evaluate(() => {
-            const d = document.createElement("div");
-            d.setAttribute("data-testid", "planted-fixed-overlay");
-            d.setAttribute("role", "dialog");
-            d.setAttribute("aria-label", "planted overlay");
-            d.style.cssText = "position:fixed;left:0;right:0;bottom:0;height:45vh;background:#eee;z-index:70";
-            d.textContent = "Planted overlay";
-            document.body.appendChild(d);
-          });
-          await page.waitForTimeout(150);
-        }
+        if (PLANT_OVERLAY) await plantOverlay(page);
 
         const probe = await page.evaluate(PROBE);
         expect(probe.atBottom, `${route} ${lang} @${w}: could not reach the end of the document`).toBe(true);
@@ -303,6 +419,80 @@ for (const lang of ["te", "en"] as const) {
       });
       }
     }
+  }
+}
+
+/* The tap half, over the same routes and widths. Armed bar only: the bar is the
+   control that was being swallowed, and the dismissed state has no bar to aim
+   at. */
+for (const lang of ["te", "en"] as const) {
+  for (const { w, h } of WIDTHS) {
+    for (const route of ROUTES) {
+      test(`no fixed layer swallows a tap aimed at a control: ${route} ${lang} @${w}`, async ({ page }) => {
+        await page.setViewportSize({ width: w, height: h });
+        await page.addInitScript((l) => localStorage.setItem("tsap_lang", l), lang);
+        await page.goto(localeHref(route, lang), { waitUntil: "domcontentloaded" });
+        await page.waitForTimeout(600);
+        await settleAtEnd(page);
+        if (PLANT_OVERLAY) await plantOverlay(page);
+
+        const probe = await page.evaluate(TAP_PROBE);
+        expect(probe.atBottom, `${route} ${lang} @${w}: could not reach the end of the document`).toBe(true);
+        const explainTaps = [
+          `${route} ${lang} @${w}: a tap aimed at a control would be delivered to a fixed layer instead`,
+          ...probe.swallowed.map((s) => `  ${s.target} at ${s.at} would receive the tap, not the control under it (${s.covering})`),
+        ].join("\n");
+        expect(probe.swallowed, explainTaps).toEqual([]);
+      });
+    }
+  }
+}
+
+/* The scale half. A width query cannot see enlarged text, and the launcher's
+   floating box grows with the text it covers (44px at 100%, 88px at 200%), so
+   the switch is made from the measured root font. Both directions are asserted:
+   at 100% the launcher floats and the page reserves its measured height; at
+   200% it is in the page flow and covers nothing. */
+for (const lang of ["te", "en"] as const) {
+  for (const fontPct of [100, 200]) {
+    test(`launcher follows the text scale: ${lang} @1280 font ${fontPct}%`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.addInitScript((l) => localStorage.setItem("tsap_lang", l), lang);
+      await page.goto(localeHref("/castes/reddy-bride-hyderabad", lang), { waitUntil: "domcontentloaded" });
+      await page.waitForTimeout(1200);
+      await page.evaluate((pct) => {
+        document.documentElement.style.fontSize = `${pct}%`;
+      }, fontPct);
+      await page.waitForTimeout(700);
+      await settleAtEnd(page);
+
+      const state = await page.evaluate(() => {
+        const pill = document.querySelector(".help-launcher") as HTMLElement | null;
+        if (!pill) return null;
+        const cs = getComputedStyle(pill);
+        return {
+          position: cs.position,
+          height: Math.round(pill.getBoundingClientRect().height),
+          reserve: getComputedStyle(document.documentElement).getPropertyValue("--help-pill-reserve").trim(),
+          inFlowAttr: pill.getAttribute("data-in-flow"),
+        };
+      });
+      expect(state, "the launcher did not render").not.toBeNull();
+
+      if (fontPct === 100) {
+        expect(state!.position, "at 100% text the launcher should still float").toBe("fixed");
+        const reserve = parseFloat(state!.reserve);
+        expect(
+          reserve,
+          `the page reserves ${state!.reserve || "nothing"} for a launcher ${state!.height}px tall`,
+        ).toBeGreaterThanOrEqual(state!.height);
+      } else {
+        expect(state!.position, "at 200% text the launcher must leave the fixed layer").toBe("static");
+        expect(state!.reserve, "an in-flow launcher should reserve no strip").toBe("");
+        const probe = await page.evaluate(PROBE);
+        expect(probe.covers, explain(`/castes ${lang} @1280 font 200%`, probe.covers)).toEqual([]);
+      }
+    });
   }
 }
 

@@ -106,6 +106,23 @@ export default function SupportBot() {
     const el = launcherRef.current;
     if (!el) return;
     const apply = () => {
+      /* Two conditions put the launcher in the page's own flow, where it covers
+         nothing and there is no strip to reserve:
+         - a phone width, where there is no column of empty margin to float in;
+         - enlarged text, where the floating box grows with the text it is
+           covering. Measured at 1280 with the root font stepped: at 100% the
+           pill is 44px and covers 0 on /castes and /refund, at 125% it is 55px
+           and covers 1,750 px2 on /castes, at 200% it is 88px and covers 3,045
+           and 3,671. 18px is below the first size that measured real coverage
+           (20px), with margin. A member who enlarges text is usually a member
+           who needs to; covering their words is the worst thing to do to them. */
+      const rootFont = parseFloat(getComputedStyle(root).fontSize) || 16;
+      const inFlow = window.innerWidth < 640 || rootFont > 18;
+      el.setAttribute("data-in-flow", inFlow ? "true" : "false");
+      if (inFlow) {
+        root.style.removeProperty("--help-pill-reserve");
+        return;
+      }
       const strip = Math.ceil(window.innerHeight - el.getBoundingClientRect().top);
       if (strip > 0) root.style.setProperty("--help-pill-reserve", `${strip}px`);
       else root.style.removeProperty("--help-pill-reserve");
@@ -242,9 +259,9 @@ export default function SupportBot() {
   // floats in the same band, so the slot reserves the taller of the two.
   if (!open || !enabled) return (
     <div
-      className="no-print mx-auto w-full max-w-6xl px-4 pt-3 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-6"
+      className="no-print mx-auto flex w-full max-w-6xl justify-end px-4 pt-3 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-6"
       data-support-bot-slot
-      style={{ minHeight: "max(var(--help-pill-reserve, 0px), var(--back-to-top-reserve, 0px))" }}
+      style={{ minHeight: "var(--help-pill-reserve, 0px)" }}
       {...(enabled ? { "data-support-bot": "" } : {})}
     >
       {enabled ? (
@@ -253,8 +270,8 @@ export default function SupportBot() {
         ref={launcherRef}
         onClick={() => setOpen(true)}
         aria-label={te ? "హెల్ప్ chat తెరవండి" : "Open help chat"}
-        style={{backgroundColor:"#7a1f3d",color:"#fff",bottom:"calc(var(--bottom-nav-h, 0px) + 1rem)",right:"1rem"}}
-        className="focus-brand fixed z-[65] inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2 text-sm font-bold shadow-sm"
+        style={{backgroundColor:"#7a1f3d",color:"#fff"}}
+        className="help-launcher focus-brand z-[65] inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2 text-sm font-bold shadow-sm"
       >
         <span aria-hidden="true">?</span>
         {title}

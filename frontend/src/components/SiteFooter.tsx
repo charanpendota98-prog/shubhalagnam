@@ -100,7 +100,7 @@ export default function SiteFooter() {
   ];
 
   return (
-    <footer className="mt-10 navy-gradient text-white no-print">
+    <footer className="site-footer mt-10 navy-gradient text-white no-print">
       <div className="max-w-7xl mx-auto px-4 py-10 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-8 text-sm">
         {/* Brand — 💍 R13: kotha marriage logo + peru Telugu lo */}
         <div>

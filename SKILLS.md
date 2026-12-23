@@ -270,6 +270,27 @@ Three classes of defect, each a defect even when the sentence is grammatical:
   a service before proving its replacement).
 - After the deploy, sweep pin to pin at 390 and 1280 and report pass or fail with
   screenshots.
+- **Which screenshot, because only one kind answers a fixed-element question.**
+  A full-page capture paints every `position: fixed` element once, at its
+  viewport position, so it cannot show what that element covers on a page you
+  have scrolled (2026-12-23: a full-page frame made the bottom nav look like it
+  was over a heading). An element screenshot is cropped to that element's own
+  box, so a fixed element overlapping it is cut out of frame and cannot show
+  whether it is complete (same day: a footer crop cut the install card in both
+  builds and made a reserve look like it had unclipped a card; the bar measured
+  top 543 bottom 656 in both, identical). Only a viewport capture, taken at the
+  scroll position in question, shows what a visitor sees. When a claim depends
+  on a fixed element, capture the viewport and measure the rect; a crop is for
+  layout inside the element, never for what sits over it.
+- **And a measurement can invent an element too.** A probe that reads
+  `getBoundingClientRect()` reports a rect for anything in the DOM, including a
+  control scrolled out of its own list: the /matches filter rows sit inside a
+  `max-h-40` scroller, and their boxes landed under a fixed button and read as a
+  stolen tap until the probe required each target's rect to survive every
+  clipping ancestor. The same rule applies to text: `Range.getClientRects()`
+  gives geometry for a closed drawer and a collapsed panel as readily as for
+  visible words. Before filing what a probe reports, ask whether the thing it
+  measured is painted at all.
 - Never call a deploy verified without looking at the live site.
 - Feature flags flip as their own step, after both swaps. `pm2 save` so a reboot
   keeps the new version. (preference)
