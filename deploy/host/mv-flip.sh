@@ -425,6 +425,64 @@ start_new_colour(){
   return 0
 }
 # <<< start-new-colour
+# >>> admin-key identity: a rotated-out key must not reach the new colour
+# The per-release launcher sources its own run-api.env AFTER pm2 sets the eco environment, so the
+# FILE wins. That is why a rotation takes effect on a restart - and why a new release directory
+# carrying an old env file comes up with a dead ADMIN_KEY, fails the store-reload check, and reads
+# as a store problem that has nothing to do with the store. On 2026-12-23 the live key was rotated
+# and 53 eco files still carried the old one, so this is not hypothetical.
+# Compared by sha256 of the VALUE: never the value itself, never the file (other keys in the file
+# change for their own reasons). Unreadable refuses too - a guard that cannot see its subject must
+# not be indistinguishable from one that saw no problem.
+admin_key_sha_of_file(){ # <env file> -> sha256 of the ADMIN_KEY value, or nothing
+  python3 - "$1" <<'PYEOF' 2>/dev/null
+import hashlib, sys
+for line in open(sys.argv[1], errors="replace"):
+    t = line.strip()
+    for p in ("export ADMIN_KEY=", "ADMIN_KEY="):
+        if t.startswith(p):
+            print(hashlib.sha256(t[len(p):].encode()).hexdigest())
+            raise SystemExit(0)
+PYEOF
+}
+admin_key_sha_of_pid(){ # <pid> -> sha256 of the ADMIN_KEY value in that process env, or nothing
+  python3 - "$1" <<'PYEOF' 2>/dev/null
+import hashlib, sys
+raw = open("/proc/%s/environ" % sys.argv[1], "rb").read()
+for item in raw.split(b"\0"):
+    if item.startswith(b"ADMIN_KEY="):
+        print(hashlib.sha256(item.split(b"=", 1)[1]).hexdigest())
+        raise SystemExit(0)
+PYEOF
+}
+admin_key_guard(){
+  local new_env="$COLD_BACK/run-api.env" live_pid live_sha new_sha
+  live_pid=$(pgrep -u manavivaha -f "port ${OB_PORT}" 2>/dev/null | head -1)
+  if [ -z "${live_pid:-}" ]; then
+    say "ADMIN_KEY GUARD FAIL: no live backend process found on port ${OB_PORT}, so the live admin key cannot be read; refusing rather than comparing against nothing"
+    result "did_not_start" "the admin-key guard could not read the live backend's ADMIN_KEY (no process on ${OB_PORT}); nothing started" ""
+    return 2
+  fi
+  live_sha=$(admin_key_sha_of_pid "$live_pid")
+  new_sha=$(admin_key_sha_of_file "$new_env")
+  if [ -z "${live_sha:-}" ] || [ -z "${new_sha:-}" ]; then
+    say "ADMIN_KEY GUARD FAIL: unreadable key (live pid $live_pid -> '${live_sha:0:12}..', new env $new_env -> '${new_sha:0:12}..'); refusing"
+    result "did_not_start" "the admin-key guard could not read an ADMIN_KEY from the live process or from $new_env; nothing started" ""
+    return 2
+  fi
+  if [ "$live_sha" != "$new_sha" ]; then
+    say "ADMIN_KEY GUARD FAIL: the new release carries a DIFFERENT admin key from the live one (live ${live_sha:0:12}.. new ${new_sha:0:12}..); the new colour would come up with a rotated-out key and fail a store-reload check for a reason that has nothing to do with the store"
+    result "did_not_start" "admin key mismatch between the live process and $new_env; nothing started, old colour serving" ""
+    return 2
+  fi
+  say "admin-key guard ok: $new_env carries the live key (sha256 ${new_sha:0:12}..)"
+  return 0
+}
+# <<< admin-key identity
+
+if ! admin_key_guard; then
+  say "ABORT admin-key guard"; exit 2
+fi
 if ! start_new_colour; then
   rc=$?
   if [ "$rc" = "2" ]; then
