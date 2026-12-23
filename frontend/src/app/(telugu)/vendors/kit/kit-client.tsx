@@ -3,7 +3,7 @@
 import "@/components/partner-workspace.css";
 
 
-import { getVendorToken, setVendorToken, readApiJson } from "@/lib/api";
+import { apiDisplayMessage, getVendorToken, setVendorToken, readApiJson } from "@/lib/api";
 import { useEffect, useState, useRef } from "react";
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
@@ -130,7 +130,7 @@ export default function VendorShareKitPage() {
       });
       if (!response.ok) {
         const data = await readApiJson(response).catch(() => ({}));
-        throw new Error(data.detail || (te ? "Poster తయారు కాలేదు." : "Could not generate the poster."));
+        throw new Error(apiDisplayMessage(data, te, te ? "Poster తయారు కాలేదు." : "Could not generate the poster."));
       }
       const blob = await response.blob();
       const objectUrl = URL.createObjectURL(blob);
