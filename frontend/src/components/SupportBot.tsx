@@ -93,6 +93,34 @@ export default function SupportBot() {
     };
   }, []);
 
+  /* The strip the pill occupies: from the viewport bottom to its own top edge.
+     Released when the bot is closed (the panel covers the page and the launcher
+     is unmounted), when the bot is off, or on unmount, so nothing keeps a band
+     of empty space for a control that is not on screen. */
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!enabled || open) {
+      root.style.removeProperty("--help-pill-reserve");
+      return;
+    }
+    const el = launcherRef.current;
+    if (!el) return;
+    const apply = () => {
+      const strip = Math.ceil(window.innerHeight - el.getBoundingClientRect().top);
+      if (strip > 0) root.style.setProperty("--help-pill-reserve", `${strip}px`);
+      else root.style.removeProperty("--help-pill-reserve");
+    };
+    apply();
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(apply) : null;
+    observer?.observe(el);
+    window.addEventListener("resize", apply);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", apply);
+      root.style.removeProperty("--help-pill-reserve");
+    };
+  }, [enabled, open]);
+
   useEffect(() => {
     // showTicket belongs here: opening the ticket form on a short panel left the label, the hint and
     // Create ticket below the fold, so the form looked like one input with no way to send it.
@@ -203,10 +231,20 @@ export default function SupportBot() {
   // The reserved slot also keeps the footer clear of the fixed bottom nav when
   // the bot is off, which the launcher's own bottom padding used to do only
   // when the bot was on.
+  //
+  // The launcher is fixed and has to stay fixed - help must be reachable from
+  // anywhere in a long page - but the slot it sits in never reserved the strip
+  // the pill actually paints over. The slot was 92px at 390 while the pill's
+  // strip (viewport bottom to its own top edge, above the tab bar) is 125px, so
+  // the last 33px of the footer sat under a fixed button on every page. The pill
+  // now publishes --help-pill-reserve and the slot reserves it, the same
+  // contract the tab bar keeps with --bottom-nav-h. The back-to-top control
+  // floats in the same band, so the slot reserves the taller of the two.
   if (!open || !enabled) return (
     <div
       className="no-print mx-auto w-full max-w-6xl px-4 pt-3 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-6"
       data-support-bot-slot
+      style={{ minHeight: "max(var(--help-pill-reserve, 0px), var(--back-to-top-reserve, 0px))" }}
       {...(enabled ? { "data-support-bot": "" } : {})}
     >
       {enabled ? (

@@ -841,6 +841,17 @@ button:not(:disabled):active { transform: scale(0.97); }
 body:has([data-testid="pwa-install-bar"]) {
   padding-bottom: max(var(--bottom-nav-h, 0px), var(--pwa-bar-reserve, 0px));
 }
+
+/* The help pill and the install bar are both anchored bottom-right from 768 up,
+   and the pill paints above the bar (z-65 over z-40): it covered the bar's own
+   "Later" and "Install" buttons and swallowed their taps. The bar now stacks on
+   top of whatever the pill reserves, and each element publishes its own strip so
+   the page can reserve the taller of them. */
+@media (min-width: 768px) {
+  [data-testid="pwa-install-bar"] {
+    bottom: calc(max(var(--help-pill-reserve, 0px), var(--bottom-nav-h, 0px)) + 1rem);
+  }
+}
 @media (min-width: 1024px) {
   :root { --header-h: 56px; }
 }

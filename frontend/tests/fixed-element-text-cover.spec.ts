@@ -29,6 +29,48 @@ import { test, expect } from "@playwright/test";
  * transparent, pointer-events:none, or inside aria-hidden). Everything a visitor
  * can see and touch is in scope; there is no allowlist, because an allowlist is
  * how the second one gets in.
+ *
+ * THE STANDARD, so the next person does not re-file the same thing or "fix" it
+ * by pushing the page down: a fixed control MAY cover content that scrolls clear,
+ * and may NEVER cover content that cannot be scrolled clear. A tab bar over the
+ * bottom of the viewport mid-page is how every mobile site with a tab bar works;
+ * the control at the fold is one scroll away and is not a defect. What is a
+ * defect is content still underneath at the end of the document, and that is
+ * exactly what this spec measures. Do not pad a hero to lift content out from
+ * under the tab bar: that hides a reachable control from every phone to satisfy
+ * a check that is not about reachability.
+ *
+ * TAP IT, DO NOT ONLY MEASURE IT. Coverage in px2 is not reachability: the help
+ * pill (z-65) sat on top of the install bar (z-40) at 1280 and swallowed the
+ * bar's own "Later" and "Install" taps while covering almost nothing of the
+ * page, and every coverage measurement taken on that bar would have passed it.
+ * So this file's area check is the floor, not the whole job: when you add a
+ * fixed control, or move one, assert that its own controls can be hit - a
+ * click that lands on the element, not on whatever paints above it. The
+ * self-check at the bottom of this file is about the probe's teeth; a tap check
+ * is about the page. Neither replaces the other.
+ *
+ * TWO THINGS THE NEXT READER WILL GET WRONG WITHOUT THIS LINE. A menu control is
+ * not always a button: the header's opener is a <summary aria-label="Menu">
+ * inside details.header-menu-disclosure, Playwright does not expose a summary as
+ * role=button, and a spec that queried getByRole("button") waited out a whole
+ * test budget against a control that was in the DOM and clickable the entire
+ * time. Query the element, not the role you assume it has.
+ *
+ * And a fixed control's reserve must follow the TEXT SCALE, not just the
+ * viewport: the bottom nav is a fixed 65px while its labels are text, so at 200%
+ * root font one of five labels overflows at 390 and all five are clipped at 320.
+ * A reserve measured at the default font size is the reserve that breaks the
+ * moment someone zooms. When you measure, measure at a doubled root font too.
+ *
+ * THE PAGE IS TESTED AS CONFIGURED. A component whose presence depends on a
+ * remote answer - the help launcher only renders when /api/support-bot/config
+ * says enabled - must be forced ON here. A blanket mock that answers every
+ * endpoint with {success:true} left the launcher as an invisible placeholder,
+ * and this spec then passed over a page whose real visitor sees a fixed button
+ * in that spot. That was the second blind spot found in this file, after the
+ * install bar's. Any future component gated on a config round trip belongs in
+ * the mock below.
  */
 
 const WIDTHS = [
@@ -36,8 +78,10 @@ const WIDTHS = [
   { w: 1280, h: 800 },
 ];
 
-/** A route with the install bar (home) and one long list it used to sit on. */
-const ROUTES = ["/", "/channels"];
+/** The routes where a fixed control was measured covering content: home (the tab
+ *  bar and the install bar), the match list, and a community page. /channels is
+ *  kept because the install bar used to sit over it on every route. */
+const ROUTES = ["/", "/matches", "/castes/reddy-bride-hyderabad", "/channels"];
 
 /** Planted-overlay self-check: a fixed layer the size a third-party banner
  *  would be, so the guard is proven to catch the class and not just the two
@@ -194,19 +238,51 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/**", (route: any) => {
     const path = new URL(route.request().url()).pathname;
     if (path === "/api/auth/verify") return route.fulfill({ json: { valid: true, tsap_id: "LONGMEMBER1234567890123" } });
+    // The help launcher is a fixed button, and it only renders when the backend
+    // says the bot is on. Forcing it on is what makes this spec see the page a
+    // real visitor gets; see THE PAGE IS TESTED AS CONFIGURED above.
+    if (path === "/api/support-bot/config") return route.fulfill({ json: { enabled: true } });
     return route.fulfill({ json: { success: true, rows: [], profiles: [], total: 0, searches: [], saved: [], messages: [], items: [] } });
   });
 });
 
+/* Two states a visitor keeps, and they reserve differently: with the install bar
+   armed the page holds the taller strip, and after "Later" the bar is gone and
+   the band shrinks back to what the tab bar and the help launcher need. A guard
+   that only measured the armed state would pass over a page whose footer is
+   under a fixed control the moment someone dismisses the prompt. */
+const BAR_STATES = ["armed", "dismissed"] as const;
+
 for (const lang of ["te", "en"] as const) {
   for (const { w, h } of WIDTHS) {
     for (const route of ROUTES) {
-      test(`no fixed element covers text: ${route} ${lang} @${w}`, async ({ page }) => {
+      for (const barState of BAR_STATES) {
+      test(`no fixed element covers text: ${route} ${lang} @${w} ${barState}`, async ({ page }) => {
         await page.setViewportSize({ width: w, height: h });
         await page.addInitScript((l) => localStorage.setItem("tsap_lang", l), lang);
         await page.goto(localeHref(route, lang), { waitUntil: "domcontentloaded" });
         await page.waitForTimeout(600);
         await settleAtEnd(page);
+
+        if (barState === "dismissed") {
+          // The visitor's "Later": the bar unmounts and the strip it reserved is
+          // released with it, so the page gets shorter under the fixed controls.
+          // Escape is the bar's own dismissal path, the same one "Later" takes.
+          // Clicking "Later" is not usable as the fixture: the help pill paints
+          // above the bar's own buttons at 1280 and intercepts the click, which
+          // is a separate defect and not one this spec can act through.
+          await page.keyboard.press("Escape");
+          if (await page.getByTestId("pwa-install-bar").count()) {
+            throw new Error("the install bar did not dismiss, so the dismissed state was never measured");
+          }
+          {
+            await page.waitForTimeout(400);
+            for (let i = 0; i < 2; i += 1) {
+              await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+              await page.waitForTimeout(400);
+            }
+          }
+        }
 
         if (PLANT_OVERLAY) {
           await page.evaluate(() => {
@@ -223,8 +299,9 @@ for (const lang of ["te", "en"] as const) {
 
         const probe = await page.evaluate(PROBE);
         expect(probe.atBottom, `${route} ${lang} @${w}: could not reach the end of the document`).toBe(true);
-        expect(probe.covers, explain(`${route} ${lang} @${w}`, probe.covers)).toEqual([]);
+        expect(probe.covers, explain(`${route} ${lang} @${w} ${barState}`, probe.covers)).toEqual([]);
       });
+      }
     }
   }
 }

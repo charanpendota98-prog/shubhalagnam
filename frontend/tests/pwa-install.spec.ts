@@ -83,13 +83,25 @@ test.describe("PWA install bar placement", () => {
   });
 
   test("a visible bar hides when navigating to login", async ({ page }) => {
+    /* This test navigates through the header's menu drawer, and that opener is
+       the mobile one - it is not rendered at Playwright's default Desktop Chrome
+       width. Without a viewport set, the click waited out the whole 90s budget
+       and the test died before reaching the assertion it exists for, which is
+       that the bar goes away on an SPA navigation to login. It was never
+       running that assertion. A phone width is the state it was written for. */
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/", { waitUntil: "networkidle" });
     await page.waitForTimeout(1200);
     await dispatchAutoInstallPrompt(page);
     await expect(page.getByTestId("pwa-install-bar")).toBeVisible();
     // Client-side (SPA) navigation keeps the PWA component mounted, so this
     // exercises the hide-on-auth-route effect rather than a fresh page load.
-    await page.getByRole("button", { name: /మెనూ|Menu/ }).click();
+    // The header's menu opener is a <summary aria-label="Menu"> inside
+    // details.header-menu-disclosure, not a <button>. Playwright does not expose
+    // a summary as role=button, so getByRole("button", {name:/Menu/}) matched
+    // nothing at any width and this click waited out the whole test budget. The
+    // control was in the DOM and clickable the entire time.
+    await page.locator('summary[aria-label="Menu"], summary[aria-label="మెనూ"]').first().click();
     await page.getByRole("link", { name: /లాగిన్|Log in|Login/ }).first().click();
     await page.waitForURL("**/login**");
     await expect(page.getByTestId("pwa-install-bar")).toHaveCount(0);
