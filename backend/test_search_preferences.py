@@ -362,6 +362,40 @@ check("R37 the income step carries its own Telugu",
       (five_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1])
 M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
 
+# Profession is a list like education: outside the choice is out of pass one, and a
+# candidate who lists no profession stays in.
+M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"],
+                                            jobs=["Doctor / Medical"])
+with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
+    by_job = c.get("/api/search?limit=50")
+check("R38 a profession outside the choice keeps a member out of pass one",
+      set(ids(by_job)) == {"EDU1"}, (ids(by_job), by_job.json().get("preferences")))
+
+_no_job = member("NOJOB", "Female", "Kamma", "Guntur", 26, "2026-12-09T09:00:00+00:00")
+_no_job["job"] = ""
+M.DB_USERS.append(_no_job)
+with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
+    by_job_blank = c.get("/api/search?limit=50")
+check("R39 a candidate who lists no profession stays in",
+      set(ids(by_job_blank)) == {"EDU1", "NOJOB"}, ids(by_job_blank))
+M.DB_USERS.remove(_no_job)
+
+M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"],
+                                            castes=["Balija"], educations=["B.Sc"],
+                                            min_salary="50 LPA", jobs=["Pilot"])
+with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
+    six_steps = c.get("/api/search?limit=50")
+_steps6 = [step.get("key") for step in
+           (six_steps.json().get("preferences", {}).get("relaxed") or [])]
+check("R40 profession is relaxed last, after the three gates, education and income",
+      _steps6 == ["age", "caste", "marital_status", "educations", "min_salary", "jobs"],
+      (_steps6, six_steps.json().get("preferences")))
+check("R41 the profession step carries its own Telugu",
+      (six_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1].get("detail_te")
+      == "ఉద్యోగ ఎంపిక వర్తించలేదు",
+      (six_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1])
+M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
+
 # Membership must not depend on the sort. Until this was fixed the whole preferences
 # block sat behind `elif not score_requested`, so a member who switched to the score
 # sort was shown profiles their age, community and marital choices exclude: two sorts

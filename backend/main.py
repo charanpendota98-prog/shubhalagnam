@@ -5577,6 +5577,7 @@ _RELAXED_TE = {
     "marital_status": lambda _stated, _widened: "వైవాహిక స్థితి ఎంపిక వర్తించలేదు",
     "educations": lambda _stated, _widened: "విద్య ఎంపిక వర్తించలేదు",
     "min_salary": lambda _stated, _widened: "ఆదాయ పరిమితి ఎంపిక వర్తించలేదు",
+    "jobs": lambda _stated, _widened: "ఉద్యోగ ఎంపిక వర్తించలేదు",
 }
 
 
@@ -5734,6 +5735,23 @@ def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict
                    if education_ok else
                    f"అభ్యర్థి వివరం {cand_education}, ఎంచుకున్న విద్య ఎంపికల్లో లేదు."))
 
+    # Profession is a list like education: outside the choice is out of pass one, and a
+    # candidate who lists no profession stays in for the same reason - absence is not a
+    # mismatch we can prove.
+    pref_jobs = values("jobs")
+    cand_job = str(candidate.get("job") or "").strip()
+    if pref_jobs and cand_job and "jobs" not in ignore_gates:
+        job_ok = _has_overlap(cand_job, pref_jobs)
+        if not job_ok and not rank_only:
+            return False, []
+        add_check("jobs", "Profession", job_ok,
+                  (f"Candidate lists {cand_job}, within the selected profession options."
+                   if job_ok else
+                   f"Candidate lists {cand_job}, outside the selected profession options."),
+                  (f"అభ్యర్థి వివరం {cand_job}, ఎంచుకున్న వృత్తి ఎంపికల్లో ఉంది."
+                   if job_ok else
+                   f"అభ్యర్థి వివరం {cand_job}, ఎంచుకున్న వృత్తి ఎంపికల్లో లేదు."))
+
     # Diet is a factual check against the candidate's own self-declared diet;
     # an unset candidate diet stays unknown (never inferred) and earns no check.
     pref_diet = str(prefs.get("diet") or "").strip()
@@ -5829,7 +5847,6 @@ def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict
 
     # These are informational checks, not weighted or hidden ranking points.
     for key, label, profile_key, label_te in (
-        ("jobs", "Profession", "job", "వృత్తి"),
         ("districts", "District", "district", "జిల్లా"),
         # Mother tongue and family type were stored and never compared by any route.
         # They are what a Telugu family weighs first after community, so they rank
@@ -12570,6 +12587,8 @@ def advanced_search(
                  {"detail": "education choice not applied"}),
                 ("min_salary", _widened, ("caste", "marital_status", "educations", "min_salary"),
                  {"detail": "minimum income not applied"}),
+                ("jobs", _widened, ("caste", "marital_status", "educations", "min_salary", "jobs"),
+                 {"detail": "profession choice not applied"}),
             )
             for _key, _pool_prefs, _ignore, _payload in _steps:
                 preferences["relaxed"].append(_relaxed_step(_key, **_payload))
