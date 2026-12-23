@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import { useLang } from "@/lib/lang";
 import {
-  CASTES,
   CASTE_TELUGU,
   HEIGHTS,
   AP_DISTRICTS_DETAILED,
@@ -21,8 +20,9 @@ import {
   NRI_COUNTRIES,
   TS_DISTRICTS_DETAILED,
   heightLabel,
-  sortUniqueOptions,
+  REGISTRATION_COMMUNITIES,
 } from "@/lib/telugu-data";
+import { casteChoices } from "@/lib/match-caste-choices.mjs";
 
 type Region = "ALL" | "TS" | "AP" | "NRI";
 type DistrictOption = { en: string; te: string; state: "TS" | "AP" | "NRI" };
@@ -90,7 +90,9 @@ export default function HomeMatchSearch() {
     if (districtOpen) districtInputRef.current?.focus({ preventScroll: true });
   }, [districtOpen]);
 
-  const casteOptions = useMemo(() => sortUniqueOptions(CASTES), []);
+  // Every community a member can register as, not the Hindu catalogue alone: this is
+  // the search a visitor meets before they have an account, and it offered 61 of 88.
+  const casteOptions = useMemo(() => casteChoices(REGISTRATION_COMMUNITIES, ""), []);
   const filteredCastes = useMemo(() => {
     const q = casteQuery.trim().toLowerCase();
     if (!q) return casteOptions;
