@@ -1747,7 +1747,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
     // Permission is needed for a photo that exists. Asking a member who has not attached
     // one yet to confirm permission to upload it is a question about nothing, and it is a
     // second error stacked on the one that matters (no photo).
-    if (photoFile && !f.photo_consent_confirmed) e.push({field:"photo_consent", message: T("ఈ ఫోటోను అప్‌లోడ్ చేయడానికి అనుమతి ఉన్నట్లు నిర్ధారించండి", "Confirm you have permission to upload this photo")});
+    if (photoFile && !f.photo_consent_confirmed) e.push({field:"photo_consent", message: T("ఈ ఫోటో అప్‌లోడ్ చేయడానికి మీకు అనుమతి ఉందని టిక్ చేయండి", "Confirm you have permission to upload this photo")});
     if (photoPreparing) e.push({field:"photo", message: T("ఫోటో సిద్ధమవుతోంది — పూర్తయ్యే వరకు వేచి ఉండండి", "Your photo is still being prepared; please wait")});
     return e;
   };
@@ -1794,7 +1794,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
       // Permission is needed for a photo that exists. Asking a member who has not attached
     // one yet to confirm permission to upload it is a question about nothing, and it is a
     // second error stacked on the one that matters (no photo).
-    if (photoFile && !f.photo_consent_confirmed) e.push({field:"photo_consent", message: T("ఈ ఫోటోను అప్‌లోడ్ చేయడానికి అనుమతి ఉన్నట్లు నిర్ధారించండి", "Confirm you have permission to upload this photo")});
+    if (photoFile && !f.photo_consent_confirmed) e.push({field:"photo_consent", message: T("ఈ ఫోటో అప్‌లోడ్ చేయడానికి మీకు అనుమతి ఉందని టిక్ చేయండి", "Confirm you have permission to upload this photo")});
       if (photoPreparing) e.push({field:"photo", message: T("ఫోటో సిద్ధమవుతోంది — పూర్తయ్యే వరకు వేచి ఉండండి", "Your photo is still being prepared; please wait")});
       const about = String(f.about_myself || "").trim();
       if (about && about.length < 50) e.push({field:"about_myself", message: T("నా గురించి కనీసం 50 అక్షరాలు రాయండి", "If you add an About section, enter at least 50 characters")});
@@ -1850,7 +1850,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
         : step === 5
           ? [1, 2, 3, 4, 5].flatMap((stepNumber) => validateStep(stepNumber))
           : validateStep(step);
-      if (!f.consent_confirmed) errsList.push({ field: "consent", message: T("దయచేసి సమ్మతి ఇచ్చినట్లు నిర్ధారించండి", "Please confirm consent before creating the profile") });
+      if (!f.consent_confirmed) errsList.push({ field: "consent", message: T("సమ్మతి ఇచ్చినట్లు టిక్ చేయండి", "Please confirm consent before creating the profile") });
       if (errsList.length) {
         if (!isQuick && registrationNameError(f.full_name, te)) setStep(1);
         setErrs(errsList);
@@ -1972,7 +1972,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
       registrationKeyRef.current = "";
       scrollTop();
     } catch (e: any) {
-      setErrs([{ field: "form", message: e?.message || T("నమోదులో సమస్య ఏర్పడింది — దయచేసి మళ్లీ ప్రయత్నించండి", "Problem during registration — please retry") }]);
+      setErrs([{ field: "form", message: e?.message || T("నమోదు పూర్తి కాలేదు. మళ్లీ ప్రయత్నించండి.", "Problem during registration — please retry") }]);
       scrollTop();
     } finally {
       setBusy(false);
