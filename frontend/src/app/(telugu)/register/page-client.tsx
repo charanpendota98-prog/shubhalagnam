@@ -1088,10 +1088,11 @@ function NotReadyHint({ ready, held, te }: { ready: boolean; held: boolean; te: 
       id="mv-register-not-ready"
       role="status"
       hidden={ready && !held}
+      data-state={held ? "tapped" : undefined}
       className="text-center text-[11px] font-medium text-slate-500 leading-snug"
     >
       <span data-hint="waiting">{te ? "ఫారమ్ ఇంకా సిద్ధమవుతోంది… కొద్దిసేపు ఆగండి." : "Preparing the form… one moment."}</span>
-      <span data-hint="tapped" hidden>{te ? "మీరు నొక్కినది నమోదు కాలేదు. ఫారమ్ ఇంకా సిద్ధం కాలేదు — కొద్దిసేపు ఆగి మళ్లీ నొక్కండి." : "That tap did not count — the form is not ready yet. Wait a moment, then tap again."}</span>
+      <span data-hint="tapped">{te ? "మీరు నొక్కినది నమోదు కాలేదు. ఫారమ్ ఇంకా సిద్ధం కాలేదు — కొద్దిసేపు ఆగి మళ్లీ నొక్కండి." : "That tap did not count — the form is not ready yet. Wait a moment, then tap again."}</span>
     </p>
   );
 }

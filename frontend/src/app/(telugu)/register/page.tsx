@@ -39,15 +39,14 @@ export const metadata: Metadata = translateMetadata({
  * and reload the page over everything typed - the failure this guard exists to prevent.
  */
 const PRE_HYDRATION_SUBMIT_GUARD = `(function(){
+document.documentElement.setAttribute("data-mv-js","1");
 window.__mvRegisterFormReady=false;
 function hint(state){
-  var host=document.getElementById("mv-register-not-ready");
-  if(!host)return;
-  host.hidden=false;
-  var waiting=host.querySelector('[data-hint="waiting"]');
-  var tapped=host.querySelector('[data-hint="tapped"]');
-  if(waiting)waiting.hidden=state!=="waiting";
-  if(tapped)tapped.hidden=state!=="tapped";
+  var hosts=document.querySelectorAll("#mv-register-not-ready");
+  for(var i=0;i<hosts.length;i++){
+    hosts[i].hidden=false;
+    hosts[i].setAttribute("data-state",state);
+  }
 }
 document.addEventListener("submit",function(e){
   if(window.__mvRegisterFormReady)return;
@@ -59,30 +58,33 @@ document.addEventListener("submit",function(e){
 })();`;
 
 /**
- * WHEN THE HINT IS ALLOWED TO BE SEEN.
+ * WHICH STATE IS THE DEFAULT, AND WHY IT IS THE ANSWER RATHER THAN THE REASSURANCE.
  *
- * The hint beside the CTA has to be invisible on a fast load and readable on a slow one,
- * and it has to get there without React, a timer or a second request - because the window
- * it describes is the one before any of those exist.
+ * The answer to a cancelled tap is visible in the served HTML by default. It is hidden only
+ * once the inline guard has run and can prove a script is executing: the guard sets data-mv-js
+ * on <html> and the rules below key off it. The direction matters. If the script never runs -
+ * JavaScript off, a bundle blocked, a proxy that strips it - the sentence that explains why
+ * nothing happened is still on the page. The other way round, the one state built to stop
+ * silence becomes silence itself, which is how this was found.
  *
- * So it is CSS: the "still preparing" line holds at opacity 0 for 350ms and then fades in,
- * forwards. A load that is ready inside that window never paints it at all; a slow phone
- * paints it at 350ms, which is comfortably before the 4x time-to-interactive measured on
- * this page (1323ms at 390) and comfortably after a fast load has finished. It is here in
- * the first response rather than in a stylesheet so a page whose CSS chunk fails still
- * tells the member what is happening.
+ * With a script running, the reassurance line holds at opacity 0 for 350ms and then fades in,
+ * forwards, so a load ready inside that window never paints it and a slow phone paints it at
+ * 350ms. It lives in the first response rather than a stylesheet so a page whose CSS chunk
+ * fails still says what is happening.
  *
- * The second line is the answer to a tap the guard had to cancel, and it is deliberately
- * NOT animated: it is plain opacity 1 the moment the guard reveals it. An animation on a
- * line whose whole job is to answer a tap is a way to answer with nothing - measured
- * here, a `forwards` fade on a span that starts life `hidden` sometimes never ran, and
- * the sentence sat on the page at opacity 0. If the delayed line above ever fails to
- * animate, the member loses a reassurance and still gets the answer; if this one failed,
- * the tap would be silent again, which is the defect.
+ * The answer line is deliberately NOT animated: plain opacity 1 the moment it is shown. An
+ * animation on a line whose whole job is to answer a tap is a way to answer with nothing -
+ * measured, a `forwards` fade on a span that starts life `hidden` sometimes never ran and the
+ * sentence sat at opacity 0.
  */
-const NOT_READY_HINT_STYLE = `#mv-register-not-ready [data-hint="waiting"]{opacity:0;animation:mv-hint-in .3s ease-out .35s forwards}
+const NOT_READY_HINT_STYLE = `#mv-register-not-ready [data-hint="waiting"]{display:none}
+#mv-register-not-ready [data-hint="tapped"]{display:inline;opacity:1}
+html[data-mv-js] #mv-register-not-ready [data-hint="tapped"]{display:none}
+html[data-mv-js] #mv-register-not-ready [data-hint="waiting"]{display:inline;opacity:0;animation:mv-hint-in .3s ease-out .35s forwards}
+html[data-mv-js] #mv-register-not-ready[data-state="tapped"] [data-hint="waiting"]{display:none}
+html[data-mv-js] #mv-register-not-ready[data-state="tapped"] [data-hint="tapped"]{display:inline;opacity:1}
 @keyframes mv-hint-in{to{opacity:1}}
-@media (prefers-reduced-motion: reduce){#mv-register-not-ready [data-hint="waiting"]{animation:none;opacity:1}}`;
+@media (prefers-reduced-motion: reduce){html[data-mv-js] #mv-register-not-ready [data-hint="waiting"]{animation:none;opacity:1}}`;
 
 export default function RegisterPage() {
   return (
