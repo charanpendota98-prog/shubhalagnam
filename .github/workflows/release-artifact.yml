@@ -28,8 +28,18 @@ name: release-artifact
 # version of this check compared the build directory and went red on turbopack cache
 # bookkeeping and Next build traces, none of which ever leaves the runner; a check that
 # fails on things that do not ship gets switched off, and then it protects nothing.
-# deploy/ci/release-repro.py normalises the build id in paths and allows a content
-# difference only in a file that contains its own build id.
+# deploy/ci/release-repro.py compares the two trees byte for byte. It has no exemption for
+# the build id: next.config.mjs derives the id from the release identity and throws rather
+# than letting Next generate a random one, so two builds of one commit carry the same id, and
+# a file that contains that id and still differs is a real difference. The comparator used to
+# exempt exactly that case: it reported "differing: 4, of which not explained by the build
+# id: 1" for a run in which all four files were real differences, and printed only the
+# unexplained entries, so the names it suppressed cannot be recovered from that run. The only
+# values it blanks now are the four Next generates at build time (previewModeId,
+# previewModeSigningKey, previewModeEncryptionKey, encryptionKey), by name, in the four paths
+# that carry them, and it compares every other byte of those files - so a change anywhere else
+# in them still fails. Both builds are cold for the same reason: a second build on the first
+# build's .next reuses those generated keys and the turbopack cache.
 #
 # prove_red exists so the guards can be shown to bite. It injects one deliberate fault
 # and the run MUST fail; it is for proving the checks, never for shipping.
@@ -120,7 +130,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
-      - name: Reproducibility comparator catches a real change and ignores a build-id change
+      - name: Reproducibility comparator catches a real change, even in a file that holds the build id
         run: python3 deploy/ci/release-repro.py --self-test
       - name: Placeholder assertion catches a page that carries it
         run: python3 deploy/ci/placeholder-scan.py --self-test
@@ -209,7 +219,7 @@ jobs:
         working-directory: frontend
         run: npm ci --no-audit --no-fund
 
-      - name: Build twice on the same runner
+      - name: Build twice on the same runner, cold both times
         working-directory: frontend
         run: |
           set -euo pipefail
@@ -218,6 +228,13 @@ jobs:
           npm run build
           rm -rf /tmp/build-1 && cp -a .next /tmp/build-1
           echo "BUILD_1_DONE"
+          # COLD AGAIN, on purpose. The second build used to run on top of the first one's
+          # .next, so it reused the turbopack cache and the generated keys in
+          # .next/cache/.previewinfo - the preview mode id and keys, and the server-action
+          # encryption key. A pair that shares a cache can agree without the build being
+          # deterministic, which is the one thing this job exists to rule out. Both builds
+          # are now cold, so the comparison is between two independent builds of the commit.
+          rm -rf .next
           npm run build
           rm -rf /tmp/build-2 && cp -a .next /tmp/build-2
           echo "BUILD_2_DONE"
@@ -293,7 +310,7 @@ jobs:
           fi
           python3 deploy/ci/placeholder-scan.py /tmp/build-1/server/app
 
-      - name: Compare the two release trees (the build id is the only allowed difference)
+      - name: Compare the two release trees (byte-identical, no exception for the build id)
         run: python3 deploy/ci/release-repro.py /tmp/release-1 /tmp/release-2
 
       - name: Package the artifact
