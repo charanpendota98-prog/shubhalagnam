@@ -105,7 +105,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Vaidiki Brahmin (Kasalanadu)": "కాసనాట్లు",  # S4; te.wikipedia బ్రాహ్మణ lists కాసనాట్లు among the ఉపశాఖలు; Auchithyam prints the same form
         "Vaidiki Brahmin (Mulakanadu)": "Vaidiki Brahmin (Mulakanadu)",  # still English: composed as ములకనాడు వైదిక బ్రాహ్మణ (S4 for both parts) and taken back on 23 Dec, because no source prints the joined string as a name
         "Vaidiki Brahmin (Telaganya)": "Vaidiki Brahmin (Telaganya)",  # still English: te.wikipedia బ్రాహ్మణ names తెలగాణ్యులు among the ఉపశాఖలు but never joins it to వైదికి, so it is a sibling in that list and joining it would assert a relation the source does not
-        "Vaidiki Brahmin (Velanadu)": "Vaidiki Brahmin (Velanadu)",  # still English: composed as వెలనాడు వైదిక బ్రాహ్మణ (S4 for both parts) and taken back on 23 Dec, because no source prints the joined string as a name
+        "Vaidiki Brahmin (Velanadu)": "వైదికి వెలనాడు",  # S4; the article divides వైదీకీ బ్రాహ్మణులు into "వైదికి వెలనాడు/వెలనాట్లు, వేంగినాడు/వేంగినాడ్లు, ములకనాడు/ములకనాట్లు, కోసలనాడు/కోసలనాట్లు తదితర బ్రాహ్మణులు", so this is its own joined form and not our construction
         "Vaidiki Brahmin (Venginadu)": "Vaidiki Brahmin (Venginadu)",  # still English: composed as వేంగినాడు వైదిక బ్రాహ్మణ (S4 for both parts) and taken back on 23 Dec, because no source prints the joined string as a name
     },
     "Devanga": {
@@ -175,9 +175,9 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
     },
     "Kuruba": {
         "Gorrela Kuruba": "గొర్రెల కురుబ",  # S16
-        "Hattikankana": "Hattikankana",  # English is correct: a Kannada compound (hatti, cotton; kankana, bangle). A Telugu rendering would be ours, not theirs
+        "Hattikankana": "హత్తికంకణ",  # S41; the article lists కురుమ/కురుబ as divided into four ఉపకులాలు and prints "హత్తికంకణ కురుమ" first of them; the card prints the branch word alone, as the Nayak row does  # English is correct: a Kannada compound (hatti, cotton; kankana, bangle). A Telugu rendering would be ours, not theirs
         "Kuruva": "కురువ",  # S31; Andhra Jyothy, 8 Jun 2026: కురువ and కురుబ named as two social groups
-        "Unnikankana": "Unnikankana",  # English is correct: the Kannada twin of the row above (unne, wool). Same reason
+        "Unnikankana": "ఉన్నికంకణ",  # S41; the same sentence prints "ఉన్నికంకణ కురుమ" as the second of the four ఉపకులాలు; the card prints the branch word alone  # English is correct: the Kannada twin of the row above (unne, wool). Same reason
     },
     "Lambada": {
         "Banjara": "బంజార",  # S1
@@ -405,9 +405,7 @@ SHARED_NAMES: Dict[str, Tuple[str, ...]] = {
 #: Rows whose name is not Telugu, so English is correct rather than a gap. Kept as data so the
 #: distinction survives: "no Telugu source" and "not a Telugu name" are different facts.
 NOT_TELUGU: FrozenSet[str] = frozenset({
-    "Hatagar",         # Kannada weaver
-    "Hattikankana",    # Kannada: hatti (cotton) kankana (bangle)
-    "Unnikankana",     # Kannada: unne (wool) kankana
+    "Hatagar",         # Kannada weaver    # Kannada: hatti (cotton) kankana (bangle)     # Kannada: unne (wool) kankana
     "Vaniyan",         # Tamil trader
     "Vanniyar Raju",   # Tamil Vanniyar
     "Namdev Darji",    # Marathi/Hindi, from the tailor-saint
@@ -428,6 +426,172 @@ ALL_VALUES: FrozenSet[Tuple[str, str]] = frozenset(
     for parent, values in SUBCASTE_TELUGU.items()
     for subcaste in values
 )
+
+#: Whether a native Telugu speaker has read each row's printed name, and when.
+#: Every row that prints Telugu must appear here, so adding a name without saying
+#: whether it was read fails the suite rather than defaulting to fine. An empty
+#: value means nobody has read it yet; a date means a native speaker read that name
+#: on that day. The card prints the name either way - this records the review, not
+#: the permission, and the count of dates is the only number worth quoting as done.
+NATIVE_READ: Dict[Tuple[str, str], str] = {
+    ("Adi Andhra", "Adi Dravida"): "",
+    ("Adi Andhra", "Arundhatiya"): "",
+    ("Adi Andhra", "Arwa Mala"): "",
+    ("Adi Andhra", "Relli"): "",
+    ("Are Katika", "Are Katika"): "",
+    ("Are Katika", "Suryavamsi Katika"): "",
+    ("Arya Vysya", "Arya Vysya"): "",
+    ("Arya Vysya", "Beri Vysya"): "",
+    ("Arya Vysya", "Kalinga Vysya"): "",
+    ("Arya Vysya", "Kanyaka Parameswari"): "",
+    ("Arya Vysya", "Komati"): "",
+    ("Arya Vysya", "Sadhu Chetty"): "",
+    ("Arya Vysya", "Trivarnika Vysya"): "",
+    ("Balija", "Gajula Balija"): "",
+    ("Balija", "Lingadhari Balija"): "",
+    ("Balija", "Setti Balija"): "",
+    ("Balija", "Surya Balija"): "",
+    ("Bestha", "Gangaputra"): "",
+    ("Bestha", "Gundla"): "",
+    ("Bestha", "Jalari"): "",
+    ("Bhatraju", "Bhatraju"): "",
+    ("Bondili", "Bondili Rajput"): "",
+    ("Boya", "Boya"): "",
+    ("Boya", "Nayak"): "",
+    ("Boya", "Talari"): "",
+    ("Boya", "Valmiki"): "",
+    ("Brahmin", "Dravida Brahmin"): "",
+    ("Brahmin", "Golconda Vyapari"): "",
+    ("Brahmin", "Iyer"): "",
+    ("Brahmin", "Karnakammalu"): "",
+    ("Brahmin", "Madhwa"): "",
+    ("Brahmin", "Niyogi Brahmin (Aruvela)"): "",
+    ("Brahmin", "Niyogi Brahmin (Nandavarika)"): "",
+    ("Brahmin", "Niyogi Brahmin (Prathamasaki)"): "",
+    ("Brahmin", "Smartha"): "",
+    ("Brahmin", "Sri Vaishnava (Iyengar)"): "",
+    ("Brahmin", "Vaidiki Brahmin (Kasalanadu)"): "",
+    ("Brahmin", "Vaidiki Brahmin (Velanadu)"): "",
+    ("Devanga", "Devanga Chettiar"): "",
+    ("Gandla", "Telikula"): "",
+    ("Gavara", "Gavara"): "",
+    ("Gavara", "Gavara Komati"): "",
+    ("Gond", "Muria"): "",
+    ("Gond", "Naikpod"): "",
+    ("Gond", "Rajgond"): "",
+    ("Goud", "Ediga"): "",
+    ("Goud", "Gamalla"): "",
+    ("Goud", "Gouda"): "",
+    ("Goud", "Idiga"): "",
+    ("Goud", "Kalalee"): "",
+    ("Goud", "Kavali"): "",
+    ("Goud", "Settibalija Goud"): "",
+    ("Intercaste", "Caste No Bar"): "",
+    ("Intercaste", "Intercaste"): "",
+    ("Jangam", "Veerasaiva Jangam"): "",
+    ("Kalinga", "Buragam Kalinga"): "",
+    ("Kamma", "Chinna Kamma"): "",
+    ("Kamma", "Choudary"): "",
+    ("Kamma", "Chowdary"): "",
+    ("Kamma", "Pedda Kamma"): "",
+    ("Kapu", "Ontari"): "",
+    ("Kapu", "Palli Kapu"): "",
+    ("Kapu", "Turupu Kapu"): "",
+    ("Koppula Velama", "Koppula Velama"): "",
+    ("Koya", "Gutti Koya"): "",
+    ("Koya", "Koitur"): "",
+    ("Koya", "Raja Koya"): "",
+    ("Kummara", "Kulala"): "",
+    ("Kummara", "Kumbhar"): "",
+    ("Kummara", "Salivahana"): "",
+    ("Kuruba", "Gorrela Kuruba"): "",
+    ("Kuruba", "Hattikankana"): "",
+    ("Kuruba", "Kuruva"): "",
+    ("Kuruba", "Unnikankana"): "",
+    ("Lambada", "Banjara"): "",
+    ("Lambada", "Gor"): "",
+    ("Lambada", "Lambadi"): "",
+    ("Lambada", "Lambani"): "",
+    ("Lambada", "Sugali"): "",
+    ("Lingayat", "Banajiga"): "",
+    ("Lingayat", "Panchamasali"): "",
+    ("Lingayat", "Veerasaiva Lingayat"): "",
+    ("Madiga", "Bavuri"): "",
+    ("Madiga", "Madiga Dasu"): "",
+    ("Madiga", "Mashteen"): "",
+    ("Madiga", "Sindhollu"): "",
+    ("Mala", "Mala Dasari"): "",
+    ("Mala", "Mala Jangam"): "",
+    ("Mala", "Reddi Mala"): "",
+    ("Medari", "Mahendra"): "",
+    ("Medari", "Medari"): "",
+    ("Meru", "Meru Darji"): "",
+    ("Mudiraj", "Mudiraju"): "",
+    ("Mudiraj", "Mutrasi"): "",
+    ("Mudiraj", "Palegarlu"): "",
+    ("Mudiraj", "Tenugollu"): "",
+    ("Munnuru Kapu", "Munnuru"): "",
+    ("Munnuru Kapu", "Munnurukapu Patel"): "",
+    ("Nayee Brahmin", "Mangali"): "",
+    ("Nayee Brahmin", "Nayi-Brahmin"): "",
+    ("Padmashali", "Karna Bhakthulu"): "",
+    ("Padmashali", "Padmasali"): "",
+    ("Padmashali", "Pattusali"): "",
+    ("Padmashali", "Sali"): "",
+    ("Padmashali", "Senapathula"): "",
+    ("Padmashali", "Swakula Sali"): "",
+    ("Padmashali", "Thogata"): "",
+    ("Perika", "Puragiri Kshatriya"): "",
+    ("Rajaka", "Chakali"): "",
+    ("Rajaka", "Madivala"): "",
+    ("Raju", "Chandra Vamsam"): "",
+    ("Raju", "Kshatriya"): "",
+    ("Raju", "Rajulu"): "",
+    ("Raju", "Surya Vamsam"): "",
+    ("Reddy", "Ayodhyanagar Reddy"): "",
+    ("Reddy", "Chitteti Reddy"): "",
+    ("Reddy", "Deshathi Reddy"): "",
+    ("Reddy", "Konda Reddy"): "",
+    ("Reddy", "Motati Reddy"): "",
+    ("Reddy", "Neravati Reddy"): "",
+    ("SC Others", "Bindla"): "",
+    ("SC Others", "Chamar"): "",
+    ("SC Others", "Dandasi"): "",
+    ("ST Others", "Andh"): "",
+    ("ST Others", "Bagata"): "",
+    ("ST Others", "Chenchu"): "",
+    ("ST Others", "Konda Reddi"): "",
+    ("ST Others", "Savara"): "",
+    ("ST Others", "Yanadi"): "",
+    ("ST Others", "Yerukula"): "",
+    ("Srisayana", "Segidi"): "",
+    ("Telaga", "Kamma Telaga"): "",
+    ("Telaga", "Telaga"): "",
+    ("Togata", "Togata Kshatriya"): "",
+    ("Togata", "Togataveera"): "",
+    ("Uppara", "Chetti Uppara"): "",
+    ("Uppara", "Sagara"): "",
+    ("Vaddera", "Bandi Vaddera"): "",
+    ("Vaddera", "Odde"): "",
+    ("Vaddera", "Rathi Vaddera"): "",
+    ("Vaddera", "Uppu Vaddera"): "",
+    ("Velama", "Adi Velama"): "",
+    ("Velama", "Koppula Velama"): "",
+    ("Velama", "Velama Dora"): "",
+    ("Viswabrahmin", "Achari"): "",
+    ("Viswabrahmin", "Ausula / Silpi (Sculptor)"): "",
+    ("Viswabrahmin", "Kammari (Blacksmith)"): "",
+    ("Viswabrahmin", "Kamsali (Gold)"): "",
+    ("Viswabrahmin", "Kanchari (Bronze)"): "",
+    ("Viswabrahmin", "Vadla / Vadrangi (Carpenter)"): "",
+    ("Viswabrahmin", "Viswabrahmana"): "",
+    ("Yadava", "Ala Golla"): "",
+    ("Yadava", "Golla"): "",
+    ("Yadava", "Karna Golla"): "",
+    ("Yadava", "Kuruma"): "",
+    ("Yadava", "Puja Golla"): "",
+    ("Yadava", "Yerra Golla"): "",
+}
 
 
 def telugu_for(caste: str, subcaste: str) -> str:
