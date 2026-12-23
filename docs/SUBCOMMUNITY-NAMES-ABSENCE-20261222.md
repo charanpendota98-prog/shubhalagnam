@@ -16,6 +16,8 @@ The lane before this one left seven open rows in its state file. A reader who co
 
 All five were applied on 22 December at about 04:15, before this note existed, and each carries its source in the comment beside it in `backend/subcommunity_labels.py`, so the map is where the answer lives rather than a report. **Neravati** was decided later the same morning on the same named-author rule. That leaves **Dhobi**, which is an existence question and not a spelling one: no rule reaches it, and it is the only row with no answer.
 
+**On 23 December that was confirmed by trying to fill it.** The Telugu name of the washerman community is చాకలి, and the catalogue already carries a **Chakali** row beside **Dhobi** under Rajaka, which prints చాకలి from S1. So printing చాకలి on the Dhobi row puts one Telugu name on two catalogue values, and six tests refuse it: the name fingerprint, the source-id fingerprint, the native-read flag, the counts, the frontend parity, and the guard that says two communities may not share a Telugu name unless the sharing is declared. Declaring it would be a decision that Dhobi and Chakali are one community, which is a catalogue change, not a naming one. **So Dhobi is not a search and never was**: either the two rows are one community, or Dhobi is the Hindi word for a community Telugu calls చాకలి, and Cherry's answer decides which.
+
 Seven open became five decided and two open, then six decided and one open. Nothing was dropped and nothing was asked twice.
 
 ## Second pass, the evening of 22 December: three more sourced, and the Kamma list re-examined
@@ -46,6 +48,8 @@ None of them prints these words as a community name. Where a hit existed it was 
 
 **This note does not list them, on purpose.** The map is the list - every row whose printed value equals its catalogue value - and the count is pinned by `test_the_counts_are_the_ones_the_register_records` in `backend/test_subcommunity_labels.py`. An enumerated copy here drifted from the map twice on 22 December, which is exactly the failure the rest of this work exists to stop.
 
+**They are not one backlog.** Eight read as not-Telugu on a Telugu card and twenty-one read as Telugu written in Latin script, and those are different severities. The twenty-one look unfinished rather than wrong: a Telugu speaker recognises the word and sees it in the wrong script, and nobody is misnamed by it. The eight are a language question, not a script one.
+
 They fall into three groups, and only one of them is a gap:
 
 - **Five whose name belongs to another language** (`NOT_TELUGU` in the map): Hatagar, Vaniyan, Vanniyar Raju, Namdev Darji, Shimpi. English is the correct form for those; a Telugu spelling would be our transliteration.
@@ -53,7 +57,7 @@ They fall into three groups, and only one of them is a gap:
 - **Three that were composed from a branch word and a community word and are still English**: Vaidiki Brahmin (Mulakanadu), Vaidiki Brahmin (Venginadu) and Pokanati Reddy, none of which any source prints joined (see the section below).
 - **Twenty-one Telugu communities with no Telugu form found.** Seven of those are with Cherry (the six on the review list - Godachati Kamma, Madiga Dasari, Sadar, Sistla, Vaidiki Brahmin (Telaganya), Padma Velama - plus Dhobi), and fourteen have not been asked of anyone: Bant, Dhanujaya, Gampa Kamma, Ganjam Reddy, Gopala, Illuvellani Kamma, Kabbili, Mala Ayawaru, Pandava Kalinga, Penta Telaga, Raju Balija, Sadhu Balija, Samban, Sarindla.
 
-Four of the twenty-one are disputed rather than merely unfound, and the reason is beside each in the map: **Godachati Kamma** (a rendered list offers గొడజాతి in the position the English lists give Godachati, and nothing pairs the spellings), **Madiga Dasari** (Telugu papers write మాదిగ, దాసరి as two communities in one organisation's name, never the compound), **Sadar** (every Telugu hit is the Hyderabad Yadava festival సదర్, and the row sits under Lingayat), **Sistla** (a house name: the Telugu for it is the surname itself, and only name-meaning sites print it).
+Four of the twenty-one are disputed rather than merely unfound, and the reason is beside each in the map: **Godachati Kamma** (a rendered list offers గొడజాతి in the position the English lists give Godachati, and nothing pairs the spellings), **Madiga Dasari** (Telugu papers write మాదిగ, దాసరి as two communities in one organisation's name, never the compound), **Sadar** (every Telugu hit is the Hyderabad Yadava festival సదర్, and S10 lists సాదర at number 35 among its 36 Reddy శాఖలు, so the row may be under the wrong parent - that is a catalogue question with a member-visible consequence and it is recorded here as a finding rather than fixed), **Sistla** (a house name: the Telugu for it is the surname itself, and only name-meaning sites print it).
 
 ## Nine rows left this list on 23 December
 
