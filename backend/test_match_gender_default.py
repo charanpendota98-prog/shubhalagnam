@@ -80,6 +80,16 @@ with patch.object(M, "token_from_request", lambda request: {"tsap_id": "GROOM1"}
     check("D5 a groom with no gender argument sees brides only",
           set(ids(groom_default)) == {"BRIDE1", "BRIDE2"}, ids(groom_default))
 
+# One side, two vocabularies. Registration writes Bride/Groom, and a record that came
+# from an import or a hand edit can carry Female/Male. A filter that only knew the
+# canonical word hid that member from every list with no error to notice.
+with patch.object(M, "token_from_request", lambda request: {"tsap_id": "GROOM1"}):
+    M.DB_USERS.append(member("LEGACY1", "Female", 25, "Reddy", "Hyderabad", "2026-12-06T09:00:00+00:00"))
+    legacy = c.get("/api/search?limit=20")
+    check("D5a a member stored as Female is on the bride side, not hidden",
+          "LEGACY1" in ids(legacy), ids(legacy))
+    M.DB_USERS.pop()
+
 with patch.object(M, "token_from_request", lambda request: None):
     anon = c.get("/api/search?limit=20")
     # Anonymous visitors get the teaser envelope: the cards carry no profile ids, so
