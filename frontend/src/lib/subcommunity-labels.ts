@@ -77,7 +77,7 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
     "Vaidiki Brahmin (Kasalanadu)": "కాసనాట్లు",
     "Vaidiki Brahmin (Mulakanadu)": "Vaidiki Brahmin (Mulakanadu)",
     "Vaidiki Brahmin (Telaganya)": "Vaidiki Brahmin (Telaganya)",
-    "Vaidiki Brahmin (Velanadu)": "Vaidiki Brahmin (Velanadu)",
+    "Vaidiki Brahmin (Velanadu)": "వైదికి వెలనాడు",
     "Vaidiki Brahmin (Venginadu)": "Vaidiki Brahmin (Venginadu)",
   },
   "Devanga": {
@@ -147,9 +147,9 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
   },
   "Kuruba": {
     "Gorrela Kuruba": "గొర్రెల కురుబ",
-    "Hattikankana": "Hattikankana",
+    "Hattikankana": "హత్తికంకణ",
     "Kuruva": "కురువ",
-    "Unnikankana": "Unnikankana",
+    "Unnikankana": "ఉన్నికంకణ",
   },
   "Lambada": {
     "Banjara": "బంజార",

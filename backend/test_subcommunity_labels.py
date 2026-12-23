@@ -43,22 +43,25 @@ TELUGU = re.compile(r"[\u0C00-\u0C7F]")
 #: Koitur), 161 -> 164; Telaganya went back to English on the composed rule, 164 -> 163;
 #: and Padma Velama went back, 163 -> 162, because nothing attests పద్మ for that
 #: community - the Velama page prints పద్మనాయక, which is a different compound.
-NAMES_FINGERPRINT = "9380e357911cda7a49d1cd95e464eb4661ead07d0c72cd5daf8572219def01d7"
+NAMES_FINGERPRINT = "4ab98854036bb17a5a1c49835963301cabc6e7416fc8ede76eef918a9d8d1a99"
 MAP_ROWS = 192
-NAMED_ROWS = 154
+NAMED_ROWS = 157
+
+#: How many rows a native Telugu speaker has read. Zero on 23 December 2026: the map
+#: is complete and unreviewed, and that is the number to quote, not NAMED_ROWS.
+NATIVE_READ_ROWS = 0
 
 #: The source id beside each row, as signed off. A row may change its id, but only in a
 #: commit that moves this hash too, which is what makes the change visible in review.
-SOURCE_ID_FINGERPRINT = "ebed0dd69541d1c8afa7c1752887df77fe4c678d03c18a9dbb8e48bb191f4ec6"
+SOURCE_ID_FINGERPRINT = "6c7ee3dad60936bb84784803597d83fe3a4033c2cf7822882ac9096de79514d1"
 ENGLISH_ROWS = (
     "Bant", "Dhanujaya", "Dhobi", "Gampa Kamma", "Ganjam Reddy", "Godachati Kamma",
-    "Gopala", "Gudati Reddy", "Hatagar", "Hattikankana", "Illuvellani Kamma",
-    "Kabbili", "Madiga Dasari", "Mala Ayawaru", "Namdev Darji", "Padma Velama",
-    "Pakanati Reddy", "Pandava Kalinga", "Pedakanti Reddy", "Penta Telaga",
-    "Pokanati Reddy", "Raju Balija", "Renati Reddy", "Sadar", "Sadhu Balija",
-    "Samban", "Sarindla", "Shimpi", "Silavanth", "Sistla", "Unnikankana", "Vaidiki Brahmin (Mulakanadu)", "Vaidiki Brahmin (Telaganya)",
-    "Vaidiki Brahmin (Velanadu)", "Vaidiki Brahmin (Venginadu)", "Vaniyan",
-    "Vanniyar Raju", "Velnati Reddy",
+    "Gopala", "Gudati Reddy", "Hatagar", "Illuvellani Kamma", "Kabbili", "Madiga Dasari",
+    "Mala Ayawaru", "Namdev Darji", "Padma Velama", "Pakanati Reddy", "Pandava Kalinga",
+    "Pedakanti Reddy", "Penta Telaga", "Pokanati Reddy", "Raju Balija", "Renati Reddy",
+    "Sadar", "Sadhu Balija", "Samban", "Sarindla", "Shimpi", "Silavanth", "Sistla",
+    "Vaidiki Brahmin (Mulakanadu)", "Vaidiki Brahmin (Telaganya)", "Vaidiki Brahmin (Venginadu)",
+    "Vaniyan", "Vanniyar Raju", "Velnati Reddy",
 )
 
 
@@ -221,6 +224,28 @@ class SubCommunityLabelTests(unittest.TestCase):
         self.assertEqual(len(english), len(ENGLISH_ROWS), "the number of rows printing English changed")
         self.assertEqual(english, list(ENGLISH_ROWS),
                          "the set of rows still printing English changed")
+
+    def test_every_telugu_row_says_whether_a_native_speaker_read_it(self) -> None:
+        """The review is data, not a comment, so it cannot drift away from the names.
+
+        A missing entry is not the same as an empty one: an empty value says nobody has
+        read the name, and a missing key would read as fine to anyone counting the ones
+        that are there. Adding a Telugu row without deciding fails here, and a date that
+        is not a date fails here too, so the reviewed count can be quoted safely.
+        """
+        telugu = {(p, s) for p, s in L.ALL_VALUES if L.telugu_for(p, s) != s}
+        self.assertEqual(sorted(telugu - set(L.NATIVE_READ)), [],
+                         "Telugu rows with no native-read entry: the flag is missing, not false")
+        self.assertEqual(sorted(set(L.NATIVE_READ) - telugu), [],
+                         "NATIVE_READ names a row that does not print Telugu")
+        bad = sorted(key for key, value in L.NATIVE_READ.items()
+                     if value and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value))
+        self.assertEqual(bad, [], "a native-read date is not an ISO date: %s" % bad)
+
+    def test_the_reviewed_count_is_the_one_this_test_records(self) -> None:
+        read = sum(1 for value in L.NATIVE_READ.values() if value)
+        self.assertEqual(read, NATIVE_READ_ROWS,
+                         "the number of rows a native speaker has read changed")
 
     def test_a_name_cannot_change_without_editing_this_test(self) -> None:
         """A changed name is a public statement about people's identity.
