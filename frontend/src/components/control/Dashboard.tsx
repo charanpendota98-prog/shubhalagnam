@@ -516,6 +516,13 @@ export default function Dashboard() {
     }
   }, [gotoLogin, te]);
 
+  // Refresh the dashboard counts without changing the tab. loadCore() resets to
+  // Overview, which threw the operator out of the holds list after every release, so
+  // clearing a backlog meant reopening the queue after each member.
+  const refreshCounts = useCallback(async () => {
+    try { setAn(await jget("/api/control/analytics")); } catch { /* counts are secondary */ }
+  }, []);
+
   const loadReviewQueue=useCallback(async(key:string,url:string,field:string,setRows:(rows:any[])=>void)=>{
     const id=(queueSequences.current[key]||0)+1;queueSequences.current[key]=id;
     setRows([]);if(key==="queue")setQMatched(null);setQueueStates(v=>({...v,[key]:"loading"}));
@@ -1017,7 +1024,7 @@ export default function Dashboard() {
       if (!r.ok) throw new Error(apiDisplayMessage(d, te, "fail"));
       flash(d.message || L.done);
       setQueue((q) => q.filter((x) => x.tsap_id !== id));
-      loadCore();
+      refreshCounts();
     } catch { flash(L.failed); }
     finally { setBusyId(""); }
   }
@@ -1038,7 +1045,7 @@ export default function Dashboard() {
       if (!r.ok) throw new Error(apiDisplayMessage(d, te, "fail"));
       flash(d.message || L.done);
       setQueue((q) => q.filter((x) => x.tsap_id !== id));
-      loadCore();
+      refreshCounts();
     } catch (e: any) { flash(e?.message || L.failed); }
     finally { setBusyId(""); }
   }
