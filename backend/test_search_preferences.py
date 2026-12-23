@@ -290,6 +290,41 @@ try:
 finally:
     _tsap_log.removeHandler(_capture)
 
+# Education is the fourth gate, and the first one added after the three the engine
+# started with. 14 of the 14 members with preferences fill it, so a list that ignores
+# it ignores the choice they make most often.
+M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"],
+                                            educations=["B.Tech"])
+with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
+    by_education = c.get("/api/search?limit=50")
+check("R30 an education outside the choice keeps a member out of pass one",
+      set(ids(by_education)) == {"IN001"},
+      (ids(by_education), by_education.json().get("preferences")))
+
+# The widening chain: the three original gates first, in their fixed order, and a
+# newly added field last. This is the assertion that makes "last" a rule rather than a
+# comment - a field inserted earlier in the chain changes this list and fails here.
+M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"],
+                                            castes=["Balija"], educations=["B.Sc"])
+with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
+    four_steps = c.get("/api/search?limit=50")
+_steps = [step.get("key") for step in
+          (four_steps.json().get("preferences", {}).get("relaxed") or [])]
+check("R31 education is relaxed, and only after the three original gates in order",
+      _steps == ["age", "caste", "marital_status", "educations"],
+      (_steps, four_steps.json().get("preferences")))
+# The widened age band is 21-30, so OUT01 at exactly 30 comes back with it and OUT02 at
+# 35 does not: the relaxation widened one gate, it did not widen the pool.
+check("R32 the widened list is the same pool with gates ignored, never a wider pool",
+      set(ids(four_steps)) <= ALL_OTHERS and "OUT02" not in ids(four_steps)
+      and set(ids(four_steps)) == {"IN001", "EDU1", "EDU2", "OUT01"},
+      ids(four_steps))
+check("R33 the education step carries Telugu and its own English detail",
+      (four_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1].get("detail_te")
+      == "విద్య ఎంపిక వర్తించలేదు",
+      (four_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1])
+M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
+
 # Membership must not depend on the sort. Until this was fixed the whole preferences
 # block sat behind `elif not score_requested`, so a member who switched to the score
 # sort was shown profiles their age, community and marital choices exclude: two sorts

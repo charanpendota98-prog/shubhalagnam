@@ -5575,6 +5575,7 @@ _RELAXED_TE = {
         f"వయస్సు {stated[0]}-{stated[1]} నుంచి {widened[0]}-{widened[1]} కి సడలించాం"),
     "caste": lambda _stated, _widened: "కులం ఎంపిక వర్తించలేదు",
     "marital_status": lambda _stated, _widened: "వైవాహిక స్థితి ఎంపిక వర్తించలేదు",
+    "educations": lambda _stated, _widened: "విద్య ఎంపిక వర్తించలేదు",
 }
 
 
@@ -5714,6 +5715,24 @@ def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict
                    if marital_ok else
                    f"అభ్యర్థి వివరం {cand_marital}, ఎంచుకున్న వైవాహిక స్థితి ఎంపికల్లో లేదు."))
 
+    # Education is the fourth gate. It is the choice members actually make - every one
+    # of the 14 with saved preferences fills it - so a list that ignores it ignores the
+    # field they use most. A candidate with no education listed stays in: absence is not
+    # a mismatch, the same rule the marital gate follows.
+    pref_educations = values("educations")
+    cand_education = str(candidate.get("education") or "").strip()
+    if pref_educations and cand_education and "educations" not in ignore_gates:
+        education_ok = _has_overlap(cand_education, pref_educations)
+        if not education_ok and not rank_only:
+            return False, []
+        add_check("educations", "Education", education_ok,
+                  (f"Candidate lists {cand_education}, within the selected education options."
+                   if education_ok else
+                   f"Candidate lists {cand_education}, outside the selected education options."),
+                  (f"అభ్యర్థి వివరం {cand_education}, ఎంచుకున్న విద్య ఎంపికల్లో ఉంది."
+                   if education_ok else
+                   f"అభ్యర్థి వివరం {cand_education}, ఎంచుకున్న విద్య ఎంపికల్లో లేదు."))
+
     # Diet is a factual check against the candidate's own self-declared diet;
     # an unset candidate diet stays unknown (never inferred) and earns no check.
     pref_diet = str(prefs.get("diet") or "").strip()
@@ -5804,7 +5823,6 @@ def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict
 
     # These are informational checks, not weighted or hidden ranking points.
     for key, label, profile_key, label_te in (
-        ("educations", "Education", "education", "విద్య"),
         ("jobs", "Profession", "job", "వృత్తి"),
         ("districts", "District", "district", "జిల్లా"),
         # Mother tongue and family type were stored and never compared by any route.
@@ -12539,6 +12557,11 @@ def advanced_search(
                 ("caste", _widened, ("caste",), {"detail": "community choice not applied"}),
                 ("marital_status", _widened, ("caste", "marital_status"),
                  {"detail": "marital status not applied"}),
+                # A field added after the three original gates widens LAST, so the
+                # behaviour a member has today is untouched and a nine-choice member
+                # is not widened through nine steps before anything appears.
+                ("educations", _widened, ("caste", "marital_status", "educations"),
+                 {"detail": "education choice not applied"}),
             )
             for _key, _pool_prefs, _ignore, _payload in _steps:
                 preferences["relaxed"].append(_relaxed_step(_key, **_payload))
