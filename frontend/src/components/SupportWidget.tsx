@@ -1,6 +1,7 @@
 "use client";
 
 
+import { useEffect, useRef } from "react";
 import { useLang } from "@/lib/lang";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { WhatsAppIcon } from "@/components/BrandIcons";
@@ -24,12 +25,45 @@ export default function SupportWidget() {
   const ariaNote = `${label}; ${te ? "బయటి WhatsApp లింక్ తెరుస్తుంది" : "opens an external WhatsApp link"}`;
   const title = te ? "WhatsApp తెరుస్తుంది; బయటి సేవ లభ్యతను ఈ సైట్ కన్ఫర్మ్ చేయదు" : "Opens WhatsApp; this site does not verify external service availability";
 
+  /* The desktop pill is a fixed layer with no reserve of its own, and at 1024 on
+     /privacy in Telugu it was painting over the last of the policy text. It
+     publishes the strip it occupies so the footer can reserve it, the same
+     contract the tab bar keeps with --bottom-nav-h and the launcher with
+     --help-pill-reserve. Measured height plus the 1.25rem gap it floats by. */
+  const pillRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const el = pillRef.current;
+    const root = document.documentElement;
+    if (!el) return;
+    const apply = () => {
+      const h = el.getBoundingClientRect().height;
+      if (h > 0) root.style.setProperty("--support-widget-reserve", `${Math.ceil(h + 20)}px`);
+      else root.style.removeProperty("--support-widget-reserve");
+    };
+    apply();
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(apply) : null;
+    observer?.observe(el);
+    window.addEventListener("resize", apply);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", apply);
+      root.style.removeProperty("--support-widget-reserve");
+    };
+  }, [pathname]);
+
   const pillBody = (
     <>
       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/15" aria-hidden="true">
         <WhatsAppIcon className="h-5 w-5" mono />
       </span>
-      <span className="text-left leading-tight">
+      {/* Below 1440 the labelled pill is wider than the gutter the reading column
+          leaves: 236px against 144px at 1024, so it ate 112px of the policy text on
+          /privacy and 1,205 px2 of a profile card on /matches at 1280. The mark
+          alone clears the gutter at every width. The accessible name does not
+          change - it lives on the anchor's aria-label - so an icon-only control
+          still announces "WhatsApp help"; the visible text is the only thing that
+          goes. */}
+      <span className="hidden text-left leading-tight min-[1440px]:block">
         <span className="block text-xs font-black">{label}</span>
         <span className="block text-[9px] font-medium text-white/85">{subtitle}</span>
       </span>
@@ -54,7 +88,7 @@ export default function SupportWidget() {
       </div>
       {/* Desktop: floating pill (screens are wide enough that it does not
           sit on top of reading columns). */}
-      <aside className="fixed bottom-5 right-5 z-50 no-print hidden lg:block" aria-label={label}>
+      <aside ref={pillRef} className="fixed bottom-5 right-5 z-50 no-print hidden lg:block" aria-label={label}>
         <LocaleAnchor
           href={whatsappUrl}
           target="_blank"
