@@ -13,7 +13,7 @@ import "@/components/trust-workspace.css";
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
 import { SITE_CONFIG } from "@/lib/site-config";
-import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
+import { SUPPORT_ROUTE } from "@/lib/policy-facts";
 
 export default function AboutPage() {
   const { lang } = useLang();
@@ -126,9 +126,9 @@ export default function AboutPage() {
       <Section title={t("సంప్రదించండి", "Contact")}>
         <p>
           {t("సైట్, ప్రొఫైల్, ఫిర్యాదు లేదా రీఫండ్ గురించి ప్రశ్నలు ఉంటే: ", "Questions about the site, a profile, a report or a refund: ")}
-          <a href={`mailto:${POLICY_SUPPORT_EMAIL}`} className="font-semibold text-[#7A0C2E] underline underline-offset-2">
-            {POLICY_SUPPORT_EMAIL}
-          </a>
+          <Link href={SUPPORT_ROUTE} className="font-semibold text-[#7A0C2E] underline underline-offset-2">
+            {t("సహాయ కేంద్రం", "Help centre")}
+          </Link>
           {t(
             ". మీ డేటాను ఎలా చూసుకుంటామో గోప్యతా పేజీలో, భద్రతా సూచనలు ట్రస్ట్ & సేఫ్టీ సెంటర్‌లో ఉన్నాయి.",
             ". How we handle data is on the privacy page, and safety guidance is in the Trust & Safety Center."

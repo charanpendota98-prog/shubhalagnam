@@ -63,7 +63,14 @@ PUBLIC_ALLOWLIST = {
 # Routes that enforce their own rule instead of calling require_owner. The live
 # probe below still has to see the stranger refused; this note only records where
 # the check lives.
+_RESTORE_GUARD = (
+    "The restore handler accepts a closed-session credential only for its matching account in the "
+    "grace window; otherwise `_lifecycle_actor` checks the owner session or authorized staff/automation."
+)
+
 INLINE_GUARDED = {
+    "/api/profile/{tsap_id}/restore": _RESTORE_GUARD,
+    "/api/user/restore-visibility": _RESTORE_GUARD,
     "/api/voice/{tsap_id}": "Voice intros are private: the handler serves the owner or an opted-in member and 404s otherwise.",
     "/api/referral/{tsap_id}/poster": "Thin alias: delegates to referral_poster, which calls require_owner on the same request. The probe confirms the stranger gets 401.",
     "/api/og/profile/{tsap_id}/card.png": "The member card renders name, community, education and star, so the handler requires a session and the same per-viewer grant the profile payload uses, and 404s everyone else, anonymous callers and unknown ids included. The public share path /api/og/profile/{tsap_id}.png answers the site card to anyone.",

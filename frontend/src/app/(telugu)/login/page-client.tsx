@@ -119,7 +119,7 @@ export default function LoginPage() {
     }
     const requestId = begin();
     if (requestId === null) return;
-    const { ok, data, error, status } = await apiPost<{ auth_token?: string; tsap_id?: string; message_telugu?: string; message_en?: string; message?: string }>(
+    const { ok, data, error, status } = await apiPost<{ auth_token?: string; tsap_id?: string; message_telugu?: string; message_en?: string; message?: string; account_closed?: { due_at?: string }; closed_only?: boolean }>(
       "/api/auth/login-password", { phone: p, password }
     );
     if (!finish(requestId)) return;
@@ -129,6 +129,23 @@ export default function LoginPage() {
     }
     if (status !== 200 || !confirmedAuthSession(data)) {
       showFeedback(te ? "సర్వర్ నిర్ధారణ రాలేదు. మళ్లీ ట్రై చేసే ముందు వివరాలు సరిచూసుకోండి." : "The server did not confirm this action. Review your details before trying again.", "err");
+      return;
+    }
+    // A closed account signs in and reaches the closed screen, not the app. The
+    // credential is scoped to that screen alone, so it is kept under its own keys
+    // rather than stored as this member's session.
+    if (data?.account_closed) {
+      try {
+        if (data.auth_token) localStorage.setItem("tsap_closed_token", String(data.auth_token));
+        localStorage.setItem("tsap_closed_id", String(data?.tsap_id || ""));
+      } catch {
+        /* storage unavailable: the cookie session still carries the credential */
+      }
+      showFeedback(
+        apiDisplayMessage(data, te, te ? "మీ ఖాతా మూసివేయబడింది." : "Your account is closed."),
+        "ok"
+      );
+      router.push("/account-closed");
       return;
     }
     showFeedback(apiDisplayMessage(data, te, te ? "లాగిన్ అయింది! మీ ఖాతా‌లోకి వెళ్తున్నారు..." : "Login successful. Redirecting…"), "ok");

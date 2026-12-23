@@ -2,7 +2,6 @@
 
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
-import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
 
 /**
  * /help — one place that points at the answers the site already has.
@@ -59,10 +58,10 @@ export default function HelpPageClient() {
         </h2>
         <p className="mt-2">
           {te
-            ? "మీ ప్రొఫైల్ ID తో ఇమెయిల్ చెయ్యండి. ఇమెయిల్ అందిన 24 గంటల్లో స్పందిస్తాం."
-            : "Email us with your profile ID. We reply within 24 hours of your email."}{" "}
-          <Link href={`mailto:${POLICY_SUPPORT_EMAIL}`} className="break-all font-bold text-emerald-700 underline">
-            {POLICY_SUPPORT_EMAIL}
+            ? "మీ ప్రొఫైల్ ID తో ఇక్కడే ticket పెట్టండి. Ticket అందిన 24 గంటల్లో స్పందిస్తాం."
+            : "Raise a ticket with your profile ID right here. We reply within 24 hours of your ticket."}{" "}
+          <Link href="/help" className="font-bold text-emerald-700 underline">
+            {te ? "సహాయ కేంద్రం" : "Help centre"}
           </Link>
         </p>
         <p className="mt-2">
