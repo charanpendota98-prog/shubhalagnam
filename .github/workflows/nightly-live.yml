@@ -1,10 +1,12 @@
 name: nightly-live
 
-# Three checks that need something the merge gate does not have: the deployed site
-# (the grievance clocks and the banned-copy rules are read from SERVED bytes) and full
-# git history (the sitemap dates walk the history of the copy map). Running any of them
-# in ci.yml would be a false red or an unexplained cost there, so they run here, and
-# frontend/scripts/gate-parity.json says so under "guards" for each one.
+# Four checks that need something the merge gate does not have: the deployed site
+# (the grievance clocks and the banned-copy rules are read from SERVED bytes, and a
+# renamed community address can only be proved to redirect by asking the running site
+# through the proxy in front of it) and full git history (the sitemap dates walk the
+# history of the copy map). Running any of them in ci.yml would be a false red or an
+# unexplained cost there, so they run here, and frontend/scripts/gate-parity.json says
+# so under "guards" for each one.
 #
 # Read-only: GET requests to public pages. No login, no member record, no write, no
 # deploy. Two jobs rather than one, because the sitemap dates are known to be stale
@@ -26,7 +28,7 @@ concurrency:
 
 jobs:
   served:
-    name: Served pages (legal clocks, banned copy)
+    name: Served pages (legal clocks, banned copy, renamed addresses)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -40,6 +42,13 @@ jobs:
         run: python3 scripts/legal-clocks-served.py https://manavivaha.in
       - name: Banned copy on the served pages
         run: node scripts/check-served-copy.mjs https://manavivaha.in
+      # A renamed community address is a 301 that has to keep working for as long as anyone
+      # links to the old one, which is years. The build's own test proves the slug map, the
+      # pages, the sitemap and the redirect rule agree; only the deployed site can prove the
+      # redirect is actually served, through whatever proxy sits in front of it. This turns a
+      # dropped redirect rule into a red nightly instead of a hundred quiet 404s.
+      - name: Renamed community addresses still redirect
+        run: node scripts/caste-slug-redirects-served.mjs https://manavivaha.in
 
   repo:
     name: Repository (sitemap dates against full history)
