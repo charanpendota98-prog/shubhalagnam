@@ -54,7 +54,7 @@ test("a submit the pre-hydration guard cancels is answered, not swallowed", () =
   );
   // The guard must still cancel the native GET, and must now say why.
   assert.match(guard, /e\.preventDefault\(\)/);
-  assert.match(guard, /mv-register-not-ready/);
+  assert.match(guard, /data-mv-not-ready/);
   assert.match(guard, /hint\("tapped"\)/);
   assert.match(guard, /__mvRegisterTapped=true/);
   // Both sentences ship in the first response, so the answer needs no React and no timer.

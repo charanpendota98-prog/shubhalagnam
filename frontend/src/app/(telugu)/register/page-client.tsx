@@ -1085,7 +1085,7 @@ function RequiredProfilePhoto({
 function NotReadyHint({ ready, held, te }: { ready: boolean; held: boolean; te: boolean }) {
   return (
     <p
-      id="mv-register-not-ready"
+      data-mv-not-ready="1"
       role="status"
       style={{visibility: ready && !held ? "hidden" : "visible"}}
       data-state={held ? "tapped" : undefined}

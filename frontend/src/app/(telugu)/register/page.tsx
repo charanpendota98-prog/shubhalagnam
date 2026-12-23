@@ -42,7 +42,7 @@ const PRE_HYDRATION_SUBMIT_GUARD = `(function(){
 document.documentElement.setAttribute("data-mv-js","1");
 window.__mvRegisterFormReady=false;
 function hint(state){
-  var hosts=document.querySelectorAll("#mv-register-not-ready");
+  var hosts=document.querySelectorAll("[data-mv-not-ready]");
   for(var i=0;i<hosts.length;i++){
     hosts[i].hidden=false;
     hosts[i].setAttribute("data-state",state);
@@ -84,16 +84,16 @@ document.addEventListener("submit",function(e){
  * measured, a `forwards` fade on a span that starts life `hidden` sometimes never ran and the
  * sentence sat at opacity 0.
  */
-const NOT_READY_HINT_STYLE = `#mv-register-not-ready{display:grid;justify-items:center}
-#mv-register-not-ready>span{grid-area:1/1}
-#mv-register-not-ready [data-hint="waiting"]{visibility:hidden}
-#mv-register-not-ready [data-hint="tapped"]{visibility:visible;opacity:1}
-html[data-mv-js] #mv-register-not-ready [data-hint="waiting"]{visibility:visible;opacity:0;animation:mv-hint-in .3s ease-out .35s forwards}
-html[data-mv-js] #mv-register-not-ready [data-hint="tapped"]{visibility:hidden}
-html[data-mv-js] #mv-register-not-ready[data-state="tapped"] [data-hint="waiting"]{visibility:hidden;animation:none;opacity:0}
-html[data-mv-js] #mv-register-not-ready[data-state="tapped"] [data-hint="tapped"]{visibility:visible;opacity:1}
+const NOT_READY_HINT_STYLE = `[data-mv-not-ready]{display:grid;justify-items:center}
+[data-mv-not-ready]>span{grid-area:1/1}
+[data-mv-not-ready] [data-hint="waiting"]{visibility:hidden}
+[data-mv-not-ready] [data-hint="tapped"]{visibility:visible;opacity:1}
+html[data-mv-js] [data-mv-not-ready] [data-hint="waiting"]{visibility:visible;opacity:0;animation:mv-hint-in .3s ease-out .35s forwards}
+html[data-mv-js] [data-mv-not-ready] [data-hint="tapped"]{visibility:hidden}
+html[data-mv-js] [data-mv-not-ready][data-state="tapped"] [data-hint="waiting"]{visibility:hidden;animation:none;opacity:0}
+html[data-mv-js] [data-mv-not-ready][data-state="tapped"] [data-hint="tapped"]{visibility:visible;opacity:1}
 @keyframes mv-hint-in{to{opacity:1}}
-@media (prefers-reduced-motion: reduce){html[data-mv-js] #mv-register-not-ready [data-hint="waiting"]{animation:none;opacity:1}}`;
+@media (prefers-reduced-motion: reduce){html[data-mv-js] [data-mv-not-ready] [data-hint="waiting"]{animation:none;opacity:1}}`;
 
 export default function RegisterPage() {
   return (
