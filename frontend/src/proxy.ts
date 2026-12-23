@@ -120,8 +120,17 @@ export async function proxy(request:NextRequest){
   let state="unknown";
   try{
    const res=await fetch(`${BACKEND_URL}${probe}`,{cache:"no-store",signal:AbortSignal.timeout(PROBE_TIMEOUT_MS)});
-   const body=res.status===404?await res.text():"";
-   state=classifyEntityStatus(res.status,body,probe.startsWith("/api/search/")?PROFILE_NOT_FOUND:VENDOR_NOT_FOUND);
+   if(probe.startsWith("/internal/entity-exists/")){
+    /* The internal probe answers JSON {"state":"present"|"missing"|"unknown"} and carries no
+       per-IP budget, so its word is the whole answer. Anything that is not exactly "missing" - a
+       403, a 500, a timeout, a body we cannot parse - stays "unknown" and passes through, because
+       a backend hiccup must never tell a visitor that a real profile does not exist. */
+    const verdict=res.ok?await res.json().catch(()=>null):null;
+    state=verdict&&verdict.state==="missing"?"missing":"unknown";
+   }else{
+    const body=res.status===404?await res.text():"";
+    state=classifyEntityStatus(res.status,body,VENDOR_NOT_FOUND);
+   }
   }catch{state="unknown";}
   if(state==="missing"){
    entityMisses.set(probe,Date.now()+ENTITY_MISS_TTL_MS);

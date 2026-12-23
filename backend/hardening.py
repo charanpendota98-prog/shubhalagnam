@@ -521,7 +521,14 @@ _TRUSTED_PROXY_NETWORKS = _trusted_proxy_networks()
 # trip it. These limits are therefore applied by the search routes themselves,
 # keyed on the client IP, from this one table so there is still a single place
 # to tune them.
-SEARCH_READ_LIMITS: Dict[str, Tuple[int, int]] = {"anonymous": (20, 60), "member": (120, 60)}
+# The allowance a SERVER-SIDE caller gets. client_ip() returns a loopback address only when no
+# X-Forwarded-For arrived, which is the signature of our own Next server calling us rather than a
+# visitor's browser - a visitor always arrives through Caddy with the header. Such a call has no
+# visitor to bucket, so it must not share the anonymous allowance: with one shared bucket the site
+# could serve roughly ten distinct profile views a minute before every profile page stopped loading.
+# This number is a TRIPWIRE, not a reprieve - six times the anonymous allowance, so ordinary traffic
+# never reaches it and a runaway server-side loop hits it quickly, is counted, and is logged.
+SEARCH_READ_LIMITS: Dict[str, Tuple[int, int]] = {"anonymous": (20, 60), "member": (120, 60), "server": (120, 60)}
 
 RL_RULES: Dict[str, Tuple[int, int]] = {          # route-prefix → (max hits, window seconds)
     "POST /api/otp/send": (5, 300),
@@ -779,6 +786,10 @@ def abuse_snapshot() -> Dict[str, Any]:
         "validation_errors": ABUSE["validation_errors"], "validation_by_field": dict(ABUSE["validation_by_field"]),
         "blocked_interest": ABUSE["blocked_interest"], "duplicate_phone_registers": ABUSE["duplicate_phone_registers"],
         "sanitized_inputs": ABUSE["sanitized_inputs"], "recent": list(ABUSE["events"])[-25:],
+        # A server-side search caller that trips its budget means our own render is looping or a
+        # page has gone back to the public search surface. Operator-visible, because a counter
+        # nobody reads is the same as no counter.
+        "server_side_search_tripped": int(ABUSE.get("server_side_search_tripped", 0)),
     }
 
 

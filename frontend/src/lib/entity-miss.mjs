@@ -72,7 +72,12 @@ export function entityProbePath(pathname) {
   const [, family, id] = m;
   if (!id || RESERVED.has(id)) return null;
   if (family === "vendors") return `/api/vendors/${encodeURIComponent(id)}`;
-  return `/api/search/${encodeURIComponent(id.toUpperCase())}`;
+  /* A PROFILE PROBE GOES TO THE INTERNAL ROUTE, not to the public search surface. The probe is
+     issued by the Next server, so every visitor's page view used to spend from one per-IP bucket
+     on /api/search/<id>; about ten distinct profile views a minute was enough to make every
+     profile page after that fail to load. /internal/entity-exists is outside every prefix
+     next.config.mjs rewrites, so the edge never forwards it, and it answers only present/missing. */
+  return `/internal/entity-exists/profile/${encodeURIComponent(id.toUpperCase())}`;
 }
 
 /**

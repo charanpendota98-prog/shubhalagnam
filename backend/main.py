@@ -5564,9 +5564,13 @@ def _search_rate_limit(request: Optional[Request], signed_in: bool) -> Optional[
         pass
     import time as _time
     global _SEARCH_RL_CALLS
-    cap, window = SEARCH_READ_LIMITS["member" if signed_in else "anonymous"]
-    window = float(window)
     ip = client_ip(request)
+    # A loopback peer with no forwarded address is our own server, not a visitor: it gets the
+    # server allowance and its own counter, so a runaway server-side loop is visible instead of
+    # silently spending a visitor's budget. See SEARCH_READ_LIMITS in hardening.py.
+    _server_side = ip in ("127.0.0.1", "::1", "::ffff:127.0.0.1")
+    cap, window = SEARCH_READ_LIMITS["server" if _server_side else ("member" if signed_in else "anonymous")]
+    window = float(window)
     now = _time.time()
     with _SEARCH_RL_LOCK:
         bucket = [t for t in _SEARCH_RL.get(ip, []) if now - t < window]
@@ -5576,6 +5580,12 @@ def _search_rate_limit(request: Optional[Request], signed_in: bool) -> Optional[
                 _SEARCH_RL[ip] = bucket
             else:
                 _SEARCH_RL.pop(ip, None)
+            if _server_side:
+                # Count it, and say it once at the moment it trips, so an operator has something
+                # to act on rather than a number nobody looks at.
+                abuse_count("server_side_search_tripped")
+                abuse_log("server_side_search_limit", "/api/search (server-side caller)",
+                          {"limit": cap, "window_seconds": int(window), "retry_after": retry})
             return {
                 "limit": cap,
                 "window_seconds": int(window),
@@ -13317,6 +13327,47 @@ def internal_community_snapshot(caste: str = "", gender: str = "", district: str
             "counts_published": _public_member_counts_allowed()}
 
 
+INTERNAL_ENTITY_PATH = "/internal/entity-exists"
+
+
+@app.get(INTERNAL_ENTITY_PATH + "/{kind}/{entity_id}")
+def internal_entity_exists(kind: str, entity_id: str, request: Request = None):
+    """Present/missing for one profile, for our own edge probe.
+
+    src/proxy.ts asks this before it renders a /search/<id> page, so it can answer a real 404 for
+    an id that does not exist. It used to ask the public /api/search/<id>, which carries a per-IP
+    budget - and because the probe is issued by the Next server, every visitor's page view spent
+    from ONE bucket. About ten distinct profile views a minute was enough to make every profile
+    page after that fail to load. That budget exists to stop a browser enumerating members and it
+    stays exactly as it is; what changes is that our own probe no longer travels over the public
+    surface.
+
+    This path is outside every prefix frontend/next.config.mjs rewrites (/api, /docs,
+    /openapi.json, /cards, /photos, /voice, /metrics), so the edge never forwards it. The answer is
+    one word about an id the caller already holds - never a profile, never a count, never a list.
+
+    The answer mirrors /api/search/<id> exactly: an id that route would refuse with 404 is
+    "missing" here and everything else is "present", so the edge can never 404 a profile the public
+    route would serve. A vendor id is "unknown" - that probe stays on the public path because
+    /api/vendors carries no per-IP budget, so it costs nothing to leave it where it is.
+    """
+    expected = os.environ.get("INTERNAL_SNAPSHOT_TOKEN", "").strip()
+    if expected:
+        presented = ""
+        try:
+            presented = (request.headers.get("x-internal-snapshot") or "") if request is not None else ""
+        except Exception:
+            presented = ""
+        if not presented or not secrets.compare_digest(presented, expected):
+            raise HTTPException(403, "internal entity probe: credential required")
+    if str(kind or "").strip().lower() != "profile":
+        return {"state": "unknown"}
+    user = _find_user(str(entity_id or "").strip())
+    if not user or _is_synthetic_profile(user) or not _is_approved_profile(user):
+        return {"state": "missing"}
+    return {"state": "present"}
+
+
 @app.get("/api/recently-viewed/{viewer_id}")
 def recently_viewed_profiles(viewer_id: str, request: Request, limit: int = 12):
     """Profiles this member viewed recently — private, deduplicated, safe fields only."""
@@ -16416,6 +16467,14 @@ def _operational_health_payload() -> dict:
         # A lifecycle row that failed to write must be a number an operator can see,
         # not a line on a box nobody reads. Fail open, never fail quietly.
         "member_audit": MEMBER_AUDIT.health(),
+        # Our own server talking to /api/search has its own allowance (SEARCH_READ_LIMITS["server"]).
+        # If this trips, a render is looping or a page has gone back onto the public search surface -
+        # the operator needs to see that, and the trip count is the thing to look at.
+        "server_side_search": {
+            "limit": SEARCH_READ_LIMITS["server"][0],
+            "window_seconds": SEARCH_READ_LIMITS["server"][1],
+            "trips": int(abuse_snapshot().get("server_side_search_tripped", 0)),
+        },
         "message_telugu": "✅ Server బాగానే ఉంది",
     }
 
