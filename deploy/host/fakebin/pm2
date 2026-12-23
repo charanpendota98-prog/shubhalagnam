@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+LOG="${FAKE_LOG:?FAKE_LOG must be set}"
+VIOL="${FAKE_VIOL:?FAKE_VIOL must be set}"
+echo "pm2 $*" >> "$LOG"
+case "${PM2_HOME:-}" in
+  ""|"/home/manavivaha/.pm2"|"/root/.pm2"|"/home/ubuntu/.pm2")
+     echo "VIOLATION: pm2 would have reached a real daemon (PM2_HOME='${PM2_HOME:-unset}')" >> "$VIOL"
+     exit 9 ;;
+esac
+case "$1" in
+  pid) echo "" ;;
+  delete|start) exit 0 ;;
+  save) echo "save" >> "${FAKE_SAVES:?}"; exit 0 ;;
+  *) exit 0 ;;
+esac
