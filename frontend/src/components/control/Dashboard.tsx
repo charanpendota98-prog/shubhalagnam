@@ -548,7 +548,7 @@ export default function Dashboard() {
         body: JSON.stringify({ action, note }),
       });
       const d = await readApiJson(r);
-      if (!r.ok) throw new Error(d.detail || "fail");
+      if (!r.ok) throw new Error(apiDisplayMessage(d, te, "fail"));
       flash(d.message || L.done);
       setStoryNotes((current) => ({ ...current, [story.story_id]: "" }));
       loadStories(storyStatus);
@@ -754,7 +754,7 @@ export default function Dashboard() {
         }),
       });
       const d = await readApiJson(r);
-      if (!r.ok) throw new Error(d.detail || "Failed to save note");
+      if (!r.ok) throw new Error(apiDisplayMessage(d, te, "Failed to save note"));
       flash(tr("✅ కౌన్సిలర్ గమనిక సేవ్ అయింది.", "✅ Counsellor note saved."));
       setCounselorModal((prev: any) => prev ? {
         ...prev,
@@ -994,7 +994,7 @@ export default function Dashboard() {
         body: JSON.stringify({ action, utr: utr.trim(), reason: reason.trim() }),
       });
       const d = await readApiJson(r);
-      if (!r.ok) throw new Error(d.detail || d.reason || "fail");
+      if (!r.ok) throw new Error(apiDisplayMessage(d, te, "fail"));
       flash(apiDisplayMessage(d, te, te ? L.done : "Payout updated."));
       loadPayouts(pStatus);
       loadCore();
@@ -1014,7 +1014,7 @@ export default function Dashboard() {
         body: JSON.stringify({ action, note }),
       });
       const d = await readApiJson(r);
-      if (!r.ok) throw new Error(d.detail || "fail");
+      if (!r.ok) throw new Error(apiDisplayMessage(d, te, "fail"));
       flash(d.message || L.done);
       setQueue((q) => q.filter((x) => x.tsap_id !== id));
       loadCore();
@@ -1035,7 +1035,7 @@ export default function Dashboard() {
         body: JSON.stringify({ action: "release_hold" }),
       });
       const d = await readApiJson(r);
-      if (!r.ok) throw new Error(d.message_en || d.detail || d.reason || "fail");
+      if (!r.ok) throw new Error(apiDisplayMessage(d, te, "fail"));
       flash(d.message || L.done);
       setQueue((q) => q.filter((x) => x.tsap_id !== id));
       loadCore();
@@ -1056,7 +1056,7 @@ export default function Dashboard() {
         body: JSON.stringify({ action, note }),
       });
       const d = await readApiJson(r);
-      if (!r.ok) throw new Error(d.detail || "Could not resolve report");
+      if (!r.ok) throw new Error(apiDisplayMessage(d, te, "Could not resolve report"));
       flash(d.action || L.done);
       await loadReports();
       await loadCore();
@@ -1092,7 +1092,7 @@ export default function Dashboard() {
         }),
       });
       const d = await readApiJson(r);
-      if (!r.ok) throw new Error(d.detail || d.message_telugu || "Failed");
+      if (!r.ok) throw new Error(apiDisplayMessage(d, te, "Failed"));
       flash(apiDisplayMessage(d, te, te
         ? `👑 ${id} కి ${d.plan_title || plan} ప్లాన్ యాక్టివేట్ అయింది.`
         : `👑 Plan ${d.plan_title || plan} was activated for ${id}.`));
@@ -1148,7 +1148,7 @@ export default function Dashboard() {
         body: JSON.stringify({ action, days, notes }),
       });
       const d = await readApiJson(r);
-      if (!r.ok) throw new Error(d.detail || "fail");
+      if (!r.ok) throw new Error(apiDisplayMessage(d, te, "fail"));
       flash(d.message || L.done);
       loadSpotlights(spStatus);
       loadCore();
@@ -1183,7 +1183,7 @@ export default function Dashboard() {
         body: JSON.stringify({ action, ...extra }),
       });
       const d = await readApiJson(r);
-      if (!r.ok) throw new Error(d.detail || d.message_telugu || "Failed");
+      if (!r.ok) throw new Error(apiDisplayMessage(d, te, "Failed"));
       flash(d.message_telugu || "Action completed!");
       loadAds();
     } catch (err: any) {
@@ -1217,7 +1217,7 @@ export default function Dashboard() {
         body: JSON.stringify({ action, ...(action === "approve" ? { utr } : {}), ...(action === "reject" ? { reason } : {}) }),
       });
       const data = await readApiJson(r);
-      if (!r.ok) throw new Error(data.detail || data.message_telugu || "Vendor review failed");
+      if (!r.ok) throw new Error(apiDisplayMessage(data, te, "Vendor review failed"));
       flash(data.message_telugu || "Vendor listing updated.");
       await Promise.all([loadVendors(), loadCore()]);
     } catch (error: any) {
@@ -1242,7 +1242,7 @@ export default function Dashboard() {
         body: JSON.stringify({ level: adDraft.level, days: Number(adDraft.days), districts, slots: adDraft.slots }),
       });
       const data = await readApiJson(r);
-      if (!r.ok || !data.success) throw new Error(data.detail || data.message_telugu || "Unable to calculate quote");
+      if (!r.ok || !data.success) throw new Error(apiDisplayMessage(data, te, "Unable to calculate quote"));
       setAdQuote(data);
     } catch (error: any) {
       flash(error?.message || "Unable to calculate campaign quote");
@@ -1263,7 +1263,7 @@ export default function Dashboard() {
         body: JSON.stringify({ ...adDraft, days: Number(adDraft.days), districts }),
       });
       const data = await readApiJson(r);
-      if (!r.ok) throw new Error(data.detail || data.message_telugu || "Campaign could not be created");
+      if (!r.ok) throw new Error(apiDisplayMessage(data, te, "Campaign could not be created"));
       flash("Campaign request created as pending. It is not live until payment is reviewed and approved.");
       setAdDraft((current) => ({ ...current, title: "", offer: "", image_url: "", link: "" }));
       setAdQuote(null);
@@ -1286,7 +1286,7 @@ export default function Dashboard() {
         body: JSON.stringify(newProf),
       });
       const d = await readApiJson(r);
-      if (!r.ok) throw new Error(d.detail || "Failed to create profile");
+      if (!r.ok) throw new Error(apiDisplayMessage(d, te, "Failed to create profile"));
       flash(`✅ Profile created: ${d.tsap_id}`);
       loadCore();
       setLookupQuery(d.tsap_id);
