@@ -61,10 +61,24 @@ export const STATS_FALLBACK: LiveStats = {
   stats_are_live: false,
 };
 
-let _cache: LiveStats | null = null;
+/** The one fetch of /api/meta/home-stats, shared by every consumer on the page. */
+type HomeStatsPayload = { live: LiveStats; freeFirst: unknown; plans: unknown[] };
 
-export function useLiveStats(): LiveStats {
-  const [s, setS] = useState<LiveStats>(_cache ?? STATS_FALLBACK);
+/**
+ * Below this many live profiles the hero shows NO count at all.
+ *
+ * 250 is the point where a count stops reading as "nobody is here yet" and
+ * starts reading as a directory a family can search. A true number below it
+ * still argues against the product on the one screen that has to earn a
+ * Telugu family's attention, and an honest hero that fails is still a hero
+ * that fails. Above it, the number is shown because it helps.
+ */
+export const COUNT_VISIBLE_FROM = 250;
+
+let _cache: HomeStatsPayload | null = null;
+
+export function useHomeStats(): HomeStatsPayload {
+  const [s, setS] = useState<HomeStatsPayload>(_cache ?? { live: STATS_FALLBACK, freeFirst: undefined, plans: [] });
   useEffect(() => {
     if (_cache) {
       setS(_cache);
@@ -94,8 +108,13 @@ export function useLiveStats(): LiveStats {
           interests_sent: Number(d.interests_sent) || 0,
           stats_are_live: d.stats_are_live !== false,
         };
-        _cache = next;
-        setS(next);
+        const payload: HomeStatsPayload = {
+          live: next,
+          freeFirst: d.free_first,
+          plans: Array.isArray(d.plans) ? d.plans : [],
+        };
+        _cache = payload;
+        setS(payload);
       } catch {
         /* offline / SSR — keep the truthful coverage fallback */
       }
@@ -105,6 +124,22 @@ export function useLiveStats(): LiveStats {
     };
   }, []);
   return s;
+}
+
+/** The live numbers alone, for a component that needs nothing else from the payload. */
+export function useLiveStats(): LiveStats {
+  return useHomeStats().live;
+}
+
+/**
+ * The population line for the hero: empty below COUNT_VISIBLE_FROM, so a
+ * component that renders this renders nothing when the count is small, and can
+ * never render a number that did not come from the backend.
+ */
+export function populationLabel(s: LiveStats, lang: "te" | "en" = "te"): string {
+  if (!s.stats_are_live || s.profiles_count < COUNT_VISIBLE_FROM) return "";
+  const n = fmtNum(s.profiles_count);
+  return lang === "te" ? `${n}+ ప్రొఫైళ్లు` : `${n}+ profiles`;
 }
 
 /** "1,234" style grouping for display. */

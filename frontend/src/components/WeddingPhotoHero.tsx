@@ -2,6 +2,7 @@
 
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
+import { populationLabel, useLiveStats } from "@/lib/live-stats";
 import HomeMatchSearch from "@/components/HomeMatchSearch";
 import HeroBackdrop from "@/components/HeroBackdrop";
 import FaithBand from "@/components/FaithBand";
@@ -24,6 +25,11 @@ import { HOME_HERO_SCENE } from "@/lib/wedding-scenes";
  */
 export default function WeddingPhotoHero() {
   const te = useLang().lang === "te";
+  /* The population line is the only place a member count may appear on this
+     page, and it comes from the backend through useLiveStats. populationLabel
+     returns "" below COUNT_VISIBLE_FROM, so a small true number renders
+     nothing at all rather than arguing against the product. */
+  const population = populationLabel(useLiveStats(), te ? "te" : "en");
   return (
     <>
       <section className="wedding-editorial wedding-editorial--cinema" aria-label={te ? "మన వివాహ పరిచయ ప్లాట్ఫారమ్" : "Mana Vivaha matrimony introductions"}>
@@ -65,6 +71,7 @@ export default function WeddingPhotoHero() {
           <p className="wedding-editorial__terms">
             {te ? "ఉచితంగా రిజిస్టర్ చేసుకోండి · మొదటి 3 ఆసక్తి రిక్వెస్ట్లు ఉచితం" : "Free registration · First 3 interest requests free"}
           </p>
+          {population && <p className="wedding-editorial__population">{population}</p>}
           <div className="wedding-editorial__principles">
             <span>{te ? "మీ గోప్యత ఎంపికలు" : "Your privacy choices"}</span>
             <span>{te ? "సభ్యుని అంగీకరించాక సంప్రదింపు వివరాలు" : "Contact after owner acceptance"}</span>
