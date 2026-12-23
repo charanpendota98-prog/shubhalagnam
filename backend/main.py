@@ -5576,6 +5576,7 @@ _RELAXED_TE = {
     "caste": lambda _stated, _widened: "కులం ఎంపిక వర్తించలేదు",
     "marital_status": lambda _stated, _widened: "వైవాహిక స్థితి ఎంపిక వర్తించలేదు",
     "educations": lambda _stated, _widened: "విద్య ఎంపిక వర్తించలేదు",
+    "min_salary": lambda _stated, _widened: "ఆదాయ పరిమితి ఎంపిక వర్తించలేదు",
 }
 
 
@@ -5779,6 +5780,11 @@ def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict
                   f"Candidate lists {cand_salary}; the listed range meets the selected minimum income ({pref_salary}).",
                   f"అభ్యర్థి ఆదాయ వివరం {cand_salary}; జాబితా పరిధి ఎంచుకున్న కనిష్ఠ ఆదాయానికి ({pref_salary}) సరిపోతుంది.")
     elif income_verdict == "below":
+        # A floor, so it can only remove the candidates whose whole listed range is
+        # below it. A range that crosses the floor, and a candidate who lists no
+        # income, both stay in: neither is a mismatch we can prove.
+        if "min_salary" not in ignore_gates and not rank_only:
+            return False, []
         add_check("min_salary", "Minimum income", False,
                   f"Candidate lists {cand_salary}; the entire listed range is below the selected minimum income ({pref_salary}).",
                   f"అభ్యర్థి ఆదాయ వివరం {cand_salary}; జాబితా పరిధి మొత్తం ఎంచుకున్న కనిష్ఠ ఆదాయం ({pref_salary}) కంటే తక్కువ.")
@@ -12562,6 +12568,8 @@ def advanced_search(
                 # is not widened through nine steps before anything appears.
                 ("educations", _widened, ("caste", "marital_status", "educations"),
                  {"detail": "education choice not applied"}),
+                ("min_salary", _widened, ("caste", "marital_status", "educations", "min_salary"),
+                 {"detail": "minimum income not applied"}),
             )
             for _key, _pool_prefs, _ignore, _payload in _steps:
                 preferences["relaxed"].append(_relaxed_step(_key, **_payload))

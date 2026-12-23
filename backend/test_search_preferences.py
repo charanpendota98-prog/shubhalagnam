@@ -325,6 +325,43 @@ check("R33 the education step carries Telugu and its own English detail",
       (four_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1])
 M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
 
+# Minimum income is a floor, not a list: it can only remove the candidates whose whole
+# listed range is below it, and a candidate who lists nothing stays in. On the real
+# store it is inert - not one of the 21 rows lists a salary - so this pair is the only
+# place the rule can be exercised at all.
+# A member who lists no income at all, added and removed here so no other test sees it.
+_no_income = member("NOINC", "Female", "Kamma", "Guntur", 26, "2026-12-08T09:00:00+00:00")
+_no_income["salary"] = ""
+M.DB_USERS.append(_no_income)
+M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"],
+                                            min_salary="15 LPA")
+with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
+    by_income = c.get("/api/search?limit=50")
+check("R34 a candidate whose whole range is below the floor is out of pass one",
+      set(ids(by_income)) == {"NOINC"},
+      (ids(by_income), by_income.json().get("preferences")))
+check("R35 a candidate who lists no income stays in, because blank is not a mismatch",
+      "NOINC" in ids(by_income), ids(by_income))
+
+# The member with no income is gone before this: the five-step scenario needs the
+# salary gate to still be excluding everyone when the education step has been tried.
+M.DB_USERS.remove(_no_income)
+M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"],
+                                            castes=["Balija"], educations=["B.Sc"],
+                                            min_salary="50 LPA")
+with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
+    five_steps = c.get("/api/search?limit=50")
+_steps5 = [step.get("key") for step in
+           (five_steps.json().get("preferences", {}).get("relaxed") or [])]
+check("R36 income is relaxed last, after the three original gates and education",
+      _steps5 == ["age", "caste", "marital_status", "educations", "min_salary"],
+      (_steps5, five_steps.json().get("preferences")))
+check("R37 the income step carries its own Telugu",
+      (five_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1].get("detail_te")
+      == "ఆదాయ పరిమితి ఎంపిక వర్తించలేదు",
+      (five_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1])
+M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
+
 # Membership must not depend on the sort. Until this was fixed the whole preferences
 # block sat behind `elif not score_requested`, so a member who switched to the score
 # sort was shown profiles their age, community and marital choices exclude: two sorts
