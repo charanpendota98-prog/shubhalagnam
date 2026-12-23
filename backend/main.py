@@ -5971,6 +5971,22 @@ def save_partner_preferences(payload: dict, request: Request):
         value = _field(key, default)
         return list(value) if isinstance(value, list) else list(default)
 
+    # The member's caste answer, recorded as an answer rather than inferred later.
+    # caste_no_bar is true whenever castes is empty (see the default generator), so
+    # "I chose no bar" and "I never answered the question" are the same row there.
+    # This key says which one it was, at the moment of the save, and it is never
+    # invented: a save that does not carry the caste question keeps what was stored,
+    # and a row that has never answered carries no key at all - absence is the honest
+    # state, not a guess. The evaluator does not read it, so behaviour is unchanged;
+    # it exists so the next decision can count the three states separately.
+    _castes_now = _field_list("castes", [])
+    _no_bar_now = bool(_field("caste_no_bar", False))
+    if "castes" in payload or "caste_no_bar" in payload:
+        _caste_answer = ("chosen" if _castes_now
+                         else ("no_bar" if _no_bar_now else "none_chosen"))
+    else:
+        _caste_answer = str(_prev_prefs.get("caste_answer") or "")
+
     prefs = {
         "age_min": age_min,
         "age_max": age_max,
@@ -5979,7 +5995,7 @@ def save_partner_preferences(payload: dict, request: Request):
         "must_have": must_have_choices,
         "castes": _field_list("castes", []),
         "sub_castes": _field_list("sub_castes", []),
-        "caste_no_bar": bool(_field("caste_no_bar", False)),
+        "caste_no_bar": _no_bar_now,
         "educations": _field_list("educations", []),
         "jobs": _field_list("jobs", []),
         "min_salary": str(_field("min_salary", "Any") or "Any").strip(),
@@ -6022,6 +6038,10 @@ def save_partner_preferences(payload: dict, request: Request):
         # them rather than one they chose.
         "age_confirmed": True if ("age_min" in payload or "age_max" in payload) else bool(_field("age_confirmed", False)),
         "saved_at": datetime.now().isoformat(),
+        # Written only when the member has answered the caste question. A row that never
+        # answered carries no key at all, which reads as unknown without adding a claim
+        # to the record; nothing backfills it.
+        **({"caste_answer": _caste_answer} if _caste_answer else {}),
     }
     if _match_fit_enabled():
         # A community choice from another faith's list can never match anyone of
