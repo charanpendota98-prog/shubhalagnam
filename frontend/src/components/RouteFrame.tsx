@@ -33,6 +33,10 @@ type RouteMeta = {
   intro?: "hero" | "compact" | "none";
 };
 
+/* The fallback carries no label of its own on purpose: a route that declares
+   nothing now paints nothing, because DEFAULT_META's "Member workspace" was being
+   shown on public pages that are not a workspace at all. It still supplies the
+   neutral frame attributes (icon, note) for routes that declare only a trail. */
 const DEFAULT_META: RouteMeta = {
   zone: "Mana Vivaha",
   zoneTe: "మన వివాహ",
@@ -111,7 +115,7 @@ export default function RouteFrame({ children }: { children: ReactNode }) {
           size={meta.intro === "compact" ? "compact" : "hero"}
         />
       )}
-      {!isHome && !isPrivate && !["/matches", "/me", "/requests", "/register", "/login", "/shortlist", "/saved-searches", "/compare", "/search", "/pricing", "/verify", "/safety", "/privacy", "/terms", "/refund", "/status", "/biodata", "/lagna-patrika", "/muhurtham", "/pelli-choopulu", "/porutham", "/second-marriage", "/spotlight", "/districts", "/castes", "/channels", "/stories", "/events", "/org", "/p", "/blog", "/referral", "/r", "/bureau", "/vendors", "/review", "/offline"].includes(key) && !(key === "/search" && pathname !== "/search") && (meta.intro === "none" || !meta.headline) && (
+      {!isHome && ROUTES[key] && !isPrivate && !["/matches", "/me", "/requests", "/register", "/login", "/shortlist", "/saved-searches", "/compare", "/search", "/pricing", "/verify", "/safety", "/privacy", "/terms", "/refund", "/status", "/biodata", "/lagna-patrika", "/muhurtham", "/pelli-choopulu", "/porutham", "/second-marriage", "/spotlight", "/districts", "/castes", "/channels", "/stories", "/events", "/org", "/p", "/blog", "/referral", "/r", "/bureau", "/vendors", "/review", "/offline"].includes(key) && !(key === "/search" && pathname !== "/search") && (meta.intro === "none" || !meta.headline) && (
         <aside className="route-context" aria-label={te ? "పేజీ context" : "Page context"}>
           <div className="route-context__inner">
             <span className="route-context__icon" aria-hidden="true">{meta.icon}</span>
