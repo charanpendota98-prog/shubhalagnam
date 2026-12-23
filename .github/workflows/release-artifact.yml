@@ -330,7 +330,12 @@ jobs:
           retention-days: 30
 
       - name: Publish the tarball as a release asset
-        if: ${{ inputs.publish && inputs.prove_red == 'none' }}
+        # A tag push is the publish path: dispatch needs actions:write, which nobody on this
+        # repo holds, and this trigger exists so a release can be started without it. Gating
+        # publish on inputs.publish alone meant the one route that can be used published
+        # nothing - the artefact was built and then left in the run's own storage. prove_red
+        # stays a gate on the dispatch path, where a deliberate fault can be asked for.
+        if: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/release-')) || (inputs.publish && inputs.prove_red == 'none') }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
