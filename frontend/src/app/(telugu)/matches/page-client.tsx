@@ -21,7 +21,6 @@ import { Baby, Bell, Bookmark, Briefcase, Building2, Cake, Camera, ChevronRight,
 import { WhatsAppIcon } from "@/components/BrandIcons";
 import { subcommunityLabel } from "@/lib/subcommunity-labels";
 import {
-  CASTES,
   CASTE_SUBCASTES,
   CASTE_TELUGU,
   DISTRICTS_BY_STATE,
@@ -34,6 +33,7 @@ import {
   isNeverMarriedStatus,
   NAKSHATRAS,
   RASIS,
+  REGISTRATION_COMMUNITIES,
   RELIGIONS,
   SALARIES_DETAILED,
   TS_DISTRICTS,
@@ -50,6 +50,7 @@ import {
 } from "@/lib/telugu-data";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { DEFAULT_MATCH_FILTERS, parseMatchFilters } from "@/lib/match-filter-query.mjs";
+import { casteChoices } from "@/lib/match-caste-choices.mjs";
 import { widenedNotice } from "@/lib/match-widened-notice.mjs";
 import { REASON_DISCLAIMER, matchReasons, relaxSuggestions, widenedAgeLabel } from "@/lib/match-reasons.mjs";
 import { dietSummary, summarizeSavedSearch } from "@/lib/saved-search-summary.mjs";
@@ -493,12 +494,21 @@ export default function MatchesPage() {
     return sortUniqueOptions([...availableSubcastes, ...selected]);
   }, [availableSubcastes, filters.sub_caste]);
 
+  // The checklist offers every community a member can register as, not the Hindu
+  // catalogue alone: 21 registration names (Sheikh, Pathan, Converted Christian...)
+  // were selectable at registration and absent here. All 88 by default, narrowed only
+  // once the member has chosen a religion.
+  const casteChoicesList = useMemo(
+    () => casteChoices(REGISTRATION_COMMUNITIES, filters.religion),
+    [filters.religion]
+  );
+
   // Filtered Castes & Districts in Search List
   const filteredCastesList = useMemo(() => {
-    if (!casteSearch) return CASTES;
+    if (!casteSearch) return casteChoicesList;
     const q = casteSearch.trim().toLowerCase();
-    return CASTES.filter((c) => c.toLowerCase().includes(q) || (CASTE_TELUGU[c] || "").toLowerCase().includes(q));
-  }, [casteSearch]);
+    return casteChoicesList.filter((c) => c.toLowerCase().includes(q) || (CASTE_TELUGU[c] || "").toLowerCase().includes(q));
+  }, [casteSearch, casteChoicesList]);
 
   const filteredDistrictsList = useMemo(() => {
     const base = filters.state ? DISTRICTS_BY_STATE[filters.state] || ALL_DISTRICTS_COMBINED : ALL_DISTRICTS_COMBINED;
