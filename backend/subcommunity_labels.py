@@ -106,10 +106,10 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Smartha": "స్మార్త",  # S4
         "Sri Vaishnava (Iyengar)": "శ్రీ వైష్ణవ",  # S4
         "Vaidiki Brahmin (Kasalanadu)": "కాసనాట్లు",  # S4; te.wikipedia బ్రాహ్మణ lists కాసనాట్లు among the ఉపశాఖలు; Auchithyam prints the same form
-        "Vaidiki Brahmin (Mulakanadu)": "ములకనాడు వైదిక బ్రాహ్మణ",  # S4; composed: te.wikipedia బ్రాహ్మణ has the branch as ములకనాడు/ములకనాట్లు and calls these ఉపశాఖలు of వైదీకీ బ్రాహ్మణులు; the card puts branch first
+        "Vaidiki Brahmin (Mulakanadu)": "Vaidiki Brahmin (Mulakanadu)",  # still English: composed as ములకనాడు వైదిక బ్రాహ్మణ (S4 for both parts) and taken back on 23 Dec, because no source prints the joined string as a name
         "Vaidiki Brahmin (Telaganya)": "Vaidiki Brahmin (Telaganya)",  # still English: te.wikipedia బ్రాహ్మణ names తెలగాణ్యులు among the ఉపశాఖలు but never joins it to వైదికి, so it is a sibling in that list and joining it would assert a relation the source does not
-        "Vaidiki Brahmin (Velanadu)": "వెలనాడు వైదిక బ్రాహ్మణ",  # S4; composed: te.wikipedia బ్రాహ్మణ writes "వైదికి వెలనాడు/వెలనాట్లు"; వెలనాడు is the source spelling, వేలనాడు also circulates
-        "Vaidiki Brahmin (Venginadu)": "వేంగినాడు వైదిక బ్రాహ్మణ",  # S4; composed: te.wikipedia బ్రాహ్మణ has వేంగినాడు/వేంగినాడ్లు as an ఉపశాఖ; joined to వైదిక బ్రాహ్మణ by us
+        "Vaidiki Brahmin (Velanadu)": "Vaidiki Brahmin (Velanadu)",  # still English: composed as వెలనాడు వైదిక బ్రాహ్మణ (S4 for both parts) and taken back on 23 Dec, because no source prints the joined string as a name
+        "Vaidiki Brahmin (Venginadu)": "Vaidiki Brahmin (Venginadu)",  # still English: composed as వేంగినాడు వైదిక బ్రాహ్మణ (S4 for both parts) and taken back on 23 Dec, because no source prints the joined string as a name
     },
     "Devanga": {
         "Devanga Chettiar": "దేవాంగ చెట్టియార్",  # S1
@@ -263,15 +263,15 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Chitteti Reddy": "చిట్టెపు",  # S10; Auchithyam writes చిట్టెపు; చిట్టేటి circulates with no named source
         "Deshathi Reddy": "దేసట్టి",  # S10; Auchithyam writes దేసట్టి; greatreddys writes దేసటి
         "Ganjam Reddy": "Ganjam Reddy",  # no Telugu source yet
-        "Gudati Reddy": "గుడాటి రెడ్డి",  # S10; composed: ఔచిత్యమ్ names గుడాటి one of the శాఖలు of the Reddy కులం ("మోటాటి, గుడాటి, పాకనాటి, పెడకంటి అనే శాఖలు"); రెడ్డి is the community word the same article uses
+        "Gudati Reddy": "Gudati Reddy",  # still English: composed as గుడాటి రెడ్డి (S10 for both parts) and taken back on 23 Dec, because no source prints the joined string as a name
         "Konda Reddy": "కొండ రెడ్డి",  # S10
         "Motati Reddy": "మోటాటి",  # S10; Auchithyam prints both మొటాటి and మోటాటి; greatreddys only మోటాటి
         "Neravati Reddy": "నెరవాటి",  # S10; named-author rule: Auchithyam's form; greatreddys writes నేరేడు, which is also a village
-        "Pakanati Reddy": "పాకనాటి రెడ్డి",  # S10; composed: ఔచిత్యమ్ lists పాకనాటి as a శాఖ of the Reddy కులం; రెడ్డి is the community word
-        "Pedakanti Reddy": "పెడకంటి రెడ్డి",  # S10; composed: ఔచిత్యమ్ lists పెడకంటి as a శాఖ (its story of the broken axle); some local reports write పడకంటి
-        "Pokanati Reddy": "పోకనాటి రెడ్డి",  # S10; composed: ఔచిత్యమ్ names పోకనాటి among the branches derived from the 36 శాఖలు
-        "Renati Reddy": "రేనాటి రెడ్డి",  # S10; composed: ఔచిత్యమ్ lists రేనాటి (32) in the 36 శాఖలు; రెడ్డి is the community word
-        "Velnati Reddy": "వెలనాటి రెడ్డి",  # S10; composed: ఔచిత్యమ్ writes "వెలనాటి రెడ్లుగా" - the joined form with the plural; the card prints the singular
+        "Pakanati Reddy": "Pakanati Reddy",  # still English: composed as పాకనాటి రెడ్డి (S10 for both parts) and taken back on 23 Dec, because no source prints the joined string as a name
+        "Pedakanti Reddy": "Pedakanti Reddy",  # still English: composed as పెడకంటి రెడ్డి (S10 for both parts) and taken back on 23 Dec, because no source prints the joined string as a name
+        "Pokanati Reddy": "Pokanati Reddy",  # still English: composed as పోకనాటి రెడ్డి (S10 for both parts) and taken back on 23 Dec, because no source prints the joined string as a name
+        "Renati Reddy": "Renati Reddy",  # still English: composed as రేనాటి రెడ్డి (S10 for both parts) and taken back on 23 Dec, because no source prints the joined string as a name
+        "Velnati Reddy": "Velnati Reddy",  # still English: composed as వెలనాటి రెడ్డి (S10 for both parts) and taken back on 23 Dec, because no source prints the joined string as a name
     },
     "SC Others": {
         "Bindla": "బైండ్ల",  # S25; AP SC list entry 52
@@ -337,26 +337,17 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
 }
 
 #: Rows that are branch plus parent, joined by us rather than quoted from a source.
-COMPOSED: FrozenSet[str] = frozenset({
-    "Vaidiki Brahmin (Mulakanadu)",
-    "Vaidiki Brahmin (Velanadu)",
-    "Vaidiki Brahmin (Venginadu)",
-    # Niyogi Brahmin (Nandavarika) and Vaidiki Brahmin (Kasalanadu) were here when this set
-    # was written and are not composed: a Telugu source prints each string whole
-    # (నందవరీక నియోగి బ్రాహ్మణుడు, కాసనాట్లు), so both are sourced rows.
-    # Chitteti, Deshathi, Motati and Neravati were composed when this set was written and
-    # are not any more: their values are the branch word on its own (చిట్టెపు, దేసట్టి,
-    # మోటాటి, నెరవాటి), each attested in a source, so there is nothing of ours in the
-    # string and no reason to hold it back from a share card. They came out rather than
-    # stayed in because the category stopped being true of them, not because the risk
-    # changed. The Reddy rows still here are the ones where we joined the branch to రెడ్డి.
-    "Gudati Reddy",
-    "Pakanati Reddy",
-    "Pedakanti Reddy",
-    "Pokanati Reddy",
-    "Renati Reddy",
-    "Velnati Reddy",
-})
+#:
+#: Empty since 23 December 2026, and it should stay that way. It held nine rows until then:
+#: six Reddy branches and three Vaidiki Brahmin branches, each built from a branch word and a
+#: community word that a named Telugu source prints separately. A joined string is a guess with
+#: better manners, because the question a member asks is not whether the two words are real but
+#: whether that is what their community is called, and only a source that prints the whole name
+#: answers it. No source prints any of the nine, so all nine print English and the forms we had
+#: are recorded in the comment beside each row. The set stays because the rule stays: a row may
+#: only enter it when every part is printed for that community and the join is the relation the
+#: source states, and since 23 December the answer to the second half has been no.
+COMPOSED: FrozenSet[str] = frozenset()
 
 #: Catalogue values that are not community names. Excluded from the map on purpose.
 PREFERENCE_LABELS: FrozenSet[str] = frozenset({
