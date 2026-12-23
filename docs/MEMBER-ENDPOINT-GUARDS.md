@@ -20,8 +20,8 @@ Live probe: signed in as one synthetic member, every route is called once with i
 | --- | --- |
 | `/api/search/{tsap_id}` | ID search is open by design; the phone stays hidden until an interest is accepted. |
 | `/api/profiles/{tsap_id}/similar` | Returns other approved profiles of the same gender, like a search result. |
-| `/api/astro/chart/{tsap_id}` | Returns an 'unavailable' placeholder for an approved public profile; no chart data exists. |
-| `/api/astro/dosha/{tsap_id}` | Returns an 'unavailable' placeholder for an approved public profile; no dosha is inferred. |
+| `/api/astro/chart/{tsap_id}` | Answers a signed-in caller an 'unavailable' placeholder for an approved public profile; no chart data exists. A signed-out caller gets the one astro refusal for every id, so the status cannot say which ids are members. |
+| `/api/astro/dosha/{tsap_id}` | Answers a signed-in caller an 'unavailable' placeholder for an approved public profile; no dosha is inferred. A signed-out caller gets the one astro refusal for every id, so the status cannot say which ids are members. |
 | `/api/og/profile/{tsap_id}` | Public WhatsApp/link share card for an approved profile. |
 | `/api/og/profile/{tsap_id}.png` | Public share card (same handler as above). |
 
@@ -130,7 +130,7 @@ Each of these also has an exact field whitelist (`PUBLIC_FIELDS`). A new field o
 | POST | `/api/me/{tsap_id}/review-links/{link_id}/revoke` | path | require_owner | 404 | 403 | REFUSED |
 | GET | `/api/me/{tsap_id}/saved-search-digest` | path | require_owner | 200 | 403 | REFUSED |
 | GET | `/api/me/{tsap_id}/sessions` | path | require_owner | 200 | 403 | REFUSED |
-| POST | `/api/me/{tsap_id}/sessions/register` | path | require_owner | 200 | 403 | REFUSED |
+| POST | `/api/me/{tsap_id}/sessions/register` | path | require_owner | 500 | 403 | REFUSED |
 | POST | `/api/me/{tsap_id}/sessions/revoke-all` | path | require_owner | 200 | 401 | REFUSED |
 | POST | `/api/me/{tsap_id}/sessions/{session_id}/revoke` | path | require_owner | 404 | 403 | REFUSED |
 | POST | `/api/media/{tsap_id}/inspect` | path | require_owner | 200 | 403 | REFUSED |
