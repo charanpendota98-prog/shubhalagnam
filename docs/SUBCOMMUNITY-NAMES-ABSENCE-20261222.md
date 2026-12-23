@@ -82,6 +82,14 @@ They are English again, and the rule that took them back is the rule for every f
 Nothing is lost: the joined form and its source id sit in a comment beside each of the nine rows in `backend/subcommunity_labels.py`, so a future lane can see exactly what was tried rather than trying it again. The `COMPOSED` mechanism itself is gone, from the map, the test and the frontend, so the rule is structural rather than a set somebody could re-populate: there is no longer a way to print a joined name even by mistake. If a source ever prints one of these nine as a name, the row moves to Telugu with that source cited and the comment goes away.
 
 
+## The outcome: the thirty stay English, and that is the decision
+
+Written on 23 December 2026 so nobody reopens this as unfinished work. **Thirty rows print English and that is where this lane stops.** 162 of 192 carry a Telugu name from a source that prints it, and the other thirty carry none because no acceptable source prints one.
+
+Why it stops here rather than continuing: Cherry's rule is everyday Telugu, and a sub-community name that nobody can source is not everyday Telugu. It would be a guess with a citation-shaped hole beside it, and a wrong community name is an invisible public statement about who somebody is while an English word is a visible gap. The lane also spent all three source kinds it had - the register on 23 December, the newspaper route on 23 December, and the government route earlier, with the Telangana survey published in English only. The one route left, a community association's own site, is deliberately not used: an association naming itself is not evidence about what a community calls itself, and it is where a wrong answer would arrive dressed as a sourced one.
+
+**So the remaining thirty are a finished state, not a queue.** Five are names from another language and English is correct. Dhobi is one community or two and only Cherry can say which. Sistla is a family name and Silavanth has no established language. Three are composed rows no source prints joined. Twenty-one have no Telugu form in any source we can use. None of those is waiting on work; each is waiting on a source that does not exist yet, or on a decision nobody has made.
+
 ## What evidence would change the answer
 
 Not another search. These, specifically:
