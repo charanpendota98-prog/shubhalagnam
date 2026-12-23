@@ -315,7 +315,7 @@ with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"})
 _steps = [step.get("key") for step in
           (four_steps.json().get("preferences", {}).get("relaxed") or [])]
 check("R31 education is relaxed, and only after the three original gates in order",
-      _steps == ["age", "caste", "marital_status", "educations"],
+      _steps == ["age", "caste", "educations"],
       (_steps, four_steps.json().get("preferences")))
 # The widened age band is 21-30, so OUT01 at exactly 30 comes back with it and OUT02 at
 # 35 does not: the relaxation widened one gate, it did not widen the pool.
@@ -358,7 +358,7 @@ with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"})
 _steps5 = [step.get("key") for step in
            (five_steps.json().get("preferences", {}).get("relaxed") or [])]
 check("R36 income is relaxed last, after the three original gates and education",
-      _steps5 == ["age", "caste", "marital_status", "educations", "min_salary"],
+      _steps5 == ["age", "caste", "educations", "min_salary"],
       (_steps5, five_steps.json().get("preferences")))
 check("R37 the income step carries its own Telugu",
       (five_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1].get("detail_te")
@@ -392,7 +392,7 @@ with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"})
 _steps6 = [step.get("key") for step in
            (six_steps.json().get("preferences", {}).get("relaxed") or [])]
 check("R40 profession is relaxed last, after the three gates, education and income",
-      _steps6 == ["age", "caste", "marital_status", "educations", "min_salary", "jobs"],
+      _steps6 == ["age", "caste", "educations", "min_salary", "jobs"],
       (_steps6, six_steps.json().get("preferences")))
 check("R41 the profession step carries its own Telugu",
       (six_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1].get("detail_te")
@@ -432,7 +432,7 @@ with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"})
 _steps7 = [step.get("key") for step in
            (seven_steps.json().get("preferences", {}).get("relaxed") or [])]
 check("R44 diet is relaxed last, after the gates, education, income and profession",
-      _steps7 == ["age", "caste", "marital_status", "educations", "min_salary", "jobs", "diet"],
+      _steps7 == ["age", "caste", "educations", "min_salary", "jobs", "diet"],
       (_steps7, seven_steps.json().get("preferences")))
 check("R45 the diet step carries its own Telugu",
       (seven_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1].get("detail_te")
@@ -474,8 +474,7 @@ with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"})
 _steps8 = [step.get("key") for step in
            (eight_steps.json().get("preferences", {}).get("relaxed") or [])]
 check("R48 sub-community is relaxed last, after every other step",
-      _steps8 == ["age", "caste", "marital_status", "educations", "min_salary",
-                  "jobs", "diet", "sub_castes"],
+      _steps8 == ["age", "caste", "educations", "min_salary", "jobs", "diet", "sub_castes"],
       (_steps8, eight_steps.json().get("preferences")))
 check("R49 the sub-community step carries its own Telugu",
       (eight_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1].get("detail_te")
@@ -540,12 +539,11 @@ M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"],
                                             castes=["Balija"], educations=["B.Sc"])
 with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
     added_flags = c.get("/api/search?limit=50")
-_flags = [(step.get("key"), step.get("added")) for step in
-          (added_flags.json().get("preferences", {}).get("relaxed") or [])]
-check("R54 only the step that added somebody is marked as having added anybody",
-      bool(_flags) and _flags[-1][1] is True
-      and all(flag is False for _key, flag in _flags[:-1]),
-      _flags)
+_relaxed54 = (added_flags.json().get("preferences", {}).get("relaxed") or [])
+check("R54 a member is told only about the choices they actually made",
+      [step.get("key") for step in _relaxed54] == ["age", "caste", "educations"]
+      and all("added" not in step for step in _relaxed54),
+      _relaxed54)
 M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
 
 # The card has to explain the order. The explanation came from a legacy dict that
@@ -560,6 +558,27 @@ check("R55 every row explains the choices that ordered it",
       and any(str(ch.get("key")) in {"castes", "caste", "age"} for ch in
               (_rows_x[0].get("preference_checks") or [])),
       [(row.get("tsap_id"), row.get("preference_checks")) for row in _rows_x[:2]])
+M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
+
+# Nobody inside the member's choices, and no relaxation helps: the honest answer is
+# nobody. The route used to fall through to the UNGATED list here - everybody, with
+# widened false and no notice - which is the preference system switched off silently.
+M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"],
+                                            age_min=18, age_max=19)
+with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
+    nobody = c.get("/api/search?limit=50")
+_nb = nobody.json()
+check("R56 a list the choices empty is empty, not the ungated list",
+      ids(nobody) == [] and (_nb.get("preferences") or {}).get("applied") is False
+      and (_nb.get("preferences") or {}).get("widened") is False
+      and (_nb.get("preferences") or {}).get("reason") == "no_profile_inside_saved_preferences",
+      (ids(nobody), _nb.get("preferences")))
+check("R57 the empty answer names the choice doing the excluding and what dropping it gives",
+      (_nb.get("preferences") or {}).get("closest_relaxation", {}).get("key") == "age"
+      # 4, not 5: dropping age alone still leaves the community gate, and the number
+      # has to be what the member would actually get rather than the whole pool.
+      and (_nb.get("preferences") or {}).get("closest_relaxation", {}).get("would_return") == 4,
+      (_nb.get("preferences") or {}).get("closest_relaxation"))
 M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
 
 # Membership must not depend on the sort. Until this was fixed the whole preferences

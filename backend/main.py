@@ -12618,40 +12618,59 @@ def advanced_search(
                     "widened_to": [_h_lo_in - 2, _h_hi_in + 2],
                     "detail": (f"height {_h_lo_in}-{_h_hi_in} inches widened to "
                                f"{_h_lo_in - 2}-{_h_hi_in + 2}")}),)
-            _steps = (
-                ("age", _widened, (), {"stated": [_stated_lo, _stated_hi],
-                                       "widened_to": [_age_lo, _age_hi],
-                                       "detail": f"age {_stated_lo}-{_stated_hi} widened to {_age_lo}-{_age_hi}"}),) + _height_steps + (
-                ("caste", _widened, ("caste",), {"detail": "community choice not applied"}),
-                ("marital_status", _widened, ("caste", "marital_status"),
-                 {"detail": "marital status not applied"}),
-                # A field added after the three original gates widens LAST, so the
-                # behaviour a member has today is untouched and a nine-choice member
-                # is not widened through nine steps before anything appears.
-                ("educations", _widened, ("caste", "marital_status", "educations"),
-                 {"detail": "education choice not applied"}),
-                ("min_salary", _widened, ("caste", "marital_status", "educations", "min_salary"),
-                 {"detail": "minimum income not applied"}),
-                ("jobs", _widened, ("caste", "marital_status", "educations", "min_salary", "jobs"),
-                 {"detail": "profession choice not applied"}),
-                ("diet", _widened,
-                 ("caste", "marital_status", "educations", "min_salary", "jobs", "diet"),
-                 {"detail": "diet choice not applied"}),
-                ("sub_castes", _widened,
+            # A step exists only for a choice the member actually made. The chain used
+            # to carry all eight regardless, so a member who set an age range and
+            # nothing else was told their community choice had been relaxed - a
+            # criterion they never chose. Each ignore tuple still names every gate
+            # relaxed so far, so the pool grows exactly as before.
+            try:
+                _age_narrowed = (int(saved_prefs.get("age_min") or 18) > 18
+                                 or int(saved_prefs.get("age_max") or 70) < 70)
+            except (TypeError, ValueError):
+                _age_narrowed = False
+            _steps: tuple = ()
+            _gate_keys: list = []
+            if _age_narrowed:
+                _steps += (("age", _widened, (), {
+                    "stated": [_stated_lo, _stated_hi],
+                    "widened_to": [_age_lo, _age_hi],
+                    "detail": f"age {_stated_lo}-{_stated_hi} widened to {_age_lo}-{_age_hi}"}),)
+                _gate_keys.append("age")
+            _steps += _height_steps
+            if _h_lo_in and _h_hi_in:
+                _gate_keys.append("height")
+            for _key, _detail, _ignored in (
+                ("caste", "community choice not applied",
+                 ("caste",)),
+                ("marital_status", "marital status not applied", ("caste", "marital_status")),
+                ("educations", "education choice not applied",
+                 ("caste", "marital_status", "educations")),
+                ("min_salary", "minimum income not applied",
+                 ("caste", "marital_status", "educations", "min_salary")),
+                ("jobs", "profession choice not applied",
+                 ("caste", "marital_status", "educations", "min_salary", "jobs")),
+                ("diet", "diet choice not applied",
+                 ("caste", "marital_status", "educations", "min_salary", "jobs", "diet")),
+                ("sub_castes", "sub-community choice not applied",
                  ("caste", "marital_status", "educations", "min_salary", "jobs", "diet",
-                  "sub_castes"),
-                 {"detail": "sub-community choice not applied"}),
-            )
+                  "sub_castes")),
+            ):
+                if _key == "caste":
+                    _chosen = bool(saved_prefs.get("castes")) and not saved_prefs.get("caste_no_bar")
+                else:
+                    _chosen = bool(saved_prefs.get(_key))
+                if not _chosen:
+                    continue
+                _steps += ((_key, _widened, _ignored, {"detail": _detail}),)
+                _gate_keys.append(_key)
             for _key, _pool_prefs, _ignore, _payload in _steps:
                 _pool = _inside_preferences(_pool_prefs, _ignore)
-                # Every step that was tried is reported, but each says whether it
-                # actually added anybody. A step that ran and changed nothing gave
-                # nothing up from the member's side, so the notice names only the ones
-                # with added=True - which keeps it short on a small store and truthful
-                # on a large one, without hiding a step that mattered.
-                _step = _relaxed_step(_key, **_payload)
-                _step["added"] = bool(_pool)
-                preferences["relaxed"].append(_step)
+                # Every step reported here is IN EFFECT in the list the member gets,
+                # because the chain is cumulative: the successful step's pool carries
+                # every relaxation before it. That is why the notice names all of them
+                # and why there is no "did this one add anybody" flag - such a flag can
+                # be true while the notice is false, which is exactly what it did.
+                preferences["relaxed"].append(_relaxed_step(_key, **_payload))
                 if _pool:
                     pool = _pool
                     preferences["widened"] = True
@@ -12668,7 +12687,20 @@ def advanced_search(
                 prefs_checked[_candidate_id] = sum(1 for _chk in _checks
                                                    if _chk.get("status") in ("met", "not_met"))
         else:
+            # Nobody inside the member's choices, and no relaxation found anybody. The
+            # route used to fall through to the UNGATED list here - everybody, with
+            # widened false and no notice, which is the preference system switched off
+            # without telling the member. An empty list with a reason is the honest
+            # answer; the closest relaxation gives the member a number to act on
+            # instead of a blank page.
             preferences["reason"] = "no_profile_inside_saved_preferences"
+            _closest = {"key": "", "would_return": 0}
+            for _key in _gate_keys:
+                _would = len(_inside_preferences(saved_prefs, (_key,)))
+                if _would > _closest["would_return"]:
+                    _closest = {"key": _key, "would_return": _would}
+            preferences["closest_relaxation"] = _closest
+            items = []
 
     # Sort raw matched profiles BEFORE expensive serialization/comparison (MV-018)
     score_by_id: Dict[str, dict] = {}
