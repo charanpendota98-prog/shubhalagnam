@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { authHeaders } from "@/lib/api";
+import { apiDisplayMessage, authHeaders } from "@/lib/api";
 import { useSession } from "@/lib/auth";
 import { useLang } from "@/lib/lang";
 
@@ -53,7 +53,7 @@ export default function NotificationPrefs() {
         body: JSON.stringify({ marketing_messages: next }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(String(data.detail || "save failed"));
+      if (!res.ok) throw new Error(apiDisplayMessage(data, te, "save failed"));
       setOn(Boolean(data.marketing_messages));
       setNote(te ? "సేవ్ అయింది." : "Saved.");
     } catch {

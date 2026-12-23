@@ -5,39 +5,41 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 /**
- * A console refusal is read by a person who is mid-action, and the sentence is the whole
- * product on a safety screen. Most refusals in this backend answer with an object body
- * `{reason, message_en, message_te}`, so `new Error(d.detail)` builds an Error whose
- * message is the string "[object Object]" and the operator learns nothing.
+ * A refusal is read by a person who is mid-action, and the sentence is the whole product
+ * when the action was a safety one. Most refusals in this backend answer with an object
+ * body `{reason, message_en, message_te}`, so `new Error(d.detail)` builds an Error whose
+ * message is the string "[object Object]" and the reader learns nothing.
  *
- * Measured before this test: clearing a hold that was not on hold answered 409 with that
- * object, and the console showed "[object Object]" instead of "This profile is not on a
- * site-team hold, so there is nothing to clear."
+ * Measured before the console fix: clearing a hold that was not on hold answered 409 with
+ * that object, and the console showed "[object Object]" instead of "This profile is not on
+ * a site-team hold, so there is nothing to clear."
+ *
+ * The rule is now one rule for the whole app: a screen that shows a refusal routes the
+ * payload through apiDisplayMessage, which unwraps a nested object and picks the field for
+ * the language the reader is using.
  */
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, "..");
-const consoleDirs = [
-  path.join(root, "src", "components", "control"),
-  path.join(root, "src", "app", "(telugu)", "control"),
-];
+const src = path.join(root, "src");
 
-function tsxFiles(dir) {
+function sourceFiles(dir) {
   if (!fs.existsSync(dir)) return [];
   const out = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...tsxFiles(full));
+    if (entry.isDirectory()) out.push(...sourceFiles(full));
     else if (entry.name.endsWith(".tsx") || entry.name.endsWith(".ts")) out.push(full);
   }
   return out;
 }
 
+// A payload field interpolated straight into an Error message: the [object Object] shape.
 const RAW_PAYLOAD_THROW = /new Error\([^)]*\.(detail|message_en|message_te|message_telugu|reason)\b/;
 
-test("no console surface throws a raw error payload into an Error message", () => {
+test("no screen throws a raw error payload into an Error message", () => {
   const offenders = [];
-  for (const file of consoleDirs.flatMap(tsxFiles)) {
+  for (const file of sourceFiles(src)) {
     const lines = fs.readFileSync(file, "utf8").split("\n");
     lines.forEach((line, index) => {
       if (RAW_PAYLOAD_THROW.test(line)) {
@@ -46,6 +48,22 @@ test("no console surface throws a raw error payload into an Error message", () =
     });
   }
   assert.deepEqual(offenders, [], "route these through apiDisplayMessage:\n" + offenders.join("\n"));
+});
+
+test("the screens that showed a refusal keep going through apiDisplayMessage", () => {
+  const pinned = [
+    "src/components/control/Dashboard.tsx",
+    "src/app/(telugu)/events/page-client.tsx",
+    "src/app/(telugu)/me/privacy/page-client.tsx",
+    "src/app/(telugu)/status/page-client.tsx",
+    "src/app/(telugu)/vendors/kit/kit-client.tsx",
+    "src/components/NotificationPrefs.tsx",
+  ];
+  for (const rel of pinned) {
+    const text = fs.readFileSync(path.join(root, rel), "utf8");
+    assert.match(text, /import \{[^}]*apiDisplayMessage[^}]*\} from "@\/lib\/api"/, `${rel} lost the import`);
+    assert.match(text, /apiDisplayMessage\(/, `${rel} stopped routing its refusals`);
+  }
 });
 
 test("clearing a hold shows the server's sentence, not [object Object]", () => {
