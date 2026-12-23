@@ -10600,6 +10600,15 @@ def admin_photos_review(payload: dict, request: Request):
         u = next((x for x in DB_USERS if x.get("tsap_id") == str(d.get("tsap_id", ""))), None)
         if not u:
             raise HTTPException(404, "Profile dorakaledu")
+        # A closed account is not a review question, and hiding the row is not a refusal:
+        # anyone holding a tsap_id from yesterday's queue can still POST it. The rejection
+        # path below is not inert either - it clears has_photo, writes a reason and
+        # un-approves the profile, which on a closed record would set status back to pending
+        # and put a member who has left back in the queue. So this refuses BEFORE any copy is
+        # taken or any field is touched, with the same 404 the content route gives, so a
+        # stale bookmark cannot tell a closed account from a reviewed one.
+        if _photo_review_out_of_scope(u):
+            raise HTTPException(404, "Photo not found")
         kind = str(d.get("kind", "photo"))
         decision = str(d.get("decision", ""))
         if kind not in ("photo", "selfie") or decision not in ("approved", "rejected"):
