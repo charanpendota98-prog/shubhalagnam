@@ -10002,14 +10002,13 @@ def _jathakam_result_unavailable(bride_id: str = "", groom_id: str = "") -> Dict
 @app.get("/api/porutham")
 def porutham_by_id(bride: str = "", groom: str = "", boy_star: str = "", girl_star: str = "",
                    groom_star: str = "", bride_star: str = "", star1: str = "", star2: str = "",
-                   boy_rasi: str = "", girl_rasi: str = "", groom_rasi: str = "", bride_rasi: str = ""):
+                   boy_rasi: str = "", girl_rasi: str = "", groom_rasi: str = "", bride_rasi: str = "",
+                   request: Request = None):
     """Retired live calculation route: return evidence-required state only."""
     if any((boy_star, girl_star, groom_star, bride_star, star1, star2, boy_rasi, girl_rasi, groom_rasi, bride_rasi)):
         return _jathakam_result_unavailable()
-    b = _find_user(bride)
-    g = _find_user(groom)
-    if not b or not g or not _is_approved_profile(b) or not _is_approved_profile(g):
-        raise HTTPException(404, "Active approved Bride/Groom profile IDs are required")
+    b = _astro_profile_or_404(bride, request, surface="porutham")
+    g = _astro_profile_or_404(groom, request, surface="porutham")
     return _jathakam_result_unavailable(b.get("tsap_id", ""), g.get("tsap_id", ""))
 
 
@@ -14198,13 +14197,15 @@ def channels_links(caste: str = "", gender: str = "", state: str = "", district:
 #              voice · gamify · boost · support)
 # ============================================================================
 @app.get("/api/gothram/check")
-def gothram_check(a: str, b: str):
-    """Compare only active public profiles; never expose their raw gothram or decide eligibility."""
+def gothram_check(a: str, b: str, request: Request = None):
+    """Compare only active public profiles; respect per-viewer birth-detail grants."""
     a_id, b_id = str(a or "").strip().upper(), str(b or "").strip().upper()
-    me, other = _find_user(a_id), _find_user(b_id)
-    if (not _is_approved_profile(me) or not _is_approved_profile(other)
-            or safety.is_blocked(a_id, b_id, DB_BLOCKS)):
-        raise HTTPException(404, "రెండు active, approved public profile IDs అవసరం")
+    # Gothram is public in the default mode, but it is part of PUBLIC_BIRTH_KEYS.
+    # A per-viewer birth-detail setting must also cover this derived comparison.
+    me = _astro_profile_or_404(a_id, request, surface="gothram_check")
+    other = _astro_profile_or_404(b_id, request, surface="gothram_check")
+    if safety.is_blocked(a_id, b_id, DB_BLOCKS):
+        raise _approved_profile_404()
     comparison = A11.gothram_check(me, other)
     return {"success": True, "a": a_id, "b": b_id,
             "same": comparison.get("same"), "blocked": False,
@@ -15185,18 +15186,19 @@ def api_admin_link_tg(payload: dict, request: Request):
 # 🪐 WAVE 13 — ASTROLOGY EVIDENCE (Jathakam upload + review status)
 # ============================================================================
 @app.get("/api/astro/guna")
-def api_guna(bride_id: str = "", groom_id: str = ""):
+def api_guna(bride_id: str = "", groom_id: str = "", request: Request = None):
     """Return an honest unavailable state instead of a profile-field score.
 
-    The old endpoint calculated 36-guna from editable star/rasi fields. Those
-    fields are not a complete, verified birth chart, so a live request must not
-    turn them into a score or verdict. The pure reference tables remain in the
-    module for historical/test tooling, but this product endpoint is fail-closed.
+    The public GET has no caller identity unless we take the Request and resolve its
+    optional member token. Gate both profiles through the same approved-profile and
+    birth-detail grant check as chart/dosha before reading either Jathakam state.
     """
-    a = _find_user(bride_id.upper()) if bride_id else None
-    b = _find_user(groom_id.upper()) if groom_id else None
-    if not a or not b:
-        raise HTTPException(404, "రెండు profile IDs ఇవ్వండి (bride_id + groom_id)")
+    # The old endpoint calculated 36-guna from editable star/rasi fields. Those
+    # fields are not a complete, verified birth chart, so a live request must not
+    # turn them into a score or verdict. The pure reference tables remain in the
+    # module for historical/test tooling, but this product endpoint is fail-closed.
+    a = _astro_profile_or_404(bride_id, request, surface="astro_guna")
+    b = _astro_profile_or_404(groom_id, request, surface="astro_guna")
     if a.get("gender") == "Groom" and b.get("gender") == "Bride":
         bride, groom = b, a
     elif a.get("gender") == "Bride" and b.get("gender") == "Groom":
@@ -15221,24 +15223,29 @@ def api_download_astro_report(bride_id: str = "", groom_id: str = "", bride_star
     """Retired: no PDF is generated from incomplete or unverified horoscope data."""
     raise HTTPException(410, "Porutham PDF is unavailable until an appropriate real-chart review exists")
 
-def _astro_profile_or_404(tsap_id: str, request: Request = None) -> Dict:
-    """Astrology routes expose only active public profiles or the authenticated owner's own record."""
+def _astro_profile_or_404(tsap_id: str, request: Request = None, *, surface: str = "astro_profile") -> Dict:
+    """Expose only visible profiles and birth/horoscope evidence the viewer may access."""
     u = _find_user(str(tsap_id or "").strip().upper())
     if not u or _is_synthetic_profile(u):
-        raise HTTPException(404, "Profile dorakaledu")
+        raise _approved_profile_404()
     identity = token_from_request(request) if request else None
     viewer_id = str((identity or {}).get("tsap_id", "")).strip().upper()
     owner_id = str(u.get("tsap_id", "")).strip().upper()
     if viewer_id != owner_id:
         if not _is_approved_profile(u) or (viewer_id and safety.is_blocked(viewer_id, owner_id, DB_BLOCKS)):
-            raise HTTPException(404, "Active approved profile not found")
+            raise _approved_profile_404()
+    # Horoscopes derive from the birth fields covered by FIELD_BIRTH. Do not leak
+    # a pending/verified document state when this viewer has no public visibility
+    # or active named-viewer grant. Use the same 404 for every denied/missing case.
+    if not PROFILE_GRANTS.birth_public_visible(owner_id, viewer_id, surface=surface):
+        raise _approved_profile_404()
     return u
 
 
 @app.get("/api/astro/dosha/{tsap_id}")
 def api_dosha(tsap_id: str, request: Request = None):
     """Return pending/unavailable state; never infer dosha from profile fields."""
-    u = _astro_profile_or_404(tsap_id, request)
+    u = _astro_profile_or_404(tsap_id, request, surface="astro_dosha")
     evidence = AST.jathakam_status(u["tsap_id"])
     return {
         "success": True, "available": False, "calculation_available": False,
@@ -15252,7 +15259,7 @@ def api_dosha(tsap_id: str, request: Request = None):
 @app.get("/api/astro/chart/{tsap_id}")
 def api_astro_chart(tsap_id: str, request: Request = None):
     """Return evidence status, never a star/rasi-only chart."""
-    u = _astro_profile_or_404(tsap_id, request)
+    u = _astro_profile_or_404(tsap_id, request, surface="astro_chart")
     evidence = AST.jathakam_status(u["tsap_id"])
     return {
         "success": False, "available": False, "calculation_available": False,
