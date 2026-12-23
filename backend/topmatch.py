@@ -36,7 +36,16 @@ _MISSING = {"", "—", "-", "none", "null", "unknown", "not specified", "n/a", "
 # through profile_grants.view_public_profile) strips exactly this birth bundle, and the
 # prose built here quotes member records, so it has to obey the same decision. Listed in
 # one place so the gate and the withheld row cannot disagree about what was hidden.
-_GATED_KEYS: Tuple[str, ...] = ("star", "rasi", "gothram", "dosham", "dob", "birth_time", "birth_place")
+def _gated_keys() -> Tuple[str, ...]:
+    """The keys the public serializer strips, read from the module that strips them.
+
+    This used to be a second literal list here. Two lists drift silently: a birth key
+    added to profile_grants would be stripped by the serializer and never named by the
+    prose, so the row would vanish instead of saying the field is not shown - the defect
+    this whole file exists to prevent, in a new place. Read at call time so the two
+    cannot disagree even if one is extended while the process is running.
+    """
+    return tuple(PROFILE_GRANTS.BIRTH_DETAIL_KEYS)
 
 # The engine's preference keys that compare one of the gated fields. A preference row
 # built from a value this viewer may not see is the same disclosure in another shape.
@@ -45,8 +54,14 @@ _GATED_PREFERENCE_KEYS: Dict[str, str] = {"stars": "star", "rasis": "rasi",
 
 # The site already names this choice "Only people I choose" on the privacy screen, and
 # the wording here reuses it: a withheld value is the member's decision, not a blank.
-WITHHELD_NOTE_EN = "{label}: this member shares it only with people they choose, so it is not shown here."
-WITHHELD_NOTE_TE = "{label}: ఈ వివరాన్ని సభ్యులు తాము ఎంచుకున్న వారికి మాత్రమే పంచుకుంటారు, కాబట్టి ఇక్కడ చూపించము."
+# One sentence for two different facts: the member keeps this field to chosen viewers, and
+# the member never filled it in. They must read the same, because a sentence that only
+# appears when a value exists on file is itself the disclosure - it tells the reader that
+# this member has a horoscope and has chosen to hide it, which is exactly what the member
+# asked not to share. So the row says the field is not listed, which is true in both.
+NOT_LISTED_STATUS = "not_listed"
+NOT_LISTED_NOTE_EN = "{label} is not listed in this profile."
+NOT_LISTED_NOTE_TE = "ఈ ప్రొఫైల్‌లో {label} వివరాలు ఇవ్వలేదు."
 
 
 def _gate_for_viewer(record: Dict[str, Any], viewer: Dict[str, Any]) -> Tuple[Dict[str, Any], Tuple[str, ...]]:
@@ -80,8 +95,8 @@ def _gate_for_viewer(record: Dict[str, Any], viewer: Dict[str, Any]) -> Tuple[Di
     except Exception:
         gated = None
     if not isinstance(gated, dict):
-        gated = {key: value for key, value in record.items() if key not in _GATED_KEYS}
-    withheld = tuple(key for key in _GATED_KEYS
+        gated = {key: value for key, value in record.items() if key not in _gated_keys()}
+    withheld = tuple(key for key in _gated_keys()
                      if _text(record.get(key)) and not _text(gated.get(key)))
     return gated, withheld
 
@@ -351,19 +366,22 @@ def score_match_v2(user: Dict[str, Any], match: Dict[str, Any], include_mutual: 
             "status": "same" if same else "different", "note": note, "note_te": note_te,
         })
 
-    # A field the member keeps to chosen viewers is not a field she left blank, and
-    # dropping the row would make the two read the same. Say which one it is, in the
-    # member's own choice's words, so the silence is never mistaken for an empty profile.
+    # A gated field gets a row, and so does a field this member never filled in, and the
+    # two rows are identical: same status, same sentence, same languages. Dropping the
+    # row for a withheld field would have been a signal too (a missing row where every
+    # other field has one), and naming the member's choice in the sentence would have been
+    # a louder one, so both states say the field is not listed and nothing else.
+    gated_keys = _gated_keys()
     for key, label, te_label in PROFILE_FIELDS:
-        if key not in withheld:
+        if key not in gated_keys:
             continue
-        note = WITHHELD_NOTE_EN.format(label=label)
-        note_te = WITHHELD_NOTE_TE.format(label=te_label)
-        observations.append(note)
-        observations_te.append(note_te)
+        if _text(match.get(key)) and key not in withheld:
+            continue   # visible with a value: the comparison row above already carries it
+        note = NOT_LISTED_NOTE_EN.format(label=label)
+        note_te = NOT_LISTED_NOTE_TE.format(label=te_label)
         breakdown.append({
             "key": key, "label": label, "telugu": te_label,
-            "status": "withheld", "note": note, "note_te": note_te,
+            "status": NOT_LISTED_STATUS, "note": note, "note_te": note_te,
         })
 
     age_a, age_b = _age(user.get("age")), _age(match.get("age"))
@@ -390,9 +408,9 @@ def score_match_v2(user: Dict[str, Any], match: Dict[str, Any], include_mutual: 
             if _GATED_PREFERENCE_KEYS.get(engine_key) not in hidden_pref_keys:
                 continue
             label, label_te = _ENGINE_LABELS.get(engine_key, (str(row.get("label") or ""), ""))
-            row["status"] = "withheld"
-            row["note"] = WITHHELD_NOTE_EN.format(label=label)
-            row["note_te"] = WITHHELD_NOTE_TE.format(label=label_te or label)
+            row["status"] = NOT_LISTED_STATUS
+            row["note"] = NOT_LISTED_NOTE_EN.format(label=label)
+            row["note_te"] = NOT_LISTED_NOTE_TE.format(label=label_te or label)
             row["counted"] = False
     preference_notes = [row["note"] for row in preferences]
     return sanitize_public_payload({

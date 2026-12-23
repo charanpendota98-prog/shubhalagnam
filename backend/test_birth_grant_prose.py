@@ -14,8 +14,10 @@ What this file proves, on fixtures with one sentinel value per field per member:
   3. that row is byte-identical to the row a member who never set the field produces, so
      the note cannot be used to tell "restricted" from "not set";
   4. the owner and a named viewer with a live grant still see the real value;
-  5. /api/gothram/check answers where the field is public and refuses where the member
-     withheld it, with the refusal it already returns for a profile that is not public.
+  5. a birth key added to profile_grants' own list is both stripped and named, so the
+     two lists cannot drift apart.
+/api/gothram/check is covered by test_gothram_visibility.py, which ships with the
+gothram change and has no ordering dependency on this file.
 """
 from __future__ import annotations
 
@@ -151,34 +153,40 @@ check("4c. the owner sees their own value in their own comparison", OWNER_VALUES
 G.revoke(OWNER, VIEWER, G.FIELD_BIRTH)
 G.flush_views()
 
-# ── 5. gothram: public where the field is public, refused where it was withheld ──
-SAME = "ZQGOTHRAMSHARED"
-M.DB_USERS[0]["gothram"] = SAME
-M.DB_USERS[1]["gothram"] = SAME
+# ── 5. one list, and a new birth key cannot slip past it ─────────────────────────
+# The gate names the keys the serializer strips. profile_grants has two lists with two
+# jobs: PUBLIC_BIRTH_KEYS is what a per-viewer mode withholds from everyone without a
+# grant, BIRTH_DETAIL_KEYS is the whole birth bundle the prose must never quote. The
+# invariant that matters is that everything the serializer can strip is a key the prose
+# names; if it is not, a value is stripped and the row silently vanishes.
+check("5a. every key the serializer can strip is a key the prose names",
+      set(G.PUBLIC_BIRTH_KEYS) <= set(M.topmatch._gated_keys()),
+      {"strip": list(G.PUBLIC_BIRTH_KEYS), "named": list(M.topmatch._gated_keys())})
+
+# And the behaviour, with a birth key that did not exist when this file was written: added
+# to the serializer's list and to the compared fields, with a value on both sides.
+G.PUBLIC_BIRTH_KEYS = tuple(G.PUBLIC_BIRTH_KEYS) + ("nakshatra",)
+G.BIRTH_DETAIL_KEYS = tuple(G.BIRTH_DETAIL_KEYS) + ("nakshatra",)
+M.topmatch.PROFILE_FIELDS = tuple(M.topmatch.PROFILE_FIELDS) + (("nakshatra", "Nakshatra", "నక్షత్రం"),)
+M.DB_USERS[0]["nakshatra"] = "ZQNEWBIRTHKEY1"
+M.DB_USERS[1]["nakshatra"] = "ZQNEWBIRTHKEY2"
 M._reindex_users()
-G.set_setting(OWNER, G.FIELD_BIRTH, G.MODE_PUBLIC)
-G.flush_views()
-r = client.get("/api/gothram/check?a=%s&b=%s" % (OWNER, VIEWER))
-check("5a. a public-mode pair is answered with no session at all",
-      r.status_code == 200 and r.json().get("same") is True, (r.status_code, r.text[:160]))
 G.set_setting(OWNER, G.FIELD_BIRTH, G.MODE_PER_VIEWER)
 G.flush_views()
-restricted = client.get("/api/gothram/check?a=%s&b=%s" % (OWNER, VIEWER))
-not_public = client.get("/api/gothram/check?a=%s&b=%s" % (OWNER, "BPROSE9999"))
-check("5b. a withheld gothram is refused", restricted.status_code == 404,
-      (restricted.status_code, restricted.text[:160]))
-check("5c. and the refusal is the one the route already gives, byte for byte",
-      restricted.content == not_public.content,
-      {"restricted": restricted.content[:120], "unknown": not_public.content[:120]})
-r = client.get("/api/gothram/check?a=%s&b=%s" % (OWNER, VIEWER), headers=VIEWER_H)
-check("5d. signed in, still refused without a grant", r.status_code == 404, r.status_code)
-G.grant(OWNER, VIEWER, G.FIELD_BIRTH)
-G.flush_views()
-r = client.get("/api/gothram/check?a=%s&b=%s" % (OWNER, VIEWER), headers=VIEWER_H)
-check("5e. with a live grant the comparison is answered", r.status_code == 200
-      and r.json().get("same") is True, (r.status_code, r.text[:160]))
-G.revoke(OWNER, VIEWER, G.FIELD_BIRTH)
-G.flush_views()
+r = client.post("/api/matches/compare-profiles", headers=VIEWER_H,
+                json={"profile_ids": [OWNER, VIEWER]})
+new_rows = [row for row in (r.json().get("comparisons", {}).get(OWNER) or {}).get("field_checks", [])
+            if row.get("key") == "nakshatra"]
+check("5b. a birth key added to the serializer's list is stripped from the prose",
+      "ZQNEWBIRTHKEY1" not in r.text, r.text[:200])
+check("5c. and it is named as not listed, so it does not vanish",
+      bool(new_rows) and new_rows[0].get("status") == "not_listed", new_rows)
+G.PUBLIC_BIRTH_KEYS = tuple(k for k in G.PUBLIC_BIRTH_KEYS if k != "nakshatra")
+G.BIRTH_DETAIL_KEYS = tuple(k for k in G.BIRTH_DETAIL_KEYS if k != "nakshatra")
+M.topmatch.PROFILE_FIELDS = tuple(f for f in M.topmatch.PROFILE_FIELDS if f[0] != "nakshatra")
+M.DB_USERS[0].pop("nakshatra", None)
+M.DB_USERS[1].pop("nakshatra", None)
+M._reindex_users()
 
 # ── 6. the general form: every member-id route, every body, every sentinel ───────
 sys.path.insert(0, os.path.join(BACKEND, "scripts"))
