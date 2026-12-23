@@ -16344,12 +16344,19 @@ def api_admin_pay_refund(order_id: str, payload: dict, request: Request):
 def _queue_status(user: Dict[str, Any]) -> str:
     """The status the staff queue should read for one record.
 
-    A record with no `status` is the normal shape in this store, not an anomaly: the backfill
-    found 20 of the 21 live records that way, and the approved one was approved by the flag
-    alone. So a missing status is derived from `is_approved` instead of defaulting to
-    "pending". Defaulting would show an approved member to a moderator as awaiting review, and
-    the moderator would then re-approve or reject somebody who is already live - worse than the
+    A record with no `status` is derived from `is_approved` instead of defaulting to "pending".
+    Defaulting would show an approved member to a moderator as awaiting review, and the
+    moderator would then re-approve or reject somebody who is already live - worse than the
     status-blind queue this filter replaced.
+
+    CORRECTION, 2026-12-23: this docstring used to say the backfill found 20 of the 21 live
+    records with no status at all, and that the approved one was approved by the flag alone.
+    That is false. A read of the live store on this date gives 21 of 21 rows with a status key
+    (pending 19, deleted 1, approved 1) and exactly one record with is_approved truthy, and it
+    is the one whose status is approved. So this branch is a fallback for a shape no current
+    row has, not the normal shape, and the console's approved answer was right by accident
+    rather than because of this derivation. A comment that describes a store shape is evidence
+    the next person will act on, so it is corrected here rather than left standing.
     """
     current = str(user.get("status") or "").strip().lower()
     if current:

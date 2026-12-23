@@ -142,7 +142,10 @@ class AdminApproveRefusesClosedRecords(unittest.TestCase):
                       "the record still exists and is visible when all statuses are asked for")
 
     def test_an_approved_record_with_no_status_key_reads_as_approved(self):
-        # The live store's normal shape: 20 of the 21 records carried no status at all, and the
+        # CORRECTED 2026-12-23: the live store has a status key on 21 of 21 rows (pending 19,
+        # deleted 1, approved 1), not the 20-blank shape this comment used to claim. The
+        # fixture below still exercises the blank-status fallback, which no current row has.
+        # The old note read: 20 of the 21 records carried no status at all, and the
         # approved one was approved by the flag alone. A missing status must not read as
         # pending, or a moderator is shown a member who is already live as awaiting review.
         tsap_id = self.signup(status="pending")
