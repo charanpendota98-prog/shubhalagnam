@@ -2,6 +2,10 @@ import type { MetadataRoute } from "next";
 
 const SITE = process.env.SITE_URL || "https://manavivaha.in";
 
+/** Same reason as sitemap.ts: a robots document baked wrong is served for the life of the
+ *  deployment unless it declares a window. It is tiny, so an hour costs nothing. */
+export const revalidate = 3600;
+
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
