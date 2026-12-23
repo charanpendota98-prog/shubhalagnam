@@ -4252,14 +4252,20 @@ async def register(
             raise HTTPException(400, "⚠️ Gender must be Groom or Bride (వరుడు లేదా వధువు)")
 
         _ms_clean = str(marital_status or "").strip().lower()
+        # Most specific first. "Awaiting Divorce" contains "divorc" and "Separated"
+        # contains "separat", so a substring check for divorce ahead of these stored a
+        # member who said awaiting divorce as Divorced, and one who said Separated as
+        # Awaiting Divorce. Neither is a blank, which is why it went unnoticed.
         if is_never_married_status(_ms_clean):
             marital_status = "Pelli Kaledu"
+        elif any(k in _ms_clean for k in ["await", "ఎదురుచూ", "నిరీక్షణ"]):
+            marital_status = "Awaiting Divorce"
+        elif any(k in _ms_clean for k in ["separat", "విడిగా"]):
+            marital_status = "Separated"
         elif any(k in _ms_clean for k in ["divorc", "vidak", "విడాకు"]):
             marital_status = "Divorced"
         elif any(k in _ms_clean for k in ["widow", "vidh", "వితంతు", "విధురు"]):
             marital_status = "Widow" if gender == "Bride" else "Widower"
-        elif any(k in _ms_clean for k in ["await", "separat", "నిరీక్షణ"]):
-            marital_status = "Awaiting Divorce"
 
         phone = req_phone(phone, "phone")
         # 📧 WAVE 22 — email normalize + validate. REG_EMAIL_REQUIRED=1 unte email
