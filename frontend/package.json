@@ -40,7 +40,7 @@
     "test:observability": "node --test scripts/observability-proxy.test.mjs",
     "test:pricing": "node scripts/pricing-browser.mjs",
     "test:control-referral-admin": "node --test scripts/control-referral-admin.test.mjs",
-    "test:supportbot": "node --test scripts/support-bot-ui.test.mjs",
+    "test:supportbot": "node --test scripts/support-bot-ui.test.mjs && node --test scripts/help-launcher-in-flow.test.mjs",
     "test:save-outcome": "node --test scripts/save-outcome.test.mjs && node --test scripts/og-share-card-fallback.test.mjs",
     "precheck": "node scripts/contract-precheck.mjs --strict"
   },
