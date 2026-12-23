@@ -72,17 +72,26 @@ document.addEventListener("submit",function(e){
  * 350ms. It lives in the first response rather than a stylesheet so a page whose CSS chunk
  * fails still says what is happening.
  *
+ * Both sentences sit in the same grid cell, so the box is always as tall as the taller of the
+ * two in the language and width it is rendered at, and only the visible one is shown - by
+ * visibility, not by removing it. The CTA therefore does not move when a tap is answered, which
+ * matters because a member who taps twice is exactly the member this guard exists for: measured
+ * at 390, revealing the sentence used to push the button 70px down and put the second tap on the
+ * sentence instead of the button.
+ *
  * The answer line is deliberately NOT animated: plain opacity 1 the moment it is shown. An
  * animation on a line whose whole job is to answer a tap is a way to answer with nothing -
  * measured, a `forwards` fade on a span that starts life `hidden` sometimes never ran and the
  * sentence sat at opacity 0.
  */
-const NOT_READY_HINT_STYLE = `#mv-register-not-ready [data-hint="waiting"]{display:none}
-#mv-register-not-ready [data-hint="tapped"]{display:inline;opacity:1}
-html[data-mv-js] #mv-register-not-ready [data-hint="tapped"]{display:none}
-html[data-mv-js] #mv-register-not-ready [data-hint="waiting"]{display:inline;opacity:0;animation:mv-hint-in .3s ease-out .35s forwards}
-html[data-mv-js] #mv-register-not-ready[data-state="tapped"] [data-hint="waiting"]{display:none}
-html[data-mv-js] #mv-register-not-ready[data-state="tapped"] [data-hint="tapped"]{display:inline;opacity:1}
+const NOT_READY_HINT_STYLE = `#mv-register-not-ready{display:grid;justify-items:center}
+#mv-register-not-ready>span{grid-area:1/1}
+#mv-register-not-ready [data-hint="waiting"]{visibility:hidden}
+#mv-register-not-ready [data-hint="tapped"]{visibility:visible;opacity:1}
+html[data-mv-js] #mv-register-not-ready [data-hint="waiting"]{visibility:visible;opacity:0;animation:mv-hint-in .3s ease-out .35s forwards}
+html[data-mv-js] #mv-register-not-ready [data-hint="tapped"]{visibility:hidden}
+html[data-mv-js] #mv-register-not-ready[data-state="tapped"] [data-hint="waiting"]{visibility:hidden;animation:none;opacity:0}
+html[data-mv-js] #mv-register-not-ready[data-state="tapped"] [data-hint="tapped"]{visibility:visible;opacity:1}
 @keyframes mv-hint-in{to{opacity:1}}
 @media (prefers-reduced-motion: reduce){html[data-mv-js] #mv-register-not-ready [data-hint="waiting"]{animation:none;opacity:1}}`;
 

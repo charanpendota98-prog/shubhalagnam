@@ -61,6 +61,10 @@ test("a submit the pre-hydration guard cancels is answered, not swallowed", () =
   assert.match(source, /data-hint="waiting"/);
   assert.match(source, /data-hint="tapped"/);
   // Invisible until it is worth showing, and held long enough to be read after hydration.
-  assert.match(source, /hidden=\{ready && !held\}/);
+  // Hidden by visibility rather than removed, so the reserved box keeps the CTA still.
+  assert.match(source, /visibility: ready && !held \? "hidden" : "visible"/);
   assert.match(source, /const \[hintHeld, setHintHeld\] = useState\(false\)/);
+  // The answer is the default in the served HTML, and a script is what hides it.
+  assert.match(guard, /documentElement\.setAttribute\("data-mv-js"/);
+  assert.ok(!/data-hint="tapped" hidden/.test(source));
 });
