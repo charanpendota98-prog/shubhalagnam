@@ -267,7 +267,9 @@ export default function ProfileView() {
       setData(null);
       setErr(status === 404
         ? (te ? `🔍 ఈ ప్రొఫైల్ ID దొరకలేదు: ${id} — ID సరిగా ఉందా చూసుకోండి. మీరు రిజిస్టర్ అయ్యారా?` : `🔍 Profile ID not found: ${id} — check the ID is correct (registered?)`)
-        : (errorTelugu || (te ? "Profile లోడ్ కాలేదు — మళ్లీ ప్రయత్నించండి" : "Could not load this profile — please retry")));
+        : (status === 429
+          ? (te ? "ప్రస్తుతం ఈ ప్రొఫైల్ అందుబాటులో లేదు — ఒక నిమిషం తర్వాత మళ్లీ ప్రయత్నించండి." : "Temporarily unavailable — try again in about a minute.")
+          : (errorTelugu || (te ? "Profile లోడ్ కాలేదు — మళ్లీ ప్రయత్నించండి" : "Could not load this profile — please retry"))));
       return;
     }
     setData(d);

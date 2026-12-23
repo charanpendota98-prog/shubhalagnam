@@ -14,6 +14,7 @@
  */
 import "./workspace.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRetryCooldown, retryAfterSeconds } from "@/lib/use-retry-cooldown";
 import { createPortal } from "react-dom";
 import Link from "@/components/LocaleLink";
 import Image from "next/image";
@@ -194,6 +195,9 @@ export default function MatchesPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState(false);
   const [requestError, setRequestError] = useState<boolean>(false);
+  // A 429 from /api/search is the site's shared server-side budget, not this member's connection.
+  // Hold the retry shut for the wait the server asked for instead of firing straight back into it.
+  const retryCooldown = useRetryCooldown();
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [savedLoaded, setSavedLoaded] = useState(false);
@@ -768,7 +772,12 @@ export default function MatchesPage() {
       q.set("offset", String(offset));
 
       const r = await fetch(`/api/search?${q.toString()}`, { headers: authHeaders(), signal: controller.signal });
-      if (!r.ok) throw new Error("Failed to fetch matches");
+      if (!r.ok) {
+        // 429 is the shared search budget, not this member: record the wait the server asked for
+        // so the retry below cannot fire into a window that is still closed.
+        if (r.status === 429) retryCooldown.start(retryAfterSeconds(r));
+        throw new Error("Failed to fetch matches");
+      }
       const raw = await readApiJson(r);
       // Signed-out visitors get a teaser envelope. It has no member fields, so it
       // cannot go through the strict page parser; the page asks them to sign in.
@@ -1960,9 +1969,11 @@ export default function MatchesPage() {
               <div role="alert" className="mv-surface mv-surface__body space-y-3 text-center">
                 <div className="text-4xl"><Search aria-hidden="true" className="mx-auto h-10 w-10" /></div>
                 <h3 className="text-base font-black text-slate-900">{te ? "సంబంధాలను లోడ్ చేయడంలో సమస్య" : "We couldn't load profiles"}</h3>
-                <p className="text-xs text-slate-600">{te ? "మీ కనెక్షన్‌ను చెక్ చేసి మళ్లీ ప్రయత్నించండి." : "Check your connection and try again."}</p>
-                <button type="button" onClick={() => void fetchMatches()} className="px-5 py-2.5 rounded-xl maroon-gradient text-white text-xs font-bold shadow-md">
-                  {te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}
+                <p className="text-xs text-slate-600">{retryCooldown.left > 0
+                  ? (te ? `ప్రస్తుతం అందుబాటులో లేదు — ${retryCooldown.left} సెకన్ల తర్వాత మళ్లీ ప్రయత్నించండి.` : `Temporarily unavailable — try again in ${retryCooldown.left}s.`)
+                  : (te ? "మీ కనెక్షన్‌ను చెక్ చేసి మళ్లీ ప్రయత్నించండి." : "Check your connection and try again.")}</p>
+                <button type="button" disabled={retryCooldown.left > 0} onClick={() => { if (!retryCooldown.blocked()) void fetchMatches(); }} className="px-5 py-2.5 rounded-xl maroon-gradient text-white text-xs font-bold shadow-md disabled:opacity-60">
+                  {retryCooldown.left > 0 ? `${retryCooldown.left}s` : (te ? "మళ్లీ ప్రయత్నించండి" : "Try again")}
                 </button>
               </div>
             ) : rows.length === 0 ? (

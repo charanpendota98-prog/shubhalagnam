@@ -7,6 +7,7 @@ import { Baby, Cake, Eye, FileText, Flower2, Gem, Handshake, Heart, IndianRupee,
 import HomeSecondMarriageSection from "@/components/HomeSecondMarriageSection";
 import Link from "@/components/LocaleLink";
 import { apiDisplayMessage, apiGet } from "@/lib/api";
+import { useRetryCooldown } from "@/lib/use-retry-cooldown";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { whatsappPhoneLink } from "@/lib/wa";
 import { useLang } from "@/lib/lang";
@@ -97,6 +98,8 @@ export default function SecondMarriagePage({ initialEmpty = true }: { initialEmp
   const [loading, setLoading] = useState<boolean>(initialEmpty !== true);
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [loadFailed, setLoadFailed] = useState(false);
+  // Same rule as the matches list: when the server says wait, the retry waits.
+  const retryCooldown = useRetryCooldown();
   const [loadAttempt, setLoadAttempt] = useState(0);
 
   // Load profiles from API with second_marriage flag
@@ -106,9 +109,12 @@ export default function SecondMarriagePage({ initialEmpty = true }: { initialEmp
     setLoadFailed(false);
 
     apiGet<{ results?: ProfileRow[]; total?: number }>("/api/search?second_marriage=true&limit=60")
-      .then(({ ok, data }) => {
+      .then(({ ok, status, data }) => {
         if (!isMounted) return;
         if (!ok || !Array.isArray(data?.results)) {
+          // apiGet does not surface headers, so a throttle here waits the server's own default
+          // window rather than the exact Retry-After. Honest, and better than an instant retry.
+          if (status === 429) retryCooldown.start(60);
           setProfiles([]);
           setLoadFailed(true);
           return;
@@ -472,7 +478,10 @@ export default function SecondMarriagePage({ initialEmpty = true }: { initialEmp
           <div role="alert" className="rounded-3xl border border-amber-300 bg-white p-6 text-slate-700">
             <h2 className="text-lg font-bold text-maroon">{te ? "ప్రొఫైళ్లను లోడ్ చేయలేకపోయాం" : "Profiles could not be loaded"}</h2>
             <p className="mt-2 text-sm">{te ? "ప్రస్తుత ప్రొఫైల్ లభ్యతను కన్ఫర్మ్ చేయలేకపోయాం. ప్రొఫైళ్లు లేవని దీని అర్థం కాదు. మీ వడపోతలు అలాగే ఉన్నాయి." : "Current profile availability could not be confirmed. This does not mean there are no profiles. Your filters have been kept."}</p>
-            <button type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)} className="mt-4 rounded-xl bg-maroon px-4 py-2 font-bold text-white">{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button>
+            <p className="mt-2 text-xs text-slate-600">{retryCooldown.left > 0
+              ? (te ? `${retryCooldown.left} సెకన్ల తర్వాత మళ్లీ ప్రయత్నించండి.` : `Try again in ${retryCooldown.left}s.`)
+              : ""}</p>
+            <button type="button" disabled={retryCooldown.left > 0} onClick={() => { if (!retryCooldown.blocked()) setLoadAttempt((attempt) => attempt + 1); }} className="mt-4 rounded-xl bg-maroon px-4 py-2 font-bold text-white disabled:opacity-60">{retryCooldown.left > 0 ? `${retryCooldown.left}s` : (te ? "మళ్లీ ప్రయత్నించండి" : "Try again")}</button>
           </div>
         ) : filteredProfiles.length === 0 ? (
           <div className="bg-white rounded-3xl p-10 text-center border border-gold/30 card-shadow space-y-4">
