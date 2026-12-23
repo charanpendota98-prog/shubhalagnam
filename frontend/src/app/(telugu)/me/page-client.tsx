@@ -621,7 +621,7 @@ export default function MePage() {
                         id: "privacy_other",
                         label: "వ్యక్తిగత గోప్యత లేదా ఇతర కారణాలు",
                         labelEn: "Privacy or another reason",
-                        desc: "ప్రస్తుతం ప్రొఫైల్ తొలగించాలనుకుంటున్నాం",
+                        desc: "ప్రస్తుతం ప్రొఫైల్‌ను దాచాలనుకుంటున్నాను",
                         descEn: "I want to hide my profile for now",
                       },
                     ].map((opt) => (
