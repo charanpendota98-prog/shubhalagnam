@@ -14,17 +14,14 @@ prefer, and not a transliteration of the English spelling through a script
 converter. Where no source carries such a name, the row stays in English and says
 so. A blank is a visible gap; a wrong name is an invisible claim about who people are.
 
-COMPOSED names the rows that are branch plus parent, joined by us. The source
-attests the branch word on its own (పాకనాటి, వెలనాడు) and the card needs a single
-display string, so the joined form is stored here rather than composed at each
-render site, where the three render paths would drift. A composed row is our
-construction, not a name any source prints, so it is allowed only when all three
-of these hold: every part is printed in a Telugu source for that community, the
-join uses the relation that source states, and each part is a word a Telugu
-reader would use for that community. A join that invents a relation is not a
-composition - తెలగాణ్యులు is named among the ఉపశాఖలు but never joined to వైదికి,
-so that row stays English. Nor is a join over a machine-translated page, which is
-why the Kamma rows stay English.
+No row prints a name we joined. Several catalogue values are a branch plus a parent,
+and the parts are printed separately in named Telugu sources, but a joined string is a
+guess with better manners: the question a member asks is not whether the two words are
+real, it is whether that is what their community is called, and only a source printing
+the whole name answers that. Nine rows were joined here until 23 December 2026, six
+Reddy branches and three Vaidiki Brahmin branches, and all nine print English now with
+the form we had in the comment beside each row. A row moves to Telugu when a source
+prints the whole name, and not before.
 
 NOT_TELUGU names the rows whose name is not Telugu in the first place: Kannada, Tamil,
 Marathi and Hindi community names carried into this catalogue. English is the correct
@@ -337,17 +334,6 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
 }
 
 #: Rows that are branch plus parent, joined by us rather than quoted from a source.
-#:
-#: Empty since 23 December 2026, and it should stay that way. It held nine rows until then:
-#: six Reddy branches and three Vaidiki Brahmin branches, each built from a branch word and a
-#: community word that a named Telugu source prints separately. A joined string is a guess with
-#: better manners, because the question a member asks is not whether the two words are real but
-#: whether that is what their community is called, and only a source that prints the whole name
-#: answers it. No source prints any of the nine, so all nine print English and the forms we had
-#: are recorded in the comment beside each row. The set stays because the rule stays: a row may
-#: only enter it when every part is printed for that community and the join is the relation the
-#: source states, and since 23 December the answer to the second half has been no.
-COMPOSED: FrozenSet[str] = frozenset()
 
 #: Catalogue values that are not community names. Excluded from the map on purpose.
 PREFERENCE_LABELS: FrozenSet[str] = frozenset({

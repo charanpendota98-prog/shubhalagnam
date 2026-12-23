@@ -143,10 +143,6 @@ class SubCommunityLabelTests(unittest.TestCase):
         english = {(p, s) for p, s in L.ALL_VALUES if L.telugu_for(p, s) == s}
         self.assertEqual(sorted(L.UNSOURCED), sorted(english))
 
-    def test_composed_rows_are_rows_that_exist(self) -> None:
-        names = {s for _, s in L.ALL_VALUES}
-        self.assertEqual(sorted(L.COMPOSED - names), [], "COMPOSED names a row that does not exist")
-
     def test_preference_labels_are_catalogue_values_and_are_not_in_the_map(self) -> None:
         catalogue_values = {v for _, v in catalogue_pairs()}
         self.assertEqual(sorted(L.PREFERENCE_LABELS - catalogue_values), [],
@@ -164,13 +160,12 @@ class SubCommunityLabelTests(unittest.TestCase):
         or two labels for one idea; SHARED_NAMES declares them, and anything else that
         shares a name is a defect rather than a decision.
 
-        Composed rows are excluded because their name is branch plus parent by
-        construction, and unsourced rows because they print their own English value.
+        Unsourced rows are excluded because they print their own English value.
         """
         by_name: dict[str, set[str]] = {}
         for parent, value in sorted(L.ALL_VALUES):
             printed = L.telugu_for(parent, value)
-            if printed == value or value in L.COMPOSED:
+            if printed == value:
                 continue
             by_name.setdefault(printed, set()).add(value)
 
@@ -239,21 +234,6 @@ class SubCommunityLabelTests(unittest.TestCase):
         """
         self.assertEqual(names_fingerprint(), NAMES_FINGERPRINT,
                          "a sub-community name changed; if that was deliberate, update NAMES_FINGERPRINT")
-    def test_the_frontend_composed_set_is_the_same_set(self) -> None:
-        """COMPOSED decides what a share card may print, so it exists on both sides.
-
-        The label map has a parity test; this set did not, and it drifted the first time
-        a row left it: three rows came out of the backend set on 22 December and the
-        frontend copy kept them. Nothing failed, because a stale entry here only makes
-        the card refuse a name the backend would allow. The two sets are compared by
-        name now, so the next removal has to happen twice or not at all.
-        """
-        source = FRONTEND_MAP.read_text(encoding="utf-8")
-        start = source.index("export const COMPOSED: ReadonlySet<string> = new Set([")
-        body = source[start:].split("]);", 1)[0]
-        names = set(re.findall(r'^\s*"([^"]+)",', body, flags=re.MULTILINE))
-        self.assertEqual(sorted(names), sorted(L.COMPOSED),
-                         "the frontend COMPOSED set and the backend one disagree")
     def test_every_telugu_row_cites_its_source(self) -> None:
         """A source that lives only in a register is a source the next person will not check.
 
