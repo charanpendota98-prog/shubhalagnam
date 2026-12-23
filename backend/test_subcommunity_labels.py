@@ -37,25 +37,29 @@ TELUGU = re.compile(r"[\u0C00-\u0C7F]")
 #: The register, as signed off. The map is data and a name may change, but only by
 #: someone editing the values below in the same commit, which is the deliberate edit
 #: this guard asks for. A name edited in place, in one copy or in both, fails here.
-#: Last moved on 22 Dec 2026: three rows were sourced (Lingadhari Balija, Muria,
+#: Moved again on 23 Dec 2026: the nine composed rows went back to English (153/39/0),
+#: on the rule that a joined string is a guess with better manners.
+#: Earlier, 22 Dec 2026: three rows were sourced (Lingadhari Balija, Muria,
 #: Koitur), 161 -> 164; Telaganya went back to English on the composed rule, 164 -> 163;
 #: and Padma Velama went back, 163 -> 162, because nothing attests పద్మ for that
 #: community - the Velama page prints పద్మనాయక, which is a different compound.
-NAMES_FINGERPRINT = "dcfba8988a284a29a7db865735c8af685e0a8585be5e3ea06937a28a2eb9d39c"
+NAMES_FINGERPRINT = "c6d4ef1831a19104f0156476e75c763b396402ea46c7492ee0faaf81c19eadcd"
 MAP_ROWS = 192
-NAMED_ROWS = 162
+NAMED_ROWS = 153
 
 #: The source id beside each row, as signed off. A row may change its id, but only in a
 #: commit that moves this hash too, which is what makes the change visible in review.
-SOURCE_ID_FINGERPRINT = "76d98f48c072bd9c93b4a799f57c60fa82e303e7367bb60ddb3fe0b5505feb55"
+SOURCE_ID_FINGERPRINT = "cb6671bbbf8b7bcd60ff3b994742dbecc175edc7170154297188a3dada7caf4a"
 ENGLISH_ROWS = (
     "Bant", "Dhanujaya", "Dhobi", "Gampa Kamma", "Ganjam Reddy", "Godachati Kamma",
-    "Gopala", "Hatagar", "Hattikankana", "Illuvellani Kamma", "Kabbili",
-    "Madiga Dasari", "Mala Ayawaru", "Namdev Darji", "Padma Velama",
-    "Pandava Kalinga", "Penta Telaga", "Raju Balija", "Sadar", "Sadhu Balija",
-    "Samban", "Sarindla",
-    "Shimpi", "Silavanth", "Sistla", "Trivarnika Vysya", "Unnikankana",
-    "Vaidiki Brahmin (Telaganya)", "Vaniyan", "Vanniyar Raju",
+    "Gopala", "Gudati Reddy", "Hatagar", "Hattikankana", "Illuvellani Kamma",
+    "Kabbili", "Madiga Dasari", "Mala Ayawaru", "Namdev Darji", "Padma Velama",
+    "Pakanati Reddy", "Pandava Kalinga", "Pedakanti Reddy", "Penta Telaga",
+    "Pokanati Reddy", "Raju Balija", "Renati Reddy", "Sadar", "Sadhu Balija",
+    "Samban", "Sarindla", "Shimpi", "Silavanth", "Sistla", "Trivarnika Vysya",
+    "Unnikankana", "Vaidiki Brahmin (Mulakanadu)", "Vaidiki Brahmin (Telaganya)",
+    "Vaidiki Brahmin (Velanadu)", "Vaidiki Brahmin (Venginadu)", "Vaniyan",
+    "Vanniyar Raju", "Velnati Reddy",
 )
 
 
