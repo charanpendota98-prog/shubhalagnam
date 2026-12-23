@@ -3477,7 +3477,7 @@ async def _startup_publisher():
                 DB_USERS.extend(_clean)
                 DB_INTERESTS.extend(_kept["interests"])
                 DB_PAYMENTS.extend(_kept["payments"])
-                DB_OTPS.update({k: v for k, v in (_snap.get("otps", {}) or {}).items() if str(k) not in _removed_phones})
+                DB_OTPS.update({k: v for k, v in (_snap.get("otps", {}) or {}).items() if str(k).split("|")[0] not in _removed_phones})
                 for _ph in _snap.get("verified_phones", []):
                     if str(_ph) not in _removed_phones:
                         VERIFIED_PHONES.add(_ph)
@@ -4101,7 +4101,7 @@ def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
 
     # 7. The phone-keyed in-memory login state.
     stores["login_state"] = {
-        "otp_removed": 1 if DB_OTPS.pop(phone, None) is not None else 0,
+        "otp_removed": _otp_purge(phone),
         "verified_phone_removed": 1 if phone in VERIFIED_PHONES else 0,
     }
     VERIFIED_PHONES.discard(phone)
@@ -12006,31 +12006,33 @@ def _auth_reset_locked(payload: dict, response: Response = None):
     _pw_err = _password_policy_error(new_pw, phone)
     if _pw_err:
         raise HTTPException(400, _pw_err)
-    rec = DB_OTPS.get(phone)
+    rec = _otp_get(phone, "reset")
     if not rec or rec.get("purpose") != "reset":
         raise HTTPException(400, "மుందు password reset OTP పంపండి")
     rec_before = copy.deepcopy(rec)
     try:
         if datetime.fromisoformat(rec["expires"]) < datetime.utcnow():
-            DB_OTPS.pop(phone, None)
+            _otp_drop(phone, "reset")
             raise HTTPException(400, "OTP expire అయ్యింది — మళ్లీ పంపండి")
     except HTTPException:
         raise
     except (KeyError, TypeError, ValueError):
-        DB_OTPS.pop(phone, None)
+        _otp_drop(phone, "reset")
         raise HTTPException(400, "OTP invalid లేదా expire అయ్యింది — మళ్లీ పంపండి")
     rec["tries"] = int(rec.get("tries", 0)) + 1
-    if rec["tries"] > 5:
-        DB_OTPS.pop(phone, None)
+    if rec["tries"] > _OTP_CODE_CEILING:
+        _otp_drop(phone, "reset")
         if not _persist_core_state():
-            DB_OTPS[phone] = rec_before
+            DB_OTPS[_otp_key(phone, "reset")] = rec_before
             raise HTTPException(503, "OTP lock state could not be saved safely. Please try again.")
         abuse_log("otp_locked", phone[-4:])
         raise HTTPException(429, "చాలా సార్లు ప్రయత్నించారు — కొత్త OTP తీసుకోండి")
     expected = str(rec.get("code_hash", ""))
     if not expected or not hmac.compare_digest(_otp_digest(code), expected):
+        abuse_log("otp_wrong", phone[-4:], {"purpose": "reset", "tries": rec["tries"]})
+        abuse_count("otp_wrong")
         if not _persist_core_state():
-            DB_OTPS[phone] = rec_before
+            DB_OTPS[_otp_key(phone, "reset")] = rec_before
             raise HTTPException(503, "OTP attempt could not be saved safely. Please try again.")
         raise HTTPException(400, "❌ OTP తప్పు లేదా invalid — మళ్లీ ప్రయత్నించండి")
     u = next((x for x in DB_USERS if x.get("phone") == phone), None)
@@ -12043,7 +12045,7 @@ def _auth_reset_locked(payload: dict, response: Response = None):
     u["password_hash"] = _hash_password_blocking(new_pw)
     u["phone_verified"] = True
     VERIFIED_PHONES.add(phone)
-    DB_OTPS.pop(phone, None)
+    _otp_drop(phone, "reset")
     _pw_clear_all(phone)
     # 🔐 Phase 14: a password reset is a security event — invalidate every
     # token issued before this moment (any device/session that was logged
@@ -12055,9 +12057,9 @@ def _auth_reset_locked(payload: dict, response: Response = None):
         u.clear()
         u.update(user_before)
         if rec_before:
-            DB_OTPS[phone] = rec_before
+            DB_OTPS[_otp_key(phone, "reset")] = rec_before
         else:
-            DB_OTPS.pop(phone, None)
+            _otp_drop(phone, "reset")
         if not was_verified:
             VERIFIED_PHONES.discard(phone)
         if previous_verified_at is None:
@@ -12428,17 +12430,98 @@ def _otp_digest(code: str) -> str:
     return hmac.new(_OTP_HASH_KEY, str(code).encode("utf-8"), hashlib.sha256).hexdigest()
 
 
+# --- OTP budgets ------------------------------------------------------------
+# Two budgets, because one is not enough in either direction: a per-client
+# budget alone lets a distributed caller walk through a four-digit code, and a
+# per-code budget alone let any stranger spend the member's attempts and lock
+# them out of a code they never used.
+_OTP_KEY_SEP = "|"
+_OTP_CLIENT_WINDOW = 600      # seconds a client's wrong guesses are remembered
+_OTP_CLIENT_MAX_WRONG = 25    # wrong guesses one client may make at one number
+_OTP_CODE_CEILING = 10        # hard ceiling per code, every client together
+_OTP_CLIENT_FAILS = {}
+_OTP_CLIENT_LOCK = threading.Lock()
+
+
+def _otp_key(phone: str, purpose: str) -> str:
+    """Where a piece of OTP state lives.
+
+    The send budget lives beside the code rather than inside it, so a delivery
+    that never happened cannot erase the cooldown.  Codes still share one slot
+    per number; giving each purpose its own slot is the next commit.
+    """
+    if purpose == "throttle":
+        return f"{phone}{_OTP_KEY_SEP}throttle"
+    return str(phone)
+
+
+def _otp_get(phone: str, purpose: str):
+    """Read a slot, promoting a record written before slots existed."""
+    rec = DB_OTPS.get(_otp_key(phone, purpose))
+    if rec is None:
+        legacy = DB_OTPS.get(phone)
+        if isinstance(legacy, dict) and legacy.get("purpose") == purpose:
+            DB_OTPS[_otp_key(phone, purpose)] = legacy
+            DB_OTPS.pop(phone, None)
+            return legacy
+    return rec
+
+
+def _otp_drop(phone: str, purpose: str):
+    return DB_OTPS.pop(_otp_key(phone, purpose), None)
+
+
+def _otp_purge(phone: str) -> int:
+    """Drop every slot for a number (erasure, admin removal)."""
+    keys = [k for k in list(DB_OTPS) if str(k).split(_OTP_KEY_SEP)[0] == str(phone)]
+    return sum(1 for k in keys if DB_OTPS.pop(k, None) is not None)
+
+
+def _otp_throttle(phone: str) -> dict:
+    """Send budget for a number.  Kept apart from the code so that a failed
+    delivery cannot erase the cooldown, and a code cannot erase the budget."""
+    rec = DB_OTPS.get(_otp_key(phone, "throttle"))
+    return rec if isinstance(rec, dict) else {}
+
+
+def _otp_client_id(request) -> str:
+    """A rate-limit identity for OTP attempts (trusted-proxy aware)."""
+    try:
+        return client_ip(request) if request is not None else "unknown"
+    except Exception:
+        return "unknown"
+
+
+def _otp_client_fails(request, phone: str) -> int:
+    ident = (_otp_client_id(request), phone)
+    now = time.time()
+    with _OTP_CLIENT_LOCK:
+        bucket = _OTP_CLIENT_FAILS.setdefault(ident, [])
+        bucket[:] = [t for t in bucket if t > now - _OTP_CLIENT_WINDOW]
+        return len(bucket)
+
+
+def _otp_record_client_fail(request, phone: str) -> int:
+    ident = (_otp_client_id(request), phone)
+    now = time.time()
+    with _OTP_CLIENT_LOCK:
+        bucket = _OTP_CLIENT_FAILS.setdefault(ident, [])
+        bucket[:] = [t for t in bucket if t > now - _OTP_CLIENT_WINDOW]
+        bucket.append(now)
+        return len(bucket)
+
+
 @app.post("/api/otp/send")
-def otp_send(payload: dict):
+def otp_send(payload: dict, request: Request = None):
     if _is_production_environment() and not AUTH_POLICY.capabilities(os.environ)["phone_otp"]:
         raise HTTPException(503, "Phone OTP is unavailable. Use your phone number and password, or recover with a previously verified email.")
     # Serialize the cooldown/history reservation and delivery result per phone;
     # two concurrent resends must not both pass the same 60-second check.
     with _OTP_SEND_LOCK:
-        return _otp_send_locked(payload)
+        return _otp_send_locked(payload, request)
 
 
-def _otp_send_locked(payload: dict):
+def _otp_send_locked(payload: dict, request=None):
     """Send a short-lived login/reset OTP through a configured delivery channel."""
     d = payload or {}
     phone = req_phone(d.get("phone", ""))
@@ -12447,108 +12530,179 @@ def _otp_send_locked(payload: dict):
         raise HTTPException(400, "Unsupported OTP purpose")
 
     now = datetime.utcnow()
-    previous = DB_OTPS.get(phone) or {}
-    if previous.get("sent_at"):
+    client = _otp_client_id(request)
+    throttle = _otp_throttle(phone)
+    # The cooldown belongs to the client that asked for the last code.  A second
+    # caller must not be able to hold this member in a wait they did not cause,
+    # and must not be able to reset a wait either.  A code cancelled by other
+    # callers' guesses frees the member to ask for a new one immediately.
+    ceiling_free = bool(throttle.get("ceiling_tripped_at"))
+    if throttle.get("sent_at") and throttle.get("last_client") == client and not ceiling_free:
         try:
-            age = (now - datetime.fromisoformat(previous["sent_at"])).total_seconds()
+            age = (now - datetime.fromisoformat(throttle["sent_at"])).total_seconds()
             if age < 60:
                 retry_after = max(1, int(60 - age))
                 return JSONResponse(status_code=429, content={
                     "success": False,
                     "retry_after": retry_after,
+                    "message_en": f"Please wait {retry_after} seconds before asking for another code.",
                     "message_telugu": f"{retry_after} sec తర్వాత మళ్లీ ప్రయత్నించండి",
                 })
         except (TypeError, ValueError):
             pass
 
     cutoff = (now - timedelta(hours=1)).isoformat()
-    history = [stamp for stamp in previous.get("history", [])
-               if isinstance(stamp, str) and stamp > cutoff]
-    if len(history) >= 5:
-        abuse_log("otp_hour_limit", phone[-4:])
+    history = []
+    for entry in throttle.get("history", []):
+        if isinstance(entry, str):
+            stamp, who = entry, ""
+        elif isinstance(entry, (list, tuple)) and entry:
+            stamp, who = entry[0], (entry[1] if len(entry) > 1 else "")
+        else:
+            continue
+        if isinstance(stamp, str) and stamp > cutoff:
+            history.append([stamp, who])
+    mine = [h for h in history if h[1] == client]
+    # Per caller, so no single caller can spend a member's hour; and an absolute
+    # ceiling per number, so no crowd of callers turns this into an SMS pump.
+    if len(mine) >= 5 or len(history) >= 10:
+        abuse_log("otp_hour_limit", phone[-4:], {"purpose": purpose, "client": client[:12],
+                                                  "by_client": len(mine), "total": len(history)})
         return JSONResponse(status_code=429, content={
             "success": False,
+            "message_en": ("This number has asked for 5 codes in the last hour. "
+                           "Please try again later."),
             "message_telugu": "⚠️ గంటలో 5 OTP పరిమితి చేరుకుంది; తర్వాత మళ్లీ ప్రయత్నించండి",
         })
 
     code = str(secrets.randbelow(9000) + 1000)
     sent_at = now.isoformat()
-    DB_OTPS[phone] = {
+    DB_OTPS[_otp_key(phone, purpose)] = {
         "code_hash": _otp_digest(code),
         "expires": (now + timedelta(minutes=10)).isoformat(),
         "tries": 0,
         "sent_at": sent_at,
         "purpose": purpose,
-        "history": (history + [sent_at])[-10:],
+    }
+    DB_OTPS[_otp_key(phone, "throttle")] = {
+        "sent_at": sent_at,
+        "last_client": client,
+        "history": (history + [[sent_at, client]])[-20:],
     }
 
     delivery = otp_channel_send(phone, code, DB_USERS)
     if not isinstance(delivery, dict) or not delivery.get("ok"):
-        DB_OTPS.pop(phone, None)
+        # The code is gone; the send budget stays.  A provider that is failing
+        # is exactly when a member retries fastest, and an immediate retry would
+        # spend the hourly budget on deliveries that never landed.
+        _otp_drop(phone, purpose)
+        _persist_core_state()
         raise HTTPException(503, "OTP delivery is temporarily unavailable; please try again later")
 
-    DB_OTPS[phone]["channel"] = str(delivery.get("channel", "configured"))[:40]
+    DB_OTPS[_otp_key(phone, purpose)]["channel"] = str(delivery.get("channel", "configured"))[:40]
     # Do not return 200 for an OTP that would disappear on restart.  The code
     # itself is stored as a digest, and the delivery response never includes it.
     if not _persist_core_state():
-        DB_OTPS.pop(phone, None)
+        _otp_drop(phone, purpose)
         raise HTTPException(503, "OTP could not be saved safely. Please try again.")
+    abuse_count("otp_sent")
+    abuse_log("otp_sent", phone[-4:], {"purpose": purpose, "client": client[:12],
+                                       "channel": DB_OTPS[_otp_key(phone, purpose)]["channel"]})
     return {
         "success": True,
         "phone": f"XXXXXX{phone[-4:]}",
         "expires_in_min": 10,
-        "channel": DB_OTPS[phone]["channel"],
+        "channel": DB_OTPS[_otp_key(phone, purpose)]["channel"],
         "purpose": purpose,
         "message_telugu": f"📱 OTP పంపించాం (+91 XXXXXX{phone[-4:]}). 10 నిమిషాల్లో నమోదు చేయండి.",
     }
 
 
 @app.post("/api/otp/verify")
-def otp_verify(payload: dict, response: Response = None):
+def otp_verify(payload: dict, response: Response = None, request: Request = None):
     d = payload or {}
     phone = req_phone(d.get("phone", ""))
     code = str(d.get("code", "")).strip()
     if not re.fullmatch(r"\d{4}", code):
         raise HTTPException(400, "Enter the four-digit OTP")
 
+    # A caller's own guesses are budgeted against the caller, never against the
+    # member's code.  Five guesses from anywhere used to spend the member's
+    # attempts and lock them out of a code they never used.
+    client = _otp_client_id(request)
+    if _otp_client_fails(request, phone) >= _OTP_CLIENT_MAX_WRONG:
+        abuse_log("otp_client_limit", phone[-4:], {"purpose": "login", "client": client[:12]})
+        abuse_count("otp_client_limit")
+        return JSONResponse(status_code=429, content={
+            "success": False,
+            "error": "too_many_attempts_from_client",
+            "retry_after": _OTP_CLIENT_WINDOW,
+            "message_en": "Too many wrong codes from this device. Wait a few minutes, then try again.",
+            "message_telugu": ("ఈ device నుంచి చాలా సార్లు తప్పు OTP వచ్చింది — "
+                               "కొన్ని నిమిషాల తర్వాత మళ్లీ ప్రయత్నించండి"),
+        }, headers={"Retry-After": str(_OTP_CLIENT_WINDOW)})
+
     # Lookup, attempt counting, digest comparison, and consume are one atomic
     # operation. Concurrent retries cannot all reuse the same login code.
     with _OTP_VERIFY_LOCK:
-        rec = DB_OTPS.get(phone)
+        rec = _otp_get(phone, "login")
         if not rec or rec.get("purpose") != "login":
             raise HTTPException(400, "Request a login OTP first")
         try:
             if datetime.fromisoformat(rec["expires"]) < datetime.utcnow():
-                DB_OTPS.pop(phone, None)
+                _otp_drop(phone, "login")
                 raise HTTPException(400, "OTP expire అయ్యింది — మళ్లీ పంపండి")
         except HTTPException:
             raise
         except (KeyError, TypeError, ValueError):
-            DB_OTPS.pop(phone, None)
+            _otp_drop(phone, "login")
             raise HTTPException(400, "OTP invalid లేదా expire అయ్యింది — మళ్లీ పంపండి")
 
         previous_otp = copy.deepcopy(rec)
         rec["tries"] = int(rec.get("tries", 0)) + 1
-        if rec["tries"] > 5:
-            DB_OTPS.pop(phone, None)
+        if rec["tries"] > _OTP_CODE_CEILING:
+            _otp_drop(phone, "login")
+            # The code has to die, but the member's next send must not: this
+            # flag lets them ask for a new code immediately instead of being
+            # held in a cooldown the caller caused.
+            throttle = _otp_throttle(phone)
+            throttle["ceiling_tripped_at"] = datetime.utcnow().isoformat()
+            DB_OTPS[_otp_key(phone, "throttle")] = throttle
             if not _persist_core_state():
-                DB_OTPS[phone] = previous_otp
+                DB_OTPS[_otp_key(phone, "login")] = previous_otp
                 raise HTTPException(503, "OTP lock state could not be saved safely. Please try again.")
-            abuse_log("otp_locked", phone[-4:])
+            abuse_log("otp_code_ceiling", phone[-4:], {"purpose": "login", "client": client[:12],
+                                                       "tries": rec["tries"]})
             abuse_count("otp_locked")
-            raise HTTPException(429, "చాలా సార్లు ప్రయత్నించారు — కొత్త OTP తీసుకోండి")
+            return JSONResponse(status_code=429, content={
+                "success": False,
+                "error": "code_ceiling_reached",
+                "message_en": ("This code was cancelled after too many wrong attempts, "
+                               "some of them from other devices. Request a new code — "
+                               "you can do that now."),
+                "message_telugu": ("ఈ OTP రద్దు అయింది — చాలా సార్లు తప్పు ప్రయత్నాలు "
+                                   "(వేరే device నుంచి కూడా) జరిగాయి. ఇప్పుడే కొత్త OTP తీసుకోవచ్చు."),
+            })
 
         expected = str(rec.get("code_hash", ""))
         valid = bool(expected) and hmac.compare_digest(_otp_digest(code), expected)
         if not valid:
+            fails = _otp_record_client_fail(request, phone)
+            # Every wrong guess is recorded with the caller and the purpose, not
+            # only the one that trips the ceiling: a guess support cannot see is
+            # a guess the member gets blamed for.
+            abuse_log("otp_wrong", phone[-4:], {"purpose": "login", "client": client[:12],
+                                                "tries": rec["tries"], "client_fails": fails})
+            abuse_count("otp_wrong")
             if not _persist_core_state():
-                DB_OTPS[phone] = previous_otp
+                DB_OTPS[_otp_key(phone, "login")] = previous_otp
                 raise HTTPException(503, "OTP attempt could not be saved safely. Please try again.")
             return JSONResponse(status_code=400, content={
                 "success": False,
                 "error": "invalid_otp",
+                "message_en": "That code is wrong or no longer valid. Check it and try again.",
                 "message_telugu": "❌ OTP తప్పు లేదా invalid — సరైన OTP నమోదు చేయండి",
-                "tries_left": max(0, 5 - rec["tries"]),
+                "tries_left": max(0, _OTP_CODE_CEILING - rec["tries"]),
             })
 
         was_verified = phone in VERIFIED_PHONES
@@ -12558,7 +12712,7 @@ def otp_verify(payload: dict, response: Response = None):
 
         VERIFIED_PHONES.add(phone)
         VERIFIED_PHONE_AT[phone] = int(time.time())
-        DB_OTPS.pop(phone, None)
+        _otp_drop(phone, "login")
         if u:
             u["phone_verified"] = True
 
@@ -12567,9 +12721,9 @@ def otp_verify(payload: dict, response: Response = None):
         # restore every in-memory mutation if storage is unavailable.
         if not _persist_core_state():
             if previous_otp:
-                DB_OTPS[phone] = previous_otp
+                DB_OTPS[_otp_key(phone, "login")] = previous_otp
             else:
-                DB_OTPS.pop(phone, None)
+                _otp_drop(phone, "login")
             if not was_verified:
                 VERIFIED_PHONES.discard(phone)
             if previous_verified_at is None:
