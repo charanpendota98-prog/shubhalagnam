@@ -58,6 +58,16 @@ test("the erasure sweep really removes the files the copy says it removes", () =
   assert.match(sweep, /ERASURE\.media_files_for/, "the sweep no longer finds this member's media");
   assert.match(erasureModule, /KEEP_FIELDS/, "the erasure module no longer decides which fields survive");
   assert.match(erasureModule, /def blank_profile/, "the profile-blanking step is gone");
+
+test("a deleted profile can be shown again, so the copy may not say permanent", () => {
+  assert.match(del, /user\["hidden_from_status"\] = user\.get\("status"\)/);
+  const restore = endpoint("restore_profile_visibility");
+  assert.match(restore, /status not in \{"deleted", "married_fixed", "hidden"\}/);
+  // The landing state is written in one place now, because the member's own restore and a
+  // staff release of a hold must land in the same spot. The pin follows the call.
+  assert.match(restore, /_clear_hidden_state\(user\)/);
+  const clear = endpoint("_clear_hidden_state");
+  assert.match(clear, /user\["status"\] = prior_status if prior_status in \{"active", "approved"\}/);
   for (const [name, source] of [["privacy", privacy], ["data-deletion", dataDeletion]]) {
     assert.ok(
       /photograph|photo file|ఫోటో/i.test(source),
@@ -182,6 +192,16 @@ test("the account page really offers the delete control the copy points at", () 
   assert.ok(
     /erasure-due|erasure\?\.due_at|due_at/.test(accountPage),
     "the account page never shows the date the erasure runs",
+  );
+  // The stack's half of this test: the same control has to clear a staff hold through
+  // the shared helper, or "show it again" would not restore the prior listing.
+  assert.ok(
+    /_clear_hidden_state\(user\)/.test(restore),
+    "restore_profile_visibility no longer clears the hidden state, so the copy's \"show it again\" would not restore the prior listing.",
+  );
+  assert.ok(
+    /hidden_from_status/.test(endpoint("_clear_hidden_state")),
+    "the shared release helper no longer reads the recorded prior status, so \"show it again\" would not restore the prior listing.",
   );
 });
 
