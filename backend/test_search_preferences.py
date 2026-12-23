@@ -1,0 +1,259 @@
+"""Saved partner preferences must ORDER the search list, and never shrink it.
+
+The defect this pins: /api/search never read partner_preferences, so a member who set
+community, district and age was shown a list that ignored all three.
+
+The rule it pins, which is the important half: preferences reorder, they do not
+filter. The store this was measured on has 21 members in 13 distinct districts, so a
+district filter - the obvious implementation - would empty most lists outright, and
+gating on age, community and marital status took one real member's 8 candidates down
+to 2 and another's 8 down to 1. A member reads that as "this site has two people on
+it". Ranking carries the same signal with the page still full.
+
+Run: python3 test_search_preferences.py (from backend/)
+"""
+import os
+import sys
+from unittest.mock import patch
+
+os.environ.setdefault("OTP_DEV_MODE", "true")
+os.environ["WA_ENABLED"] = "false"
+os.environ["WHATSAPP_MODE"] = "off"
+os.environ["OTP_CHANNELS"] = "none"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from test_storage import isolate_test_stores  # noqa: E402
+
+isolate_test_stores("search-preferences")
+import main as M  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+c = TestClient(M.app)
+PASS, FAILED = 0, []
+
+
+def check(name, cond, *extra):
+    global PASS
+    if cond:
+        PASS += 1
+        print(f"  ok {name}")
+    else:
+        FAILED.append(name)
+        print(f"  FAIL {name} -> {extra!r}")
+
+
+def member(tsap, gender, caste, district, age, created, education="B.Tech",
+           job="Software / IT Professional"):
+    return {"tsap_id": tsap, "full_name": f"Member {tsap}", "phone": f"90000{tsap[-4:]}",
+            "gender": gender, "age": age, "caste": caste, "district": district,
+            "state": "TS" if district == "Hyderabad" else "AP", "mother_tongue": "Telugu",
+            "education": education, "job": job, "salary": "10 LPA", "status": "approved",
+            "is_approved": True, "account_status": "active", "created_at": created}
+
+
+# Newest first as written, so the newest member is OUT02 and the one inside the
+# viewer's preferences (IN001) is second newest.
+M.DB_USERS[:] = [
+    member("VIEW1", "Male", "Reddy", "Hyderabad", 28, "2026-12-01T09:00:00+00:00"),
+    member("IN001", "Female", "Kamma", "Guntur", 25, "2026-12-02T09:00:00+00:00"),
+    member("OUT01", "Female", "Reddy", "Hyderabad", 30, "2026-12-03T09:00:00+00:00"),
+    member("OUT02", "Female", "Kamma", "Guntur", 35, "2026-12-04T09:00:00+00:00"),
+    member("EDU1", "Female", "Kamma", "Guntur", 26, "2026-12-06T09:00:00+00:00",
+           education="MBBS / MD / MS", job="Doctor / Medical"),
+    member("EDU2", "Female", "Kamma", "Guntur", 26, "2026-12-07T09:00:00+00:00",
+           education="B.Com", job="Software / IT Professional"),
+]
+VIEWER = {"tsap_id": "VIEW1", "gender": "Male", "caste": "Reddy", "district": "Hyderabad",
+          "status": "approved", "is_approved": True, "account_status": "active",
+          "partner_preferences": {"castes": ["Kamma"], "districts": ["Guntur"],
+                                  "age_min": 24, "age_max": 27, "saved_at": "2026-12-05T09:00:00+00:00"}}
+M.DB_USERS[0].update(VIEWER)
+ALL_OTHERS = {"IN001", "OUT01", "OUT02", "EDU1", "EDU2"}
+
+
+def ids(response):
+    return [row.get("tsap_id") for row in (response.json().get("results") or [])]
+
+
+with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
+    default = c.get("/api/search?limit=50")
+    # Pass one: the three gate choices decide who is in. IN001, EDU1 and EDU2 are
+    # Kamma, inside 24-27; OUT01 is the wrong community and OUT02 is outside the band.
+    check("R1 the gate choices decide who is in the list",
+          default.status_code == 200 and set(ids(default)) == {"IN001", "EDU1", "EDU2"},
+          (default.status_code, default.json().get("total"), ids(default)))
+    check("R2 the rest of the preferences order it, the chosen sort breaking ties",
+          ids(default) == ["EDU2", "EDU1", "IN001"], ids(default))
+    check("R3 a list the gates did not empty is not widened and says so",
+          default.json().get("preferences", {}).get("applied") is True
+          and default.json().get("preferences", {}).get("widened") is False
+          and default.json().get("preferences", {}).get("relaxed") == []
+          and default.json().get("ranking_basis", "").startswith("preferences_then_"),
+          (default.json().get("preferences"), default.json().get("ranking_basis")))
+
+    # Pass two: a gate nobody meets. Age is widened first and still finds nobody
+    # (nobody lists Balija), so the community choice is relaxed as well - and both
+    # steps are named in the response rather than applied quietly.
+    M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"], castes=["Balija"])
+    widened = c.get("/api/search?limit=50")
+    relaxed = widened.json().get("preferences", {}).get("relaxed") or []
+    check("R4 an emptied list is widened one gate at a time, and the steps are named",
+          widened.json().get("preferences", {}).get("widened") is True
+          and [step.get("key") for step in relaxed] == ["age", "caste"]
+          and set(ids(widened)) == {"IN001", "EDU1", "EDU2", "OUT01"},
+          (widened.json().get("preferences"), ids(widened)))
+    # The sentence the member reads is built in the page from these numbers, in the
+    # member's own language. The route sends the band as data, never as the sentence.
+    check("R5 the age step carries the stated band and the widened band as numbers",
+          relaxed[0].get("stated") == [24, 27] and relaxed[0].get("widened_to") == [21, 30]
+          and relaxed[0].get("key") == "age",
+          relaxed)
+    check("R5a each widening step names only itself",
+          [step.get("detail") for step in relaxed] == ["age 24-27 widened to 21-30",
+                                                      "community choice not applied"],
+          [step.get("detail") for step in relaxed])
+
+    # Age alone can be enough to empty a list. Here every candidate is Kamma but
+    # older than the band, so widening age by three years is the first step that
+    # returns anything, and community is never relaxed.
+    M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"], castes=["Kamma"],
+                                                age_min=18, age_max=23)
+    age_only = c.get("/api/search?limit=50")
+    age_relaxed = age_only.json().get("preferences", {}).get("relaxed") or []
+    check("R6 age alone is relaxed first and stops there when it is enough",
+          age_only.json().get("preferences", {}).get("widened") is True
+          and [step.get("key") for step in age_relaxed] == ["age"]
+          and set(ids(age_only)) == {"IN001", "EDU1", "EDU2"},
+          (age_only.json().get("preferences"), ids(age_only)))
+
+    M.DB_USERS[0].pop("partner_preferences", None)
+    none_saved = c.get("/api/search?limit=50")
+    check("R7 no saved preferences means no filtering, no reordering and a stated reason",
+          set(ids(none_saved)) == ALL_OTHERS
+          and none_saved.json().get("preferences", {}).get("reason") == "no_saved_preferences"
+          and none_saved.json().get("ranking_basis") == "creation_time_descending",
+          (none_saved.json().get("preferences"), none_saved.json().get("ranking_basis")))
+
+signed_out = c.get("/api/search?limit=50")
+check("R8 signed out is unchanged: teaser envelope, no preferences claim",
+      signed_out.json().get("teaser") is True
+      and signed_out.json().get("preferences", {}).get("reason") == "sign_in_required",
+      signed_out.json().get("preferences"))
+
+# ---------------------------------------------------------------- ranking, never hiding
+viewer_rec = M.DB_USERS[0]
+list_prefs = {"castes": ["Kamma"], "age_min": 24, "age_max": 40,
+              "educations": ["MBBS / MD / MS"], "jobs": ["Doctor / Medical"],
+              "mother_tongues": ["Telugu"], "family_types": ["Nuclear"]}
+met_candidate = {"tsap_id": "C1", "gender": "Female", "caste": "Kamma", "age": 30,
+                 "education": "MBBS / MD / MS", "job": "Doctor / Medical",
+                 "mother_tongue": "Telugu", "family_type": "Nuclear"}
+diff_candidate = dict(met_candidate, tsap_id="C2", education="B.Com",
+                      job="Software / IT Professional", family_type="Joint")
+blank_candidate = {"tsap_id": "C3", "gender": "Female", "caste": "Kamma", "age": 30}
+
+
+def statuses(candidate, rank_only=True):
+    _ok, checks = M._evaluate_partner_preferences_match(viewer_rec, list_prefs, candidate,
+                                                        rank_only=rank_only)
+    return {c.get("key"): c.get("status") for c in checks if isinstance(c, dict)}
+
+
+met_status = statuses(met_candidate)
+diff_status = statuses(diff_candidate)
+blank_status = statuses(blank_candidate)
+check("R20 education, job, mother tongue and family type are compared and reported",
+      all(met_status.get(k) == "met" for k in ("educations", "jobs", "mother_tongues", "family_types"))
+      and all(diff_status.get(k) == "not_met" for k in ("educations", "jobs", "family_types")),
+      (met_status, diff_status))
+check("R21 a blank field is unknown, never not_met - a blank is a fact about the record",
+      blank_status.get("educations") in (None, "unknown")
+      and blank_status.get("jobs") in (None, "unknown")
+      and blank_status.get("family_types") in (None, "unknown")
+      and "not_met" not in blank_status.values(),
+      blank_status)
+
+
+def gate_case(candidate):
+    """The three choices the spec calls hard, compared without refusing anybody."""
+    prefs = {"age_min": 24, "age_max": 27, "castes": ["Kamma"], "marital_statuses": ["Never Married"]}
+    _ok, checks = M._evaluate_partner_preferences_match(viewer_rec, prefs, candidate, rank_only=True)
+    return _ok, {c.get("key"): c.get("status") for c in checks if isinstance(c, dict)}
+
+
+outside_age = dict(met_candidate, tsap_id="C4", age=45)
+ok_age, st_age = gate_case(outside_age)
+check("R22 an age outside the band is a not_met check under ranking, not a refusal",
+      ok_age is True and st_age.get("age") == "not_met", (ok_age, st_age))
+
+outside_caste = dict(met_candidate, tsap_id="C5", caste="Reddy")
+ok_caste, st_caste = gate_case(outside_caste)
+check("R23 a community outside the choice is a not_met check under ranking, not a refusal",
+      ok_caste is True and st_caste.get("caste") == "not_met", (ok_caste, st_caste))
+
+divorced = dict(met_candidate, tsap_id="C6", marital_status="Divorced")
+ok_marital, st_marital = gate_case(divorced)
+check("R24 a marital status outside the choice is a not_met check under ranking, not a refusal",
+      ok_marital is True and st_marital.get("marital_status") == "not_met", (ok_marital, st_marital))
+
+# The default meaning is unchanged: the preview route still refuses on the same three,
+# so ranking in the search cannot quietly loosen the page that filters on eligibility.
+ok_filter, _ = M._evaluate_partner_preferences_match(viewer_rec, list_prefs, outside_age)
+check("R25 without rank_only the same candidate is still refused (eligibility is unchanged)",
+      ok_filter is False, ok_filter)
+
+# ---------------------------------------------------------------- faith-specific choices
+hindu_viewer = dict(viewer_rec, religion="Hindu")
+star_prefs = {"stars": ["Rohini"], "rasis": ["Vrishabha"]}
+same_star = {"tsap_id": "H1", "gender": "Female", "religion": "Hindu", "caste": "Kamma",
+             "age": 30, "star": "Rohini", "rasi": "Vrishabha"}
+other_star = dict(same_star, tsap_id="H2", star="Ashwini")
+muslim_candidate = dict(same_star, tsap_id="H3", religion="Muslim", star="Rohini")
+
+_ok, same_checks = M._evaluate_partner_preferences_match(hindu_viewer, star_prefs, same_star, rank_only=True)
+_ok, other_checks = M._evaluate_partner_preferences_match(hindu_viewer, star_prefs, other_star, rank_only=True)
+_ok, muslim_checks = M._evaluate_partner_preferences_match(hindu_viewer, star_prefs, muslim_candidate, rank_only=True)
+
+
+def by_key(checks):
+    return {c.get("key"): c.get("status") for c in checks if isinstance(c, dict)}
+
+
+check("R26 a Hindu star and rasi choice is compared for a Hindu candidate",
+      by_key(same_checks).get("stars") == "met" and by_key(other_checks).get("stars") == "not_met",
+      (by_key(same_checks), by_key(other_checks)))
+check("R27 a faith field is never compared across faiths",
+      "stars" not in by_key(muslim_checks), by_key(muslim_checks))
+
+# ---------------------------------------------------------------- the fail-open guard
+import logging
+
+
+class _Capture(logging.Handler):
+    def __init__(self):
+        super().__init__()
+        self.messages = []
+
+    def emit(self, record):
+        self.messages.append(record.getMessage())
+
+
+_capture = _Capture()
+_tsap_log = logging.getLogger("tsap")
+_tsap_log.addHandler(_capture)
+_tsap_log.setLevel(logging.WARNING)
+try:
+    singular_prefs = {"caste": ["Kamma"], "district": ["Guntur"], "age_min": 24, "age_max": 40}
+    M._evaluate_partner_preferences_match(viewer_rec, singular_prefs, met_candidate)
+    warnings = [m for m in _capture.messages if "does not read" in m]
+    check("R28 a singular-key preferences dict logs exactly one warning naming the keys",
+          len(warnings) == 1 and "caste" in warnings[0] and "castes" in warnings[0]
+          and "district" in warnings[0] and "districts" in warnings[0],
+          warnings)
+finally:
+    _tsap_log.removeHandler(_capture)
+
+print(f"\nSEARCH PREFERENCES: {PASS} passed, {len(FAILED)} failed")
+if FAILED:
+    print("FAILED:", FAILED)
+    sys.exit(1)
+print("ALL GREEN")
