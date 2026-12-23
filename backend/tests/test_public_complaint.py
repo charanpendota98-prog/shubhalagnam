@@ -530,17 +530,30 @@ def test_a_refused_reply_leaves_the_ticket_exactly_as_it_was(client, monkeypatch
     assert len(sent) == mail_before
 
 
-def test_the_confirmation_link_cannot_be_used_twice(client, monkeypatch):
+def test_a_confirmed_link_replays_as_the_same_fact_not_a_second_event(client, monkeypatch):
+    """Used-and-confirmed describes a true thing; used-and-unknown does not.
+
+    A refresh after confirming must not tell the person their link was rejected,
+    and it must not be a second confirmation: the record does not move and nothing
+    is sent. A token that was never issued is still a refusal.
+    """
     sent = _capture_mail(monkeypatch)
     made = client.post("/api/complaints", json=_complaint(contact="person@example.test")).json()
     ref = made["reference"]
     token = sent[-1][2].split("token=")[1].split()[0].strip()
     assert client.get("/api/complaints/verify?token=%s" % token).status_code == 200
+    first = [t for t in E.list_admin_tickets("all") if t["ticket_id"] == ref][0]
     mail_after_first = len(sent)
-    second = client.get("/api/complaints/verify?token=%s" % token)
-    assert second.status_code == 400, second.text
-    assert "already been used" in second.text
+
+    again = client.get("/api/complaints/verify?token=%s" % token)
+    assert again.status_code == 200, again.text
+    assert "This address is confirmed" in again.text
+    assert "already been used" not in again.text
     assert len(sent) == mail_after_first, "a replay must not send anything"
-    ticket = [t for t in E.list_admin_tickets("all") if t["ticket_id"] == ref][0]
-    assert ticket["contact_verified"] is True
-    assert ticket["contact_verification"]["status"] == "confirmed"
+    second = [t for t in E.list_admin_tickets("all") if t["ticket_id"] == ref][0]
+    assert second["contact_verified"] is True
+    assert second["contact_verification"]["confirmed_at"] == first["contact_verification"]["confirmed_at"]
+    assert second["updated_at"] == first["updated_at"]
+
+    never = client.get("/api/complaints/verify?token=not-a-real-token")
+    assert never.status_code == 400

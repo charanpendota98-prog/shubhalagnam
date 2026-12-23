@@ -563,8 +563,12 @@ def build_ecosystem_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRoute
         """Where the confirmation link lands. Says nothing about the complaint."""
         ok, msg, _rec = ECOSYSTEM3.confirm_complaint_contact(token)
         if ok:
-            body = ("<h1>Email confirmed</h1><p>We can reply to this address now. "
-                    "Your complaint itself is unchanged.</p>")
+            if msg == "already confirmed":
+                body = ("<h1>This address is confirmed</h1><p>We can reply to it. "
+                        "Nothing else changed, and this page is safe to close.</p>")
+            else:
+                body = ("<h1>Email confirmed</h1><p>We can reply to this address now. "
+                        "Your complaint itself is unchanged.</p>")
             status = 200
         else:
             body = ("<h1>This link did not work</h1><p>%s</p>" % msg.replace("<", "&lt;"))
