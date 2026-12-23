@@ -122,6 +122,8 @@ export type AuthCapabilities = {
   email_recovery_configured: boolean;
   passkeys_configured: boolean;
   email_optional_at_registration: boolean;
+  /** Whether a member may erase their own account. The delete route answers this. */
+  erasure_self_service?: boolean;
 };
 
 export function fetchAuthCapabilities() {

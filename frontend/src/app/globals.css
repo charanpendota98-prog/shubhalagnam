@@ -831,6 +831,16 @@ button:not(:disabled):active { transform: scale(0.97); }
      inset). The fallback keeps pre-hydration paint sane. */
   body:has(.mobile-bottom-nav) { padding-bottom: var(--bottom-nav-h, calc(65px + env(safe-area-inset-bottom))); }
 }
+
+/* The install bar is fixed as well, so the page reserves the strip it paints
+   over by the same rule the tab bar uses: the bar publishes --pwa-bar-reserve
+   (the distance from the viewport bottom to its own top edge) and the page
+   reserves whichever of the two is taller. Released with the bar itself -
+   dismissal unmounts it, the :has() stops matching and the variable is removed
+   - so no page keeps a strip of empty space for a bar nobody can see. */
+body:has([data-testid="pwa-install-bar"]) {
+  padding-bottom: max(var(--bottom-nav-h, 0px), var(--pwa-bar-reserve, 0px));
+}
 @media (min-width: 1024px) {
   :root { --header-h: 56px; }
 }

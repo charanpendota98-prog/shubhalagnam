@@ -62,7 +62,7 @@ Do not delete it and do not move it. It is the owner's decision, not yours. If y
 /home/ubuntu/manavivaha-back-<sha8>/    backend source, plus run-api.sh and run-api.env (mode 600)
 /home/ubuntu/manavivaha-data/           state/ media/ backups/ stores/ posters/
 /home/ubuntu/venvs/mv-py311-<date>/      the shared venv every backend runs from
-/home/ubuntu/bin/                       the deploy and backup scripts, if this box had them; not needed to rebuild
+/home/ubuntu/bin/                       the deploy, flip and backup scripts - NEEDED TO FLIP, see 7b
 ```
 
 The venv path is `/home/ubuntu/venvs/`, not `/home/ubuntu/releases/`. This document said
@@ -420,6 +420,63 @@ PY
 
 Then `POST /api/auth/login-password` with that phone and `ColdTest123!`, and run one search with
 the session (`GET /api/search`) to prove the database is being read, not just served.
+
+## 7b. The flip scripts live in `/home/ubuntu/bin/`, and the flip refuses without them
+
+A rebuilt box can serve the site with none of these. It cannot **flip** to a new release without
+them, and the failure is not a graceful one: `mv-flip.sh` calls ten files by absolute path from
+`/home/ubuntu/bin/`, so a missing one stops a deploy rather than degrading it.
+
+**The repository location and the runtime location are different, and the order matters.**
+
+| what | where it lives in the repo | where the box needs it |
+| --- | --- | --- |
+| `mv-flip.sh` and the scripts it calls | `deploy/host/` | `/home/ubuntu/bin/` |
+| `migrations.manifest.json` | `deploy/host/migrations.manifest.json` | `/home/ubuntu/bin/migrations.manifest.json` |
+| `mv-migrate-apply.py`, `mv-migration-gate.py` | `deploy/host/` | `/home/ubuntu/bin/` |
+
+The install step is: copy `deploy/host/` into `/home/ubuntu/bin/`, mode 755, owned by root, then
+check the absolute path by hand:
+
+```
+test -f /home/ubuntu/bin/migrations.manifest.json && echo manifest in place
+```
+
+`mv-flip.sh` passes that manifest to the migration gate by **absolute path**
+(`/home/ubuntu/bin/migrations.manifest.json`). If it is not there, the gate refuses the flip by
+name and the old colour keeps serving - it does not guess, and it must not be made to. A rebuild
+instruction that says "put it in `deploy/`" produces a box that looks complete and refuses at the
+first flip.
+
+**The dependency set, read from the scripts on the box rather than from a list someone wrote down.**
+Every path here is resolved by the flip path and must exist under `/home/ubuntu/bin/`:
+
+- `mv-flip.sh` calls: `mv-migrate-apply.py`, `mv-migration-gate.py`, `migrations.manifest.json`,
+  `mv-pm2.sh`, `mv-postflip-checks.sh`, `mv-postflip-pages.py`, `mv-preflight-flip.sh`,
+  `mv-release-drift.sh`, `mv-store-count.py`, `mv-verify-tree.sh`, `store_subset.py`
+- `mv-postflip-checks.sh` calls: `mv-store-count.py`, `store_subset.py`
+- `mv-flip-finish.sh` calls: `mv-pm2.sh`, `mv-postflip-checks.sh`
+- `mv-snapshot.sh` reads `/home/ubuntu/bin/mv-flip.sh` and writes `/home/ubuntu/unit-snapshots/`
+- `mv-flip-refusals.sh` reads `/etc/caddy/Caddyfile` and writes a backup beside it
+
+`store_subset.py` is the one that gets missed: nothing calls it by name in the flip script, and it
+is executed from `mv-postflip-checks.sh`. It was found by grepping the box's scripts for absolute
+paths, which is the method to repeat here rather than working from this list.
+
+Four of these files existed nowhere but the box until 2026-12-23, and their sha256 at the time of
+that copy were:
+
+```
+2f7c981608c5f706a63b248e9b7f9634312a435b3d016c9a4b8de600c96bf8b6  mv-flip-finish.sh
+ecb887dc61cc7a8407fb1f2fc9645fdbe518a041bf38d65b1233fabec4539779  mv-migrate-apply.py
+c4804093dcde4e545d87711bf3f0fa066def2b2205a972cd67253908588b5e60  mv-migration-gate.py
+7da6a7f0e4e1421ae153f766868c9ea2090ba55e8cf0b899991c01b8d9acfe2d  migrations.manifest.json
+```
+
+The two python files are the post-flip versions: they read the migration ledger as the app user
+(a 0700 state directory otherwise reads as an absent ledger, which refuses a flip that is in fact
+recorded) and they write their record through privilege because `/var/lib/manavivaha/reports` is
+root-only. A rebuild that installs the older versions will refuse on a store that is correct.
 
 ## 8. The counts will look wrong and are not
 

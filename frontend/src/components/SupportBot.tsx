@@ -122,7 +122,7 @@ export default function SupportBot() {
         setNote(
           r.status === 429
             ? te ? "చాలా messages పంపారు. ఒక నిమిషం ఆగండి." : "Too many messages. Please wait a minute."
-            : te ? "ఇప్పుడు సమాధానం ఇవ్వలేకపోతున్నాను. manavivaha@gmail.com కి రాయండి." : "I cannot answer right now. Please email manavivaha@gmail.com.",
+            : te ? "ఇప్పుడు సమాధానం ఇవ్వలేకపోతున్నాను. దయచేసి సహాయ కేంద్రంలో ticket పెట్టండి." : "I cannot answer right now. Please raise a ticket in the Help centre.",
         );
         if (r.status === 404) setEnabled(false);
         return;

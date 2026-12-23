@@ -2,7 +2,6 @@
 
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
-import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
 import { SITE_CONFIG } from "@/lib/site-config";
 
 /**
@@ -15,7 +14,7 @@ import { SITE_CONFIG } from "@/lib/site-config";
 export default function ContactPageClient() {
   const { lang } = useLang();
   const te = lang === "te";
-  const email = SITE_CONFIG.supportEmail || POLICY_SUPPORT_EMAIL;
+  const email = SITE_CONFIG.supportEmail;
   const phone = SITE_CONFIG.supportPhoneDisplay;
   const whatsapp = SITE_CONFIG.supportLink;
 
@@ -37,13 +36,23 @@ export default function ContactPageClient() {
 
       <section aria-labelledby="contact-email-heading" className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
         <h2 id="contact-email-heading" className="text-lg font-bold text-[#7A0C2E]">
-          {te ? "ఇమెయిల్" : "Email"}
+          {te ? "సంప్రదింపు" : "Contact"}
         </h2>
-        <p className="mt-3 text-sm text-stone-700">
-          <Link href={`mailto:${email}`} className="break-all font-bold text-emerald-700 underline">
-            {email}
-          </Link>
-        </p>
+        {/* No mailbox is published: the old address bounced. An empty mailto is the
+            failure mode of removing one, so this renders a route, never a link with
+            no address behind it. */}
+        {email ? (
+          <p className="mt-3 text-sm text-stone-700">
+            <Link href={`mailto:${email}`} className="break-all font-bold text-emerald-700 underline">
+              {email}
+            </Link>
+          </p>
+        ) : (
+          <p className="mt-3 text-sm text-stone-700">
+            {te ? "సహాయ కేంద్రంలో ticket పెట్టండి: " : "Raise a ticket in the Help centre: "}
+            <Link href="/help" className="font-bold text-emerald-700 underline">{te ? "సహాయ కేంద్రం" : "Help centre"}</Link>
+          </p>
+        )}
         <ul className="mt-3 space-y-1.5 text-sm text-stone-700">
           <li>
             {te
