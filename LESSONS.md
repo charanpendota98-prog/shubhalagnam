@@ -263,3 +263,13 @@ the page settles") and the dropped claim (shard 1 failing on the retrying
 **Symptom.** A download filename test expected `.000` milliseconds but observed `.085` after the click.
 **Cause.** `page.clock.install({ time })` sets the clock's starting point but still lets time advance during the test.
 **Rule.** Use `setFixedTime` for exact timestamp assertions, or assert only the date/time precision the test needs.
+
+### 23. A red on both sides is an environment claim
+
+**Status: Convention (not CI-enforced).**
+
+**Symptom.** Five test files were reported as "base-red, unchanged" because they failed identically on main and on the branch under review. Four of them pass on both trees. The fifth was a real regression, and the identical failure was hiding it.
+
+**Cause.** The photo face check runs in a subprocess worker that imports opencv. The measuring environment did not have `opencv-python-headless`, so every face-check test returned 503 `FACE_CHECK_UNAVAILABLE` and failed before it reached anything the branch had changed. A failure that repeats on both sides of a comparison reads exactly like a pre-existing one and is not one.
+
+**Rule.** A red that appears on both sides is a statement about the environment until proven otherwise. Before calling a failure pre-existing, ask why a test that passes on main is failing here, and run the file as a script (`python <file>`) as well as under pytest, because the two do not collect the same thing. If the environment cannot be fixed, report the file as NOT MEASURED rather than as red on both sides: not measured is a legitimate answer and it does not mislead, while "red on both sides" does. The mirror is the queue's rule from the same day: a green that appears on both sides is a coverage claim until proven otherwise. Two rules pointing in opposite directions, each catching what the other misses.
