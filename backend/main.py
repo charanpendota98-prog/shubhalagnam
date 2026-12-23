@@ -16597,13 +16597,19 @@ def _release_identity() -> str:
 
 
 @app.get("/api/health")
-def api_health(request: Request):
+def api_health(request: Request, response: Response):
     """Public liveness only, in every environment.
 
     Operational counts/payment mode stay behind admin auth (/api/admin/health)
     or dev/test mode. Previously the detailed shape was exposed whenever
     APP_ENV was unset - which is exactly how the live VM runs.
+
+    no-store on both branches: this endpoint answers "which release is live",
+    and an answer served from a cache is an answer about an older release. On
+    2026-12-23 it returned the previous build for minutes after a real flip,
+    which is the one way a liveness probe can be actively misleading.
     """
+    response.headers["Cache-Control"] = "no-store, max-age=0"
     if dev_mode() or is_admin(request):
         return _operational_health_payload()
     return {
