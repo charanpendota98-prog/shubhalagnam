@@ -119,6 +119,11 @@ STAFF_KEY = os.getenv("STAFF_KEY", "").strip()
 MEMBER_COOKIE_SESSIONS_OPT_OUT = _flag("MEMBER_COOKIE_SESSIONS") in ("0", "false", "no", "off")
 MEMBER_COOKIE_SESSIONS = PRODUCTION or not MEMBER_COOKIE_SESSIONS_OPT_OUT
 MEMBER_SESSION_COOKIE = "mv_member_session"
+# A closed account keeps the promise it was shown - "sign in and take the account
+# back" - without keeping a session. Its token carries this scope, which opens
+# nothing on its own: token_from_request refuses it everywhere, and only the two
+# closed-account endpoints read it, through closed_identity().
+CLOSED_SCOPE = "closed"
 MEMBER_CSRF_COOKIE = "mv_member_csrf"
 
 # automation key (bots / bridge / cron) — optional; set TSAP_API_KEY in prod
@@ -380,7 +385,32 @@ def token_from_request(request: Request) -> Optional[Dict[str, Any]]:
         raw = str(request.cookies.get(MEMBER_SESSION_COOKIE) or "").strip()
     if not raw:
         return None
-    return verify_token(raw)
+    ident = verify_token(raw)
+    # A closed account's credential is a key to one door, not a session. Refusing
+    # it here rather than in each handler means no route can open by forgetting to
+    # check: every caller that asks who this is gets "nobody", and the closed
+    # screen is the only thing that reads it, through closed_identity().
+    if ident and str(ident.get("scope") or "") == CLOSED_SCOPE:
+        return None
+    return ident
+
+
+def closed_identity(request: Request) -> Optional[Dict[str, Any]]:
+    """The identity behind a closed-account credential, and only that credential.
+
+    Returns None for an ordinary member token, so a live session can never be
+    mistaken for a closed one and a closed credential cannot be used to widen a
+    normal session.
+    """
+    raw = _header_token(request)
+    if not raw and MEMBER_COOKIE_SESSIONS and request is not None:
+        raw = str(request.cookies.get(MEMBER_SESSION_COOKIE) or "").strip()
+    if not raw:
+        return None
+    ident = verify_token(raw)
+    if not ident or str(ident.get("scope") or "") != CLOSED_SCOPE:
+        return None
+    return ident
 
 
 def member_cookie_is_used(request: Request) -> bool:

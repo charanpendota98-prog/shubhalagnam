@@ -2,7 +2,7 @@
 
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
-import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
+import { SUPPORT_ROUTE } from "@/lib/policy-facts";
 
 /**
  * /data-rights — what a member can ask for, and where to ask.
@@ -27,8 +27,8 @@ const RIGHTS: { te: string; en: string; teWhat: string; enWhat: string; href?: s
   {
     te: "తొలగింపు (erasure)",
     en: "Delete it (erasure)",
-    teWhat: "ఖాతా తొలగింపు ఏమి చేస్తుంది, పూర్తి erasure ఎలా అడగాలి అనేది తొలగింపు పేజీలో ఉంది.",
-    enWhat: "The deletion page explains what account deletion does and how to ask for full erasure.",
+    teWhat: "ఖాతా తొలగింపు ఏమి చేస్తుంది, మీరు స్వయంగా erasure ఎలా చేసుకోవాలి, sign in అవ్వలేకపోతే ఎలా అడగాలి — అన్నీ తొలగింపు పేజీలో ఉన్నాయి.",
+    enWhat: "The deletion page explains what account deletion does, how to erase your own account, and how to ask us if you cannot sign in.",
     href: "/data-deletion",
   },
   {
@@ -117,8 +117,8 @@ export default function DataRightsPageClient() {
           {te ? "ఎక్కడ అడగాలి" : "Where to ask"}
         </h2>
         <p className="mt-2">
-          <Link href={`mailto:${POLICY_SUPPORT_EMAIL}`} className="break-all font-bold text-emerald-700 underline">
-            {POLICY_SUPPORT_EMAIL}
+          <Link href={SUPPORT_ROUTE} className="font-bold text-emerald-700 underline">
+            {te ? "సహాయ కేంద్రం" : "Help centre"}
           </Link>
         </p>
         <p className="mt-2">

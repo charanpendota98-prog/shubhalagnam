@@ -48,8 +48,9 @@ def make_member(tsap_id: str, gender: str = "Bride") -> dict:
         "district": "Hyderabad",
         "education": "B.Tech",
         "job": "Software",
-        "status": "active",
-        "approved": True,
+        "status": "approved",
+        "is_approved": True,
+        "is_active": True,
         "photo_status": "approved",
         "photo_url": "",
         "created_at": "2026-01-01T00:00:00",
@@ -159,13 +160,26 @@ def test_note_is_capped():
 
 def test_an_empty_note_clears_the_previous_text():
     shortlist(VIEWER, TARGET)
-    client.post(f"/api/saved/{VIEWER}/{TARGET}/note", json={"note": "temporary"}, headers=headers(VIEWER))
-    response = client.post(f"/api/saved/{VIEWER}/{TARGET}/note", json={"note": ""}, headers=headers(VIEWER))
-    assert response.status_code == 200
+    route = f"/api/saved/{VIEWER}/{TARGET}/note"
+    set_response = client.post(route, json={"note": "temporary"}, headers=headers(VIEWER))
+    assert set_response.status_code == 200, set_response.text[:200]
+    before = next((r for r in saved_rows(VIEWER) if r["profile"]["tsap_id"] == TARGET), None)
+    assert before is not None, "an approved target should be visible before clearing its note"
+    assert before["note"] == "temporary"
+
+    response = client.post(route, json={"note": ""}, headers=headers(VIEWER))
+    assert response.status_code == 200, response.text[:200]
     assert response.json()["note"] == ""
-    rows = saved_rows(VIEWER)
-    row = next(entry for entry in rows if entry["profile"]["tsap_id"] == TARGET)
-    assert row["note"] == ""
+    after = next((r for r in saved_rows(VIEWER) if r["profile"]["tsap_id"] == TARGET), None)
+    assert after is not None, "clearing the note must not remove the saved profile"
+    assert after["saved_at"] == before["saved_at"]
+    assert after["note"] == ""
+
+    snapshot = main.DBSTORE.load()
+    saved = snapshot.get("saves") or snapshot.get("db_saves") or []
+    stored = [r for r in saved if r.get("tsap_id") == VIEWER and r.get("saved_id") == TARGET]
+    assert len(stored) == 1, "the original shortlist entry should survive on disk"
+    assert stored[0]["note"] == ""
 
 
 def test_shortlist_changes_are_persisted():
