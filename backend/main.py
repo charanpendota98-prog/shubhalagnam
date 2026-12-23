@@ -12643,8 +12643,15 @@ def advanced_search(
                  {"detail": "sub-community choice not applied"}),
             )
             for _key, _pool_prefs, _ignore, _payload in _steps:
-                preferences["relaxed"].append(_relaxed_step(_key, **_payload))
                 _pool = _inside_preferences(_pool_prefs, _ignore)
+                # Every step that was tried is reported, but each says whether it
+                # actually added anybody. A step that ran and changed nothing gave
+                # nothing up from the member's side, so the notice names only the ones
+                # with added=True - which keeps it short on a small store and truthful
+                # on a large one, without hiding a step that mattered.
+                _step = _relaxed_step(_key, **_payload)
+                _step["added"] = bool(_pool)
+                preferences["relaxed"].append(_step)
                 if _pool:
                     pool = _pool
                     preferences["widened"] = True

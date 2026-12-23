@@ -533,6 +533,21 @@ M.DB_USERS.remove(_short)
 M.DB_USERS.remove(_tall)
 M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
 
+# The notice names only the steps that added somebody. Every step is still reported,
+# but each says whether it changed anything, so a step that ran and found nobody cannot
+# end up in a sentence about what the member gave up.
+M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"],
+                                            castes=["Balija"], educations=["B.Sc"])
+with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
+    added_flags = c.get("/api/search?limit=50")
+_flags = [(step.get("key"), step.get("added")) for step in
+          (added_flags.json().get("preferences", {}).get("relaxed") or [])]
+check("R54 only the step that added somebody is marked as having added anybody",
+      bool(_flags) and _flags[-1][1] is True
+      and all(flag is False for _key, flag in _flags[:-1]),
+      _flags)
+M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
+
 # Membership must not depend on the sort. Until this was fixed the whole preferences
 # block sat behind `elif not score_requested`, so a member who switched to the score
 # sort was shown profiles their age, community and marital choices exclude: two sorts
