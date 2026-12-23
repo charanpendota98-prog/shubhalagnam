@@ -7300,6 +7300,25 @@ def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optiona
                                "కొత్త ప్రొఫైల్‌తో మళ్లీ register చేసుకోవచ్చు." % (_erased_on or "నమోదైన తేది")),
         })
 
+    if ERASURE.is_pending(user) and clean_id in ERASURE_LEDGER.erased_ids():
+        # The sweep has begun: the intent is already in the ledger and this route cannot take
+        # it back. Refusing is the only honest answer. Accepting the cancel and letting the
+        # restore put the person back would be undone by the next sweep or by a replay after a
+        # restore, and the member would have been told their cancel worked.
+        #
+        # The date is on the row at this moment, so it is stated rather than referred to: a
+        # member tapping cancel is not reading carefully, and "the date you were given" sends
+        # them looking for a date they cannot see from here. Same rendering as the
+        # erased-account refusal above, so the two screens name the day the same way.
+        _due = str(user.get("erasure_due_at") or "").strip()[:10]
+        _en = ("Your erasure has started and can no longer be cancelled. "
+               + ("The account will be erased on %s. " % _due if _due else "")
+               + "If this is a mistake, contact support now.")
+        _te = ("మీ ఖాతా తొలగింపు మొదలైంది; ఇక రద్దు చేయలేరు. "
+               + ("%s నాడు ఖాతా తొలగించబడుతుంది. " % _due if _due else "")
+               + "ఇది పొరపాటు అయితే ఇప్పుడే సపోర్ట్‌ను సంప్రదించండి.")
+        raise HTTPException(409, {"reason": "erasure_started", "message_en": _en, "message_te": _te})
+
     status = str(user.get("status") or "").strip().lower()
     if user.get("is_banned") or status == "banned":
         raise HTTPException(403, "A profile removed by the site team cannot be re-listed from here. Please contact support.")
