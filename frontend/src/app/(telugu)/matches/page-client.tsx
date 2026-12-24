@@ -52,6 +52,7 @@ import { SITE_CONFIG } from "@/lib/site-config";
 import { DEFAULT_MATCH_FILTERS, parseMatchFilters } from "@/lib/match-filter-query.mjs";
 import { casteChoices } from "@/lib/match-caste-choices.mjs";
 import { widenedNotice } from "@/lib/match-widened-notice.mjs";
+import { inactiveNotice } from "@/lib/match-inactive-notice.mjs";
 import { emptyAdvice } from "@/lib/match-empty-advice.mjs";
 import { REASON_DISCLAIMER, matchReasons, relaxSuggestions, widenedAgeLabel } from "@/lib/match-reasons.mjs";
 import { dietSummary, summarizeSavedSearch } from "@/lib/saved-search-summary.mjs";
@@ -338,6 +339,10 @@ export default function MatchesPage() {
   // names each step it took. A widened list the member is not told about is a quiet
   // overrule: they would be shown people outside what they asked for with no reason.
   const [prefsRelaxed, setPrefsRelaxed] = useState<Row[]>([]);
+  // The choices the member set that remove nobody: the route measures them over the
+  // page it is returning, so the sentence the member reads describes the list in front
+  // of them rather than a pool they cannot see.
+  const [prefsInactive, setPrefsInactive] = useState<Row[]>([]);
   // The whole preferences block, because the empty page has to say WHY it is empty: a
   // list emptied by the member's own choices and a list with nobody in it yet need
   // different sentences, and only the route knows which one happened.
@@ -541,6 +546,8 @@ export default function MatchesPage() {
   };
 
   // Active filter tags for chip bar
+  const inactiveText = inactiveNotice(prefsInactive, te);
+
   const activeChips = (() => {
     const chips: { key: string; label: string; clear: () => void }[] = [];
     if (filters.gender && filters.gender !== "any") {
@@ -815,6 +822,7 @@ export default function MatchesPage() {
         const prefsBlock = (raw as Row)?.preferences as Row | undefined;
         setPrefsRanked(prefsBlock?.applied === true);
         setPrefsRelaxed(prefsBlock?.widened === true ? ((prefsBlock.relaxed as Row[]) || []) : []);
+        setPrefsInactive(Array.isArray(prefsBlock?.inactive) ? ((prefsBlock?.inactive as Row[]) || []) : []);
         setPrefsBlock(prefsBlock || null);
       }
       const data = readMatchPage(raw, offset, MATCH_PAGE_SIZE);
@@ -1813,9 +1821,10 @@ export default function MatchesPage() {
                 </p>
               </div>
 
-              {prefsRelaxed.length > 0 && (
+              {(prefsRelaxed.length > 0 || inactiveText) && (
                 <div role="status" className="match-results-controls w-full rounded-xl border border-gold/50 bg-amber-50 px-3.5 py-2 text-xs text-amber-900">
-                  <strong>{widenedNotice(prefsRelaxed, te)}</strong>
+                  {prefsRelaxed.length > 0 && <strong>{widenedNotice(prefsRelaxed, te)}</strong>}
+                  {inactiveText && <p className={prefsRelaxed.length > 0 ? "mt-1" : ""}>{inactiveText}</p>}
                 </div>
               )}
 
