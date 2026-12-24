@@ -318,6 +318,10 @@ M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
 # The widening chain: the three original gates first, in their fixed order, and a
 # newly added field last. This is the assertion that makes "last" a rule rather than a
 # comment - a field inserted earlier in the chain changes this list and fails here.
+# Education is saved here on purpose and it must stay inert: education is reported, not
+# enforced, so this preference excludes nobody. It is what makes the assertion below
+# meaningful - if education became a gate again the step would appear in this list and
+# R31 would go red. Removing the line would leave a check that cannot tell the two apart.
 M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"],
                                             castes=["Balija"], educations=["B.Sc"])
 with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
@@ -357,6 +361,8 @@ check("R35 a candidate who lists no income stays in, because blank is not a mism
 # The member with no income is gone before this: the five-step scenario needs the
 # salary gate to still be excluding everyone when the education step has been tried.
 M.DB_USERS.remove(_no_income)
+# Education stays saved and inert here for the same reason as R31: it excludes nobody, and
+# its presence is what would make a reinstated gate visible in this step list.
 M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"],
                                             castes=["Balija"], educations=["B.Sc"],
                                             min_salary="50 LPA")
