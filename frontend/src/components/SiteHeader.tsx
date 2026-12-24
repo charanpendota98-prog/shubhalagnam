@@ -8,6 +8,7 @@ import { apiGet } from "@/lib/api";
 import { Duo, useDuo } from "@/lib/duo";
 import {baseLocalePath} from "@/lib/locale-path";
 import { LangToggle, useLang } from "@/lib/lang";
+import { useSupportBot } from "@/components/SupportBotProvider";
 import {
   Home, HeartHandshake, RefreshCw, Star, Megaphone, Users, Wallet, Gift,
   Sparkles, ChevronDown, ScrollText, Scale, Coffee, IdCard, MapPin,
@@ -126,6 +127,7 @@ export default function SiteHeader() {
   const router = useLocaleRouter();
   const { lang } = useLang();
   const te = lang === "te";
+  const support = useSupportBot();
   const [studiosOpen, setStudiosOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -497,6 +499,24 @@ export default function SiteHeader() {
 
         {/* Right actions */}
         <div className="header-actions flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Help sits in the control row beside the language toggle: it is the one row a
+              thumb reaches without scrolling on every route. It used to sit in the page
+              flow at the end of the shell, where on a 390x844 phone its box measured
+              y = 1,373 in one run and y = 2,426 in another, so finding support meant
+              scrolling to the bottom of the page. The button renders from the first client
+              render and only a definite "off" from /api/support-bot/config hides it. */}
+          {support?.available && (
+            <button
+              type="button"
+              ref={support.launcherRef}
+              onClick={() => support.setOpen(true)}
+              aria-label={te ? "హెల్ప్ chat తెరవండి" : "Open help chat"}
+              className="header-auth-pill focus-brand inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-maroon/25 px-2 text-[13px] font-bold text-maroon hover:bg-maroon-soft transition"
+            >
+              <HelpCircle className="w-[15px] h-[15px]" strokeWidth={2.25} aria-hidden="true" />
+              <span className="hidden min-[1366px]:inline">{te ? "సహాయం" : "Help"}</span>
+            </button>
+          )}
           {/* One language control at every width: the labelled toggle. Its two
               buttons each carry the accessible name of the language they select
               and aria-pressed for the current one, which is the contract
