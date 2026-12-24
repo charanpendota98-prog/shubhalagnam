@@ -381,8 +381,14 @@ def _height_cm(value: Any) -> int:
     if m:
         inches = int(m.group(2)) if m.group(2) else 0
         return int(round((int(m.group(1)) * 12 + inches) * 2.54))
-    # Last resort: a single bare digit is a feet value ("6" = 6 ft). Anything
-    # longer without a unit ("170") is ambiguous - unknown, never a guess.
+    # A bare number in the human range is centimetres: nobody is 170 feet, and a member
+    # who types "170" means what the form's own catalogue means. This used to return 0,
+    # which the search route then read as a real bound and emptied the page with.
+    m = re.fullmatch(r"(\d{3})", s)
+    if m and 100 <= int(m.group(1)) <= 250:
+        return int(m.group(1))
+    # Last resort: a single bare digit is a feet value ("6" = 6 ft). Anything else
+    # without a unit is unknown, never a guess.
     m = re.fullmatch(r"(\d)", s)
     return int(m.group(1)) * 30 if m else 0
 

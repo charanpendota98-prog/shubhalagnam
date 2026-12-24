@@ -218,6 +218,12 @@ try:
     main.DB_USERS[:] = [
         U("TSAP-F-API5001", gender="Bride", full_name="Safety Test Bride", phone="9848010001"),
         U("TSAP-M-API5001", gender="Groom", full_name="Safety Test Groom", phone="9848010002"),
+        # A third approved member, and the reason is the block check below. With one bride
+        # and one groom, blocking the groom leaves the bride's search legitimately empty, and
+        # the check could only satisfy its "there are results" half while the viewer was
+        # still in her own results. This member is somebody to find, so an empty list would
+        # now mean the route is broken rather than the exclusion working.
+        U("TSAP-M-API5002", gender="Groom", full_name="Safety Test Groom Two", phone="9848010003"),
     ]
     main.DB_REPORTS[:] = []
     main.DB_BLOCKS[:] = []
