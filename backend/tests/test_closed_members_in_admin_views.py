@@ -54,6 +54,7 @@ os.environ["CONTROL_ACCOUNTS_JSON"] = json.dumps(
 # One unique community so the demand matrix can be read as a whole number rather
 # than a difference between two runs.
 DEPARTED_CASTE = "Synthetic Departed Caste"
+MARRIED_CASTE = "Synthetic Married Caste"
 
 DEPARTED = "MV-CLOSED-DEPARTED"
 ERASED = "MV-CLOSED-ERASED"
@@ -93,7 +94,8 @@ def store(monkeypatch):
         _member(PENDING, "9000000194", status="pending"),
         _member(ACTIVE, "9000000195", status="approved", is_approved=True),
         # Live member, real state. Never excluded, and not "pending" either.
-        _member(MARRIED, "9000000196", status="married_fixed", is_approved=True),
+        _member(MARRIED, "9000000196", status="married_fixed", is_approved=True,
+                caste=MARRIED_CASTE),
     ]
     before = list(M.DB_USERS)
     reports_before = list(M.DB_REPORTS)
@@ -256,8 +258,11 @@ def test_the_demand_matrix_does_not_count_a_departed_member(store, owner):
     castes = {row["caste"]: row for row in r.json()["matrix"]}
     print("matrix castes:", sorted(castes))
     assert DEPARTED_CASTE not in castes, "a departed member is counted as marketplace demand"
+    # Live on the record, and still not looking. The matrix answers "who is looking", so a
+    # member whose status says they have just married does not count as demand.
+    assert MARRIED_CASTE not in castes, "a married_fixed member is counted as marketplace demand"
     assert "Reddy" in castes, "live members must still be counted"
-    assert castes["Reddy"]["total"] == 4, "the Reddy count is not the live members alone"
+    assert castes["Reddy"]["total"] == 3, "the Reddy count is not the members who are looking"
 
 
 # --------------------------------------------------------------- the payload
