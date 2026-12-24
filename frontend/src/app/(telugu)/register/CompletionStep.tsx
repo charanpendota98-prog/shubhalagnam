@@ -133,7 +133,7 @@ export default function CompletionStep({
                 <select id={id} value={values[field.key] || ""} onChange={(event) => set(field.key, event.target.value)}
                   className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
                   <option value="">{te ? "ఎంచుకోండి" : "Select"}</option>
-                  {HEIGHTS.map((value) => <option key={value} value={value}>{heightLabel(value)}</option>)}
+                  {HEIGHTS.map((value) => <option key={value} value={value}>{heightLabel(value, te)}</option>)}
                 </select>
               ) : (
                 <input id={id} value={values[field.key] || ""} onChange={(event) => set(field.key, event.target.value)}

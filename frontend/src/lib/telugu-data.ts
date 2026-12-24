@@ -1181,11 +1181,16 @@ export const CHILDREN_FILTER_OPTIONS = [
   { value: "3+", en: "3 or more children", te: "3 లేదా అంతకంటే ఎక్కువ పిల్లలు" },
 ] as const;
 
-export function heightLabel(h: string): string {
+export function heightLabel(h: string, te = false): string {
   const m = /^(\d)'(\d{1,2})"?$/.exec((h || "").trim());
   if (!m) return h;
   const cm = Math.round(Number(m[1]) * 30.48 + Number(m[2]) * 2.54);
-  return `${m[1]} ft ${m[2]} in (${cm} cm)`;
+  // The unit words are the part a member reads, so a Telugu page says them in Telugu. Feet and
+  // inches are the spoken units here; centimetres are the bracketed conversion, as on the English
+  // side. The second argument defaults to false so every existing caller keeps its English text.
+  return te
+    ? `${m[1]} అడుగులు ${m[2]} అంగుళాలు (${cm} సెం.మీ)`
+    : `${m[1]} ft ${m[2]} in (${cm} cm)`;
 }
 
 export const FAMILY_TYPES = ["Nuclear", "Joint"];
