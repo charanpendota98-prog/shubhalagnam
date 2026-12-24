@@ -1,4 +1,4 @@
-// The Help launcher must sit in its reserved slot, not float over the page.
+// The Help launcher must sit in the header's control row, not float over the page.
 //
 // SupportBot already reserves an in-flow slot above the footer so nothing shifts when
 // the config answer arrives, and its own comment states the rule: "Nothing that opens
@@ -20,14 +20,19 @@ import {fileURLToPath} from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
 const bot = readFileSync(path.join(root, "src/components/SupportBot.tsx"), "utf8");
+// The launcher moved out of SupportBot into the header's control row on 2026-12-24, so the
+// lookup follows the button rather than the file it used to live in: a guard that pins a
+// filename fails on correct code, and a check that fails on correct pages teaches people to
+// ignore checks. Every rule below is unchanged; only the place it is read from moved.
+const header = readFileSync(path.join(root, "src/components/SiteHeader.tsx"), "utf8");
 
 /** The launcher block: from its aria-label to the closing tag of that button. */
 function launcher() {
-  const start = bot.indexOf('aria-label={te ? "హెల్ప్ chat తెరవండి"');
+  const start = header.indexOf('aria-label={te ? "హెల్ప్ chat తెరవండి"');
   assert.notEqual(start, -1, "the launcher button should still be there");
-  const end = bot.indexOf("</button>", start);
+  const end = header.indexOf("</button>", start);
   assert.notEqual(end, -1, "the launcher button should close");
-  return bot.slice(start, end);
+  return header.slice(start, end);
 }
 
 test("the launcher is not fixed, so it cannot cover the page it helps with", () => {
@@ -40,9 +45,19 @@ test("the launcher is positioned by its reserved slot, not by viewport offsets",
   assert.doesNotMatch(launcher(), /right:\s*"1rem"/, "a viewport offset means the pill is floating again");
 });
 
-test("the reserved slot keeps the launcher at the right edge in flow", () => {
+test("the launcher sits in the header's control row, beside the language toggle", () => {
+  // The slot stays: it still holds the footer's clearance over the fixed bottom nav.
   assert.match(bot, /data-support-bot-slot/, "the slot must stay in the first paint");
-  assert.match(bot, /max-w-6xl[^"]*justify-end/, "the in-flow launcher should keep the corner placement it had");
+  const actionsAt = header.indexOf('className="header-actions');
+  assert.notEqual(actionsAt, -1, "the header must still have its actions row");
+  const langAt = header.indexOf("<LangToggle", actionsAt);
+  assert.notEqual(langAt, -1, "the language toggle must still be in that row");
+  assert.ok(
+    header.slice(actionsAt, langAt).includes('aria-label={te ? "హెల్ప్ chat తెరవండి"'),
+    "the launcher must render inside .header-actions, before the language toggle",
+  );
+  // And it is reachable without scrolling because the header row is the first thing painted.
+  assert.doesNotMatch(launcher(), /\bfixed\b|z-\[\d+\]/, "the launcher is in flow in the header row");
 });
 
 test("help is reachable from the menu on every route, as the first item", () => {
