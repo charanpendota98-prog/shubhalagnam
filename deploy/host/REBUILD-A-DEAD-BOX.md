@@ -566,6 +566,128 @@ when you only serve 443.
 
 ## 7. Start it and prove it
 
+**A rebuilt box that serves and cannot be deployed to is half a box.** Every script that ships a
+release addresses it by a name, and the tree section 3 extracted has neither the name nor the
+launcher: `build-release.sh:47-48` sets `FRONT_DIR=/home/ubuntu/manavivaha-front-<sha8>` and
+`BACK_DIR=/home/ubuntu/manavivaha-back-<sha8>`, `mv-flip.sh:326` computes the same pair, and
+`build-release.sh:157-158` refuses to run without a PREVIOUS backend directory carrying
+`run-api.env`. So install the tree under both names, give the backend its launcher and its env,
+and write the two ecosystem files a flip is invoked with. All of that before anything starts.
+
+### Install the release as the two directories the deploy path expects
+
+```sh
+S8=${SHA:0:8}
+FRONT=/home/ubuntu/manavivaha-front-$S8
+BACK=/home/ubuntu/manavivaha-back-$S8
+FRONT_PORT=3401          # the pair section 6 put in the Caddyfile
+BACK_PORT=8401
+
+rm -rf "$FRONT" "$BACK"
+mkdir -p "$FRONT" "$BACK"
+# the whole tree goes to the front directory, including the backend/ that build-release.sh
+# also leaves there; the backend directory gets its own copy, as that script does at 145-160
+cp -a "$R/$TOP/." "$FRONT/"
+cp -a "$R/$TOP/backend" "$BACK/backend"
+install -m 600 "$R/run-api.env" "$BACK/run-api.env"
+chown -R manavivaha:manavivaha "$FRONT" "$BACK"
+chmod -R go+rX "$FRONT" "$BACK"
+```
+
+A copy, not a move: `$R/$TOP` stays where it is until the box has been proved, and the two
+directories above are what pm2 and every later deploy address.
+
+### The launcher, with three paths rewritten
+
+`restored/env/run-api.sh` is the release's own launcher, copied from the release that was running
+when the backup was taken, so it names three things that are wrong on this box: the old release
+directory, the old venv python, and the old port. Rewrite all three, then install it.
+
+```sh
+sed -i -e "s|/home/ubuntu/manavivaha-back-[0-9a-f]\{8\}|$BACK|g" \
+       -e "s|/home/ubuntu/venvs/[^ ]*/bin/python|$R/venv/bin/python|g" \
+       -e "s|--port [0-9]*|--port $BACK_PORT|g" "$R/restored/env/run-api.sh"
+bash -n "$R/restored/env/run-api.sh"                                  # parses
+grep -c "$BACK" "$R/restored/env/run-api.sh"                          # at least 2: the cd and the app-dir
+grep -oE '/[^ ]*/bin/python' "$R/restored/env/run-api.sh" | head -1   # $R/venv/bin/python
+grep -oE -- '--port [0-9]+' "$R/restored/env/run-api.sh"              # --port 8401
+install -m 755 "$R/restored/env/run-api.sh" "$BACK/run-api.sh"
+test -x "$R/venv/bin/python" || echo "STOP: the launcher names a python that does not exist"
+```
+
+Two things read that file and neither tolerates a wrong path: `mv-migrate-apply.py:98` takes the
+interpreter from it, and `build-release.sh:164-165` copies the venv line out of the PREVIOUS
+release's copy and dies with "could not read the venv python" when it cannot.
+
+### The two ecosystem files, written from that run-api.env
+
+The artefact carries no ecosystem file and the archive carries none either (its `env/` is six
+files: `Caddyfile`, `dump.pm2`, `live-processes.txt`, `pm2-jlist.json`, `run-api.env`,
+`run-api.sh`). On the box they are written per colour by `mv-eco.py`, which derives a new one from
+a previous one and dies at line 52 on a box that has none. So the first colour is written here,
+from the env already rewritten above, in the names every consumer opens: `eco-back-<sha8>.json`
+and `eco-front-<sha8>.json` (`deploy-guarded.sh:31`, `PM2-REBOOT-SURVIVAL.md:77-78`).
+
+**Three names, three places, and swapping any two produces a file that parses, starts, and serves
+the wrong tree.** `apps[0].name` is the pm2 app name (`manavivaha-backend-<sha8>`);
+`apps[0].cwd` is the directory (`/home/ubuntu/manavivaha-back-<sha8>`); a MANIFEST line inside an
+archive reads `<app name>=online:<directory>`. `mv-flip.sh:387-388` reads only the cwd.
+
+```sh
+python3 - "$BACK" "$FRONT" "$SHA" "$BACK_PORT" "$FRONT_PORT" "$BACK/run-api.env" <<'ECO'
+import json, os, sys
+back, front, sha, bport, fport, envfile = sys.argv[1:7]
+def read_env(path):
+    out = {}
+    for line in open(path, encoding="utf-8", errors="replace"):
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        out[key.strip()] = value.strip().strip('"').strip("'")
+    return out
+env = read_env(envfile)
+env["PORT"] = bport
+env["RELEASE_ID"] = sha
+s8 = sha[:8]
+json.dump({"apps": [{"name": "manavivaha-backend-" + s8,
+                     "script": os.path.join(back, "run-api.sh"),
+                     "cwd": back, "interpreter": "/bin/bash", "env": env}]},
+          open("/home/ubuntu/eco-back-%s.json" % s8, "w"), indent=1)
+json.dump({"apps": [{"name": "manavivaha-frontend-" + s8,
+                     "script": "server.js", "cwd": front,
+                     "interpreter": "/usr/local/bin/node",
+                     "env": {"PORT": fport, "NODE_ENV": "production",
+                             "HOSTNAME": "127.0.0.1",
+                             "BACKEND_URL": "http://127.0.0.1:" + bport,
+                             "RELEASE_ID": sha}}]},
+          open("/home/ubuntu/eco-front-%s.json" % s8, "w"), indent=1)
+print("wrote eco-back-%s.json and eco-front-%s.json" % (s8, s8))
+ECO
+```
+
+Read them back rather than trusting the write, and check the three names against each other:
+
+```sh
+python3 - "$S8" <<'READBACK'
+import json, os, sys
+s8 = sys.argv[1]
+for role, word in (("back", "backend"), ("front", "frontend")):
+    path = "/home/ubuntu/eco-%s-%s.json" % (role, s8)
+    app = json.load(open(path))["apps"][0]
+    print(path)
+    print("  name:", app["name"], "| cwd:", app["cwd"], "| exists:", os.path.isdir(app["cwd"]))
+    print("  script:", app["script"], "| port:", app["env"].get("PORT"))
+    assert app["name"] == "manavivaha-%s-%s" % (word, s8)
+    assert app["cwd"] == "/home/ubuntu/manavivaha-%s-%s" % (role, s8)
+    assert os.path.isdir(app["cwd"])
+    print("  OK")
+READBACK
+```
+
+The two assertions are the point: the app name ends in `backend`/`frontend` and the directory in
+`back`/`front`. A file that parses and fails these is the swap this section exists to prevent.
+
 Leave the root shell here: the site runs as `manavivaha`, under the daemon the flip scripts will
 talk to. `sudo -iu manavivaha` gives you a login shell as that user, with its own environment, so
 the variables you source below belong to the pm2 client and are handed to the app. `sudo -u
@@ -583,10 +705,10 @@ dump, and sourcing a file executes whatever is in it, including a `PATH=` that w
 and `node` for the rest of the session:
 
 ```sh
-if grep -nEv '^[[:space:]]*(#|$|(export[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*=)' "$R/run-api.env"; then
+if grep -nEv '^[[:space:]]*(#|$|(export[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*=)' "$BACK/run-api.env"; then
   echo "REFUSED: the lines above are not KEY=value; sourcing them would run them"; exit 1
 fi
-set -a; . "$R/run-api.env"; set +a
+set -a; . "$BACK/run-api.env"; set +a
 export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin    # in case the dump carried its own
 export PM2_HOME=/home/manavivaha/.pm2                       # same reason
 command -v pm2 node python3                                 # three paths, not "not found"
@@ -596,14 +718,15 @@ Then the backend, in the foreground first, so a boot failure is readable rather 
 status in `pm2 list`:
 
 ```sh
-cd "$R/$TOP"
+cd "$BACK"
 "$R/venv/bin/python" -m uvicorn backend.main:app \
-  --app-dir "$R/$TOP/backend" --host 127.0.0.1 --port 8401 --no-access-log
+  --app-dir "$BACK/backend" --host 127.0.0.1 --port 8401 --no-access-log
 ```
 
 **The `cd` is load-bearing, not tidiness.** The release ships a flat `backend/` directory:
 `main.py`, `ads.py` and the rest sit at its top, so `backend.main` only resolves when the working
-directory is the release root, which is its parent. `--app-dir` on its own is not enough, and the
+directory is the release root, which is its parent. That is why the launcher in the backend
+directory does its own `cd $BACK` before the exec, and why the lines below start from there. `--app-dir` on its own is not enough, and the
 failure is `ModuleNotFoundError: No module named 'backend'`. The live box works because pm2's
 `cwd` is the release directory, and nothing else in this repository says so. Run those four
 lines as one block, starting from the `cd`.
@@ -612,11 +735,11 @@ A good boot prints `[REFERRAL] N users ki unique codes ready`, the `[QUEUE]` lin
 `Application startup complete`. Stop it with Ctrl-C and start both processes under pm2:
 
 ```sh
-cd "$R/$TOP" && pm2 start "$R/venv/bin/python" --name mv-back --interpreter none -- \
-  -m uvicorn backend.main:app --app-dir "$R/$TOP/backend" \
+cd "$BACK" && pm2 start "$R/venv/bin/python" --name mv-back --interpreter none -- \
+  -m uvicorn backend.main:app --app-dir "$BACK/backend" \
   --host 127.0.0.1 --port 8401 --no-access-log
 
-cd "$R/$TOP" && PORT=3401 NODE_ENV=production HOSTNAME=127.0.0.1 \
+cd "$FRONT" && PORT=3401 NODE_ENV=production HOSTNAME=127.0.0.1 \
   BACKEND_URL=http://127.0.0.1:8401 pm2 start server.js --name mv-front
 
 pm2 save
@@ -877,29 +1000,18 @@ The two python files are the post-flip versions: they read the migration ledger 
 recorded) and they write their record through privilege because `/var/lib/manavivaha/reports` is
 root-only. A rebuild that installs the older versions will refuse on a store that is correct.
 
-### Two things a flip needs that this section does not create
+### Two things a flip needs, and section 7 already created both
 
-- **The release's own `run-api.sh`.** `mv-migrate-apply.py:98` reads it to name the interpreter,
-  and `deploy/build/build-release.sh:164-165` copies its venv line from the previous backend
-  release and dies with "could not read the venv python" when it cannot. The artefact does not
-  contain one, so the release directory you extracted has none. `restored/env/run-api.sh` is that
-  file, copied from the release that was running, and it execs the **old** venv path - copying it
-  in unchanged is the failure the section above warns about. Rewrite the interpreter, then install
-  it, and check it points at a python that exists:
-
-  ```sh
-  sed -i "s|/home/ubuntu/venvs/[^ ]*/bin/python|$R/venv/bin/python|g" "$R/restored/env/run-api.sh"
-  grep -oE '/[^ ]*/bin/python' "$R/restored/env/run-api.sh" | head -1
-  test -x "$(grep -oE '/[^ ]*/bin/python' "$R/restored/env/run-api.sh" | head -1)" \
-    && cp -a "$R/restored/env/run-api.sh" "$R/$TOP/backend/run-api.sh"
-  ```
-
+- **The release's own `run-api.sh`.** Section 7 rewrites its three paths and installs it into
+  `$BACK/run-api.sh`. Without it, `mv-migrate-apply.py:98` cannot name the interpreter and
+  `build-release.sh:164-165` dies with "could not read the venv python".
 - **The ecosystem files the flip is invoked with.** `mv-flip.sh` takes four as arguments (new
-  front, new back, rollback front, rollback back), and `deploy-guarded.sh` derives a new backend
-  ecosystem from the previous one. The archive carries `ecosystem-*.json` only for the release
-  that was running (`mv-backup.sh:566-580`), and the script that writes new ones for a colour,
-  `mv-eco.py`, exists only in `restored/host/bin`. Without both, the flip cannot be invoked at
-  all: this is not a step that degrades.
+  front, new back, rollback front, rollback back). Section 7 writes the first colour's two from
+  `run-api.env`; from the second deploy onward `mv-eco.py` derives them from the previous colour,
+  which is why the box-only `mv-eco.py` in `restored/host/bin` matters from then on and not before.
+
+Neither is a step that degrades: without them the flip cannot be invoked at all, and a box that
+has both but no `mv-eco.py` can flip once.
 
 ## 8. The counts will look wrong and are not
 
