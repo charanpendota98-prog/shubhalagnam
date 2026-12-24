@@ -10056,7 +10056,6 @@ def channels_routing_eligible():
 # 💌 INTEREST / REQUEST + 💳 CREDITS + 🛡️ WHATSAPP ANTI-BAN CONTROL
 # ===========================================================================
 _USERS_ID_MAP: dict = {}
-_USERS_PHONE_MAP: dict = {}
 
 def _ensure_db_initialized():
     global DB_USERS
@@ -10360,10 +10359,9 @@ def _trust_queue(limit: int = 100) -> dict:
 
 
 def _reindex_users():
-    global _USERS_ID_MAP, _USERS_PHONE_MAP
+    global _USERS_ID_MAP
     real_users = [u for u in DB_USERS if isinstance(u, dict) and not _is_synthetic_profile(u)]
     _USERS_ID_MAP = {str(u.get("tsap_id", "")).upper(): u for u in real_users if u.get("tsap_id")}
-    _USERS_PHONE_MAP = {str(u.get("phone", "")).strip(): u for u in real_users if u.get("phone")}
 
 def _find_user(tsap_id: str):
     """Exact profile-ID lookup (case-insensitive). Nothing else.
