@@ -20,7 +20,11 @@ const stubs = (page: any) => page.route('**/api/**', (r: any) => {
   return r.fulfill({json: {success: true, items: [], rows: [], total: 0}});
 });
 
-const GONE = [/కమ్యూనిటీ/, /సెర్చ్/, /అభ్యర్థన/, /ధృవీకర/, /సమీక్ష/, /శోధన/, /మొబైల్/];
+// శోధన (search) is banned, but it is a substring of పరిశోధన (research), which is
+// correct Telugu in the education list ("పోస్ట్ డాక్టరేట్ (పరిశోధన)"). A ban that
+// fires on the compound is not a detector, so the word only counts when no Telugu
+// character sits in front of it: standalone శోధన still fails, any compound passes.
+const GONE = [/కమ్యూనిటీ/, /సెర్చ్/, /అభ్యర్థన/, /ధృవీకర/, /సమీక్ష/, /(?<![\u0C00-\u0C7F])శోధన/, /మొబైల్/];
 
 for (const lang of ['te', 'en'] as const) {
   test(`caste page carries the chosen words ${lang} 390`, async ({page}) => {
