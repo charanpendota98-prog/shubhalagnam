@@ -65,6 +65,11 @@ def _photo(seed: int) -> bytes:
 def _form(phone: str, name: str, seed: int, **over) -> dict:
     data = {"password": "isolated-test-only", "religion": "Hindu", "caste": "Reddy", "state": "TS",
             "district": "Hyderabad", "photo_private": "false", "photo_consent_confirmed": "true",
+            "family_type": "Nuclear",
+            "height": "5'5\"",
+            "marital_status": "Pelli Kaledu",
+            "job": "Software Engineer",
+            "salary": "5-10 Lakh",
             "consent_confirmed": "true", "dob": "1990-03-11", "phone": phone, "full_name": name,
             "gender": "Bride",
             "about_myself": "Family oriented, working in Hyderabad, likes music and travelling."}

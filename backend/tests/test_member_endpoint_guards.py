@@ -91,6 +91,11 @@ def env():
     def register(phone, name, gender, seed):
         data = {"password": "isolated-test-only", "religion": "Hindu", "caste": "Reddy", "state": "TS",
                 "district": "Hyderabad", "photo_private": "false", "photo_consent_confirmed": "true",
+                "family_type": "Nuclear",
+                "height": "5'5\"",
+                "marital_status": "Pelli Kaledu",
+                "job": "Software Engineer",
+                "salary": "5-10 Lakh",
                 "consent_confirmed": "true", "dob": "1996-05-20", "phone": phone, "full_name": name,
                 "gender": gender,
                 "about_myself": "Family oriented, working in Hyderabad, likes music and travelling."}
@@ -279,6 +284,11 @@ def test_anonymous_caller_cannot_tell_a_real_id_from_a_fake_one(env):
     row = {"tsap_id": unapproved, "phone": "0000000009", "full_name": "Guard Unapproved Fixture",
            "gender": "Groom", "status": "pending", "is_approved": False, "is_active": False,
            "age": 30, "dob": "1996-01-01", "district": "Hyderabad", "state": "TS",
+           "family_type": "Nuclear",
+           "height": "5'5\"",
+           "marital_status": "Pelli Kaledu",
+           "job": "Software Engineer",
+           "salary": "5-10 Lakh",
            "email": "guard-unapproved@example.invalid"}
     main.DB_USERS[:] = [u for u in main.DB_USERS if u.get("tsap_id") != unapproved]
     main.DB_USERS.append(row)

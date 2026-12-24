@@ -18,8 +18,11 @@ HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "scripts"))
 
-QUICK_REGISTRATION_ABSENT = {"about_myself", "expectations", "height", "marital_status",
-                             "education", "job", "family_type"}
+# What a registration made the way the website form makes one still lacks. Height, marital
+# status, family type, job and salary are gone from this set because the fixture now sends
+# the five fields the form sends; a fixture that skipped them was testing a registration the
+# form cannot produce.
+QUICK_REGISTRATION_ABSENT = {"about_myself", "expectations", "education"}
 
 
 def _photo(seed: int) -> bytes:
@@ -61,6 +64,8 @@ def client():
 def test_a_quick_registration_reports_its_own_gaps(client):
     data = {"password": "isolated-test-only", "religion": "Hindu", "caste": "Reddy", "state": "TS",
             "district": "Hyderabad", "photo_private": "false", "photo_consent_confirmed": "true",
+            "height": "5'5\"", "marital_status": "Pelli Kaledu",
+            "family_type": "Nuclear", "job": "Software Engineer", "salary": "5-10 Lakh",
             "consent_confirmed": "true", "dob": "1996-05-20", "phone": "9848770001",
             "full_name": "Success Screen Fixture", "gender": "Bride"}
     r = client.post("/api/register", data=data,
@@ -70,7 +75,11 @@ def test_a_quick_registration_reports_its_own_gaps(client):
     assert isinstance(review, dict), "the register response must carry the review block"
     assert review["state"] == "draft" and review["can_submit"] is False
     assert review["core_total"] == 8
-    assert review["missing_count"] == 7
+    # 3, not 7: this fixture now sends the five fields the website form sends, so a
+    # registration made the way a member makes one has three core gaps rather than seven.
+    # The count still has to agree with the list it summarises.
+    assert review["missing_count"] == len(review["missing"])
+    assert review["missing_count"] == 3
     keys = {field["key"] for field in review["missing"]}
     assert keys == QUICK_REGISTRATION_ABSENT, keys
     # One list, two readers: the screen renders the same entries the gate enforces.
@@ -83,6 +92,8 @@ def test_a_quick_registration_reports_its_own_gaps(client):
 def test_a_complete_registration_reports_nothing_missing(client):
     data = {"password": "isolated-test-only", "religion": "Hindu", "caste": "Reddy", "state": "TS",
             "district": "Hyderabad", "photo_private": "false", "photo_consent_confirmed": "true",
+            "height": "5'5\"", "marital_status": "Pelli Kaledu",
+            "family_type": "Nuclear", "job": "Software Engineer", "salary": "5-10 Lakh",
             "consent_confirmed": "true", "dob": "1996-05-20", "phone": "9848770002",
             "full_name": "Complete Screen Fixture", "gender": "Groom",
             "about_myself": "Family oriented, working in Hyderabad, likes music and travelling.", "expectations": "Kind, working partner.",

@@ -56,6 +56,7 @@ def _registered_member() -> dict:
         "education": "BTech", "job": "Teacher", "salary": "40k",
         "phone": "9876520001", "password": "ReviewMessage123!",
         "consent_confirmed": "true", "photo_consent_confirmed": "true", "photo_private": "true",
+        "family_type": "Nuclear",
     }, files={"photo_file": ("profile.jpg", TEST_PROFILE_PHOTO, "image/jpeg")})
     assert response.status_code == 200, response.text
     return next(u for u in M.DB_USERS if str(u.get("phone")) == "9876520001")

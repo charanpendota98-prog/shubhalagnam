@@ -57,6 +57,7 @@ def _register(phone: str) -> dict:
         "education": "BTech", "job": "Teacher", "salary": "40k",
         "phone": phone, "password": "MessageTruth123!",
         "consent_confirmed": "true", "photo_consent_confirmed": "true", "photo_private": "true",
+        "family_type": "Nuclear",
     }, files={"photo_file": ("profile.jpg", TEST_PROFILE_PHOTO, "image/jpeg")})
     assert response.status_code == 200, response.text
     return response.json()

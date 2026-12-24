@@ -87,6 +87,11 @@ _REG = {
     "gender": "Bride", "full_name": "Dup Gate Fixture", "dob": "1998-01-15",
     "password": "isolated-test-only", "religion": "Hindu", "caste": "Reddy",
     "state": "TS", "district": "Hyderabad", "photo_private": "false",
+    "family_type": "Nuclear",
+    "height": "5'5\"",
+    "marital_status": "Pelli Kaledu",
+    "job": "Software Engineer",
+    "salary": "5-10 Lakh",
     "photo_consent_confirmed": "true", "consent_confirmed": "true",
 }
 

@@ -123,7 +123,17 @@ def test_the_script_and_the_registration_rule_agree(tmp_path):
 
     base = {"password": "isolated-test-only", "religion": "Hindu", "caste": "Kamma", "state": "AP",
             "district": "Guntur", "photo_private": "false", "photo_consent_confirmed": "true",
+            "height": "5'5\"",
+            "marital_status": "Pelli Kaledu",
+            "family_type": "Nuclear",
+            "job": "Software Engineer",
+            "salary": "5-10 Lakh",
             "consent_confirmed": "true", "dob": "1993-07-19", "full_name": "Audit Pair Fixture",
+            "height": "5'5\"",
+            "marital_status": "Pelli Kaledu",
+            "family_type": "Nuclear",
+            "job": "Software Engineer",
+            "salary": "5-10 Lakh",
             "gender": "Bride",
             "about_myself": "Family oriented, working in Hyderabad, likes music and travelling."}
     for phone, seed in (("9848330001", 701), ("9848330002", 703)):
