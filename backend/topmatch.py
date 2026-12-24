@@ -211,6 +211,12 @@ _ENGINE_CARD_KEYS = {
 }
 
 _ENGINE_LABELS: Dict[str, Tuple[str, str]] = {
+    # The three gates were missing from this table, so their rows rendered the raw key:
+    # "Candidate lists 26, which is one of your age choices". A member should never read
+    # a field name the code uses.
+    "age": ("Age", "వయస్సు"),
+    "castes": ("Community", "సమాజం"),
+    "marital_statuses": ("Marital status", "వైవాహిక స్థితి"),
     "sub_castes": ("Sub-community", "ఉప-సమాజం"),
     "educations": ("Education", "విద్య"),
     "jobs": ("Profession", "వృత్తి"),
@@ -250,6 +256,10 @@ def _engine_preference_rows(user: Dict[str, Any], match: Dict[str, Any]) -> List
         if status == "unknown":
             note = f"Candidate has not listed {label.lower()}; it cannot be compared with your choice ({chose})."
             note_te = f"అభ్యర్థి {label_te} వివరం ఇవ్వలేదు; మీ ఎంపిక ({chose}) తో పోల్చలేము."
+        elif status == "met" and key == "age":
+            # An age choice is a band, not a list: "one of your age choices" reads wrong.
+            note = f"Candidate is {listed}; your range is {chose.replace(', ', '-')}."
+            note_te = f"అభ్యర్థి వయస్సు {listed}; మీ పరిధి {chose.replace(', ', '-')}."
         elif status == "met":
             note = f"Candidate lists {listed}, which is one of your {label.lower()} choices ({chose})."
             note_te = f"అభ్యర్థి {label_te} వివరం {listed}; ఇది మీ ఎంపికల్లో ({chose}) ఒకటి."
@@ -358,9 +368,16 @@ def _score_match_v2_raw(user: Dict[str, Any], match: Dict[str, Any], include_mut
         observations_te.append(note_te)
         breakdown.append({"key": "age", "label": "Age", "telugu": "వయస్సు", "status": "listed", "note": note, "note_te": note_te})
 
-    # With the engine on, the counted choices come from the engine itself, so the
-    # card and the ordering can never disagree about what the member asked for.
-    if MATCH_FIT.engine_enabled():
+    # The explanation must read the same source as the ORDER. The order is computed from
+    # partner_preferences (main.py:12550), so a member who has that dict is explained
+    # from it too, and the two cannot tell different stories.
+    #
+    # exp_filters is not dead - the save route mirrors nine of the fields into it
+    # (main.py:6155) and registration writes five (main.py:4645) - but it is a derived
+    # copy that covers fewer fields, so it is the fallback for members whose only saved
+    # expectations are the registration-era dict, not the source for everyone.
+    _saved = user.get("partner_preferences")
+    if isinstance(_saved, dict) and _saved:
         preferences = _engine_preference_rows(user, match)
     else:
         preferences = _preference_comparisons(user, match)
