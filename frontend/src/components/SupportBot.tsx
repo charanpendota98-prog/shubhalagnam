@@ -179,13 +179,20 @@ export default function SupportBot() {
     setNote(te ? "ఈ chat డిలీట్ అయింది" : "This chat was deleted");
   };
 
+  // This slot is the page's last block and it owns the clearance under the footer. It used to
+  // hold the launcher, whose 44px button sat between the copyright line and the viewport edge;
+  // with the launcher in the header the block lost exactly that 44px at lg, and the fixed
+  // "Back to top" button then covered the copyright line: 553px^2 of text ("©" 189, "2026" 364)
+  // on /, /channels, /pricing, /help, /terms, /about, /matches and /castes at 1280. So the lg
+  // bottom padding carries the 44px the button used to add (24 + 44 = 68px = 4.25rem), and the
+  // block is the same 80px tall at lg as it was when the launcher lived in it.
   // The launcher is a button in the header's control row, so a thumb reaches it without
   // scrolling on every route; this component owns only the panel. What is left here is the
   // reserved in-flow slot: it keeps the footer clear of the fixed bottom nav (5rem of bottom
   // padding at phone widths) exactly as it did when the launcher lived inside it.
   if (!open || !available) return (
     <div
-      className="no-print mx-auto flex w-full max-w-6xl justify-end px-4 pt-3 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-6"
+      className="no-print mx-auto flex w-full max-w-6xl justify-end px-4 pt-3 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-[4.25rem]"
       data-support-bot-slot
       {...(available ? { "data-support-bot": "" } : {})}
     />
