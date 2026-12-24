@@ -16,6 +16,11 @@ const COPY = {
     en: "No member matches your saved choices yet, and widening them would not help: there is nobody to show. Clear your filters to see everyone.",
     te: "మీ ప్రాధాన్యతలకు సరిపోయే సభ్యులు ఇంకా లేరు. షరతులు సడలించినా ఫలితం ఉండదు — ఫిల్టర్లను తీసివేసి అందరినీ చూడండి.",
   },
+  // Reachable only if the empty branch is entered with an empty gate list, which cannot
+  // happen today: with no choice chosen nothing is excluded, so the pool is never empty
+  // for this reason and a member with no saved preferences gets `no_saved_preferences`
+  // and the page's own filter wording instead. It stays as a guard for a future change
+  // that opens the branch, and it is not counted as member-facing copy until one does.
   no_saved_choices: {
     en: "You have not saved any choices yet, so this list is not narrowed by them. Clear your filters to see everyone.",
     te: "మీరు ఇంకా ప్రాధాన్యతలు సేవ్ చేయలేదు, కాబట్టి అవి ఈ జాబితాను తగ్గించలేదు. ఫిల్టర్లను తీసివేసి అందరినీ చూడండి.",
