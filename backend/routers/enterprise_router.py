@@ -275,6 +275,13 @@ def build_enterprise_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRout
         limit: int = 24,
         request: Request = None,
     ):
+        # NOT FOR THE MEMBER PAGE UNTIL ITS INVALIDATION IS PROVED. The member's matches
+        # page calls /api/search, which reads DB_USERS directly; this route reads the
+        # SQLite projection, and a projection that goes stale serves a member a profile
+        # whose caste, district or salary was changed after it was indexed. The freshness
+        # guard is backend/test_search_projection_freshness.py, and it is the thing to
+        # read before wiring this route to anything a member sees.
+        #
         # No rebuild here. The projection is maintained by the paths that change what it
         # holds - _persist_core_state, which every mutation funnels through, rebuilds it,
         # and the admin rebuild route is the manual override - so rebuilding it on every
