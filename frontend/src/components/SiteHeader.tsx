@@ -128,6 +128,15 @@ export default function SiteHeader() {
   const { lang } = useLang();
   const te = lang === "te";
   const support = useSupportBot();
+  // A local ref on the button, handed to the provider in an effect: the launcher's element is
+  // never read during render (react-hooks/refs), only registered so the panel can return focus
+  // to it when it closes.
+  const helpButtonRef = useRef<HTMLButtonElement | null>(null);
+  const registerLauncher = support?.setLauncher;
+  useEffect(() => {
+    registerLauncher?.(helpButtonRef.current);
+    return () => registerLauncher?.(null);
+  }, [registerLauncher]);
   const [studiosOpen, setStudiosOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -508,7 +517,7 @@ export default function SiteHeader() {
           {support?.available && (
             <button
               type="button"
-              ref={support.launcherRef}
+              ref={helpButtonRef}
               onClick={() => support.setOpen(true)}
               aria-label={te ? "హెల్ప్ chat తెరవండి" : "Open help chat"}
               className="header-auth-pill focus-brand inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-maroon/25 px-2 text-[13px] font-bold text-maroon hover:bg-maroon-soft transition"

@@ -23,7 +23,7 @@
  * The open panel stays a fixed overlay on purpose; it covers the page only while the member
  * is using it.
  */
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 /** Long enough for a slow phone, short enough that a stuck call cannot hold the state. */
 const CONFIG_TIMEOUT_MS = 4000;
@@ -35,6 +35,10 @@ export type SupportBotState = {
   setOpen: (next: boolean) => void;
   /** A 404 from the chat endpoint means the bot is off; the launcher goes with it. */
   setAvailable: (next: boolean) => void;
+  /** Attach the header's button. A callback ref, because a ref object handed to a component
+   *  that renders it is a ref read on a render path, which react-hooks/refs rejects - rightly:
+   *  the ref is only ever written here and read inside an effect. */
+  setLauncher: (element: HTMLButtonElement | null) => void;
   /** The header's launcher button, so closing the panel can return focus to it. */
   launcherRef: React.MutableRefObject<HTMLButtonElement | null>;
 };
@@ -49,6 +53,9 @@ export default function SupportBotProvider({ children }: { children: React.React
   const [available, setAvailable] = useState(true);
   const [open, setOpen] = useState(false);
   const launcherRef = useRef<HTMLButtonElement | null>(null);
+  const setLauncher = useCallback((element: HTMLButtonElement | null) => {
+    launcherRef.current = element;
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -72,7 +79,7 @@ export default function SupportBotProvider({ children }: { children: React.React
   }, []);
 
   return (
-    <SupportBotContext.Provider value={{ available, open, setOpen, setAvailable, launcherRef }}>
+    <SupportBotContext.Provider value={{ available, open, setOpen, setAvailable, setLauncher, launcherRef }}>
       {children}
     </SupportBotContext.Provider>
   );

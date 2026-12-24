@@ -29,8 +29,10 @@ const CONFIG_ON = JSON.stringify({
 
 const CONFIG_OFF = JSON.stringify({ success: true, enabled: false, support_email: "", chips: [] });
 
-/** The launcher, as the served HTML must carry it: a real button inside the reserved slot. */
-const LAUNCHER = "[data-support-bot-slot] button[aria-label]";
+/** The launcher, as the served HTML must carry it: a real button inside the site header.
+ *  It used to be read out of the reserved slot below the footer, which the fix empties; a
+ *  locator aimed there matched nothing and made the "off" test pass vacuously. */
+const LAUNCHER = 'header button[aria-label="హెల్ప్ chat తెరవండి"], header button[aria-label="Open help chat"]';
 
 /** Its label in either locale. The site serves Telugu at / and English at /en. */
 const LAUNCHER_LABEL = /(Open help chat|హెల్ప్ chat తెరవండి)/;
@@ -46,6 +48,26 @@ test.describe("the launcher is in the served HTML", () => {
       const html = await response.text();
 
       expect(html, `${path} has no support-bot slot`).toContain("data-support-bot-slot");
+
+      // Placement, not just presence: the launcher is a descendant of <header>, and the slot
+      // that sits after </footer> carries no button. Presence alone passes just as well if the
+      // launcher renders past the end of the page again, which is where it was before the fix.
+      const headerAt = html.indexOf("<header");
+      const headerEnd = headerAt === -1 ? -1 : html.indexOf("</header>", headerAt);
+      const headerHtml = headerAt !== -1 && headerEnd > headerAt ? html.slice(headerAt, headerEnd) : "";
+      expect(headerHtml, `${path} served no <header> element`).not.toBe("");
+      const inHeader = (headerHtml.match(/<button[^>]*aria-label="[^"]*"[^>]*>/g) ?? []).filter((tag) =>
+        LAUNCHER_LABEL.test(tag),
+      );
+      expect(
+        inHeader.length,
+        `${path} served ${inHeader.length} launcher buttons inside <header>, expected exactly 1`,
+      ).toBe(1);
+
+      const slotAt = html.indexOf("data-support-bot-slot");
+      const slotEnd = slotAt === -1 ? -1 : html.indexOf("</div>", slotAt);
+      const slotHtml = slotAt !== -1 && slotEnd > slotAt ? html.slice(slotAt, slotEnd) : "";
+      expect(slotHtml, `${path}: the post-footer slot must not carry a launcher`).not.toMatch(/<button/);
 
       const buttons = html.match(/<button[^>]*aria-label="[^"]*"[^>]*>/g) ?? [];
       const launchers = buttons.filter((tag) => LAUNCHER_LABEL.test(tag));

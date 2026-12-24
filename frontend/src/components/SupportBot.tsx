@@ -62,7 +62,7 @@ async function post(path: string, body: Record<string, unknown>) {
 }
 
 /** Rendered without the provider (a test or a story), the panel simply stays shut. */
-const NO_SUPPORT: SupportBotState = { available: false, open: false, setOpen: () => {}, setAvailable: () => {}, launcherRef: { current: null } };
+const NO_SUPPORT: SupportBotState = { available: false, open: false, setOpen: () => {}, setAvailable: () => {}, setLauncher: () => {}, launcherRef: { current: null } };
 
 export default function SupportBot() {
   const { lang } = useLang();
@@ -92,7 +92,7 @@ export default function SupportBot() {
     if (open) inputRef.current?.focus();
     else if (wasOpen.current) launcherRef.current?.focus();
     wasOpen.current = open;
-  }, [open]);
+  }, [open, launcherRef]);
 
   const send = useCallback(
     async (text: string) => {
@@ -125,7 +125,7 @@ export default function SupportBot() {
         { role: "bot", stale: j.stale_note || undefined, id: j.message_id, kind: j.type, cards: j.cards || [], text: j.text, handoff: Boolean(j.handoff), show: j.lang === "en" ? "en" : te ? "te" : "en" },
       ]);
     },
-    [busy, te],
+    [busy, te, setAvailable],
   );
 
   const flip = (i: number) =>
