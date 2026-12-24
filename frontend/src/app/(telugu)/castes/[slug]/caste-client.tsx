@@ -61,6 +61,12 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
   // WhatsApp row that said the opposite; a visitor could not tell what was true.
   const telegramListed = Boolean(currentLinks.telegram);
   const whatsappListed = Boolean(currentLinks.whatsapp);
+  // An absence is not an action, and it is not a badge either. A community with no
+  // channel link used to say so four times on one screen: a hero button, a "NO LINK
+  // RECORDED" pill, and two empty pills. The hero now carries a channel action only
+  // when there is a link to open, and the sidebar states the absence once, quietly,
+  // while the directory-listing disclosure below it stays as written.
+  const anyLinkListed = telegramListed || whatsappListed;
   const otherRole = role === "bride" ? "groom" : "bride";
   const roleTelugu = role === "bride" ? "పెళ్లి కూతురు (Bride)" : "పెళ్లి కొడుకు (Groom)";
   // The channel label is generated, not written, and it used to hardcode the Latin
@@ -97,9 +103,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
               <LocaleAnchor href={currentLinks.telegram} target="_blank" rel="noopener noreferrer" className="bg-white/10 border border-white/25 font-bold text-sm px-5 py-3 rounded-xl">
                 📢 {te ? `${myChanLabel} - నమోదైన Telegram లింక్` : `Open the recorded ${myChanLabel} Telegram link`}
               </LocaleAnchor>
-            ) : (
-              <span className="bg-white/10 border border-white/25 font-bold text-sm px-5 py-3 rounded-xl">📢 {te ? "ఈ గ్రూప్ లింక్ ఇంకా నమోదు కాలేదు" : "This group's link is not recorded yet"}</span>
-            )}
+            ) : null}
             <Link href="/requests" className="bg-white/10 border border-white/25 font-bold text-sm px-5 py-3 rounded-xl">
               {te ? "💌 రిక్వెస్ట్‌ల డ్యాష్‌బోర్డ్" : "💌 Requests dashboard"}
             </Link>
@@ -234,13 +238,17 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
                 row just as tight, and the badge is a status a visitor has to be able to read. */}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="font-bold leading-tight min-w-0 break-words">{myChanLabel}</div>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap max-w-full bg-white/10 text-white/80">
-                {telegramListed ? (te ? "లింక్ నమోదైంది" : "LINK RECORDED") : (te ? "లింక్ నమోదు కాలేదు" : "NO LINK RECORDED")}
-              </span>
+              {anyLinkListed ? (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap max-w-full bg-white/10 text-white/80">
+                  {te ? "లింక్ నమోదైంది" : "LINK RECORDED"}
+                </span>
+              ) : null}
             </div>
-            <div className="text-[11px] opacity-70 mt-0.5">
-              {te ? "ఛానల్ లింక్ అందుబాటు ఆటోమేటిక్‌గా చెక్ చేయం" : "Channel link availability is not checked automatically"}
-            </div>
+            {anyLinkListed ? (
+              <div className="text-[11px] opacity-70 mt-0.5">
+                {te ? "ఛానల్ లింక్ అందుబాటు ఆటోమేటిక్‌గా చెక్ చేయం" : "Channel link availability is not checked automatically"}
+              </div>
+            ) : null}
             <div className="mt-3 space-y-2">
               {telegramListed ? (
                 <LocaleAnchor href={currentLinks.telegram} target="_blank" rel="noopener noreferrer"
@@ -248,11 +256,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
                   <TelegramIcon className="w-4 h-4" mono />
                   {te ? "నమోదైన Telegram లింక్ తెరవండి" : "Open the recorded Telegram link"}
                 </LocaleAnchor>
-              ) : (
-                <div className="rounded-xl border border-white/20 px-3 py-2 text-center text-[11px] text-white/75">
-                  {te ? "Telegram లింక్ ఇంకా నమోదు కాలేదు" : "No Telegram link recorded yet"}
-                </div>
-              )}
+              ) : null}
               {whatsappListed ? (
                 <LocaleAnchor href={currentLinks.whatsapp} target="_blank" rel="noopener noreferrer"
                   className="flex items-center justify-center gap-2 w-full bg-gradient-to-r from-[#128C4A] to-[#20bd5a] text-white font-bold text-[13px] py-2.5 rounded-xl shadow-soft hover:brightness-105 active:scale-[0.97] transition"
@@ -262,17 +266,18 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
                     ? (te ? "లిస్టు చేసిన WhatsApp ఛానల్ తెరవండి" : "Open listed WhatsApp channel")
                     : (te ? "WhatsApp support తెరవండి" : "Open WhatsApp support")}
                 </LocaleAnchor>
-              ) : (
-                <div className="rounded-xl border border-white/20 px-3 py-2 text-center text-[11px] text-white/75">
-                  {te ? "WhatsApp లింక్ లిస్టులో లేదు" : "No WhatsApp destination listed"}
-                </div>
-              )}
+              ) : null}
               {otherLinks.telegram ? (
                 <LocaleAnchor href={otherLinks.telegram} target="_blank" rel="noopener noreferrer"
                   className="flex items-center justify-center gap-2 w-full border border-white/25 text-white font-bold text-[12px] py-2 rounded-xl hover:bg-white/10 transition">
                   <TelegramIcon className="w-3.5 h-3.5" mono />
                   {te ? `${otherChanLabel} — నమోదైన Telegram లింక్` : `${otherChanLabel} — listed Telegram link`}
                 </LocaleAnchor>
+              ) : null}
+              {!anyLinkListed ? (
+                <p className="text-[12px] leading-relaxed text-white/75">
+                  {te ? "ఈ సమాజానికి ఛానల్ లింక్ ఇంకా నమోదు కాలేదు." : "This community's channel link is not recorded yet."}
+                </p>
               ) : null}
             </div>
             <p className="mt-2 text-[10px] leading-relaxed opacity-70">{te ? "లింకులు డైరెక్టరీలో ఉన్నవి మాత్రమే; బయటి అందుబాటు చెక్ చేయం." : "Links are directory listings; external availability is not checked."}</p>
