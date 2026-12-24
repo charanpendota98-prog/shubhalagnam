@@ -74,6 +74,15 @@ test('the directory still pages into the same number of pages', () => {
     'the directory page series moved, so /castes/p/2..n changed shape');
 });
 
+test('every record carries a religion, and the Hindu branch is still all 38', () => {
+  const records = JSON.parse(JSON.stringify(seo.CASTES.map((c) => ({ key: c.key, religion: c.religion }))));
+  const missing = records.filter((r) => !r.religion);
+  assert.deepEqual(missing, [], 'a record without a religion cannot be placed in a religion-keyed directory');
+  const hindu = records.filter((r) => r.religion === 'Hindu');
+  assert.equal(hindu.length, baseline.communities.length,
+    'the Hindu branch is 38 records today; a change here means the Hindu set moved, not that another tradition arrived');
+});
+
 test('the sitemap still takes its community URLs from this directory', () => {
   const sitemap = fs.readFileSync('src/app/sitemap.ts', 'utf8');
   assert.match(sitemap, /const hubSlugs = allSeoSlugs\(\)/,
