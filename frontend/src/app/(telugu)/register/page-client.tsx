@@ -3011,13 +3011,13 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     {!isGroomGender(f.gender) && (
                       <option value="Housewife / Homemaker (గృహిణి)">{te ? "గృహిణి" : "Housewife / homemaker"}</option>
                     )}
-                    <option value="Software Engineer">{T("సాఫ్ట్వేర్ ఇంజనీర్ / IT", "Software Engineer / IT")}</option>
-                    <option value="Govt Employee (Central / State)">{T("ప్రభుత్వ ఉద్యోగం / PSU", "Govt Employee / PSU")}</option>
-                    <option value="Bank Officer / PO / Manager">{T("బ్యాంక్ ఉద్యోగం / Finance", "Bank Officer / Finance")}</option>
-                    <option value="Doctor / Physician">{T("డాక్టర్ / Healthcare", "Doctor / Healthcare")}</option>
-                    <option value="Teacher / School Faculty">{T("టీచర్ / Professor", "Teacher / Professor")}</option>
+                    <option value="Software Engineer">{T("సాఫ్ట్వేర్ ఇంజనీర్", "Software Engineer / IT")}</option>
+                    <option value="Govt Employee (Central / State)">{T("ప్రభుత్వ ఉద్యోగం", "Govt Employee / PSU")}</option>
+                    <option value="Bank Officer / PO / Manager">{T("బ్యాంక్ ఉద్యోగం", "Bank Officer / Finance")}</option>
+                    <option value="Doctor / Physician">{T("డాక్టర్", "Doctor / Healthcare")}</option>
+                    <option value="Teacher / School Faculty">{T("టీచర్", "Teacher / Professor")}</option>
                     <option value="Business Owner / Entrepreneur">{T("వ్యాపారం / సొంత ఉద్యోగం", "Business / Self Employed")}</option>
-                    <option value="Farmer / Farm Owner">{T("రైతు / Agriculture", "Farmer / Agriculture")}</option>
+                    <option value="Farmer / Farm Owner">{T("రైతు", "Farmer / Agriculture")}</option>
                     <option value="Private Sector">{T("ప్రైవేట్ ఉద్యోగం", "Private Sector Professional")}</option>
                     <option value="Not Working / Student">{T("విద్యార్థి / ఉద్యోగం వెతుకుతున్నారు", "Student / Looking for Job")}</option>
                   </select>

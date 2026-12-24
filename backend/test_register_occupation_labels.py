@@ -61,6 +61,10 @@ CHIPS = {
 
 TELUGU = re.compile(r"[\u0C00-\u0C7F]")
 
+# The pair the option renders, so the assertions read the source and not this file's table.
+PAIR = re.compile(r'^\{T\(\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*\)\}$')
+LATIN_RUN = re.compile(r"[A-Za-z]{2,}")
+
 
 class RegisterOccupationLabels(unittest.TestCase):
     @classmethod
@@ -95,12 +99,32 @@ class RegisterOccupationLabels(unittest.TestCase):
             self.assertIsNotNone(self._option(value),
                                  "the canonical value %r is gone from the select" % value)
 
-    def test_the_english_half_stays_latin_and_the_slash_stays(self) -> None:
-        for value, (te, en) in LABELS.items():
+    def test_the_telugu_half_carries_no_latin_and_the_english_half_stays_latin(self) -> None:
+        """The Telugu page reads Telugu, the English page reads English.
+
+        This used to require a " / " separator carrying an English gloss inside the Telugu
+        half. The gloss was never house style - it was a convenience that lived inside one
+        string, and i18n-money-copy is right to refuse it: a Telugu visitor reading
+        "ప్రైవేట్ ఉద్యోగం / Private Sector" is being told the site assumes they cannot read
+        the Telugu it just wrote. T() already gives an English visitor the English string in
+        Latin script.
+
+        So the assertion is the stronger one that guard wants, and it is made against the
+        source rather than against this file's own table: the Telugu half is Telugu script
+        with no Latin run at all, and the English half is Latin.
+        """
+        for value in LABELS:
             body = self._option(value) or ""
-            self.assertIn(" / ", body, "the slash form was dropped on %r: %s" % (value, body))
+            pair = PAIR.match(body)
+            self.assertIsNotNone(pair, "%r is not a T(telugu, english) pair: %s" % (value, body))
+            te, en = pair.group(1), pair.group(2)
+            self.assertIsNotNone(TELUGU.search(te),
+                                 "the first half of %r is not Telugu: %s" % (value, te))
+            self.assertIsNone(LATIN_RUN.search(te),
+                              "the Telugu half of %r carries a Latin run, which is the gloss "
+                              "this test refuses: %s" % (value, te))
             self.assertIsNone(TELUGU.search(en),
-                              "the English half of %r became Telugu, which defeats the slash" % value)
+                              "the English half of %r became Telugu: %s" % (value, en))
 
     def test_the_two_pairs_that_get_misread_are_the_code_points_we_agreed(self) -> None:
         self.assertEqual(LABELS["Doctor / Physician"][0][0], "\u0C21",
