@@ -18,8 +18,22 @@ THE PROCESS IS KILLED WITH `os._exit` after the route answers. `db_store` flushe
 a clean exit writes the in-memory state to disk whatever the route did, and every mutation reads
 green. A process that dies immediately after answering is the case the durable write exists for.
 
-Red is proved by removing the writers, not by reading the code: see the commit message for the
-mutation and the run that showed each test red under it.
+Red is proved by removing the writers, not by reading the code.
+
+WHAT THE MUTATION SHOWED, in two steps, and the first step is the finding:
+
+1. Remove each route's own `_persist_core_state()` call AND neuter the middleware's 2xx autosave.
+   All three money tests STILL PASSED. These routes are held by `paypro.persist_core_or_restore`,
+   not by their own call, so a test pinning the route's line would have been a comment with a
+   semicolon. The census's "one unheld write" was wrong for these three in the direction that
+   matters: they are held, by something one layer away.
+2. Remove every writer as well - `main._persist_core_state` and `paypro._persist` both made to
+   return True without writing - and all five go red:
+       5 failed in 5.51s
+   Restored: 5 passed in 6.95s.
+
+That is the mutation that measures the property rather than the line, and it is the only one of
+the two that says anything about whether these tests can fail.
 """
 
 import os
