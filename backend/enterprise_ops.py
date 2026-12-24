@@ -887,8 +887,11 @@ def get_slo_metrics() -> Dict[str, Any]:
 # The report is now a snapshot that something else maintains. The paths that rebuild the
 # projection refresh it directly, and a timer refreshes it otherwise, so a change made by
 # a path that does not refresh still appears. A status view only reads it. `checked_at`
-# inside the payload is when the figures were read, and the page shows it, so a figure
-# that is a few seconds old is never presented as a fresh one.
+# inside the payload is when the PARITY CHECK was measured, and the page shows it, so a
+# figure that is a few seconds old is never presented as a fresh one. A write-path refresh
+# updates the counts and leaves checked_at where the last real measurement put it, so the
+# age on the page is the age of the check rather than the age of the counts - the
+# conservative direction, because it can only make the page look older than it is.
 _STATUS_SNAPSHOT: Dict[str, Any] = {"report": None, "refreshed_at": None, "version": 0}
 _STATUS_SNAPSHOT_LOCK = threading.Lock()
 _STATUS_REFRESHER: Optional[threading.Thread] = None
@@ -897,13 +900,55 @@ _STATUS_REFRESHER: Optional[threading.Thread] = None
 STATUS_REFRESH_SECONDS = int(os.getenv("STATUS_REFRESH_SECONDS", "60") or "0")
 
 
-def refresh_public_status(*, sql_parity_ok: bool = True, indexed_profiles: int = 0) -> Dict[str, Any]:
+def _measured_parity(report: Optional[Dict[str, Any]]) -> Optional[tuple]:
+    """The verdict and the moment it was measured, from a report that carries one.
+
+    Returns (parity_ok, checked_at) or None when nothing has been measured yet. The two
+    travel together on purpose: a verdict without its age is how a stale claim reads as a
+    fresh one, and an age without its verdict is a timestamp with nothing behind it.
+    """
+    if not isinstance(report, dict):
+        return None
+    components = report.get("components")
+    if not isinstance(components, dict) or "transactional_sql_plane" not in components:
+        return None
+    return (components.get("transactional_sql_plane") != "reconciling", report.get("checked_at"))
+
+
+def refresh_public_status(
+    *,
+    sql_parity_ok: Optional[bool] = None,
+    indexed_profiles: int = 0,
+) -> Dict[str, Any]:
     """Rebuild the public report from current state and store it as the snapshot.
 
     Reads the enterprise state and the caller's count; writes nothing but the snapshot,
     so it is safe to call from a write path, a timer, or a test.
+
+    sql_parity_ok is None on a WRITE-PATH refresh: registration, approval and the admin
+    rebuild all rebuild the projection, so the counts change, but none of them runs the
+    parity reconcile. This function used to default that argument to True, which meant
+    every one of those paths published "operational" for a check it had not run and
+    restamped checked_at to the moment it did not run it - the page then told a visitor
+    the parity check was taken when no parity check happened. A None refresh now carries
+    the last MEASURED verdict and the time it was measured, and updates only what it did
+    measure. The timer and the first view pass the real bool and restamp, as before.
     """
+    carried = None
+    if sql_parity_ok is None:
+        with _STATUS_SNAPSHOT_LOCK:
+            previous = _STATUS_SNAPSHOT["report"]
+        carried = _measured_parity(previous)
+        if carried is None:
+            # Nothing has been measured in this process yet, so there is no verdict to
+            # carry and none to publish. The first view builds one with a real reconcile
+            # (see the /api/status fallback), and every refresh after it carries that.
+            with _STATUS_SNAPSHOT_LOCK:
+                return dict(previous) if isinstance(previous, dict) else {}
+        sql_parity_ok = bool(carried[0])
     report = build_public_status_report(sql_parity_ok=sql_parity_ok, indexed_profiles=indexed_profiles)
+    if carried is not None and carried[1]:
+        report["checked_at"] = carried[1]
     with _STATUS_SNAPSHOT_LOCK:
         _STATUS_SNAPSHOT["report"] = report
         _STATUS_SNAPSHOT["refreshed_at"] = report.get("checked_at")

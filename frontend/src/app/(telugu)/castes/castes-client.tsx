@@ -493,7 +493,12 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
                     <h3 lang={te ? "te-IN" : "en-IN"} className={`break-words text-sm font-black leading-snug text-[#7A0C2E] ${te ? "telugu" : ""}`}>
                       {te ? c.teluguName : c.englishName}
                     </h3>
-                    <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-500">
+                    {/* Two lines, not one: the count is what the card exists to carry, and
+                        at a 150px text column every one of these subtitles clipped its own
+                        ending ("5 sub-communit..."). The buttons were never the cause - the
+                        same text wraps to 146px and 59px on two lines inside the same
+                        column - so this costs height the card has, not width it does not. */}
+                    <p className="mt-0.5 line-clamp-2 text-[11px] font-semibold leading-snug text-slate-500">
                       {c.subcastes.length
                         ? (te ? `${c.subcastes.length} ఉపసమాజ ఎంపికలు` : `${c.subcastes.length} sub-community options`)
                         : (te ? "స్వయంగా పేరు చెప్పుకోవచ్చు" : "Self-described name supported")}
@@ -534,7 +539,9 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
                       <h3 lang={te ? "te-IN" : "en-IN"} className={`truncate text-sm font-black leading-snug text-[#7A0C2E] ${te ? "telugu" : ""}`}>
                         {te ? community.te : community.en}
                       </h3>
-                      <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-500">
+                      {/* The same two-line rule as the hub card above: the religion and the
+                          count are the card's whole subtitle, and one line clips both. */}
+                      <p className="mt-0.5 line-clamp-2 text-[11px] font-semibold leading-snug text-slate-500">
                         {te ? (RELIGION_TELUGU[community.religion] || community.religion) : community.religion}
                         {" · "}
                         {community.subcastes.length
