@@ -500,6 +500,26 @@ def is_call_sheet_member(user: Dict[str, Any]) -> bool:
     return str(user.get("status") or "").strip().lower() != "married_fixed"
 
 
+def is_marketplace_demand(user: Dict[str, Any]) -> bool:
+    """Whether this record counts as demand in the marketplace aggregate.
+
+    The demand matrix answers "who is looking", so two records that are live on a record do
+    not count: a member who has left, and a member whose status says they have just married.
+    Counting the second makes a community look supplied by people who are no longer looking,
+    and the numbers are used to decide where to spend effort, so the error is a decision made
+    on a wrong figure rather than a cosmetic one.
+
+    Banned is deliberately not excluded here: that was decided for the call sheet, where the
+    question is who to telephone, and it was not decided for the aggregate. If it should be,
+    it is one line - and this docstring is where the reason would go.
+    """
+    if not isinstance(user, dict):
+        return False
+    if is_departed_member(user):
+        return False
+    return str(user.get("status") or "").strip().lower() != "married_fixed"
+
+
 def _write_ban_fields(user: Dict[str, Any], banned: bool) -> None:
     """Write the ban where it lives: the status.
 
@@ -2423,9 +2443,9 @@ def control_demand_matrix(request: Request):
     item = CONTROL_AUTH.require(request)
     caste_map = defaultdict(lambda: {"brides": 0, "grooms": 0, "recorded_checks": 0})
     for u in DB_USERS:
-        if is_departed_member(u):
-            # This matrix is an aggregate about the live marketplace. A member who has left
-            # is not demand, and counting them makes a community look better supplied - or
+        if not is_marketplace_demand(u):
+            # A departed member and a member who has just married are both live records and
+            # neither is demand. Counting them makes a community look better supplied - or
             # more short of grooms - than it is, which is a decision made on a wrong number.
             continue
         c = str(u.get("caste", "Other")).strip() or "Other"
