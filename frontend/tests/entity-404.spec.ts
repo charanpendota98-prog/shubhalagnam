@@ -39,10 +39,17 @@ for (const [family, path] of [["vendors", "/vendors"], ["search", "/search"]] as
   test(`${family}: a real id still answers 200`, async ({request}) => {
     const res = await request.get(`${path}/PRESENT-0001`);
     expect(res.status()).toBe(200);
-    // The other half of the guard: the fix must not have stopped caching the hits.
-    // Without this, a route that lost its cache entirely would pass the miss test.
-    expect(res.headers()["cache-control"] || "", `${path}/PRESENT-0001 cache-control`)
-      .toContain("s-maxage=600");
+    // A real id still serves, and it is NOT shareable: this route has a dynamic segment, so
+    // it can answer 404 for an id it cannot resolve, and a public rule on it would let a CDN
+    // keep answering "this does not exist" for ten minutes after the listing went live.
+    // The cost is deliberate: these 22 entity routes gave up CDN caching so that a miss
+    // cannot be cached. The alternative was middleware rewriting the header on a 404, which
+    // is a hop on every request for every visitor. Measured on this branch, a hit answers
+    // `private, no-store, max-age=0, must-revalidate`. Getting the cache back needs a cache
+    // design that can tell a hit from a miss, not this header.
+    const header = res.headers()["cache-control"] || "";
+    expect(header, `${path}/PRESENT-0001 cache-control`).toContain("no-store");
+    expect(header, `${path}/PRESENT-0001 must not be share-cached`).not.toContain("s-maxage");
   });
 }
 
