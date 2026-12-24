@@ -264,13 +264,27 @@ def configured_paths(env):
         # erased must survive a restore, so it belongs in the same inventory the boot
         # gate and the restore path both read. main.py already declared it; this is the
         # same entry on the side that enumerates the paths.
-        ('erasure ledger', os.path.join(state if env.get('MANA_VIVAHA_STATE_DIR', '').strip() else base, 'erasure', 'ledger.jsonl'), False),
-        # The audit log is the ledger's neighbour and belongs in the same inventory for the
-        # same reason: main.py declares it so a boot that resolves it inside the code
-        # directory is refused, and a store that appears in one manifest and not the other
-        # is a store that refusal cannot see. The expression mirrors
-        # erasure.audit_log_path() exactly - its own variable first, then the ledger
-        # directory chain - so the two sides agree wherever the operator points them.
+        ('erasure ledger', os.path.abspath(os.path.join(
+            os.path.abspath(env.get('MANA_VIVAHA_ERASURE_LEDGER_DIR', '').strip())
+            if env.get('MANA_VIVAHA_ERASURE_LEDGER_DIR', '').strip()
+            else os.path.join(
+                os.path.abspath(
+                    env.get('MANA_VIVAHA_STATE_DIR', '').strip()
+                    or env.get('MANA_VIVAHA_APP_STATE_DIR', '').strip()
+                    or os.path.join(os.path.expanduser('~'), '.local', 'share', 'manavivaha', 'state')
+                ),
+                'erasure',
+            ),
+            'ledger.jsonl',
+        )), False),
+        # The ledger and the audit log are the same store's two files and both are
+        # enumerated here for the same reason: main.py declares them so a boot that
+        # resolves either inside the code directory is refused, and a store that appears
+        # in one manifest and not the other is a store that refusal cannot see. Each
+        # expression mirrors its module function exactly - erasure_ledger.ledger_dir()'s
+        # three variables for the directory, and the audit log's own variable first -
+        # because an entry that is right only when the operator has set nothing is the
+        # kind of divergence that gets copied forward by whoever reads it next.
         ('erasure audit log', os.path.abspath(
             env.get('MANA_VIVAHA_ERASURE_LOG_FILE', '').strip()
             or os.path.join(
