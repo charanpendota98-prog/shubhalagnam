@@ -34,7 +34,8 @@ type FaqItem = { id: string; q: string; a: string };
  * type that did not have it, so the value was read here (line 143) and the type said it
  * could not exist. One owner for the shape; this page imports it.
  */
-export type { CommunitySnapshot } from "@/lib/community-snapshot";
+import type { CommunitySnapshot } from "@/lib/community-snapshot";
+export type { CommunitySnapshot };
 
 export default function CasteClient({ caste, role, district, chan, otherChan, faqEn, faqTe, snapshot }: {
   caste: Caste; role: "bride" | "groom"; district: District | null;
