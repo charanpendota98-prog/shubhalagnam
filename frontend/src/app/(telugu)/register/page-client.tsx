@@ -2794,7 +2794,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
                   >
                     <option value="">{T("ఎత్తు ఎంచుకోండి", "Select your height")}</option>
-                    {HEIGHTS.map((h) => <option key={h} value={h}>{heightLabel(h)}</option>)}
+                    {HEIGHTS.map((h) => <option key={h} value={h}>{heightLabel(h, te)}</option>)}
                   </select>
                   {errFor("height") && <p id="reg-error-height" className="text-[11px] font-bold text-rose-700">{errFor("height")}</p>}
                 </div>
@@ -2934,7 +2934,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                   onChange={(v) => set("caste_custom", v)}
                   required
                   maxLength={100}
-                  placeholder="మీరు ఉపయోగించే పేరు నమోదు చేయండి"
+                  placeholder={T("మీరు ఉపయోగించే పేరు నమోదు చేయండి", "Enter the name you use")}
                 />
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2953,7 +2953,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     value={f.sub_caste}
                     onChange={(v) => set("sub_caste", v)}
                     maxLength={100}
-                    placeholder="వర్తిస్తే మీ స్వంత వివరణ నమోదు చేయండి"
+                    placeholder={T("వర్తిస్తే మీ స్వంత వివరణ నమోదు చేయండి", "Enter your own description if it applies")}
                     hint="ఈ వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు."
                   />
                 )}
@@ -2965,7 +2965,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     onChange={(v) => set("sub_caste_custom", v)}
                     required
                     maxLength={100}
-                    placeholder="మీరు ఉపయోగించే పేరు నమోదు చేయండి"
+                    placeholder={T("మీరు ఉపయోగించే పేరు నమోదు చేయండి", "Enter the name you use")}
                   />
                 )}
               </div>
@@ -2989,7 +2989,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     <option value="">{T("విద్యార్హత ఎంచుకోండి", "Select education")}</option>
                     {EDUCATIONS.map((e) => (
                       <option key={e} value={e}>
-                        {e}
+                        {te ? (EDUCATION_TELUGU[e] || e) : e}
                       </option>
                     ))}
                   </select>
@@ -3011,15 +3011,15 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     {!isGroomGender(f.gender) && (
                       <option value="Housewife / Homemaker (గృహిణి)">{te ? "గృహిణి" : "Housewife / homemaker"}</option>
                     )}
-                    <option value="Software Engineer">Software Engineer / IT</option>
-                    <option value="Govt Employee (Central / State)">Govt Employee / PSU</option>
-                    <option value="Bank Officer / PO / Manager">Bank Officer / Finance</option>
-                    <option value="Doctor / Physician">Doctor / Healthcare</option>
-                    <option value="Teacher / School Faculty">Teacher / Professor</option>
-                    <option value="Business Owner / Entrepreneur">Business / Self Employed</option>
-                    <option value="Farmer / Farm Owner">Farmer / Agriculture</option>
-                    <option value="Private Sector">Private Sector Professional</option>
-                    <option value="Not Working / Student">Student / Looking for Job</option>
+                    <option value="Software Engineer">{T("సాఫ్ట్వేర్ ఇంజనీర్ / IT", "Software Engineer / IT")}</option>
+                    <option value="Govt Employee (Central / State)">{T("ప్రభుత్వ ఉద్యోగం / PSU", "Govt Employee / PSU")}</option>
+                    <option value="Bank Officer / PO / Manager">{T("బ్యాంక్ ఉద్యోగం / Finance", "Bank Officer / Finance")}</option>
+                    <option value="Doctor / Physician">{T("డాక్టర్ / Healthcare", "Doctor / Healthcare")}</option>
+                    <option value="Teacher / School Faculty">{T("టీచర్ / Professor", "Teacher / Professor")}</option>
+                    <option value="Business Owner / Entrepreneur">{T("వ్యాపారం / Self Employed", "Business / Self Employed")}</option>
+                    <option value="Farmer / Farm Owner">{T("రైతు / Agriculture", "Farmer / Agriculture")}</option>
+                    <option value="Private Sector">{T("ప్రైవేట్ ఉద్యోగం / Private Sector", "Private Sector Professional")}</option>
+                    <option value="Not Working / Student">{T("విద్యార్థి / Looking for Job", "Student / Looking for Job")}</option>
                   </select>
                   {errFor("job") && <p id="reg-error-job" className="text-[11px] font-bold text-rose-700">{errFor("job")}</p>}
                 </div>
@@ -3058,7 +3058,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                   required
                   disabled={!f.state}
                   teMap={DISTRICT_TELUGU}
-                  placeholder="జిల్లా ఎంచుకోండి…"
+                  placeholder={T("జిల్లా ఎంచుకోండి…", "Select district…")}
                 />
               </div>
 
@@ -3128,7 +3128,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 </div>
                 <input
                   name="referral-code"
-                  aria-label="Referral code"
+                  aria-label={te ? "రెఫరల్ కోడ్" : "Referral code"}
                   type="text"
                   value={f.referral_code || ""}
                   onChange={(e) => {
@@ -3399,7 +3399,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                           <option value="">{T("ఎత్తు ఎంచుకోండి", "Select height")}</option>
                           {HEIGHTS.map((h) => (
                             <option key={h} value={h}>
-                              {heightLabel(h)}
+                              {heightLabel(h, te)}
                             </option>
                           ))}
                         </select>
@@ -3521,7 +3521,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                         onChange={(v) => set("caste_custom", v)}
                         required
                         maxLength={100}
-                        placeholder="మీరు ఉపయోగించే పేరు నమోదు చేయండి"
+                        placeholder={T("మీరు ఉపయోగించే పేరు నమోదు చేయండి", "Enter the name you use")}
                       />
                     )}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -3540,7 +3540,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                           value={f.sub_caste}
                           onChange={(v) => set("sub_caste", v)}
                           maxLength={100}
-                          placeholder="వర్తిస్తే మీ స్వంత వివరణ నమోదు చేయండి"
+                          placeholder={T("వర్తిస్తే మీ స్వంత వివరణ నమోదు చేయండి", "Enter your own description if it applies")}
                           hint="ఈ వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు."
                         />
                       )}
@@ -3552,7 +3552,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                           onChange={(v) => set("sub_caste_custom", v)}
                           required
                           maxLength={100}
-                          placeholder="మీరు ఉపయోగించే పేరు నమోదు చేయండి"
+                          placeholder={T("మీరు ఉపయోగించే పేరు నమోదు చేయండి", "Enter the name you use")}
                         />
                       )}
                       {f.religion === "Hindu" && (<TextField
@@ -3638,7 +3638,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                         <option value="">{T("విద్యార్హత ఎంచుకోండి", "Select education")}</option>
                         {EDUCATIONS.map((e) => (
                           <option key={e} value={e}>
-                            {e}
+                            {te ? (EDUCATION_TELUGU[e] || e) : e}
                           </option>
                         ))}
                       </select>
@@ -3653,13 +3653,13 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                           ...(isGroomGender(f.gender)
                             ? []
                             : [{ l: te ? "గృహిణి" : "Housewife / homemaker", v: "Housewife / Homemaker (గృహిణి)" }]),
-                          { l: "Software Engineer", v: "Software Engineer" },
-                          { l: "Govt Employee", v: "Govt Employee (Central / State)" },
-                          { l: "Doctor", v: "Doctor / Physician" },
-                          { l: "Teacher / Faculty", v: "Teacher / School Faculty" },
-                          { l: "Business Owner", v: "Business Owner / Entrepreneur" },
-                          { l: "Farmer / Agri", v: "Farmer / Farm Owner" },
-                          { l: "Private Job", v: "Private Sector Professional" },
+                          { l: te ? "సాఫ్ట్వేర్ ఇంజనీర్" : "Software Engineer", v: "Software Engineer" },
+                          { l: te ? "ప్రభుత్వ ఉద్యోగం" : "Govt Employee", v: "Govt Employee (Central / State)" },
+                          { l: te ? "డాక్టర్" : "Doctor", v: "Doctor / Physician" },
+                          { l: te ? "టీచర్" : "Teacher / Faculty", v: "Teacher / School Faculty" },
+                          { l: te ? "వ్యాపారం" : "Business Owner", v: "Business Owner / Entrepreneur" },
+                          { l: te ? "రైతు" : "Farmer / Agri", v: "Farmer / Farm Owner" },
+                          { l: te ? "ప్రైవేట్ ఉద్యోగం" : "Private Job", v: "Private Sector Professional" },
                         ].map((qj) => (
                           <button
                             key={qj.v}
@@ -3706,7 +3706,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                         <option value="None / Not Applicable">{T("వర్తించదు", "Not applicable")}</option>
                         {SALARIES.map((s) => (
                           <option key={s} value={s}>
-                            {s}
+                            {te ? (SALARY_TELUGU[s] || s) : s}
                           </option>
                         ))}
                       </select>
@@ -3746,7 +3746,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                         required
                         disabled={!f.state}
                         teMap={DISTRICT_TELUGU}
-                        placeholder="జిల్లా ఎంచుకోండి…"
+                        placeholder={T("జిల్లా ఎంచుకోండి…", "Select district…")}
                       />
                     </div>
 
