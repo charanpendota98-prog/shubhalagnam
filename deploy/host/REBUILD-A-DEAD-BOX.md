@@ -97,6 +97,43 @@ ss -ltnH | grep -E ':(3[0-9]{3}|8[0-9]{3}) '
 The earlier version of that line matched `:(30[0-9][0-9]|80[0-9][0-9]) `, which cannot match
 `3401` or `8401` and so printed nothing on exactly the pair section 7 starts.
 
+### Two rebuilds, and only one of them ends with a box that can look after itself
+
+**The encrypted archive is not only the data. It carries part of the host**, and this is the
+first thing to understand about the procedure you are following:
+
+```
+restored/host/bin        every script in /home/ubuntu/bin (37 of them on 2026-12-23)
+restored/host/localbin   mv-log-rotate.sh
+restored/host/systemd    the mv-*.service, mv-*.timer and pm2-*.service units, with drop-ins
+```
+
+- **Rebuild from an archive** and section 7b installs all of it. The box can back itself up,
+  snapshot before a change, test a rollback, keep releases from filling the disk, and tell
+  someone a unit failed.
+- **Rebuild from the repository alone** and you get none of the scripts the repository does not
+  hold. As of 2026-12-24, 20 of the 28 scripts listed in `deploy/host/BOX-ONLY-SCRIPTS.md` have no
+  file of that name anywhere in the repo; 8 do, and the flip-parity merge brought in `mv-flip.sh`
+  with every file it calls. A box built without them serves the site and cannot do any of the
+  things in the list above. Nothing about it looks wrong: the pages render, and the first
+  discovery is a backup that never ran.
+
+**If you have no archive, stop treating the rebuild as complete.** The scripts have to be
+recreated by hand, and the list is `deploy/host/BOX-ONLY-SCRIPTS.md` in this repository: every
+script, its line count, what it does, and what importing it would take, in five tiers. Work the
+tiers in order and say in the handover which tiers you did not reach. Do not invent a script whose
+name you half remember: a wrong `mv-flip-guard.sh` is worse than an absent one, because the flip
+will call it and believe it.
+
+Two facts that make "missing" mean different things than it sounds:
+
+- `deploy/oci/mv-backup.sh` **is** in the repo, 759 lines, byte-identical to the box's copy
+  (`sha256 fba72fa611231147...`). The backup script is not a hole.
+- But `deploy/oci/mana-vivaha-backup.service` runs `ExecStart=/opt/mana-vivaha/scripts/backup-volume.sh`
+  on a 15-minute timer, which is not `mv-backup.sh`. The repo's own provisioning and the live
+  box's timer are two different programs claiming one job. If you install that unit, know which
+  one you are installing; section 7b installs the units the archive carries, not these.
+
 ## 0. What the machine needs before anything else
 
 A bare Ubuntu 22.04 has none of this. Measured on 2026-12-22 from an empty rootfs. Run it in a

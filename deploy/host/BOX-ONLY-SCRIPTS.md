@@ -89,3 +89,12 @@ calls, and `deploy/host/test_deploy_parity.sh` compares fourteen pairs so the ne
 a run instead of by reading both files. It still cannot run in a merge gate (the box copies are only
 on the box, or in an archive), which is why it is a box-side step in `frontend/scripts/gate-parity.json`
 and nothing in CI runs it.
+
+Re-measured 2026-12-24: the repo's copy is 1,104 lines (`sha256 10f15203...`) and the box's is
+1,115, so the parity merge's copy has drifted again, in the box's favour, by eleven lines. The
+same date, `deploy/oci/mv-backup.sh` is 759 lines and byte-identical to the box's copy
+(`fba72fa611231147...`), so it is not one of the missing scripts; but
+`deploy/oci/mana-vivaha-backup.service` runs `/opt/mana-vivaha/scripts/backup-volume.sh` on a
+15-minute timer rather than `mv-backup.sh`, so the repo's provisioning and the box's timer are
+two different programs for one job. The count above (20 of 28 with no repo file) still holds when
+re-run against `7059c995`.
