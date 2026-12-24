@@ -3058,7 +3058,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                   required
                   disabled={!f.state}
                   teMap={DISTRICT_TELUGU}
-                  placeholder={T("జిల్లా ఎంచుకోండి…", "Select district…")}
+                  placeholder={T("జిల్లా ఎంచుకోండి…", "Select a district…")}
                 />
               </div>
 
@@ -3746,7 +3746,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                         required
                         disabled={!f.state}
                         teMap={DISTRICT_TELUGU}
-                        placeholder={T("జిల్లా ఎంచుకోండి…", "Select district…")}
+                        placeholder={T("జిల్లా ఎంచుకోండి…", "Select a district…")}
                       />
                     </div>
 

@@ -31,7 +31,10 @@ for (const lang of locales) {
       // The disclosure is open in the markup so desktop gets the full index, and a script
       // inside it closes it before first paint on a phone. Both halves are pinned here,
       // because either one missing is a different bug.
-      expect(nav![0], "the index ships open for desktop").toMatch(/^<details[^>]*\sopen[\s>]/);
+      // React renders a bare boolean attribute as open="", so the pattern has to accept the
+      // ="" form as well as a bare open. Written against the served bytes, not against how
+      // the JSX reads.
+      expect(nav![0], "the index ships open for desktop").toMatch(/^<details[^>]*\sopen(?:\s*=\s*"[^"]*")?[\s>]/);
       expect(nav![0], "the pre-paint collapse for phones is in the markup").toContain("max-width:639px");
 
       const navIds = [...nav![1].matchAll(/href="#(sec-[^"]+)"/g)].map((m) => m[1]);
