@@ -564,9 +564,14 @@ async def _app_lifespan(_application):
     # "erased" survive a restore rather than a hope.
     try:
         _replay = ERASURE_LEDGER.replay(DB_USERS, _erase_account_now, source="boot")
+        # stderr and flushed on purpose: this is the only line that says the replay ran, and
+        # stdout on a redirected or piped descriptor is block-buffered, so an operator grepping
+        # the boot log can see nothing at all and read that silence as "nothing to replay".
+        # entries=0 is printed like any other count: a zero is a fact, an absence is not.
         print("[ERASURE-LEDGER] %s (entries=%d replayed=%d absent=%d conflicts=%d failed=%d)"
               % (ERASURE_LEDGER.describe()["path"], _replay["ledger_entries"], len(_replay["replayed"]),
-                 len(_replay["skipped_absent"]), len(_replay["conflicts"]), len(_replay["failed"])))
+                 len(_replay["skipped_absent"]), len(_replay["conflicts"]), len(_replay["failed"])),
+              file=sys.stderr, flush=True)
     except Exception as _exc:
         print("[ERASURE-LEDGER] boot replay skipped: %r" % (_exc,), file=sys.stderr)
     _application.state.ready = True
@@ -17860,7 +17865,8 @@ async def api_admin_backup_import(request: Request):
     # and away from the index rebuild above, so the two changes stay independent.
     try:
         _replay = ERASURE_LEDGER.replay(DB_USERS, _erase_account_now, source="restore")
-        res["erasure_replay"] = {"replayed": len(_replay["replayed"]),
+        res["erasure_replay"] = {"ledger_entries": _replay["ledger_entries"],
+                                 "replayed": len(_replay["replayed"]),
                                  "conflicts": len(_replay["conflicts"]),
                                  "failed": len(_replay["failed"])}
     except Exception as _exc:
