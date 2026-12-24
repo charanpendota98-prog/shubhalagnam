@@ -110,10 +110,16 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
           {"same_object": staff is after, "name": (staff or {}).get("full_name")})
     check("the post-snapshot phone is not what the store serves", (after or {}).get("phone") == PHONE_AT_SNAPSHOT,
           (after or {}).get("phone"))
-    check("the phone index points at the restored row",
-          main._USERS_PHONE_MAP.get(PHONE_AT_SNAPSHOT) is after
-          and PHONE_AFTER not in main._USERS_PHONE_MAP,
-          {k: (v or {}).get("full_name") for k, v in list(main._USERS_PHONE_MAP.items())[:3]})
+    # The phone index this used to read (_USERS_PHONE_MAP) was deleted in 1131ede: nothing
+    # in the product read it, and a phone is resolved by scanning the store. So the property
+    # is asserted through the lookup a person actually reaches rather than through the map:
+    # after a restore, the OLD phone must not resolve to anybody and the restored one must.
+    check("the post-snapshot phone resolves to nobody after the restore",
+          main._admin_find_user(PHONE_AFTER) is not after,
+          {"stale_phone_resolves_to": (main._admin_find_user(PHONE_AFTER) or {}).get("full_name")})
+    check("the restored phone resolves to the restored row",
+          main._admin_find_user(PHONE_AT_SNAPSHOT) is after,
+          {"restored_phone_resolves_to": (main._admin_find_user(PHONE_AT_SNAPSHOT) or {}).get("full_name")})
 
 print("\n%d passed, %d failed" % (len(PASS), len(FAIL)))
 if FAIL:

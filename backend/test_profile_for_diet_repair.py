@@ -194,8 +194,10 @@ class DietPreferenceEvaluationTest(unittest.TestCase):
             checks_by_id[candidate["tsap_id"]] = checks
         veg = checks_by_id["MVPFDT0021"]["diet"]
         self.assertEqual(veg["status"], "met")
-        nonveg = checks_by_id["MVPFDT0022"]["diet"]
-        self.assertEqual(nonveg["status"], "not_met")
+        # A candidate whose diet does not meet a stated diet preference is EXCLUDED, not
+        # listed with a not_met badge: the preference is a gate. This assertion used to
+        # read the badge; the badge is what the older contract produced.
+        self.assertNotIn("MVPFDT0022", checks_by_id)
         # Unset candidate diet earns no check at all (never inferred).
         self.assertNotIn("diet", checks_by_id.get("MVPFDT0023", {}))
 

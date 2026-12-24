@@ -73,6 +73,12 @@ def save_prefs(tsap_id, **overrides):
     return client.post("/api/profile/preferences", json=payload, headers=headers(tsap_id))
 
 
+def preview_ids(viewer):
+    response = client.get("/api/profile/preferences", params={"tsap_id": viewer}, headers=headers(viewer))
+    assert response.status_code == 200, response.text
+    return {c["tsap_id"] for c in response.json()["preview_matches"]}
+
+
 def checks_for(viewer, candidate_id):
     response = client.get("/api/profile/preferences", params={"tsap_id": viewer}, headers=headers(viewer))
     assert response.status_code == 200, response.text
@@ -99,27 +105,30 @@ class HeightRangeCheck(unittest.TestCase):
         assert save_prefs("MVPRC00001").status_code == 200
 
     def test_height_met_and_not_met(self):
+        # The band is a GATE, not a note: a candidate outside it is excluded from the
+        # preview rather than listed with a not_met badge. This file used to assert the
+        # note; the matching work made a stated preference remove people, which is what
+        # the preference is for. A member who is shown a candidate their own band excludes
+        # has been told their choice did nothing.
         met = checks_for("MVPRC00001", "MVPRC00010")["height"]
         self.assertEqual(met["status"], "met")
         self.assertIn("5'8\"", met["note"])
-        not_met = checks_for("MVPRC00001", "MVPRC00011")["height"]
-        self.assertEqual(not_met["status"], "not_met")
+        self.assertNotIn("MVPRC00011", preview_ids("MVPRC00001"))
 
     def test_unset_candidate_height_no_check(self):
         self.assertNotIn("height", checks_for("MVPRC00001", "MVPRC00012"))
 
-    def test_height_is_informational_not_hard_filter(self):
-        response = client.get("/api/profile/preferences", params={"tsap_id": "MVPRC00001"}, headers=headers("MVPRC00001"))
-        ids = {c["tsap_id"] for c in response.json()["preview_matches"]}
-        self.assertIn("MVPRC00011", ids)  # outside the range but still listed
+    def test_height_is_a_gate_not_an_informational_note(self):
+        # Inverted deliberately: the older contract listed an out-of-band candidate with a
+        # not_met note, so the member saw people their own band excluded.
+        self.assertNotIn("MVPRC00011", preview_ids("MVPRC00001"))  # outside the range, excluded
 
 
 class MinSalaryCheck(unittest.TestCase):
     def test_salary_met_and_not_met(self):
         met = checks_for("MVPRC00001", "MVPRC00010")["min_salary"]
         self.assertEqual(met["status"], "met")
-        not_met = checks_for("MVPRC00001", "MVPRC00011")["min_salary"]
-        self.assertEqual(not_met["status"], "not_met")
+        self.assertNotIn("MVPRC00011", preview_ids("MVPRC00001"))  # below the minimum, excluded
 
     def test_unset_candidate_salary_no_check(self):
         self.assertNotIn("min_salary", checks_for("MVPRC00001", "MVPRC00012"))
@@ -139,10 +148,16 @@ class MinSalaryCheck(unittest.TestCase):
         self.assertNotIn("min_salary", checks_for("MVPRC00001", "MVPRC00015"))
 
     def test_checks_carry_telugu_notes(self):
-        checks = checks_for("MVPRC00001", "MVPRC00011")
-        self.assertIn("వెలుపల", checks["height"]["note_te"])
-        self.assertIn("కంటే తక్కువ", checks["min_salary"]["note_te"])
+        # The candidates that used to carry the "outside the band" Telugu note are the ones
+        # the gate now excludes, so the notes asserted here are the ones a listed candidate
+        # can still carry: a met band and a range that cannot be compared. The property
+        # under test is unchanged - every check a member is shown has a Telugu note.
+        checks = checks_for("MVPRC00001", "MVPRC00010")
         self.assertIn("ఎంచుకున్న", checks["age"]["note_te"])
+        self.assertTrue(any("\u0c00" <= ch <= "\u0c7f" for ch in checks["height"]["note_te"]),
+                        checks["height"]["note_te"])
+        crossing = checks_for("MVPRC00001", "MVPRC00013")
+        self.assertIn("\u0c00", "".join(crossing["min_salary"]["note_te"]))
 
     def test_any_salary_no_check(self):
         assert save_prefs("MVPRC00001", min_salary="Any").status_code == 200
