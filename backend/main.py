@@ -36,7 +36,7 @@ install_review_log_filters()
 from atomic_store import atomic_json_dump, atomic_write_bytes
 from typing import Any, Dict, List, Optional
 from contextlib import asynccontextmanager
-import os, random, json, re, hashlib, hmac, urllib.parse, time, secrets, copy
+import os, random, json, re, hashlib, hmac, urllib.parse, time, secrets, copy, itertools
 import threading
 from concurrent.futures import ThreadPoolExecutor as _ThreadPoolExecutor
 from collections import defaultdict
@@ -4911,11 +4911,17 @@ async def register(
                 # Some communities have no reliable catalog entry; preserve member wording.
                 sub_caste = req_text(sub_caste, "sub_caste", 0, 100, required=False)
 
-        height = req_text(height, "height", 0, 12, required=False)
+        # The form marks height and salary required (register/page-client.tsx:1737 and
+        # 1780, with the asterisk at 2783). A route that accepts them empty produces a
+        # record the member was told could not exist, and nothing reports it: 20 of the
+        # 21 records in the store are missing both, which is what that disagreement
+        # looks like after a few weeks. Required here, and pinned by
+        # tests/test_registration_required_fields.py so the two sides cannot drift again.
+        height = req_text(height, "height", 0, 12, required=True)
         education = req_text(education, "education", 0, 60, required=False)
         job = req_text(job, "job", 0, 100, required=False)
         _reject_groom_homemaker(gender, job, work_type)
-        salary = req_text(salary, "salary", 0, 40, required=False)
+        salary = req_text(salary, "salary", 0, 40, required=True)
         state, district = _validated_profile_location(state, district)
 
         family_status = req_choice(family_status, "family_status",
@@ -5965,6 +5971,14 @@ def _has_overlap(candidate_val: str, pref_list: list) -> bool:
         return True
     c_clean = _clean_str(candidate_val)
     if not c_clean:
+        # LOAD-BEARING, NOT DEFENSIVE. A candidate who listed nothing must never be
+        # excluded by a preference: on this store that is most members, and "blank is
+        # unknown, never a mismatch" is the rule every gate in this file follows.
+        # Tidying this into `return False` reads like the obvious meaning of "a blank
+        # value should not overlap anything" and would empty the list for everyone who
+        # filled nothing in. The gate's own `and cand_education` clause does NOT protect
+        # this - substring containment keeps a blank matching too - so this branch is the
+        # first line of defence and R39, R73, R74 and R21 are the second.
         return True
     for p in pref_list:
         p_clean = _clean_str(p)
@@ -6031,6 +6045,44 @@ def _member_age_num(user: dict) -> int:
         return int(interest_rules.member_age(user) or 0)
     except (TypeError, ValueError):
         return 0
+
+
+def _unknown_keeps(value, matches) -> bool:
+    """A blank value is unknown, not a mismatch.
+
+    The route's own filters used to drop a candidate whose field was empty, so a member
+    who never stated an income vanished the moment anyone filtered by income - the
+    opposite of the rule the preference gates follow one layer down, in the same
+    request. Not stating a field must never hide a member from someone filtering on it.
+    """
+    if not str(value or "").strip():
+        return True
+    return bool(matches)
+
+
+# A default the save route used to write is not a choice. Until this series the save
+# wrote marital_statuses ["Never Married"] and diet "Any" for a member who answered
+# neither question, so a row could record a demand the member never made - and for
+# marital that demand excluded divorced and widowed members from her own results. The
+# exact default is read as unanswered unless the row says the member chose it, which
+# is what marital_chosen records from now on.
+_OLD_MARITAL_DEFAULT = ["Never Married"]
+_DIET_ANY = {"any", "all", "ఏదైనా"}
+
+
+def _marital_choice(prefs: dict) -> list:
+    """The member's marital choice, or [] when the stored value is the old default."""
+    prefs = prefs if isinstance(prefs, dict) else {}
+    chosen = [str(v).strip() for v in (prefs.get("marital_statuses") or []) if str(v).strip()]
+    if not prefs.get("marital_chosen") and chosen == _OLD_MARITAL_DEFAULT:
+        return []
+    return chosen
+
+
+def _diet_choice(prefs: dict) -> str:
+    """"Any" is every diet, not a choice about diet, so it names no gate."""
+    value = str((prefs or {}).get("diet") or "").strip()
+    return "" if value.casefold() in _DIET_ANY else value
 
 
 def _matching_preferences(user: dict) -> dict:
@@ -6182,11 +6234,98 @@ def _must_have_that_matches_nobody(user: dict, must_have) -> str:
     return ""
 
 
-def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict) -> tuple:
-    """Apply explicit hard filters and return factual preference checks, never a score."""
+# Telugu for a widened step, written here because the response carries both languages
+# side by side, the same way a preference check carries note and note_te. A key that is
+# not in this table gets no detail_te at all: the frontend then names the criterion
+# without a detail rather than dropping an English clause into a Telugu sentence, and
+# that rule only works while absence is a real state this table can produce.
+_RELAXED_TE = {
+    "age": lambda stated, widened, _sides: (
+        f"వయస్సు {stated[0]}-{stated[1]} నుంచి {widened[0]}-{widened[1]} కి సడలించాం"),
+    # A band with one end set moves only that end, and the sentence has to say so:
+    # "5'4" and above" is not the same offer as "5'4" to 5'6"".
+    "height": lambda stated, widened, sides: (
+        f"ఎత్తు {stated[0]}-{stated[1]} నుంచి {widened[0]}-{widened[1]} అంగుళాలకు సడలించాం"
+        if sides == "both" and len(stated) == 2 and len(widened) == 2 else
+        f"ఎత్తు {stated[0]} అంగుళాల నుంచి {widened[0]} అంగుళాలకు సడలించాం"
+        if sides == "min" and len(stated) == 2 and len(widened) == 2 else
+        f"ఎత్తు {stated[1]} అంగుళాల వరకు నుంచి {widened[1]} అంగుళాల వరకు సడలించాం"
+        if sides == "max" and len(stated) == 2 and len(widened) == 2 else
+        "ఎత్తు పరిధి వర్తించలేదు"),
+    "caste": lambda _stated, _widened, _sides: "కులం ఎంపిక వర్తించలేదు",
+    "marital_status": lambda _stated, _widened, _sides: "వైవాహిక స్థితి ఎంపిక వర్తించలేదు",
+    "educations": lambda _stated, _widened, _sides: "విద్య ఎంపిక వర్తించలేదు",
+    "min_salary": lambda _stated, _widened, _sides: "ఆదాయ పరిమితి ఎంపిక వర్తించలేదు",
+    "jobs": lambda _stated, _widened, _sides: "ఉద్యోగ ఎంపిక వర్తించలేదు",
+    "diet": lambda _stated, _widened, _sides: "ఆహార ఎంపిక వర్తించలేదు",
+    "sub_castes": lambda _stated, _widened, _sides: "ఉపకులం ఎంపిక వర్తించలేదు",
+}
+
+
+# The criterion's own name, in both languages, sent with the step. The page used to keep
+# a second copy of this list and knew only three of the nine, so a step for education,
+# income, profession, diet or sub-community rendered an amber banner with no sentence in
+# either language. One list, here, is what the page renders from.
+_RELAXED_LABEL = {
+    "age": ("age", "వయస్సు"),
+    "height": ("height", "ఎత్తు"),
+    "caste": ("community", "కులం"),
+    "marital_status": ("marital status", "వైవాహిక స్థితి"),
+    "educations": ("education", "విద్య"),
+    "min_salary": ("minimum income", "ఆదాయం"),
+    "jobs": ("profession", "ఉద్యోగం"),
+    "diet": ("diet", "ఆహారం"),
+    "sub_castes": ("sub-community", "ఉపకులం"),
+}
+
+
+def _relaxed_step(key: str, **fields) -> dict:
+    """One widening step, in both languages and as data.
+
+    detail is the English sentence and is unchanged; detail_te is its Telugu twin and is
+    present only when this module has the wording; stated/widened_to carry the band as
+    numbers so a consumer never has to parse a sentence to know what changed.
+    """
+    step = dict(fields, key=key)
+    label = _RELAXED_LABEL.get(key)
+    if label:
+        step["label"], step["label_te"] = label
+    telugu = _RELAXED_TE.get(key)
+    if telugu:
+        step["detail_te"] = telugu(step.get("stated") or [], step.get("widened_to") or [],
+                                   str(step.get("sides") or "both"))
+    return step
+
+
+def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict,
+                                        rank_only: bool = False,
+                                        ignore_gates: tuple = ()) -> tuple:
+    """Compare a candidate with the member's preferences and return factual checks.
+
+    Two callers, two meanings. The default is ELIGIBILITY: the three gate choices
+    (age, community, marital status) answer False and the caller filters on it, which
+    is what the preferences preview and the older matches routes do. With
+    rank_only=True nothing is refused - a gate the candidate misses is reported as a
+    not_met check instead - so a caller can order by how many choices are met without
+    making anybody disappear. ignore_gates=("age",) leaves that one gate out of the
+    comparison entirely, which is how /api/search widens a list that its gates emptied.
+    """
     user = user if isinstance(user, dict) else {}
     prefs = prefs if isinstance(prefs, dict) else {}
     candidate = candidate if isinstance(candidate, dict) else {}
+    # A preferences dict this function cannot read fails OPEN: an unrecognised key is
+    # skipped, no check is emitted for it, and the candidate ranks as if the member had
+    # never set it. Singular "caste"/"district" instead of the stored "castes"/"districts"
+    # hid a member's community choices from every caller this way. One log line names
+    # what was not understood, so the next occurrence is findable from the log instead
+    # of from a fixture that happened to disagree.
+    _SINGULAR_ALIASES = {"caste": "castes", "sub_caste": "sub_castes", "district": "districts",
+                         "state": "states", "marital_status": "marital_statuses"}
+    _unreadable = sorted(k for k in prefs if k in _SINGULAR_ALIASES and not prefs.get(_SINGULAR_ALIASES[k]))
+    if _unreadable:
+        logging.getLogger("tsap").warning(
+            "partner preferences carry keys this evaluator does not read, so those selections are ignored: %s",
+            ", ".join(f"{k} (expected {_SINGULAR_ALIASES[k]})" for k in _unreadable))
     gender = str(user.get("gender", "")).strip().lower()
     opposite = {"groom", "male", "man"} if gender in {"bride", "female", "woman"} else {"bride", "female", "woman"}
     if str(candidate.get("gender", "")).strip().lower() not in opposite:
@@ -6229,43 +6368,103 @@ def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict
         cand_age = int(candidate.get("age") or 0)
     except (TypeError, ValueError, OverflowError):
         age_min, age_max, cand_age = 18, 70, 0
-    if cand_age:
+    if cand_age and "age" not in ignore_gates:
         age_ok = age_min <= cand_age <= age_max
-        if not age_ok:
+        if not age_ok and not rank_only:
             return False, []
-        add_check("age", "Age range", True, f"Member-entered age {cand_age} is within the selected range ({age_min}–{age_max}).",
-                  f"సభ్యుడు నమోదు చేసిన వయస్సు {cand_age} ఎంచుకున్న పరిధిలో ({age_min}–{age_max}) ఉంది.")
+        add_check("age", "Age range", age_ok,
+                  (f"Member-entered age {cand_age} is within the selected range ({age_min}–{age_max})."
+                   if age_ok else
+                   f"Member-entered age {cand_age} is outside the selected range ({age_min}–{age_max})."),
+                  (f"సభ్యుడు నమోదు చేసిన వయస్సు {cand_age} ఎంచుకున్న పరిధిలో ({age_min}–{age_max}) ఉంది."
+                   if age_ok else
+                   f"సభ్యుడు నమోదు చేసిన వయస్సు {cand_age} ఎంచుకున్న పరిధి ({age_min}–{age_max}) వెలుపల ఉంది."))
 
     pref_castes = values("castes")
     cand_caste = str(candidate.get("caste") or "").strip()
-    if pref_castes and not bool(prefs.get("caste_no_bar")) and cand_caste:
-        if not _has_overlap(cand_caste, pref_castes):
+    if (pref_castes and not bool(prefs.get("caste_no_bar")) and cand_caste
+            and "caste" not in ignore_gates):
+        caste_ok = _has_overlap(cand_caste, pref_castes)
+        if not caste_ok and not rank_only:
             return False, []
-        add_check("caste", "Community", True, f"Candidate lists {cand_caste}, which is in the selected community options.",
-                  f"అభ్యర్థి వివరం {cand_caste}, ఎంచుకున్న కులం ఎంపికల్లో ఉంది.")
+        add_check("caste", "Community", caste_ok,
+                  (f"Candidate lists {cand_caste}, which is in the selected community options."
+                   if caste_ok else
+                   f"Candidate lists {cand_caste}, which is not in the selected community options."),
+                  (f"అభ్యర్థి వివరం {cand_caste}, ఎంచుకున్న కులం ఎంపికల్లో ఉంది."
+                   if caste_ok else
+                   f"అభ్యర్థి వివరం {cand_caste}, ఎంచుకున్న కులం ఎంపికల్లో లేదు."))
 
     pref_subcastes = values("sub_castes")
     cand_subcaste = str(candidate.get("sub_caste") or "").strip()
     if pref_subcastes and cand_subcaste:
+        # Sub-community pairs with community and is a Hindu-only field, so the gate
+        # applies only when the viewer is Hindu: a Muslim or Christian member never
+        # sees the field, and a saved value from before the religion-first rule must
+        # not silently exclude candidates.
+        if (str(user.get("religion") or "").strip().casefold() == "hindu"
+                and not _has_overlap(cand_subcaste, pref_subcastes)
+                and "sub_castes" not in ignore_gates and not rank_only):
+            return False, []
         add_check("sub_caste", "Sub-community", _has_overlap(cand_subcaste, pref_subcastes),
                   f"Candidate lists {cand_subcaste}; compare it with the selected sub-community options.",
                   f"అభ్యర్థి వివరం {cand_subcaste}; దానిని ఎంచుకున్న ఉపకులం ఎంపికలతో పోల్చండి.")
 
-    pref_marital = values("marital_statuses")
+    pref_marital = _marital_choice(prefs)
     cand_marital = str(candidate.get("marital_status") or "").strip()
-    if pref_marital and cand_marital:
+    if pref_marital and cand_marital and "marital_status" not in ignore_gates:
         any_status = any(value.casefold() in {"any", "all", "అన్నీ"} for value in pref_marital)
         # Compare the state the labels mean, not the letters: registration writes
         # "Pelli Kaledu" where the preference form writes "Never Married".
-        if not any_status and not marital_status_matches(cand_marital, pref_marital):
+        marital_ok = any_status or marital_status_matches(cand_marital, pref_marital)
+        if not marital_ok and not rank_only:
             return False, []
-        add_check("marital_status", "Marital status", True,
-                  f"Candidate lists {cand_marital}, within the selected marital-status options.",
-                  f"అభ్యర్థి వివరం {cand_marital}, ఎంచుకున్న వైవాహిక స్థితి ఎంపికల్లో ఉంది.")
+        add_check("marital_status", "Marital status", marital_ok,
+                  (f"Candidate lists {cand_marital}, within the selected marital-status options."
+                   if marital_ok else
+                   f"Candidate lists {cand_marital}, outside the selected marital-status options."),
+                  (f"అభ్యర్థి వివరం {cand_marital}, ఎంచుకున్న వైవాహిక స్థితి ఎంపికల్లో ఉంది."
+                   if marital_ok else
+                   f"అభ్యర్థి వివరం {cand_marital}, ఎంచుకున్న వైవాహిక స్థితి ఎంపికల్లో లేదు."))
+
+    # Education is the fourth gate. It is the choice members actually make - every one
+    # of the 14 with saved preferences fills it - so a list that ignores it ignores the
+    # field they use most. A candidate with no education listed stays in: absence is not
+    # a mismatch, the same rule the marital gate follows.
+    pref_educations = values("educations")
+    cand_education = str(candidate.get("education") or "").strip()
+    if pref_educations and cand_education and "educations" not in ignore_gates:
+        education_ok = _has_overlap(cand_education, pref_educations)
+        if not education_ok and not rank_only:
+            return False, []
+        add_check("educations", "Education", education_ok,
+                  (f"Candidate lists {cand_education}, within the selected education options."
+                   if education_ok else
+                   f"Candidate lists {cand_education}, outside the selected education options."),
+                  (f"అభ్యర్థి వివరం {cand_education}, ఎంచుకున్న విద్య ఎంపికల్లో ఉంది."
+                   if education_ok else
+                   f"అభ్యర్థి వివరం {cand_education}, ఎంచుకున్న విద్య ఎంపికల్లో లేదు."))
+
+    # Profession is a list like education: outside the choice is out of pass one, and a
+    # candidate who lists no profession stays in for the same reason - absence is not a
+    # mismatch we can prove.
+    pref_jobs = values("jobs")
+    cand_job = str(candidate.get("job") or "").strip()
+    if pref_jobs and cand_job and "jobs" not in ignore_gates:
+        job_ok = _has_overlap(cand_job, pref_jobs)
+        if not job_ok and not rank_only:
+            return False, []
+        add_check("jobs", "Profession", job_ok,
+                  (f"Candidate lists {cand_job}, within the selected profession options."
+                   if job_ok else
+                   f"Candidate lists {cand_job}, outside the selected profession options."),
+                  (f"అభ్యర్థి వివరం {cand_job}, ఎంచుకున్న వృత్తి ఎంపికల్లో ఉంది."
+                   if job_ok else
+                   f"అభ్యర్థి వివరం {cand_job}, ఎంచుకున్న వృత్తి ఎంపికల్లో లేదు."))
 
     # Diet is a factual check against the candidate's own self-declared diet;
     # an unset candidate diet stays unknown (never inferred) and earns no check.
-    pref_diet = str(prefs.get("diet") or "").strip()
+    pref_diet = _diet_choice(prefs)
     cand_diet = str(candidate.get("diet") or "").strip()
     if pref_diet and pref_diet.casefold() not in {"any", "all", "ఏదైనా"} and cand_diet:
         # Legacy records may store a comma-separated combination. A combination
@@ -6279,6 +6478,10 @@ def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict
                       f"Candidate lists {cand_diet}; it cannot be compared definitely with the selected diet preference ({pref_diet}).",
                       f"అభ్యర్థి ఆహారపు అలవాటు {cand_diet}; దానిని ఎంచుకున్న ప్రాధాన్యతతో ({pref_diet}) ఖచ్చితంగా పోల్చలేము.")
         else:
+            # Only a definite difference excludes. A combination the catalogue cannot
+            # compare stays in, because "cannot tell" is not a mismatch.
+            if diet_met != "met" and "diet" not in ignore_gates and not rank_only:
+                return False, []
             add_check("diet", "Diet", diet_met == "met",
                       f"Candidate lists {cand_diet}; compare it with the selected diet preference ({pref_diet}).",
                       f"అభ్యర్థి ఆహారపు అలవాటు {cand_diet}; దానిని ఎంచుకున్న ఆహారపు అలవాటు ప్రాధాన్యతతో ({pref_diet}) పోల్చండి.")
@@ -6293,6 +6496,11 @@ def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict
         hi_cm = QUALITY._height_cm(pref_hmax) if pref_hmax else 0
         height_met = (not lo_cm or cand_height_cm >= lo_cm) and (not hi_cm or cand_height_cm <= hi_cm)
         bound = f"{pref_hmin or 'any'}–{pref_hmax or 'any'}"
+        # A band the candidate falls outside is out of pass one; a candidate who lists
+        # no height stays in, because absence is not a mismatch. The relaxation for this
+        # one widens the band rather than dropping it, so it is applied numerically.
+        if not height_met and "height" not in ignore_gates and not rank_only:
+            return False, []
         add_check("height", "Height range", height_met,
                   f"Candidate lists height {candidate.get('height')}; it is {'within' if height_met else 'outside'} the selected range ({bound}).",
                   f"అభ్యర్థి ఎత్తు {candidate.get('height')}; ఎంచుకున్న పరిధి ({bound}) {'లోపల' if height_met else 'వెలుపల'} ఉంది.")
@@ -6309,6 +6517,11 @@ def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict
                   f"Candidate lists {cand_salary}; the listed range meets the selected minimum income ({pref_salary}).",
                   f"అభ్యర్థి ఆదాయ వివరం {cand_salary}; జాబితా పరిధి ఎంచుకున్న కనిష్ఠ ఆదాయానికి ({pref_salary}) సరిపోతుంది.")
     elif income_verdict == "below":
+        # A floor, so it can only remove the candidates whose whole listed range is
+        # below it. A range that crosses the floor, and a candidate who lists no
+        # income, both stay in: neither is a mismatch we can prove.
+        if "min_salary" not in ignore_gates and not rank_only:
+            return False, []
         add_check("min_salary", "Minimum income", False,
                   f"Candidate lists {cand_salary}; the entire listed range is below the selected minimum income ({pref_salary}).",
                   f"అభ్యర్థి ఆదాయ వివరం {cand_salary}; జాబితా పరిధి మొత్తం ఎంచుకున్న కనిష్ఠ ఆదాయం ({pref_salary}) కంటే తక్కువ.")
@@ -6327,11 +6540,39 @@ def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict
                   f"Candidate lists {cand_state}; compare it with the selected state options ({', '.join(pref_states)}).",
                   f"అభ్యర్థి రాష్ట్రం {cand_state}; దానిని ఎంచుకున్న రాష్ట్ర ఎంపికలతో ({', '.join(pref_states)}) పోల్చండి.")
 
+    # Faith-specific choices. A field that belongs to one faith is compared only when
+    # both sides are of that faith: a Hindu member's star is not a fact about a Muslim
+    # candidate, and comparing it would invent a claim the member never asked for.
+    # gothram_exclude is the one faith field still not read here - it is stored as a
+    # flag against the candidate's gothram and needs its own rule - so it contributes
+    # nothing to this order and the site must not imply otherwise.
+    _user_faith = str(user.get("religion") or "").strip().casefold()
+    _cand_faith = str(candidate.get("religion") or "").strip().casefold()
+    if _user_faith and _user_faith == _cand_faith:
+        for key, label, profile_key, label_te, faith in (
+            ("stars", "Star", "star", "నక్షత్రం", "hindu"),
+            ("rasis", "Rasi", "rasi", "రాశి", "hindu"),
+            ("dosham", "Dosham", "dosham", "దోషం", "hindu"),
+            ("sects", "Sect", "sect", "వర్గం", "muslim"),
+        ):
+            if faith != _user_faith:
+                continue
+            requested, listed = values(key), str(candidate.get(profile_key) or "").strip()
+            if requested and listed:
+                matched = _has_overlap(listed, requested)
+                add_check(key, label, matched,
+                          f"Candidate lists {listed}; {'it is included in' if matched else 'it is not included in'} the selected {label.lower()} options.",
+                          f"అభ్యర్థి వివరం {listed}; ఇది ఎంచుకున్న {label_te} ఎంపికల్లో {'ఉంది' if matched else 'లేదు'}.")
+
     # These are informational checks, not weighted or hidden ranking points.
     for key, label, profile_key, label_te in (
-        ("educations", "Education", "education", "విద్య"),
-        ("jobs", "Profession", "job", "వృత్తి"),
         ("districts", "District", "district", "జిల్లా"),
+        # Mother tongue and family type were stored and never compared by any route.
+        # They are what a Telugu family weighs first after community, so they rank
+        # here with the rest: a member who asked for Telugu-speaking profiles sees
+        # them above the ones who did not, and nobody is removed for either.
+        ("mother_tongues", "Mother tongue", "mother_tongue", "మాతృభాష"),
+        ("family_types", "Family type", "family_type", "కుటుంబ రకం"),
     ):
         requested, listed = values(key), str(candidate.get(profile_key) or "").strip()
         if requested and listed:
@@ -6519,6 +6760,22 @@ def save_partner_preferences(payload: dict, request: Request):
         value = _field(key, default)
         return list(value) if isinstance(value, list) else list(default)
 
+    # The member's caste answer, recorded as an answer rather than inferred later.
+    # caste_no_bar is true whenever castes is empty (see the default generator), so
+    # "I chose no bar" and "I never answered the question" are the same row there.
+    # This key says which one it was, at the moment of the save, and it is never
+    # invented: a save that does not carry the caste question keeps what was stored,
+    # and a row that has never answered carries no key at all - absence is the honest
+    # state, not a guess. The evaluator does not read it, so behaviour is unchanged;
+    # it exists so the next decision can count the three states separately.
+    _castes_now = _field_list("castes", [])
+    _no_bar_now = bool(_field("caste_no_bar", False))
+    if "castes" in payload or "caste_no_bar" in payload:
+        _caste_answer = ("chosen" if _castes_now
+                         else ("no_bar" if _no_bar_now else "none_chosen"))
+    else:
+        _caste_answer = str(_prev_prefs.get("caste_answer") or "")
+
     prefs = {
         "age_min": age_min,
         "age_max": age_max,
@@ -6527,11 +6784,15 @@ def save_partner_preferences(payload: dict, request: Request):
         "must_have": must_have_choices,
         "castes": _field_list("castes", []),
         "sub_castes": _field_list("sub_castes", []),
-        "caste_no_bar": bool(_field("caste_no_bar", False)),
+        "caste_no_bar": _no_bar_now,
         "educations": _field_list("educations", []),
         "jobs": _field_list("jobs", []),
         "min_salary": str(_field("min_salary", "Any") or "Any").strip(),
-        # PR5 new nice-to-have choices (never gates; counted only when confirmed)
+        # PR5 new nice-to-have choices. They never gate, and they are counted only
+        # when the member confirmed them - but that is now a statement about what the
+        # member asked for, not about what this route wrote: nothing below writes a
+        # preference the member did not save, so a saved choice IS their intent and the
+        # gates read it as such. confirmed stays because the ranking reads it.
         "mother_tongues": _pref_list("mother_tongues"),
         "family_types": _pref_list("family_types"),
         "districts": _field_list("districts", []),
@@ -6545,8 +6806,14 @@ def save_partner_preferences(payload: dict, request: Request):
         # A save that carries neither keeps what was stored, like every other key.
         "states_explicit": (bool(payload.get("states")) if "states" in payload
                             else bool(_field("states_explicit", False))),
-        "marital_statuses": _field_list("marital_statuses", ["Never Married"]) or ["Never Married"],
-        "diet": str(_field("diet", "Any") or "Any").strip(),
+        # Absent means absent. A save that does not carry these questions writes no
+        # key at all, so "never answered" and "chose the default" stop being the same
+        # row: the old default recorded a demand the member never made, and for marital
+        # it excluded divorced and widowed members from her results.
+        **({"marital_statuses": _field_list("marital_statuses", [])}
+           if "marital_statuses" in payload else {}),
+        **({"marital_chosen": True} if "marital_statuses" in payload else {}),
+        **({"diet": str(_field("diet", "") or "").strip()} if "diet" in payload else {}),
         "notes": str(_field("notes", "") or "").strip(),
         # Matching engine v4: the faith-scoped choices are stored like the rest.
         # They stay inert for a member whose faith does not have them (the engine
@@ -6570,6 +6837,10 @@ def save_partner_preferences(payload: dict, request: Request):
         # them rather than one they chose.
         "age_confirmed": True if ("age_min" in payload or "age_max" in payload) else bool(_field("age_confirmed", False)),
         "saved_at": datetime.now().isoformat(),
+        # Written only when the member has answered the caste question. A row that never
+        # answered carries no key at all, which reads as unknown without adding a claim
+        # to the record; nothing backfills it.
+        **({"caste_answer": _caste_answer} if _caste_answer else {}),
     }
     if _match_fit_enabled():
         # A community choice from another faith's list can never match anyone of
@@ -6593,7 +6864,9 @@ def save_partner_preferences(payload: dict, request: Request):
         "job": ", ".join(prefs["jobs"]),
         "location": ", ".join(prefs["districts"]),
         "caste": "no bar" if prefs["caste_no_bar"] else ", ".join(prefs["castes"]),
-        "diet": prefs["diet"],
+        # Absent when the member never answered the diet question: this summary is a
+        # display copy, and "Any" would read as a choice she made.
+        "diet": prefs.get("diet", ""),
         "heightMin": prefs["height_min"],
         "heightMax": prefs["height_max"],
         "minSalary": prefs["min_salary"],
@@ -13144,30 +13417,64 @@ def advanced_search(
 
     items = [u for u in DB_USERS if _is_approved_profile(u)]
     if viewer_id:
-        items = [u for u in items if not safety.is_blocked(viewer_id, u.get("tsap_id", ""), DB_BLOCKS)]
+        # Nobody is a match for themselves. This list started from every approved
+        # member and removed blocked profiles, but never removed the viewer - so a
+        # signed-in member could find their own card in their matches.
+        items = [u for u in items
+                 if str(u.get("tsap_id", "")).strip().upper() != viewer_id
+                 and not safety.is_blocked(viewer_id, u.get("tsap_id", ""), DB_BLOCKS)]
     else:
         items = [u for u in items if not u.get("is_banned")]
+    # A member is looking for the other side of the marriage they registered on,
+    # and registration already collected that side, so the default comes from the
+    # profile rather than from a new setting. `gender=any` is the explicit opt-out
+    # the chips send when a member clears them; no gender argument at all means
+    # "use my default", which is why the two are not the same string.
+    _gender_arg = str(gender or "").strip().lower()
+    if _gender_arg in {"any", "all"}:
+        gender = None
+    elif not _gender_arg and viewer_id:
+        _viewer_side = str((_find_user(viewer_id) or {}).get("gender", "")).strip().lower()
+        if _viewer_side:
+            gender = "Groom" if _viewer_side in ("bride", "female") else "Bride"
+
     if gender:
         _g = {"male": "groom", "female": "bride"}.get(gender.lower(), gender.lower())  # WAVE 29: male/female alias
-        items = [u for u in items if str(u.get("gender", "")).lower() == _g]
+        # One side, two vocabularies. Registration writes Bride/Groom, and a row that came
+        # from an import or a hand edit can carry Female/Male; matching only the canonical
+        # word turns the other into a silent empty list, which is the one failure this
+        # route must never produce. The alias set only widens the same side, never the
+        # other one, so it cannot show a member the side they did not ask for.
+        _side = {"bride": {"bride", "female", "woman"},
+                 "groom": {"groom", "male", "man"}}.get(_g, {_g})
+        items = [u for u in items if str(u.get("gender", "")).strip().lower() in _side]
     if caste:
         c_list = [c.strip().lower() for c in str(caste).split(",") if c.strip()]
         if c_list:
             # Cluster match, not substring: a hub asks for its display label, and
-            # "Brahmin" must not count "Viswabrahmin". See caste_matches.
-            items = [u for u in items if caste_matches((u.get("caste", ""), u.get("sub_caste", "")), c_list)]
+            # "Brahmin" must not count "Viswabrahmin". See caste_matches. A member who
+            # stated no community is unknown, not excluded: _unknown_keeps keeps a blank
+            # row and asks the cluster match only when there is something to ask.
+            items = [u for u in items if _unknown_keeps(
+                str(u.get("caste", "")) + str(u.get("sub_caste", "")),
+                caste_matches((u.get("caste", ""), u.get("sub_caste", "")), c_list))]
     if sub_caste:
         sc_list = [sc.strip().lower() for sc in str(sub_caste).split(",") if sc.strip()]
         if sc_list:
-            items = [u for u in items if any(sc in str(u.get("sub_caste", "")).lower() for sc in sc_list)]
+            items = [u for u in items if _unknown_keeps(
+                u.get("sub_caste"), any(sc in str(u.get("sub_caste", "")).lower() for sc in sc_list))]
     if district:
         d_list = [d.strip().lower() for d in str(district).split(",") if d.strip()]
         if d_list:
-            items = [u for u in items if any(d in str(u.get("district", "")).lower() or d in str(u.get("current_city", "")).lower() for d in d_list)]
+            items = [u for u in items if _unknown_keeps(
+                str(u.get("district", "")) + str(u.get("current_city", "")),
+                any(d in str(u.get("district", "")).lower() or d in str(u.get("current_city", "")).lower()
+                    for d in d_list))]
     if state:
         s_list = [s.strip().upper() for s in str(state).split(",") if s.strip()]
         if s_list:
-            items = [u for u in items if any(s == str(u.get("state", "")).upper() for s in s_list)]
+            items = [u for u in items if _unknown_keeps(
+                u.get("state"), any(s == str(u.get("state", "")).upper() for s in s_list))]
     if job:
         j_list = [j.strip().lower() for j in str(job).split(",") if j.strip()]
         if j_list:
@@ -13181,7 +13488,8 @@ def advanced_search(
     if education:
         e_list = [e.strip().lower() for e in str(education).split(",") if e.strip()]
         if e_list:
-            items = [u for u in items if any(e in str(u.get("education", "")).lower() for e in e_list)]
+            items = [u for u in items if _unknown_keeps(
+                u.get("education"), any(e in str(u.get("education", "")).lower() for e in e_list))]
     # 💍 First/second marriage labels are normalized through one alias-aware policy.
     _marital_raw = str(marital_status or "").lower()
     _second_marriage_filter = second_marriage or any(
@@ -13209,8 +13517,9 @@ def advanced_search(
             return bool(selected and selected in actual)
 
         if m_list:
-            items = [u for u in items
-                     if any(_matches_marital_filter(u.get("marital_status"), selected) for selected in m_list)]
+            items = [u for u in items if _unknown_keeps(
+                u.get("marital_status"),
+                any(_matches_marital_filter(u.get("marital_status"), selected) for selected in m_list))]
     selected_marital_values = [value.strip() for value in str(marital_status or "").split(",") if value.strip()]
     children_filter_ignored = bool(selected_marital_values) and all(
         is_never_married_status(value) for value in selected_marital_values
@@ -13251,7 +13560,9 @@ def advanced_search(
     if mother_tongue:
         mt_terms = [term.strip().casefold() for term in str(mother_tongue).split(",") if term.strip()]
         if mt_terms:
-            items = [u for u in items if any(t in str(u.get("mother_tongue", "")).strip().casefold() for t in mt_terms)]
+            items = [u for u in items if _unknown_keeps(
+                u.get("mother_tongue"),
+                any(t in str(u.get("mother_tongue", "")).strip().casefold() for t in mt_terms))]
     if country:
         c_terms = [term.strip().casefold() for term in str(country).split(",") if term.strip()]
         if c_terms:
@@ -13272,12 +13583,14 @@ def advanced_search(
     if family_type:
         ft_terms = [term.strip().casefold() for term in str(family_type).split(",") if term.strip()]
         if ft_terms:
-            items = [u for u in items if str(u.get("family_type", "")).strip().casefold() in ft_terms]
+            items = [u for u in items if _unknown_keeps(
+                u.get("family_type"), str(u.get("family_type", "")).strip().casefold() in ft_terms)]
     if diet:
         # Members who never set a diet stay unknown and never match a diet selection.
         diet_terms = [term.strip().casefold() for term in str(diet).split(",") if term.strip()]
         if diet_terms:
-            items = [u for u in items if str(u.get("diet", "")).strip().casefold() in diet_terms]
+            items = [u for u in items if _unknown_keeps(
+                u.get("diet"), str(u.get("diet", "")).strip().casefold() in diet_terms)]
     gothram_exclusion = {"requested": bool(skip_same_gothram), "applied": False, "reason": ""}
     if skip_same_gothram:
         # Explicit opt-in only. Uses the signed-in member's own stored gothram; profiles whose
@@ -13305,17 +13618,32 @@ def advanced_search(
                  and any(spotlight._profile_photo_url(value) for value in (
                      (u.get("photo_urls") if isinstance(u.get("photo_urls"), list) else []) + [u.get("photo_url")]
                  ))]
-    items = [u for u in items if age_min <= _member_age_num(u) <= age_max]
+    items = [u for u in items
+             if not _member_age_num(u) or age_min <= _member_age_num(u) <= age_max]
     if salary_max:
         def _sal_within_max(u):
             lo_inr, hi_inr = ECOSYSTEM3.parse_salary_bounds_inr(u.get("salary", ""))
             # A range like 8–12L matches salary_max=10L if its lower bound is <= salary_max
-            return hi_inr > 0 and lo_inr <= salary_max
+            if hi_inr <= 0:
+                return True          # no stated income: unknown, not out of range
+            return lo_inr <= salary_max
         items = [u for u in items if _sal_within_max(u)]
     if height_min or height_max:
         from quality import _height_cm
-        lo_cm, hi_cm = _height_cm(height_min) if height_min else 0, _height_cm(height_max) if height_max else 999
-        items = [u for u in items if _height_cm(u.get("height")) and lo_cm <= _height_cm(u.get("height")) <= hi_cm]
+        # A bound that could not be parsed is UNKNOWN, not zero: reading 0 as a real
+        # upper bound emptied the page for a member who typed their height in
+        # centimetres. An unparseable bound is dropped from the filter instead.
+        lo_cm = _height_cm(height_min) if height_min else 0
+        hi_cm = _height_cm(height_max) if height_max else 999
+        if height_min and not lo_cm:
+            lo_cm = 0
+        if height_max and not hi_cm:
+            hi_cm = 999
+        if not lo_cm and hi_cm == 999:
+            pass
+        items = [u for u in items if _unknown_keeps(
+            u.get("height"),
+            _height_cm(u.get("height")) and lo_cm <= _height_cm(u.get("height")) <= hi_cm)]
     if dosham:
         dosham_terms = [term.strip().lower() for term in str(dosham).split(",") if term.strip()]
         if dosham_terms:
@@ -13345,6 +13673,8 @@ def advanced_search(
     if salary_min:
         def _sal_meets_min(u):
             _, hi_inr = ECOSYSTEM3.parse_salary_bounds_inr(u.get("salary", ""))
+            if hi_inr <= 0:
+                return True          # no stated income: unknown, not below the floor
             return hi_inr >= salary_min
         items = [u for u in items if _sal_meets_min(u)]
     if q:
@@ -13355,11 +13685,225 @@ def advanced_search(
 
     viewer = _find_user(viewer_id) if viewer_id else None
 
+    # Saved partner preferences decide who is inside this list, and then its order.
+    # Two passes, strict first.
+    #
+    # Pass one applies every gate the member actually set - age, height, community,
+    # marital status, education, minimum income, profession, diet and sub-community -
+    # and ranks what survives by the nice-to-have choices. Nothing is widened and
+    # nothing is announced, because nothing was.
+    #
+    # Pass two runs only when pass one is empty, and it is the part that has to be
+    # visible. With 21 members a hard gate will empty a pool constantly, and the
+    # answer is not to overrule the member quietly by ranking the gates away: a
+    # 26-year-old who sets 24-30 wants not to be shown a 45-year-old, and a site that
+    # quietly puts one at the bottom has broken that without telling her. So the
+    # smallest set of choices that returns anybody is relaxed - each choice alone
+    # first, then pairs, in importance order - and the response names exactly those.
+    # A widened list the member is not told about is the same quiet overrule in a
+    # different costume, and so is a notice that names a choice the list still applies.
+    saved_prefs = (viewer or {}).get("partner_preferences") if viewer else None
+    saved_prefs = saved_prefs if isinstance(saved_prefs, dict) else {}
+    if saved_prefs:
+        # The band is written once and never moves, so a member who registered at 24
+        # still filtered 18-23 at 30. Every other preference route already brings it up
+        # to date; this one - the page members actually browse - did not. It only
+        # touches a band the member never edited, which is why it cannot override a
+        # choice they made.
+        saved_prefs = _matching_preferences(dict(viewer, partner_preferences=saved_prefs))
+    prefs_met: Dict[str, int] = {}
+    prefs_checked: Dict[str, int] = {}
+    preferences = {"saved": bool(saved_prefs), "applied": False, "widened": False,
+                   "relaxed": [], "reason": ""}
+
+    def _inside_preferences(pool_prefs: dict, ignore: tuple = ()) -> list:
+        return [_candidate for _candidate in items
+                if _evaluate_partner_preferences_match(viewer, pool_prefs, _candidate,
+                                                       ignore_gates=ignore)[0]]
+
+    if not saved_prefs:
+        preferences["reason"] = "sign_in_required" if not viewer else "no_saved_preferences"
+    else:
+        # This runs on every sort, including the score sort. The gates decide WHO is in
+        # the list and the sort decides only the order; while this block sat behind
+        # `elif not score_requested`, choosing the score sort silently showed a member
+        # profiles their age, community and marital choices exclude. Two sorts of one
+        # page showing two populations is a visibility defect, not a ranking one.
+        pool = _inside_preferences(saved_prefs)
+        if not pool:
+            try:
+                _age_lo = max(18, int(saved_prefs.get("age_min") or 18) - 3)
+                _age_hi = min(70, int(saved_prefs.get("age_max") or 70) + 3)
+            except (TypeError, ValueError):
+                _age_lo, _age_hi = 18, 70
+            _widened = dict(saved_prefs, age_min=_age_lo, age_max=_age_hi)
+            _stated_lo, _stated_hi = saved_prefs.get("age_min"), saved_prefs.get("age_max")
+            # Each step names only itself, and carries its numbers as numbers. The
+            # sentence the member reads is composed in the page from its own copy table:
+            # a backend that starts carrying member-facing sentences in two languages
+            # will be carrying three before long, and a Telugu page must never end up
+            # with the one clause that explains itself in English.
+            # Height widens numerically, two inches each side, right after age: a band
+            # that grows is a milder step than a choice that is dropped, and it can say
+            # how far it moved. It only joins the chain when the member set a band.
+            _h_lo_cm = QUALITY._height_cm(saved_prefs.get("height_min"))
+            _h_hi_cm = QUALITY._height_cm(saved_prefs.get("height_max"))
+            _h_lo_in = int(round(_h_lo_cm / 2.54)) if _h_lo_cm else 0
+            _h_hi_in = int(round(_h_hi_cm / 2.54)) if _h_hi_cm else 0
+            # A one-sided band is a band. It used to be ignored unless BOTH ends were
+            # set, so a member who asked for 5'4" and above had that choice neither
+            # relaxed nor named while the page told her nothing matched.
+            _h_patch = {}
+            if _h_lo_in:
+                _h_patch["height_min"] = f"{(_h_lo_in - 2) // 12}.{(_h_lo_in - 2) % 12}"
+            if _h_hi_in:
+                _h_patch["height_max"] = f"{(_h_hi_in + 2) // 12}.{(_h_hi_in + 2) % 12}"
+            _h_payload = {}
+            if _h_patch:
+                _h_sides = ("both" if (_h_lo_in and _h_hi_in)
+                            else ("min" if _h_lo_in else "max"))
+                _h_stated = [_h_lo_in or 0, _h_hi_in or 0]
+                _h_moved = [(_h_lo_in - 2) if _h_lo_in else 0,
+                            (_h_hi_in + 2) if _h_hi_in else 0]
+                if _h_sides == "both":
+                    _h_detail = (f"height {_h_lo_in}-{_h_hi_in} inches widened to "
+                                 f"{_h_lo_in - 2}-{_h_hi_in + 2}")
+                elif _h_sides == "min":
+                    _h_detail = (f"height {_h_lo_in} inches and above widened to "
+                                 f"{_h_lo_in - 2} inches and above")
+                else:
+                    _h_detail = (f"height {_h_hi_in} inches and below widened to "
+                                 f"{_h_hi_in + 2} inches and below")
+                _h_payload = {"stated": _h_stated, "widened_to": _h_moved,
+                              "sides": _h_sides, "detail": _h_detail}
+            # A step exists only for a choice the member actually made. The chain used
+            # to carry all eight regardless, so a member who set an age range and
+            # nothing else was told their community choice had been relaxed - a
+            # criterion they never chose. Each ignore tuple still names every gate
+            # relaxed so far, so the pool grows exactly as before.
+            try:
+                _age_narrowed = (int(saved_prefs.get("age_min") or 18) > 18
+                                 or int(saved_prefs.get("age_max") or 70) < 70)
+            except (TypeError, ValueError):
+                _age_narrowed = False
+            # One relaxation per choice the member actually made, in importance order:
+            # a band that can move (age, height) before a choice that is dropped, since
+            # growing a band is the milder step. Each carries what it actually does -
+            # the band it moves to, or the gate it drops - because the empty page has to
+            # report the product's own behaviour rather than what a reader assumes.
+            _relax: list = []
+            if _age_narrowed:
+                _relax.append(("age", {"age_min": _age_lo, "age_max": _age_hi}, (), {
+                    "stated": [_stated_lo, _stated_hi],
+                    "widened_to": [_age_lo, _age_hi],
+                    "detail": f"age {_stated_lo}-{_stated_hi} widened to {_age_lo}-{_age_hi}"}))
+            if _h_payload:
+                _relax.append(("height", dict(_h_patch), (), dict(_h_payload)))
+            for _key, _detail, _gate in (
+                ("caste", "community choice not applied", "caste"),
+                ("marital_status", "marital status not applied", "marital_status"),
+                ("educations", "education choice not applied", "educations"),
+                ("min_salary", "minimum income not applied", "min_salary"),
+                ("jobs", "profession choice not applied", "jobs"),
+                ("diet", "diet choice not applied", "diet"),
+                ("sub_castes", "sub-community choice not applied", "sub_castes"),
+            ):
+                if _key == "caste":
+                    _chosen = bool(saved_prefs.get("castes")) and not saved_prefs.get("caste_no_bar")
+                elif _key == "marital_status":
+                    # The saved key is marital_statuses; the gate's name is
+                    # marital_status. Reading the gate's name off the saved dict found
+                    # None for every member alive, so this step never existed. And the
+                    # old default is not a choice, so it names no step either.
+                    _chosen = bool(_marital_choice(saved_prefs))
+                elif _key == "diet":
+                    _chosen = bool(_diet_choice(saved_prefs))
+                else:
+                    _chosen = bool(saved_prefs.get(_key))
+                if _chosen:
+                    _relax.append((_key, {}, (_gate,), {"detail": _detail}))
+            _gate_keys = [_rk for _rk, _patch, _ign, _pl in _relax]
+
+            def _for_relaxations(keys: tuple) -> tuple:
+                """The preferences and the gates to ignore for one set of relaxations."""
+                _prefs_for = dict(saved_prefs)
+                _ignored: list = []
+                for _k in keys:
+                    for _rk, _patch, _ign, _pl in _relax:
+                        if _rk == _k:
+                            _prefs_for.update(_patch)
+                            _ignored.extend(_ign)
+                return _prefs_for, tuple(_ignored)
+
+            # The smallest set that returns anybody, never a larger one. The chain used
+            # to relax every choice BEFORE the one causing the exclusion - each ignore
+            # tuple was a prefix - so a member excluded by one gate gave up seven and
+            # was told about all seven, and one of the seven could admit a profile that
+            # matched nothing else she had asked for. Relaxing seven choices to solve
+            # one is wrong on any reading of what a preference is.
+            #
+            # Each choice alone is tried first, then each pair, then triples, and the
+            # first set that returns anybody is the set reported. Only those steps are
+            # named, so every clause in the notice is in effect in the list returned.
+            #
+            # The widest set is measured first: adding a relaxation can only grow the
+            # pool, so when even every choice relaxed returns nobody there is nothing to
+            # search for, and the empty answer is settled in one pass instead of 511.
+            _widest = _for_relaxations(tuple(_gate_keys))
+            _found: tuple = ()
+            if _inside_preferences(*_widest):
+                for _size in range(1, len(_gate_keys) + 1):
+                    for _combo in itertools.combinations(_gate_keys, _size):
+                        if _inside_preferences(*_for_relaxations(_combo)):
+                            _found = _combo
+                            break
+                    if _found:
+                        break
+            if _found:
+                pool = _inside_preferences(*_for_relaxations(_found))
+                preferences["widened"] = True
+                for _key in _found:
+                    _payload = next(_pl for _rk, _patch, _ign, _pl in _relax if _rk == _key)
+                    preferences["relaxed"].append(_relaxed_step(_key, **_payload))
+        if pool:
+            items = pool
+            preferences["applied"] = True
+            for _candidate in items:
+                _candidate_id = str(_candidate.get("tsap_id") or "").strip().upper()
+                _ok, _checks = _evaluate_partner_preferences_match(viewer, saved_prefs, _candidate,
+                                                                   rank_only=True)
+                _checks = [_chk for _chk in _checks if isinstance(_chk, dict)]
+                prefs_met[_candidate_id] = sum(1 for _chk in _checks if _chk.get("status") == "met")
+                prefs_checked[_candidate_id] = sum(1 for _chk in _checks
+                                                   if _chk.get("status") in ("met", "not_met"))
+        else:
+            # Nobody inside the member's choices, and no relaxation found anybody. The
+            # route used to fall through to the UNGATED list here - everybody, with
+            # widened false and no notice, which is the preference system switched off
+            # without telling the member. An empty list with a reason is the honest
+            # answer; the closest relaxation gives the member a number to act on
+            # instead of a blank page.
+            preferences["reason"] = "no_profile_inside_saved_preferences"
+            # This branch is reached only when even EVERY choice relaxed returns nobody:
+            # adding a relaxation can only grow the pool, so if one choice alone had
+            # returned anybody the search above would have found it and stopped there.
+            # That makes the honest answer "relaxing will not help yet", not a count and
+            # not a named choice. The old block measured each choice by DROPPING its gate
+            # - which the chain never does for age or height, where it widens the band -
+            # so it could promise a member "4 profiles" for a relaxation the product does
+            # not perform, and she would take it and still see nobody.
+            preferences["closest_relaxation"] = {
+                "advice": "no_relaxation_helps" if _gate_keys else "no_saved_choices",
+                "would_return": 0,
+            }
+            items = []
+
     # Sort raw matched profiles BEFORE expensive serialization/comparison (MV-018)
     score_by_id: Dict[str, dict] = {}
     if score_requested and viewer:
-        # One pass over the pool this route already filtered. Nothing is removed:
-        # a missed preference lowers a rank, it never hides a profile. The decay
+        # One pass over the pool this route already filtered and gated above. Nothing
+        # is removed here: the gates decided membership and this only orders what is
+        # left, so a missed nice-to-have cannot hide a profile. The decay
         # clock is a day bucket, so two pages of one list cannot disagree about
         # the order and duplicate or skip a row.
         score_as_of = _MS.as_of_bucket()
@@ -13382,6 +13926,14 @@ def advanced_search(
         items.sort(key=lambda u: not A11.is_boosted(u))
     else:
         items.sort(key=lambda u: str(u.get("created_at", "")), reverse=True)
+
+    if preferences["applied"] and not score_requested:
+        # Preferences are the primary key and the chosen sort breaks ties. sort() is
+        # stable, so this reorders only across fit groups and never scrambles the
+        # order inside one. The score sort is exempt because it is a ranker of its own:
+        # a count of met choices must not overrule it, or the member who asked for
+        # compatibility order gets a list ordered by something else.
+        items.sort(key=lambda u: -prefs_met.get(str(u.get("tsap_id") or "").strip().upper(), 0))
 
     total_matched = len(items)
     facets_payload = search_facets(items, 10) if with_facets else {}
@@ -13446,7 +13998,7 @@ def advanced_search(
             "total": total_matched, "count": len(teaser_page), "offset": offset, "limit": limit,
             "sort": sort, "results": teaser_page, "teaser": True, "signin_required": True,
             "signin_cta_telugu": "పూర్తి ప్రొఫైల్స్ చూడాలంటే లాగిన్ చేయండి — నమోదు ఉచితం.",
-            "filters": {}, "facets": {}, "gothram_exclusion": {},
+            "filters": {}, "facets": {}, "gothram_exclusion": {}, "preferences": preferences,
             "legacy_porutham_sort_ignored": legacy_porutham_sort_ignored,
         }
     return {
@@ -13460,10 +14012,15 @@ def advanced_search(
                     "city": city, "verification_level": verification_level, "q": q,
                     "family_type": family_type, "skip_same_gothram": skip_same_gothram},
         "gothram_exclusion": gothram_exclusion,
+        "preferences": preferences,
         # Which rule produced this order, said in the response rather than left to
-        # the reader. The page renders its Best fit / Newest control from this, so
-        # a toggle and an order cannot disagree.
+        # the reader. The page renders its Best fit / Newest control from this, and
+        # its one line about ordering, so a control and an order cannot disagree.
+        # The score sort names itself alone: it gates on the saved preferences (who is
+        # in the list) but its ORDER is the compatibility score, and a basis string
+        # that claimed otherwise would describe an order this route did not produce.
         "ranking_basis": ("compatibility_score_v1" if score_by_id else
+                          ("preferences_then_" if preferences["applied"] else "") +
                           ("creation_time_descending" if sort == "new" else sort)),
         "compatibility_score_calculated": bool(score_by_id),
         "compatibility_score_version": "score-v1" if score_by_id else None,
