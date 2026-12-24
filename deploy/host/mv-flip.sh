@@ -70,10 +70,21 @@ dry_run(){
   dry "git rev-list read as the repo owner" sudo -u ubuntu git -C /home/ubuntu/shubhalagnam rev-list --count HEAD..HEAD
   dry "liveness check on a pid" sudo kill -0 "$lbp"
   dry_print "pm2 start a colour"
+  # THE ORDER IS THE CHECK. A future edit that puts the page gate back after the stop leaves every
+  # operation still passing while the flip goes back to aborting with a dead backend, so the order is
+  # asserted on the printed output below rather than trusted to the code above staying in this shape.
+  dry_print "tree integrity and postflip page gate on the new front port"
+  dry_print "stop the OLD backend and reload the new store"
   dry_print "pm2 delete a colour"
   dry_print "pm2 save"
   dry_print "systemctl reload caddy"
   dry_print "caddy reload"
+  if awk '/DRY OK   \[[0-9]+\] tree integrity and postflip page gate/{g=NR} /DRY OK   \[[0-9]+\] stop the OLD backend and reload/{s=NR} END{exit !(g && s && g < s)}' "$LOG"; then
+    echo "DRY RUN ORDER OK: the page gate precedes the old-backend stop"
+  else
+    echo "DRY RUN ORDER FAIL: the page gate does not precede the old-backend stop"
+    DRY_FAIL=$((DRY_FAIL+1))
+  fi
   echo "DRY RUN: $DRY_N operations, $DRY_FAIL failed"
   [ "$DRY_FAIL" = "0" ]
 }
@@ -778,6 +789,65 @@ if ! mem_after_ok || ! check_swap_since_baseline; then
   result "did_not_flip" "with the new colour up, MemAvailable or swap failed the pre-flight (MemAvailable must stay >= ${MV_MIN_AVAILABLE_MB_AFTER}MB, no swap-out, swap in use not rising); old backend left serving, new colour removed, Caddy untouched" "$seen"
   exit 1
 fi
+# ---------------------------------------------------------------------------------------------
+# TREE INTEGRITY AND THE PAGE GATE, BEFORE THE OLD BACKEND IS STOPPED.
+#
+# WHY HERE AND NOT AFTER THE START. Both checks read the NEW colour on its own port and touch
+# nothing on the old one, so neither needs the old backend to be dead. Running them after the stop
+# put a 26-second gate (measured 2026-12-24) between the old backend's death and the Caddy move, and
+# if that gate refused, the site was already broken: old colour live, its backend gone, Caddy not yet
+# moved. Before the stop, a refusal is a clean abort with the old colour fully serving. The placement
+# is part of the guard, not an optimisation.
+#
+# THE ORDER THAT MUST NOT CHANGE, and it is not the same for both checks. mv-verify-tree.sh --strict
+# is exact set equality against the tree as unpacked, and ONE driven pass over the routes adds files
+# to .next/server (measured: 805 on 2026-12-22). The page gate IS such a pass. So the strict check
+# runs BEFORE anything drives a route and must never be moved after the gate - it would then fail on
+# the gate's own output and read as a corrupted tree. The post-start manifest check is NON-STRICT
+# (sha256sum -c over the listed files) and tolerates those extra files, so the two are not
+# interchangeable even though both are "the tree matches its manifest".
+#
+# WHAT THE GATE CANNOT SEE HERE: the new backend holds the store as it was at BOOT, before the old
+# colour's flush and before the reload below. A page that rendered a COUNT from the store would be
+# checked against data about to be replaced. The gate's assertions are structural - no <title>, no
+# <h1>, a <select> with zero <option> - and a one-flush difference cannot move any of them. Anyone
+# adding a data assertion to the gate has to know it runs against a pre-flush snapshot.
+# ---------------------------------------------------------------------------------------------
+# TREE INTEGRITY. The tree this flip is about to start was verified against MANIFEST.sha256 when it
+# was unpacked, and not since. On 2026-12-22 that gap was thirty minutes (unpack check 09:31:42Z,
+# flip 10:01:28Z), and nothing else in this script looks at the tree's contents - only at the
+# buildId it serves - so a file edited in place in that window would have flipped clean. The check
+# is the same sha256sum -c over the manifest the tarball carried that build-release.sh runs, so
+# there is one definition of "the tree is the tree", and it refuses before Caddy moves.
+# The backend tree carries no MANIFEST.sha256, so this covers the front tree only; that limit is
+# named here rather than left to be discovered.
+NEW_FRONT_TREE=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['apps'][0].get('cwd',''))" "$NF_ECO" 2>/dev/null)
+if ! /home/ubuntu/bin/mv-verify-tree.sh "${NEW_FRONT_TREE:-/nonexistent-tree}"; then
+  # NOTHING HAS BEEN STOPPED AT THIS POINT, so the pre-stop refusal is the right one: it deletes the
+  # new colour, asserts the old backend still answers, and says in the log that the abort happened
+  # before anything was stopped. The post-stop refuse_tree_integrity restores the old backend from
+  # its eco, which here would start a second one against a port that already has one.
+  refuse_tree_integrity_prestop "$seen"
+fi
+
+# ---------------------------------------------------------------------------------------------
+# POST-FLIP PAGE GATE. Every prerendered route is requested ONCE on the new front's own port, and
+# the FIRST response body is asserted, before Caddy moves. Requesting a stale ISR route triggers a
+# background re-render, so a second request would heal the very defect being looked for: this pass
+# never retries a route. A page that baked an empty state (no <title>, no <h1>, or a <select> with
+# zero <option>) aborts the flip while the old colour is still serving, which it can now do because
+# this pass runs BEFORE the old backend is stopped. The loading WORD is NOT a
+# rule: on 2026-12-22 it matched 21 healthy pages whose policy prose contains it. The pass itself is
+# committed in the repo at deploy/host/mv-postflip-pages.py; the copy here is the one that runs.
+NEW_FRONT=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['apps'][0].get('cwd',''))" "$NF_ECO" 2>/dev/null)
+if [ -z "$NEW_FRONT" ] || [ ! -d "$NEW_FRONT/.next" ]; then
+  refuse_page_gate_no_next_prestop "$seen" "$NEW_FRONT"
+fi
+if ! python3 /home/ubuntu/bin/mv-postflip-pages.py --base "http://127.0.0.1:$NF_PORT" --next-dir "$NEW_FRONT/.next"; then
+  refuse_page_gate_red_prestop "$seen"
+fi
+say "postflip page gate: every prerendered route first response was clean"
+
 write_marker stopping-old-backend false
 OLD_B_PID=$(sudo ss -lptnH "sport = :$OB_PORT" 2>/dev/null | grep -oE 'pid=[0-9]+' | head -1 | cut -d= -f2)
 say "stopping the OLD backend $OLD_B (pid ${OLD_B_PID:-unknown}) BEFORE the Caddy move, so its flush lands while the new colour is still off-traffic"
@@ -841,7 +911,11 @@ v=d.get("file_mtime", d.get("mtime"))
 print("" if v is None else v)' 2>/dev/null)
   if [ -n "${stamp:-}" ]; then
     if python3 -c "import sys; sys.exit(0 if float(sys.argv[1]) >= float(sys.argv[2]) - 2 else 1)" "$stamp" "$OLD_B_EXIT_EPOCH" 2>/dev/null; then
-      say "reload read a store stamped ${stamp} (at or after the old backend's exit ${OLD_B_EXIT_EPOCH})"
+      # The test above allows the store stamp to be up to 2 seconds EARLIER than the exit, because a
+      # flush and a clock read are not the same instant. The old sentence claimed "at or after" and
+      # printed itself on a stamp 0.77s BEFORE the exit: a claim its own numbers refuted. Print the
+      # comparison and the tolerance rather than an assertion the reader has to check by hand.
+      say "reload read a store stamped ${stamp} against the old backend's exit ${OLD_B_EXIT_EPOCH}: $(python3 -c "import sys;a,b=float(sys.argv[1]),float(sys.argv[2]);print(('%.2fs AFTER the exit' % (a-b)) if a>=b else ('%.2fs BEFORE the exit, inside the 2s tolerance' % (b-a)))" "$stamp" "$OLD_B_EXIT_EPOCH" 2>/dev/null || echo 'comparison unavailable')"
     else
       say "WARN reload read a store stamped ${stamp}, BEFORE the old backend exited (${OLD_B_EXIT_EPOCH}); expected only if its flush was skipped, and the superset compare decides whether a write was lost"
     fi
@@ -882,7 +956,16 @@ reload_path(){
   t0=$(date +%s%3N)
   if reload_route; then
     t1=$(date +%s%3N); GAP_MS=$((t1 - t0)); STORE_PATH_USED="reload"
-    say "store reloaded through the route in ${GAP_MS}ms (old backend already stopped, so this IS the API gap)"
+    # TWO DIFFERENT QUANTITIES, LABELLED APART ON PURPOSE. This is the round-trip of the POST to
+    # /api/admin/store/reload on the NEW backend, which can only be issued once that backend already
+    # answers on $NB_PORT - so the public gap has closed before this timer starts. It used to be
+    # printed as "the API gap", and on every reload-path flip that understated the gap by an order of
+    # magnitude: 1,074ms reported against 30,000ms real on 2026-12-24. The public API gap is measured
+    # from OLD_B_EXIT_EPOCH to the first public 200 and printed after the Caddy move. Do not collapse
+    # them back into one field: the restart path's GAP_MS really is stop-to-answer, which is how one
+    # field came to mean two things.
+    say "store path cost: ${GAP_MS}ms (reload route round-trip on $NB_PORT; NOT the public API gap)"
+    say "store path t0_epoch=$((t0/1000)) t1_epoch=$((t1/1000)) (${t0}ms ${t1}ms)"
     return 0
   fi
   GAP_MS=0
@@ -931,38 +1014,6 @@ fi
 
   say "new colour: build $seen, backend on $NB_PORT, caste hub 200 twice"
 
-# ---------------------------------------------------------------------------------------------
-# TREE INTEGRITY. The tree this flip is about to start was verified against MANIFEST.sha256 when it
-# was unpacked, and not since. On 2026-12-22 that gap was thirty minutes (unpack check 09:31:42Z,
-# flip 10:01:28Z), and nothing else in this script looks at the tree's contents - only at the
-# buildId it serves - so a file edited in place in that window would have flipped clean. The check
-# is the same sha256sum -c over the manifest the tarball carried that build-release.sh runs, so
-# there is one definition of "the tree is the tree", and it refuses before Caddy moves.
-# The backend tree carries no MANIFEST.sha256, so this covers the front tree only; that limit is
-# named here rather than left to be discovered.
-NEW_FRONT_TREE=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['apps'][0].get('cwd',''))" "$NF_ECO" 2>/dev/null)
-if ! /home/ubuntu/bin/mv-verify-tree.sh "${NEW_FRONT_TREE:-/nonexistent-tree}"; then
-  # The old backend is already stopped at this point. refuse_tree_integrity restores it and writes
-  # the outcome into the detail string; the body lives in mv-flip-refusals.sh so the test can run it.
-  refuse_tree_integrity "$seen"
-fi
-
-# ---------------------------------------------------------------------------------------------
-# POST-FLIP PAGE GATE. Every prerendered route is requested ONCE on the new front's own port, and
-# the FIRST response body is asserted, before Caddy moves. Requesting a stale ISR route triggers a
-# background re-render, so a second request would heal the very defect being looked for: this pass
-# never retries a route. A page that baked an empty state (no <title>, no <h1>, or a <select> with
-# zero <option>) refuses the flip while the old colour is still serving. The loading WORD is NOT a
-# rule: on 2026-12-22 it matched 21 healthy pages whose policy prose contains it. The pass itself is
-# committed in the repo at deploy/host/mv-postflip-pages.py; the copy here is the one that runs.
-NEW_FRONT=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['apps'][0].get('cwd',''))" "$NF_ECO" 2>/dev/null)
-if [ -z "$NEW_FRONT" ] || [ ! -d "$NEW_FRONT/.next" ]; then
-  refuse_page_gate_no_next "$seen" "$NEW_FRONT"
-fi
-if ! python3 /home/ubuntu/bin/mv-postflip-pages.py --base "http://127.0.0.1:$NF_PORT" --next-dir "$NEW_FRONT/.next"; then
-  refuse_page_gate_red "$seen"
-fi
-say "postflip page gate: every prerendered route first response was clean"
 else
   say "new colour FAILED on $NF_PORT (saw '$seen' expected '$EXPECT') -> nothing flipped, old colour untouched"
   $PM2 delete "$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['apps'][0]['name'])" "$NF_ECO")" >/dev/null 2>&1
@@ -1074,11 +1125,18 @@ fi
 printf '%s\n' "$BAK" > "/home/ubuntu/flip-caddy-backup-${SHA}.path"
 if [ "${MV_HOLD_OLD:-0}" = "1" ] && [ "$pub" = "$EXPECT" ] && [ -n "$api_pub" ]; then
   say "HOLD: public gate passed; old FRONTEND still running on $OF_PORT, old BACKEND already stopped on $OB_PORT before the Caddy move. ROLLBACK FROM HERE = restore Caddy, then restart the old backend from $RB_ECO: a few seconds of API 502, and nothing lost."
-  result "held_awaiting_gates" "public buildId $pub and public /api/health ok on $NF_PORT/$NB_PORT; old frontend still running on $OF_PORT; old backend already stopped before the Caddy move, so a rollback is restore Caddy plus restart $RB_ECO, a few seconds of API 502; store path $STORE_PATH_USED (gap ${GAP_MS}ms); caddy backup $BAK; finish with mv-flip-finish.sh" "$pub"
+  result "held_awaiting_gates" "public buildId $pub and public /api/health ok on $NF_PORT/$NB_PORT; old frontend still running on $OF_PORT; old backend already stopped before the Caddy move, so a rollback is restore Caddy plus restart $RB_ECO, a few seconds of API 502; store path $STORE_PATH_USED (store path cost ${GAP_MS}ms; public API gap ${PUBLIC_GAP_MS:-not measured}ms); caddy backup $BAK; finish with mv-flip-finish.sh" "$pub"
   exit 0
 fi
 if [ "$pub" = "$EXPECT" ] && [ -n "$api_pub" ]; then
-  say "public buildId and an API path both answer through Caddy -> stopping old colour"
+  # THE PUBLIC API GAP is the number a visitor experiences: from the old backend's exit to the first
+# answer through Caddy. It is NOT GAP_MS, which on the reload path is the store route's round-trip;
+# see the note in reload_path. Both are printed, separately labelled, so a reader never has to know
+# which branch ran to know what a number means.
+PUBLIC_FIRST_EPOCH=$(date +%s)
+PUBLIC_GAP_MS=$(( (PUBLIC_FIRST_EPOCH - OLD_B_EXIT_EPOCH) * 1000 ))
+say "public API gap: ${PUBLIC_GAP_MS}ms from the old backend's exit (${OLD_B_EXIT_EPOCH}) to the first public answer (${PUBLIC_FIRST_EPOCH})"
+say "public buildId and an API path both answer through Caddy -> stopping old colour"
   $PM2 delete "$OLD_F" >/dev/null 2>&1
   $PM2 delete "$OLD_B" >/dev/null 2>&1
   $PM2 save >/dev/null 2>&1

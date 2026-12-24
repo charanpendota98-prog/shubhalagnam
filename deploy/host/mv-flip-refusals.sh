@@ -80,3 +80,55 @@ refuse_page_gate_red(){ # $1 = buildId seen
   result "did_not_flip" "postflip page gate found an empty-state bake on the new colour; Caddy untouched; ${OLD_RESTORED}" "$seen"
   exit 1
 }
+
+# ── THE PRE-STOP REFUSALS ───────────────────────────────────────────────────────────────────────
+# THE OLD COLOUR WAS NEVER STOPPED, so there is nothing to restore. The three refusals above all
+# call restore_old_backend, which is right AFTER the stop: it deletes the new colour and starts the
+# old backend from its eco. Run that before the stop and it starts a second old backend against a
+# port that already has one - a worse failure than the one the reorder prevents. Hence a separate
+# path rather than a flag: one function that guesses which state it is in would be wrong in the one
+# case that matters, and the log has to be able to say which happened.
+#
+# THE ASSERTION IS THE POINT. It is not enough to delete the new colour and claim the old colour is
+# fine; a delete that took the wrong pm2 app down would be discovered by a visitor. So this reads the
+# old backend's own port and prints what it found, and the store is untouched here because the old
+# backend's flush has not happened yet - it has not even been asked to stop.
+restore_not_needed(){
+  local code
+  $PM2 delete "$NF_APP" >/dev/null 2>&1
+  $PM2 delete "$NB_APP" >/dev/null 2>&1
+  code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "http://127.0.0.1:${OB_PORT}/api/health" 2>/dev/null || echo 000)
+  if [ "$code" = "200" ]; then
+    OLD_RESTORED="the old backend was never stopped and still answers 200 on $OB_PORT; the store was not written"
+  else
+    OLD_RESTORED="WARN the old backend was never stopped but answers $code on $OB_PORT; the store was not written"
+  fi
+  say "pre-stop abort: $OLD_RESTORED"
+}
+
+refuse_tree_integrity_prestop(){ # $1 = buildId seen
+  local seen="${1:-}"
+  say "tree integrity: the new front tree does not match its MANIFEST.sha256 -> ABORTING BEFORE the old backend is stopped, so the old colour is still fully serving"
+  OLD_RESTORED="not attempted"
+  restore_not_needed
+  result "did_not_flip" "the new front tree does not match the MANIFEST.sha256 its tarball carried; aborted BEFORE the old backend was stopped, Caddy untouched; ${OLD_RESTORED}" "$seen"
+  exit 1
+}
+
+refuse_page_gate_no_next_prestop(){ # $1 = buildId seen, $2 = the tree it could not read
+  local seen="${1:-}" tree="${2:-unknown}"
+  say "postflip page gate: no readable .next under ${tree} -> ABORTING BEFORE the old backend is stopped, so the old colour is still fully serving"
+  OLD_RESTORED="not attempted"
+  restore_not_needed
+  result "did_not_flip" "postflip page gate could not read the new build route table; aborted BEFORE the old backend was stopped, Caddy untouched; ${OLD_RESTORED}" "$seen"
+  exit 1
+}
+
+refuse_page_gate_red_prestop(){ # $1 = buildId seen
+  local seen="${1:-}"
+  say "postflip page gate: at least one prerendered route served an empty state -> ABORTING BEFORE the old backend is stopped, so the old colour is still fully serving"
+  OLD_RESTORED="not attempted"
+  restore_not_needed
+  result "did_not_flip" "postflip page gate found an empty-state bake on the new colour; aborted BEFORE the old backend was stopped, Caddy untouched; ${OLD_RESTORED}" "$seen"
+  exit 1
+}
