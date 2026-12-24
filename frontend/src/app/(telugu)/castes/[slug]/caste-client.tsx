@@ -6,6 +6,7 @@ import "@/components/community-workspace.css";
 import Link from "@/components/LocaleLink";
 import { CASTES, DISTRICTS, buildSlug } from "@/lib/seo-pages";
 import { ALL_CHANNELS, CHANNEL_STATS } from "@/lib/channels";
+import { COMMUNITY_MEMBERS } from "@/lib/community-members";
 import { TelegramIcon, WhatsAppIcon } from "@/components/BrandIcons";
 import { useLang } from "@/lib/lang";
 import { stateFullName } from "@/lib/telugu-data";
@@ -67,6 +68,11 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
   // when there is a link to open, and the sidebar states the absence once, quietly,
   // while the directory-listing disclosure below it stays as written.
   const anyLinkListed = telegramListed || whatsappListed;
+  // The names this cluster covers, from the registry's own member aliases. A visitor
+  // arrives asking "is my community here", and the answer is this list, not the label.
+  // Latin on both locales: these are proper nouns, the same as the channel labels, the
+  // "Other castes" chips and the district chips already on this page.
+  const memberNames = COMMUNITY_MEMBERS[caste.key] || [];
   const otherRole = role === "bride" ? "groom" : "bride";
   const roleTelugu = role === "bride" ? "పెళ్లి కూతురు (Bride)" : "పెళ్లి కొడుకు (Groom)";
   // The channel label is generated, not written, and it used to hardcode the Latin
@@ -125,15 +131,57 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
               {te ? <>ఇప్పుడు ఇక్కడ ఏమి ఉంది?</> : <>What is here right now</>}
             </h2>
             <p className="mt-1 text-[13px] text-gray-700 telugu">
+              {/* Four states, each with somewhere to go. "Counts not published" is a
+                  different fact from "nobody is here", and the old copy folded them into
+                  one apology: a community with an approved member read as a broken page,
+                  and the zero state asked the visitor to come back later without telling
+                  them how. */}
               {snapshot
                 ? snapshot.total > 0
                   ? (te ? <><b>{snapshot.total}</b> ఆమోదించిన ప్రొఫైళ్లు ఈ సమాజంలో నమోదు ఉన్నాయి{district ? ` (${district.name})` : ""}.</>
                           : <><b>{snapshot.total}</b> approved profiles are recorded in this community{district ? ` (${district.name})` : ""}.</>)
-                  : (te ? "ఈ సమాజంలో ఇప్పుడు ఆమోదించిన ప్రొఫైల్ నమోదు లేదు. కొత్త ప్రొఫైల్ ఆమోదం అయినప్పుడు ఇక్కడ కనిపిస్తుంది."
-                          : "No approved profile is recorded in this community right now. New profiles appear here once approved.")
+                  : snapshot.countsClosed
+                    ? (te ? "ఈ సమాజంలో సభ్యులు ఉన్నారు. లెక్క, ప్రివ్యూ ఇంకా ప్రచురించడం లేదు. ఉచితంగా నమోదు చేసుకుని పూర్తి ప్రొఫైళ్లు చూడండి."
+                          : "This community has members. Counts and previews are not published for it yet. Register free to see full profiles.")
+                    : (te ? "ఈ సమాజంలో ఇప్పుడు ఆమోదించిన ప్రొఫైల్ లేదు. మొదటి ప్రొఫైల్ మీరే అవ్వండి — ఉచితంగా నమోదు చేయండి, స్టాఫ్ రివ్యూ తర్వాత ఇక్కడ కనిపిస్తుంది."
+                          : "No approved profile in this community yet. Be the first: register free, and your profile appears here once our staff review approves it.")
                 : (te ? "ప్రస్తుత లెక్క ఇప్పుడు అందుబాటులో లేదు — కింది దశలు అలాగే ఉన్నాయి."
                        : "The current count is not available right now — the steps below still apply.")}
             </p>
+            <p className="mt-1 text-[11px] text-gray-500 telugu">
+              {te
+                ? "ఇవి పేరు, ఫోటో, సంప్రదింపు వివరాలు లేని సారాంశాలు. పూర్తి ప్రొఫైల్ చూడాలంటే ఉచితంగా రిజిస్టర్ చేసుకోండి. బ్యాడ్జ్ అంటే ఒక తనిఖీ నమోదైంది అని మాత్రమే; అది హామీ కాదు — వివరాలు మీరే నిర్ధారించుకోండి."
+                : "These summaries carry no name, photo or contact detail. Register free to see a full profile. A badge means one check was recorded, never a guarantee — confirm details yourself."}
+            </p>
+            {memberNames.length > 1 ? (
+              <p className="mt-2 text-[12px] text-gray-600">
+                {te ? <>ఈ పేజీలో ఈ పేర్లు కూడా ఉన్నాయి: <span className="font-semibold text-ink">{memberNames.join(", ")}</span>.</>
+                    : <>This page also covers <span className="font-semibold text-ink">{memberNames.join(", ")}</span>.</>}
+              </p>
+            ) : null}
+            {snapshot && snapshot.total === 0 ? (
+              <Link href="/register" className="mt-2 inline-block maroon-gradient text-white font-bold text-[12px] px-3 py-2 rounded-lg">
+                {te ? "ఉచితంగా నమోదు చేయండి →" : "Register free →"}
+              </Link>
+            ) : null}
+            {/* The community's geographic shape belongs with its count, not four cards
+                down in the sidebar: on a phone the sidebar is below everything. */}
+            <div className="mt-4">
+              <div className="text-[12px] font-bold text-maroon">{te ? "జిల్లాల వారీగా" : "By district"}</div>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {DISTRICTS.map((d) => (
+                  <Link key={d.slug} href={`/castes/${buildSlug(caste.key, role, d.slug)}`}
+                    aria-current={d.slug === district?.slug ? "page" : undefined}
+                    className={`text-[11px] rounded-full px-2.5 py-1 border ${
+                      d.slug === district?.slug
+                        ? "bg-maroon text-white border-maroon"
+                        : "bg-cream border-gold/25 hover:border-gold/60"
+                    }`}>
+                    {d.name}
+                  </Link>
+                ))}
+              </div>
+            </div>
             {snapshot && snapshot.preview.length > 0 ? (
               <ul className="mt-3 space-y-2">
                 {snapshot.preview.map((row, index) => (
@@ -153,11 +201,6 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
                 ))}
               </ul>
             ) : null}
-            <p className="mt-3 text-[11px] text-gray-500 telugu">
-              {te
-                ? "ఇవి పేరు, ఫోటో, సంప్రదింపు వివరాలు లేని సారాంశాలు. పూర్తి ప్రొఫైల్ చూడాలంటే ఉచితంగా రిజిస్టర్ చేసుకోండి. బ్యాడ్జ్ అంటే ఒక తనిఖీ నమోదైంది అని మాత్రమే; అది హామీ కాదు — వివరాలు మీరే నిర్ధారించుకోండి."
-                : "These summaries carry no name, photo or contact detail. Register free to see a full profile. A badge means one check was recorded, never a guarantee — confirm details yourself."}
-            </p>
           </section>
 
           <section className="bg-white rounded-2xl p-5 card-shadow border border-gold/20">
@@ -244,11 +287,6 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
                 </span>
               ) : null}
             </div>
-            {anyLinkListed ? (
-              <div className="text-[11px] opacity-70 mt-0.5">
-                {te ? "ఛానల్ లింక్ అందుబాటు ఆటోమేటిక్‌గా చెక్ చేయం" : "Channel link availability is not checked automatically"}
-              </div>
-            ) : null}
             <div className="mt-3 space-y-2">
               {telegramListed ? (
                 <LocaleAnchor href={currentLinks.telegram} target="_blank" rel="noopener noreferrer"
@@ -287,8 +325,6 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
           </div>
 
           <RelatedCastes te={te} casteKey={caste.key} role={role} districtSlug={district?.slug} />
-
-          <DistrictLinks te={te} casteKey={caste.key} role={role} activeSlug={district?.slug} />
 
           <div className="bg-white rounded-2xl p-5 card-shadow border border-gold/20">
             <div className="font-bold text-maroon text-[14px]">
@@ -330,39 +366,6 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
   );
 }
 
-/**
- * Every community page links into its district pages. Those pages existed but
- * nothing pointed at them, so a crawler never reached "Reddy brides Warangal".
- */
-function DistrictLinks({ te, casteKey, role, activeSlug }: {
-  te: boolean; casteKey: string; role: "bride" | "groom"; activeSlug?: string;
-}) {
-  return (
-    <div className="bg-white rounded-2xl p-5 card-shadow border border-gold/20">
-      <div className="font-bold text-maroon text-[14px]">
-        {te ? "జిల్లాల వారీగా వెతకండి" : "Browse by district"}
-      </div>
-      <div className="mt-2 flex flex-wrap gap-1.5">
-        {DISTRICTS.map((d) => (
-          <Link key={d.slug} href={`/castes/${buildSlug(casteKey, role, d.slug)}`}
-            aria-current={d.slug === activeSlug ? "page" : undefined}
-            className={`text-[11px] rounded-full px-2.5 py-1 border ${
-              d.slug === activeSlug
-                ? "bg-maroon text-white border-maroon"
-                : "bg-cream border-gold/25 hover:border-gold/60"
-            }`}>
-            {d.name}
-          </Link>
-        ))}
-      </div>
-      <p className="mt-3 text-[11px] leading-relaxed text-gray-500">
-        {te
-          ? "జిల్లాలో ఎన్ని ప్రొఫైళ్లు ఉన్నాయో మారుతూ ఉంటుంది; వెతుకుడులో ప్రస్తుత లభ్యత కనిపిస్తుంది."
-          : "How many profiles a district has changes daily; search shows what is currently available."}
-      </p>
-    </div>
-  );
-}
 
 function RelatedCastes({ te, casteKey, role, districtSlug }: {
   te: boolean; casteKey: string; role: "bride" | "groom"; districtSlug?: string;
