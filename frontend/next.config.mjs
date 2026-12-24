@@ -31,6 +31,26 @@ const ACCOUNT_ROUTES = new Set(["/me", "/requests", "/en/me", "/en/requests"]);
 const publicPageRoutes = pageRoutes(appDir).filter((route) => !ACCOUNT_ROUTES.has(route));
 
 /**
+ * The page routes that cannot answer a 404, and so may keep the public cache.
+ *
+ * A route with a dynamic segment (`/vendors/:id`, `/blog/:slug`, `/search/:id`) renders
+ * the not-found panel for an id it cannot resolve, and `headers()` matches request paths
+ * rather than responses: a public rule on such a route also caches its misses, so a
+ * shared cache may keep answering "this vendor does not exist" for ten minutes after the
+ * listing goes live. Next's own default for a dynamic page is stricter than this config
+ * was - `private, no-cache, no-store, max-age=0, must-revalidate` for a revalidate of 0,
+ * set on the dynamic and not-found paths (server/lib/cache-control.js:13-19,
+ * server/base-server.js:1516, :1565, :1972) - so leaving these routes without a public
+ * rule restores the framework's answer instead of overriding it. They fall through to
+ * the `/:missing+` no-store rule below, which is correct for both the hit and the miss.
+ *
+ * Measured before this change on the live site: `/pricing` 200 and
+ * `/vendors/this-does-not-exist-zz9` 404 both carried the same public header. The static
+ * routes below still carry it, because a prerendered page has no id to fail to resolve.
+ */
+const cacheablePageRoutes = publicPageRoutes.filter((route) => !route.includes("/:"));
+
+/**
  * Every page route the app really has, read from src/app at config load.
  *
  * headers() in next.config matches request paths, not responses, so a blanket rule
@@ -277,7 +297,7 @@ const nextConfig = {
       // config load, so a new page gets its rule without anyone remembering this file.
       // These come after the not-found rule above so a real page keeps the public cache
       // even though the catch-all pattern would also match its path.
-      ...publicPageRoutes.map((route) => ({
+      ...cacheablePageRoutes.map((route) => ({
         source: route,
         headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=600, stale-while-revalidate=600' }],
       })),

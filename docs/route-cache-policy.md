@@ -30,25 +30,34 @@ Order matters inside the array: a later entry overrides an earlier one for the s
 header key. The catch-all rule sits before the per-page rules for that reason, and
 the account rules sit after them.
 
-## Known limitation: a 404 returned by a page that exists
+## A 404 from a page that exists is not cached
 
-A 404 that comes from a real page still carries that page's public header, because
-the response belongs to that route rather than to the catch-all.
+A 404 that comes from a real page used to carry that page's public header, because the
+response belongs to the route rather than to the catch-all, and `headers()` matches
+request paths rather than response status.
 
-Measured, after the fix above:
+That is closed by not giving a public rule to any page route with a dynamic segment.
+`/blog/[slug]` exists and calls `notFound()` for a slug it cannot resolve, so its rule
+was the one the miss inherited; with the rule gone, the response falls through to the
+`:missing+` no-store rule, and Next's own default for a dynamic page agrees.
+
+Measured before the change, on the live site:
 
 ```
-GET /blog/some-post   404   Cache-Control: public, max-age=0, s-maxage=600,
-                            stale-while-revalidate=600
+GET /pricing                          200   Cache-Control: public, max-age=0, s-maxage=600,
+                                            stale-while-revalidate=600
+GET /vendors/this-does-not-exist-zz9  404   Cache-Control: public, max-age=0, s-maxage=600,
+                                            stale-while-revalidate=600
 ```
 
-`/blog/[slug]` exists and calls `notFound()` for a slug it cannot resolve, so the
-response keeps `/blog/:slug`'s rule. `next.config` `headers()` cannot see a response
-status, so closing this needs a mechanism that can: a route handler that returns the
-404 itself, or a server-layer rule in front of Next.
+After, on the same route shapes:
 
-It is left open deliberately. The case that caused the outage this policy was written
-for was routes with no page at all (the six routes that 404'd after a deploy), and
-those are the catch-all surface, which is now `no-store`. A per-page 404 is a
-narrower problem with a much smaller blast radius: it can pin a missing blog post or
-profile for ten minutes, not a page we just shipped.
+```
+GET /pricing                          200   Cache-Control: public, max-age=0, s-maxage=600,
+                                            stale-while-revalidate=600
+GET /vendors/this-does-not-exist-zz9  404   Cache-Control: private, no-store, max-age=0,
+                                            must-revalidate
+```
+
+A prerendered page cannot fail to resolve an id, so the static routes keep the public
+rule: that is what the cache is for.

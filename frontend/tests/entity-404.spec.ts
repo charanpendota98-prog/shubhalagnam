@@ -19,6 +19,10 @@ for (const [family, path] of [["vendors", "/vendors"], ["search", "/search"]] as
   test(`${family}: a missing id answers 404 with the app's own document`, async ({request}) => {
     const res = await request.get(`${path}/MISSING-0001`);
     expect(res.status(), `${path}/MISSING-0001 status`).toBe(404);
+    // The header on the wire, not the config: a miss must not be shareable. A public
+    // rule here let a CDN answer "this does not exist" for ten minutes after it did.
+    expect(res.headers()["cache-control"] || "", `${path}/MISSING-0001 cache-control`)
+      .toContain("no-store");
     const raw = await res.text();
     expect(raw, "the document must carry a lang attribute").toMatch(/<html[^>]*lang="(te|en)-IN"/);
     expect(raw, "the document must carry the app header, not a bare shell").toMatch(/<header|<nav/);
@@ -35,6 +39,10 @@ for (const [family, path] of [["vendors", "/vendors"], ["search", "/search"]] as
   test(`${family}: a real id still answers 200`, async ({request}) => {
     const res = await request.get(`${path}/PRESENT-0001`);
     expect(res.status()).toBe(200);
+    // The other half of the guard: the fix must not have stopped caching the hits.
+    // Without this, a route that lost its cache entirely would pass the miss test.
+    expect(res.headers()["cache-control"] || "", `${path}/PRESENT-0001 cache-control`)
+      .toContain("s-maxage=600");
   });
 }
 
