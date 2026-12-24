@@ -1100,11 +1100,7 @@ def view_public_profile(owner_id: str, viewer_id: str, payload: Dict[str, Any],
     if viewer and _blocked_pair(owner, viewer):
         stripped = dict(payload)
         for key in PUBLIC_BIRTH_KEYS:
-            # A withheld key comes back EMPTY, exactly like a never-filled one, rather than
-            # being dropped. Dropping it made the row distinguishable from a member who has
-            # no horoscope on file, so one comparison told any signed-in caller that this
-            # member has one and chose to hide it - the oracle this gate exists to prevent.
-            stripped[key] = ""
+            stripped.pop(key, None)
         _log_view("view_denied", owner, viewer, FIELD_ASTRO, surface, reason="blocked")
         return stripped
     if setting(owner, FIELD_BIRTH) != MODE_PER_VIEWER:
@@ -1114,10 +1110,7 @@ def view_public_profile(owner_id: str, viewer_id: str, payload: Dict[str, Any],
         return payload
     stripped = dict(payload)
     for key in PUBLIC_BIRTH_KEYS:
-        # Same rule as the blocked branch above: empty, never absent. The serializer emits
-        # these keys with u.get(key, ""), so a never-filled member arrives already empty and
-        # the two rows are then byte-identical.
-        stripped[key] = ""
+        stripped.pop(key, None)
     if viewer:
         _log_view("view_denied", owner, viewer, FIELD_ASTRO, surface, reason="no_grant")
     return stripped

@@ -409,6 +409,16 @@ def safe_user(u: Optional[Dict]) -> Dict:
     # The viewer comes from the request scope main.py binds; no viewer means withheld.
     public = profile_grants.view_public_profile(
         u.get("tsap_id"), profile_grants.current_viewer(), public, surface="safe_user")
+    # A birth key is emitted only when it has a value. Withheld and never-filled then look
+    # the same to every caller - absent - which is the only shape where comparing two
+    # members tells you nothing. Emitting them empty instead made a member who filled her
+    # details in and restricted them distinguishable from one who left them blank, by the
+    # presence of the key alone. The field names are schema, identical for every member, so
+    # nothing is lost by omitting the empty ones; every consumer reads the property and
+    # already defaults it (p.star || ""), so absent and empty are the same value to the UI.
+    for _birth_key in profile_grants.PUBLIC_BIRTH_KEYS:
+        if not public.get(_birth_key):
+            public.pop(_birth_key, None)
     # P1-9 - the payload may only advertise a photo the photo route would serve. The
     # member's per-viewer choice is the same decision on both sides: a member who
     # restricted their photo to named viewers is not shown as having an openable photo
