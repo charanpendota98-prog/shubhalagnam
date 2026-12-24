@@ -23,23 +23,27 @@ logger = logging.getLogger(__name__)
 
 # PHOTO_CHECK_LOCK still wins when it is set, and "" still disables the file lock. What changed
 # is the default. It used to be a fixed path in world-writable /tmp, which meant two things: any
-# local user could pre-create that name and deny the photo check to the whole site, and a test
-# run as one user left a 0600 file the service could not open. The second was not theoretical:
-# from 2026-12-01 to 2026-12-21 the live backend ran as manavivaha while
-# /tmp/manavivaha-photo-check.lock was owned by ubuntu, so EVERY photo upload failed with
-# FACE_CHECK_UNAVAILABLE and members were told their photo was the problem. The state directory
-# is already created 0700 and owned by the service account, so the lock belongs there.
+# local user could pre-create that name and deny the photo check, and a file left behind by a run
+# as another user is 0600 to that user, so the service cannot open it. The state directory is
+# already created 0700 and owned by the service account, so the lock belongs there.
+#
+# What the production record shows, read on 2026-12-22 from the Caddy access log and the member
+# store: the fixed /tmp name was taken by another user, and the cost was one member losing two
+# attempts over 64 seconds. On 2026-12-20 at 04:42Z two uploads returned 503
+# FACE_CHECK_UNAVAILABLE, 442 bytes each, 41s after an attempt at 04:41Z that the client aborted.
+# It was not a site-wide stop: four registrations returned 200 through this same path inside
+# 2026-12-01..21 (12-14, 12-15, 12-16, 12-19), and a 200 at /api/register means the photo, text
+# and face checks all passed. Request-level records before 2026-12-14 no longer exist because the
+# access log keeps 7 days; the store shows eleven records created in December.
 _LOCK_ENV = os.environ.get("PHOTO_CHECK_LOCK")
 if _LOCK_ENV is None:
     _STATE_DIR = os.environ.get("MANA_VIVAHA_STATE_DIR", "").strip()
     if _STATE_DIR:
         _LOCK_ENV = str(Path(_STATE_DIR) / "photo-check.lock")
     else:
-        # No state dir. Fall back to /tmp, but keyed on the uid: a fixed name there was the
-        # whole of the 2026-12-01 outage, where the file was created by one user and the
-        # service runs as another, so every photo check failed to open it and members were
-        # told their photo was the problem. A uid-keyed name cannot be inherited across
-        # users, so the same fault cannot arrive through the fallback either.
+        # No state dir. Fall back to /tmp, but keyed on the uid: a fixed name there can be
+        # created by one user and left unopenable to another, and a uid-keyed name cannot be
+        # inherited across users, so that fault cannot arrive through the fallback either.
         _LOCK_ENV = "/tmp/manavivaha-photo-check-%d.lock" % os.geteuid()
 _LOCK_PATH = Path(_LOCK_ENV) if _LOCK_ENV else None
 
