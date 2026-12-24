@@ -557,3 +557,51 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 **Enforced by:** attention, plus the bot's shape. A test could assert that `support_bot` imports no store and no network module, and that no card in `support_kb` contains a first-person past-tense action claim; neither test exists, and the second one is the one worth writing first.
 
 **Status, 2026-12-21. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 41. The gate can prove a test measures something, but only when someone pushes a branch to prove it
+
+**Rule.** "THE GATE CAN PROVE A TEST MEASURES SOMETHING, BUT ONLY WHEN SOMEONE DELIBERATELY PUSHES A TEST-ONLY BRANCH. What is missing is not the capability, it is the automatic step: nothing does that for a normal fix branch, so a green on a fix branch still means only 'passes with the fix'. The fix is a job that runs a branch's CHANGED test files against the base commit and asserts they fail, so the contrast is produced by the pipeline rather than by a person remembering to push a second branch."
+
+**Incident.** 2026-12-23. The rule was first written the other way round - "the gate has never proved a test measures anything" - on the reasoning that CI runs a branch's test file only against that branch. It was disproved eleven seconds after it was written. A deliberately broken branch, main `8332ab92` plus two test files and no source change, produced a real red from the gate: run 51395897528, job "Backend regression matrix", FAILED in 24m51s. So the capability existed; what was missing was anyone doing it automatically. A second correction landed with it: the red appeared in STEP 7, "Run every backend test script in an isolated process", which ran all 213 scripts, named exactly the two that failed, and aborted the job before step 8 was reached. The earlier worry that a script-style test would show up as a pytest collection error never applied, because step 7 runs scripts by name and reports the exit code. Any red-proof job should copy step 7's shape, not pytest's.
+
+**Check.** For every test a change adds or edits: run it against the base commit with no source change and require a non-zero exit. A pass on the base is a failure of the job. A test that cannot be run on the base fails the job with its reason rather than skipping.
+
+**Enforced by:** nothing yet, which is the point of the entry. Until the job exists, the proof is a hand-pushed `redproof/*` branch: `redproof/both-reds` (9502cd39, closed with run 51395897528 quoted), `redproof/caste-gate` (0e3388db), `redproof/erasure-audit-log` (582ef69c), `redproof/privacy-absent-default` (07965f3). Those branches are the manual form of the job and each one is evidence that the test it carries fails without the fix.
+
+**Status, 2026-12-23. MERGED:** no, not built. **LIVE:** not applicable.
+
+## 42. A todo description is not a measurement
+
+**Rule.** "A TODO DESCRIPTION IS NOT A MEASUREMENT." When a report states what is live, the number comes from a read taken in that run, with its time and its cache-buster beside it.
+
+**Incident.** 2026-12-23. A lane closed the night reporting "manavivaha.in is still 3c93e118, read rather than remembered". It had not read the site at all: it took that sentence out of a todo description, where it had been true three releases earlier, and reported it as live state. One cache-busted read at 23:41 returned `8332ab92` on both `/healthz` and `/api/health`, the value two other lanes had measured at 22:35, 22:54, 23:05 and 23:11. It belongs beside rule 5: rule 5 was naming a cause from plausibility instead of reading a header, and this is quoting context as evidence instead of reading the source. Both produce a confident sentence about current state that was never observed.
+
+**Check.** A sentence that says what is live carries the read, its time and its cache-buster. The second-order fix is the one that stops it recurring: when a measurement overturns something written on the board, the board is corrected in the same turn rather than annotated, because a board carrying a stale fact will produce a stale report from whoever reads it next.
+
+**Enforced by:** attention. The catch came from two lanes disagreeing about the same fact (rule 8), which is a habit rather than a check.
+
+**Status, 2026-12-23. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 43. A threshold should follow the event it is waiting for, not the clock it was first written against
+
+**Rule.** "A THRESHOLD SHOULD FOLLOW THE EVENT IT IS WAITING FOR, NOT THE CLOCK IT WAS FIRST WRITTEN AGAINST. A threshold is a derived value, and the thing it is derived from can change underneath it. When the event moves, every deadline computed from the old event time is stale, and a stale deadline that is later than necessary costs waiting while a stale deadline that is earlier than necessary costs a wrong answer. Both are worth one line to check when the anchor moves."
+
+**Incident.** 2026-12-23. A gate threshold of 19:45Z was set from an earlier note that said "the first archive written after about 01:15 IST". When the flip actually landed at 16:55:04Z, any archive stamped after that already carried the post-flip lines, so waiting for 01:15 would have cost three hours and answered the same question. The lane moved it to 17:00Z once the flip time was known.
+
+**Check.** When the anchor event moves, recompute every deadline derived from it in the same turn, and say in one line that the anchor moved.
+
+**Enforced by:** attention. This is rule 42's cousin: 42 is quoting a stale fact as current state, 43 is honouring a stale derived value as if its anchor had not moved.
+
+**Status, 2026-12-23. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 44. A failing step-7 run names its own cause, if you map the trees first
+
+**Rule.** "A FAILING STEP-7 RUN NAMES ITS OWN CAUSE, IF YOU MAP THE TREES FIRST. Two backend scripts failing in one job can only come from one tree that carries both files, because a fix branch carries only its own test. Do this mapping before diagnosing any red: one ls-remote and one diff per branch, about a minute, against a 25-minute matrix run."
+
+**Incident.** 2026-12-24, 01:22. A red arrived quoting two failing backend scripts in one job and was read as a broken branch. The mapping, read from `refs/pull/*/head`, showed that no fix branch could have produced it: pr/805 = 81150627 carries only `backend/test_story_partner_hidden.py`, pr/806 = 8857892c carries no backend test file, pr/807 = 165eefd5 none, pr/809 = f4701f77 only `backend/test_health_no_store.py`, and pr/810 = 9502cd39 carries BOTH - it is the instrument, main plus two tests and no fix. So #805 and #809 cannot produce a two-failure step 7, there is no combination effect to chase, and the tree that can produce a given failure names itself.
+
+**Check.** Before diagnosing a red: list the PR refs and their heads, and for each head list the test files it adds against the base. The tree that carries both files is the cause, and if that tree is an instrument, the red is the deliverable rather than a defect.
+
+**Enforced by:** attention. A one-minute mapping replaces a 25-minute matrix run and a wrong work order.
+
+**Status, 2026-12-24. MERGED:** not applicable, no code change. **LIVE:** not applicable.

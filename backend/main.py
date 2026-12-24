@@ -15196,6 +15196,19 @@ def story_submit(payload: dict, request: Request = None):
             "message_telugu": "💑 మీ story రివ్యూ కోసం పంపబడింది. Approve అయితే /stories page‌లో కనిపిస్తుంది; రివ్యూ సమయం, ప్రచురణ హామీ కాదు."}
 
 
+def _story_partner_hidden(rec: dict) -> bool:
+    """A story stops being public when the partner it names stops being listed.
+
+    The feed already hides a story whose submitter is no longer an approved
+    member. It did not ask the same question about the partner, so a member who
+    hid their profile stayed named as the other half of a couple in a story they
+    are the subject of. Same predicate as the submitter filter, so nothing here
+    is more permissive than the rest of the public surface.
+    """
+    partner = str((rec or {}).get("partner_id") or "").strip().upper()
+    return bool(partner) and not _is_approved_profile(_find_user(partner))
+
+
 def _public_story(rec: dict) -> dict:
     """Public story view: a submitter's profile identifiers never leave the server.
 
@@ -15213,7 +15226,8 @@ def _public_story(rec: dict) -> dict:
 def stories_list(limit: int = 20):
     """Public member-submitted stories that were approved for display; approval is not verification."""
     rows = [row for row in A11.approved_stories(clamp_int(limit, "limit", 1, 50, 20))
-            if _is_approved_profile(_find_user(str(row.get("tsap_id") or "").strip().upper()))]
+            if _is_approved_profile(_find_user(str(row.get("tsap_id") or "").strip().upper()))
+            and not _story_partner_hidden(row)]
     return {"success": True, "count": len(rows), "stories": [_public_story(row) for row in rows],
             "publication_note": "Stories are member-submitted and moderated for publication; identity and relationship details are not independently verified."}
 
@@ -16598,13 +16612,19 @@ def _release_identity() -> str:
 
 
 @app.get("/api/health")
-def api_health(request: Request):
+def api_health(request: Request, response: Response):
     """Public liveness only, in every environment.
 
     Operational counts/payment mode stay behind admin auth (/api/admin/health)
     or dev/test mode. Previously the detailed shape was exposed whenever
     APP_ENV was unset - which is exactly how the live VM runs.
+
+    no-store on both branches: this endpoint answers "which release is live",
+    and an answer served from a cache is an answer about an older release. On
+    2026-12-23 it returned the previous build for minutes after a real flip,
+    which is the one way a liveness probe can be actively misleading.
     """
+    response.headers["Cache-Control"] = "no-store, max-age=0"
     if dev_mode() or is_admin(request):
         return _operational_health_payload()
     return {

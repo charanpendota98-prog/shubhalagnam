@@ -203,9 +203,16 @@ export default function SupportBot() {
   // The reserved slot also keeps the footer clear of the fixed bottom nav when
   // the bot is off, which the launcher's own bottom padding used to do only
   // when the bot was on.
+  //
+  // The pill stayed `position: fixed` after the slot landed, so it kept floating over
+  // the page while the slot reserved space it never used. Measured on 8332ab92 at
+  // 1280x900 it covered the max-height select on the home search card by 1,419px^2, and
+  // at 390x844 it covered the contents index on /privacy by 2,803px^2. A reserved slot
+  // and a fixed pill cannot both be right: the launcher sits in its slot, right-aligned,
+  // and no `fixed` class belongs on it.
   if (!open || !enabled) return (
     <div
-      className="no-print mx-auto w-full max-w-6xl px-4 pt-3 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-6"
+      className="no-print mx-auto flex w-full max-w-6xl justify-end px-4 pt-3 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-6"
       data-support-bot-slot
       {...(enabled ? { "data-support-bot": "" } : {})}
     >
@@ -215,8 +222,8 @@ export default function SupportBot() {
         ref={launcherRef}
         onClick={() => setOpen(true)}
         aria-label={te ? "హెల్ప్ chat తెరవండి" : "Open help chat"}
-        style={{backgroundColor:"#7a1f3d",color:"#fff",bottom:"calc(var(--bottom-nav-h, 0px) + 1rem)",right:"1rem"}}
-        className="focus-brand fixed z-[65] inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2 text-sm font-bold shadow-sm"
+        style={{backgroundColor:"#7a1f3d",color:"#fff"}}
+        className="focus-brand inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2 text-sm font-bold shadow-sm"
       >
         <span aria-hidden="true">?</span>
         {title}
