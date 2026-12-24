@@ -1,0 +1,104 @@
+/**
+ * The one place that decides what a community page is supposed to be.
+ *
+ * The served-bytes guard used to work out whether a page was empty by matching the
+ * sentence the page prints. That coupled the guard to copy it does not own: the day the
+ * empty sentence was rewritten with a call to action, every page stopped matching, the
+ * empty sample silently became zero, and the guard failed on a step nobody had run
+ * before. The guard was right to fail - it had lost its control case - but the coupling
+ * was the defect.
+ *
+ * So the expectation lives here, next to the stub that produces the data, and the guard
+ * asks this module what each page should be instead of reading the page's prose. Copy can
+ * change freely; this file and the stub move together.
+ *
+ * THREE STATES, matching src/lib/caste-indexability.ts:
+ *   listed  - the community has approved profiles: indexed, and in the sitemap.
+ *   empty   - the community has none: noindex + follow + self-canonical, and NOT in the
+ *             sitemap.
+ *   unknown - the backend could not answer: the page says the count is unavailable and
+ *             STAYS indexed. A backend that is down must never noindex the whole set.
+ */
+
+/** The community the stub gives a listing, so the listed direction always has a sample. */
+export const LISTED = { caste: "Reddy", role: "groom" };
+
+/** The community the stub refuses to answer for, so the unknown direction has a sample. */
+export const UNKNOWN = { caste: "Kamma", role: "bride" };
+
+const slugify = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+/**
+ * What the stub answers for a community. The stub serves this; the guard expects this.
+ * Every community that is not LISTED or UNKNOWN is empty by construction, so the empty
+ * direction can never lose its sample either.
+ */
+export function snapshotFor({ caste, gender, district }) {
+  const isListed = caste === LISTED.caste && gender === LISTED.role && !district;
+  if (isListed) {
+    return {
+      status: 200,
+      body: {
+        total: 1,
+        counts_published: true,
+        preview: [
+          {
+            age: 30,
+            marital_status: "Never Married",
+            district: "Hyderabad",
+            state: "Telangana",
+            has_photo: false,
+            selfie_verified: false,
+            id_verified: false,
+          },
+        ],
+      },
+    };
+  }
+  const isUnknown = caste === UNKNOWN.caste && gender === UNKNOWN.role && !district;
+  if (isUnknown) return { status: 503, body: { detail: "fixture: the snapshot backend is unavailable" } };
+  return { status: 200, body: { total: 0, counts_published: true, preview: [] } };
+}
+
+/** listed | empty | unknown, from the slug alone, using the same shape the app parses. */
+export function expectedForSlug(slug) {
+  const parts = String(slug || "").toLowerCase().replace(/^\/?(en\/)?castes\//, "").split("-").filter(Boolean);
+  const roleIdx = parts.findIndex((p) => p === "bride" || p === "groom");
+  if (roleIdx <= 0) return "empty";
+  const casteSlug = parts.slice(0, roleIdx).join("-");
+  const role = parts[roleIdx];
+  const district = parts.slice(roleIdx + 1).join("-");
+  if (slugify(LISTED.caste) === casteSlug && LISTED.role === role && !district) return "listed";
+  if (slugify(UNKNOWN.caste) === casteSlug && UNKNOWN.role === role && !district) return "unknown";
+  return "empty";
+}
+
+/**
+ * The decision, kept pure so it can be red-proved without a server. It reads the response's
+ * facts and never the page's prose.
+ */
+export function decide(expectation, facts) {
+  const { status, noindex, follow, canonical, inSitemap } = facts;
+  if (status !== 200) return { ok: false, failure: `status ${status}, expected 200` };
+
+  if (expectation === "empty") {
+    if (inSitemap) return { ok: false, failure: "an empty community page is listed in the sitemap" };
+    if (!noindex) return { ok: false, failure: "empty, but asks to be indexed (no noindex)" };
+    if (!follow) return { ok: false, failure: "noindex without follow - the links out of it stop counting" };
+    if (!canonical) return { ok: false, failure: "no self-canonical on an empty page" };
+    return { ok: true };
+  }
+
+  if (expectation === "listed") {
+    if (!inSitemap) return { ok: false, failure: "has listings but is missing from the sitemap" };
+    if (noindex) return { ok: false, failure: "has listings but serves noindex" };
+    return { ok: true };
+  }
+
+  if (expectation === "unknown") {
+    if (noindex) return { ok: false, failure: "the count is unavailable and the page noindexed itself - a backend outage must not hide the set" };
+    return { ok: true };
+  }
+
+  return { ok: false, failure: `unknown expectation ${JSON.stringify(expectation)}` };
+}
