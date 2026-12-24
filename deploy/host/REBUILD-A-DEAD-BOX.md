@@ -949,9 +949,35 @@ flip, or that flips until it reaches a script nobody installed.
 install -d -o root -g root -m 0755 /home/ubuntu/bin
 cp -a "$R/restored/host/bin/." /home/ubuntu/bin/
 cp -a "$R/restored/host/localbin/." /usr/local/bin/
-cp -a "$R/restored/host/systemd/." /etc/systemd/system/
+# the units, EXCEPT pm2-*.service: section 7's pm2 startup wrote one for THIS box's pm2
+# path, and the archived one names /usr/lib/node_modules/pm2/bin/pm2, which is not here
+for u in "$R/restored/host/systemd/"*; do
+  case "$(basename "$u")" in
+    pm2-*.service|pm2-*.service.d) echo "skipped $(basename "$u"): the generated unit names this box's pm2"; continue ;;
+  esac
+  cp -a "$u" /etc/systemd/system/
+done
 chmod 0755 /home/ubuntu/bin/*.sh /home/ubuntu/bin/*.py 2>/dev/null
 systemctl daemon-reload
+```
+
+**Why the `pm2-*.service` exclusion is load-bearing, and the one line that proves it held.** The
+archive's `pm2-manavivaha.service` is the live box's own unit, and its `ExecStart` is
+`/usr/lib/node_modules/pm2/bin/pm2 resurrect` (`PM2-REBOOT-SURVIVAL.md:11`), which is where pm2
+lives when it comes from the distro package. On this box pm2 came from the node tarball and lives
+at `/opt/node-v22.24.0-linux-x64/bin/pm2`, so copying the archived unit over the generated one
+replaces a unit that starts with one whose binary does not exist, and the reboot survival section
+7 just proved fails silently at the first boot. Copy it over and nothing complains until the box
+comes back with nothing running.
+
+```sh
+# the unit that is left must name a pm2 that exists on this box
+unit=/etc/systemd/system/pm2-manavivaha.service
+grep -h '^ExecStart=' "$unit"
+bin=$(sed -n 's/^ExecStart=\([^ ]*\).*/\1/p' "$unit")
+test -x "$bin" || echo "STOP: $unit names $bin, which is not executable here"
+systemctl is-enabled pm2-manavivaha        # enabled
+systemctl show -p MainPID --value pm2-manavivaha   # unchanged, non-zero
 ```
 
 **Then prove the copies agree with the repository, because a copy nobody compared is a copy you
