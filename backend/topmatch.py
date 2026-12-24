@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 import match_fit as MATCH_FIT
+import profile_grants as PROFILE_GRANTS
 from interest import sanitize_public_payload
 from quality import _height_cm, diet_preference_match, income_range_comparison, ranking_completeness_percent
 
@@ -30,6 +31,74 @@ PROFILE_FIELDS: Tuple[Tuple[str, str, str], ...] = (
 )
 
 _MISSING = {"", "—", "-", "none", "null", "unknown", "not specified", "n/a", "na"}
+
+# The keys a member can keep to named viewers. The public serializer (interest.safe_user
+# through profile_grants.view_public_profile) strips exactly this birth bundle, and the
+# prose built here quotes member records, so it has to obey the same decision. Listed in
+# one place so the gate and the withheld row cannot disagree about what was hidden.
+def _gated_keys() -> Tuple[str, ...]:
+    """The keys the public serializer strips, read from the module that strips them.
+
+    This used to be a second literal list here. Two lists drift silently: a birth key
+    added to profile_grants would be stripped by the serializer and never named by the
+    prose, so the row would vanish instead of saying the field is not shown - the defect
+    this whole file exists to prevent, in a new place. Read at call time so the two
+    cannot disagree even if one is extended while the process is running.
+    """
+    return tuple(PROFILE_GRANTS.BIRTH_DETAIL_KEYS)
+
+# The engine's preference keys that compare one of the gated fields. A preference row
+# built from a value this viewer may not see is the same disclosure in another shape.
+_GATED_PREFERENCE_KEYS: Dict[str, str] = {"stars": "star", "rasis": "rasi",
+                                          "gothram_exclude": "gothram", "dosham": "dosham"}
+
+# The site already names this choice "Only people I choose" on the privacy screen, and
+# the wording here reuses it: a withheld value is the member's decision, not a blank.
+# One sentence for two different facts: the member keeps this field to chosen viewers, and
+# the member never filled it in. They must read the same, because a sentence that only
+# appears when a value exists on file is itself the disclosure - it tells the reader that
+# this member has a horoscope and has chosen to hide it, which is exactly what the member
+# asked not to share. So the row says the field is not listed, which is true in both.
+NOT_LISTED_STATUS = "not_listed"
+NOT_LISTED_NOTE_EN = "{label} is not listed in this profile."
+NOT_LISTED_NOTE_TE = "ఈ ప్రొఫైల్‌లో {label} వివరాలు ఇవ్వలేదు."
+
+
+def _gate_for_viewer(record: Dict[str, Any], viewer: Dict[str, Any]) -> Tuple[Dict[str, Any], Tuple[str, ...]]:
+    """The candidate record as this viewer may be shown it, plus the keys withheld.
+
+    The profile object every route sends beside the prose is built through
+    ``interest.safe_user``, which strips a per-viewer member's birth bundle. The prose
+    here was built from the stored record, so the same member was quoted back to every
+    signed-in viewer in a sentence while the field that holds the value was empty. Gating
+    at this one function is what stops a caller inheriting that: there is no second place
+    that has to remember, and the eighth caller is covered the day it is written.
+
+    The viewer comes from the request scope main.py binds (the authenticated member),
+    falling back to the record passed as ``user`` so a background job or a test that
+    calls this directly still gates for the member it names. A record with no member id
+    has no stored setting to consult and is returned untouched; an exception while the
+    gate runs strips the gated keys rather than handing the record to prose, because a
+    record that reaches prose is a disclosure.
+    """
+    if not isinstance(record, dict) or not record:
+        return record, ()
+    owner = str(record.get("tsap_id") or "").strip().upper()
+    if not owner:
+        return record, ()
+    viewer_id = PROFILE_GRANTS.current_viewer() or (
+        str(viewer.get("tsap_id") or "").strip().upper() if isinstance(viewer, dict) else "")
+    if viewer_id and viewer_id == owner:
+        return record, ()
+    try:
+        gated = PROFILE_GRANTS.view_public_profile(owner, viewer_id, record, surface="topmatch_prose")
+    except Exception:
+        gated = None
+    if not isinstance(gated, dict):
+        gated = {key: value for key, value in record.items() if key not in _gated_keys()}
+    withheld = tuple(key for key in _gated_keys()
+                     if _text(record.get(key)) and not _text(gated.get(key)))
+    return gated, withheld
 
 
 def _text(value: Any) -> str:
@@ -268,7 +337,9 @@ def score_match_v2(user: Dict[str, Any], match: Dict[str, Any], include_mutual: 
     whether another member likes or would accept someone.
     """
     user = user if isinstance(user, dict) else {}
-    match = match if isinstance(match, dict) else {}
+    # The record the prose is built from is the record this viewer may be shown, not
+    # the stored one: a sentence is a disclosure in its own right.
+    match, withheld = _gate_for_viewer(match if isinstance(match, dict) else {}, user)
     observations: List[str] = []
     observations_te: List[str] = []
     differences: List[str] = []
@@ -295,6 +366,24 @@ def score_match_v2(user: Dict[str, Any], match: Dict[str, Any], include_mutual: 
             "status": "same" if same else "different", "note": note, "note_te": note_te,
         })
 
+    # A gated field gets a row, and so does a field this member never filled in, and the
+    # two rows are identical: same status, same sentence, same languages. Dropping the
+    # row for a withheld field would have been a signal too (a missing row where every
+    # other field has one), and naming the member's choice in the sentence would have been
+    # a louder one, so both states say the field is not listed and nothing else.
+    gated_keys = _gated_keys()
+    for key, label, te_label in PROFILE_FIELDS:
+        if key not in gated_keys:
+            continue
+        if _text(match.get(key)) and key not in withheld:
+            continue   # visible with a value: the comparison row above already carries it
+        note = NOT_LISTED_NOTE_EN.format(label=label)
+        note_te = NOT_LISTED_NOTE_TE.format(label=te_label)
+        breakdown.append({
+            "key": key, "label": label, "telugu": te_label,
+            "status": NOT_LISTED_STATUS, "note": note, "note_te": note_te,
+        })
+
     age_a, age_b = _age(user.get("age")), _age(match.get("age"))
     if age_a is not None and age_b is not None:
         gap = abs(age_a - age_b)
@@ -310,6 +399,19 @@ def score_match_v2(user: Dict[str, Any], match: Dict[str, Any], include_mutual: 
         preferences = _engine_preference_rows(user, match)
     else:
         preferences = _preference_comparisons(user, match)
+    # A preference row that compares a gated value is the same disclosure in another
+    # shape, and "not listed" would tell this viewer the member never filled it in.
+    if withheld:
+        hidden_pref_keys = {_GATED_PREFERENCE_KEYS[key] for key in withheld if key in _GATED_PREFERENCE_KEYS}
+        for row in preferences:
+            engine_key = str(row.get("engine_key") or "")
+            if _GATED_PREFERENCE_KEYS.get(engine_key) not in hidden_pref_keys:
+                continue
+            label, label_te = _ENGINE_LABELS.get(engine_key, (str(row.get("label") or ""), ""))
+            row["status"] = NOT_LISTED_STATUS
+            row["note"] = NOT_LISTED_NOTE_EN.format(label=label)
+            row["note_te"] = NOT_LISTED_NOTE_TE.format(label=label_te or label)
+            row["counted"] = False
     preference_notes = [row["note"] for row in preferences]
     return sanitize_public_payload({
         "notice": "Member-entered profile details and explicit preference comparisons only; not a compatibility or identity verdict.",

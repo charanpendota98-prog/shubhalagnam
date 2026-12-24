@@ -14,6 +14,7 @@ import {
   differenceRows,
   isMissingValue,
   preferenceNotes,
+  withheldNotes,
   rankByPreferences,
   tallyLabel,
   tallyPreferences,
@@ -71,10 +72,15 @@ function validCompareResponse(value: unknown, requested: string[]): value is Com
     if (!ids.has(id) || !isRecord(block) || !Array.isArray(block.preference_checks) || !Array.isArray(block.field_checks) || !Array.isArray(block.observations)) return false;
     const keys = new Set<string>();
     for (const check of block.preference_checks) {
-      if (!isRecord(check) || typeof check.key !== "string" || !check.key.trim() || keys.has(check.key) || (typeof check.status !== "string" || !["met", "not_met", "unknown"].includes(check.status)) || typeof check.label !== "string" || typeof check.note !== "string" || (check.note_te != null && typeof check.note_te !== "string")) return false;
+      if (!isRecord(check) || typeof check.key !== "string" || !check.key.trim() || keys.has(check.key) || (typeof check.status !== "string" || !["met", "not_met", "unknown", "withheld"].includes(check.status)) || typeof check.label !== "string" || typeof check.note !== "string" || (check.note_te != null && typeof check.note_te !== "string")) return false;
       keys.add(check.key);
     }
-    if (block.field_checks.some((row: unknown) => !isRecord(row) || typeof row.key !== "string" || typeof row.label !== "string" || typeof row.note !== "string" || (typeof row.status !== "string" || !["same", "different", "listed"].includes(row.status)))) return false;
+    // "withheld" is not a comparison result: it says the member keeps that field to
+    // people they choose, so the row carries their choice instead of a verdict. It is
+    // accepted here because the server sends it, and a validator that rejects it drops
+    // the whole comparison into its invalid state. Nothing on this screen prints a
+    // field check as a verdict today; these rows are counted, not rendered.
+    if (block.field_checks.some((row: unknown) => !isRecord(row) || typeof row.key !== "string" || typeof row.label !== "string" || typeof row.note !== "string" || (typeof row.status !== "string" || !["same", "different", "listed", "withheld"].includes(row.status)))) return false;
     if (block.observations.some((row: unknown) => typeof row !== "string")) return false;
     hasChecks ||= block.preference_checks.length > 0;
   }
@@ -425,10 +431,19 @@ export default function ProfileCompareStudio() {
                 const tally = tallyPreferences(checks);
                 const labels: Record<string, string> = { age: "వయస్సు పరిధి", caste: "కుల అభిరుచి", job: "వృత్తి అభిరుచి", location: "ప్రాంత అభిరుచి", diet: "ఆహారపు అలవాటు", height: "ఎత్తు పరిధి", min_salary: "కనిష్ఠ ఆదాయం", states: "రాష్ట్ర అభిరుచి" };
                 const unknown = checks.filter((check) => check.status === "unknown").map((check) => ({ key: check.key, label: check.label || "", note: check.note || "", met: null }));
-                const notes = [...preferenceNotes(checks), ...unknown].map((note) => {
-                  if (!te) return note;
+                // A withheld preference or field is a row the member can read, not a
+                // count and not a blank: "Only people I choose" is the site's own wording
+                // for that choice, and it is the same string /me/privacy uses.
+                const WITHHELD_EN = "Only people I choose";
+                const WITHHELD_TE = "నేను ఎంచుకున్న వారు మాత్రమే";
+                const block = comparisons[String(profile.tsap_id)];
+                const withheld = [...withheldNotes(checks), ...withheldNotes(block?.field_checks || [])];
+                type NoteRow = { key: string; label: string; note: string; note_te?: string; met: boolean | null; withheld?: boolean };
+                const rows: NoteRow[] = [...preferenceNotes(checks), ...unknown, ...withheld];
+                const notes: NoteRow[] = rows.map((note) => {
+                  if (!te) return note.withheld ? { ...note, note: note.note || WITHHELD_EN } : note;
                   const source = checks.find((check) => check.key === note.key);
-                  return { ...note, label: labels[note.key] || "దాచుకున్న అభిరుచి", note: source?.note_te || (note.met === null ? "ఇచ్చిన వివరాలతో ఖచ్చితంగా పోల్చలేము." : note.met ? "మీరు దాచుకున్న అభిరుచికి సరిపోతుంది." : "మీరు దాచుకున్న అభిరుచికి భిన్నంగా ఉంది.") };
+                  return { ...note, label: labels[note.key] || note.label || "దాచుకున్న అభిరుచి", note: note.withheld ? (note.note_te || note.note || WITHHELD_TE) : (source?.note_te || (note.met === null ? "ఇచ్చిన వివరాలతో ఖచ్చితంగా పోల్చలేము." : note.met ? "మీరు దాచుకున్న అభిరుచికి సరిపోతుంది." : "మీరు దాచుకున్న అభిరుచికి భిన్నంగా ఉంది.")) };
                 });
                 return (
                   <article key={profile.tsap_id} className="min-w-0 overflow-hidden rounded-3xl border border-gold/30 bg-white shadow-sm">
@@ -462,12 +477,12 @@ export default function ProfileCompareStudio() {
                     </dl>
                     {notes.length > 0 && (
                       <div className="border-t border-gray-100 bg-amber-50/60 px-4 py-3 sm:px-5">
-                        <p className="text-xs font-bold text-amber-900">{tally.total > 0 ? tallyLabel(tally, te) : (te ? "ఇచ్చిన వివరాలతో ఖచ్చితంగా పోల్చలేము" : "Saved expectations could not be determined from the listed details")}</p>
+                        <p className="text-xs font-bold text-amber-900">{tally.total > 0 ? tallyLabel(tally, te) : notes.every((note) => note.withheld) ? (te ? WITHHELD_TE : WITHHELD_EN) : (te ? "ఇచ్చిన వివరాలతో ఖచ్చితంగా పోల్చలేము" : "Saved expectations could not be determined from the listed details")}</p>
                         <ul className="mt-2 space-y-1.5">
                           {notes.map((note) => (
                             <li key={note.key} className="flex gap-2 text-[11px] leading-relaxed text-gray-700">
                               <span aria-hidden="true" className={note.met ? "text-emerald-700" : "text-gray-500"}>
-                                {note.met === null ? <span>?</span> : note.met ? <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" className="mt-0.5 h-3.5 w-3.5 shrink-0"><path d="m4 10 4 4 8-8" /></svg> : <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" className="mt-0.5 h-3.5 w-3.5 shrink-0"><path d="m5 5 10 10M15 5 5 15" /></svg>}
+                                {note.withheld ? null : note.met === null ? <span>?</span> : note.met ? <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" className="mt-0.5 h-3.5 w-3.5 shrink-0"><path d="m4 10 4 4 8-8" /></svg> : <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" className="mt-0.5 h-3.5 w-3.5 shrink-0"><path d="m5 5 10 10M15 5 5 15" /></svg>}
                               </span>
                               <span>
                                 <span className="font-semibold">{note.label}: </span>

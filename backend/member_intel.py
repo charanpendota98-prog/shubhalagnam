@@ -175,14 +175,20 @@ def profile_insights(viewer: Optional[Dict], profile: Optional[Dict],
     differences = [str(x) for x in (facts.get("differences") or [])][:6]
     breakdown = [row for row in (facts.get("breakdown") or []) if isinstance(row, dict)][:12]
 
-    # Fields either side left blank stay unknown — never inferred.
+    # Fields either side left blank stay unknown — never inferred. A field this viewer
+    # may not see is not blank, though: topmatch reports it as "withheld", and it is
+    # skipped here so a member's own privacy choice never reads as an empty profile.
     unknown = []
     for row in breakdown:
         status = str(row.get("status") or "")
         if status in ("missing", "unknown", "not_provided"):
             unknown.append(row)
+    withheld_keys = {str(row.get("key") or "") for row in breakdown
+                     if str(row.get("status") or "") == "withheld"}
     blank_keys = []
     for key, label, te_label in getattr(topmatch, "PROFILE_FIELDS", []):
+        if key in withheld_keys:
+            continue
         if not _filled(a.get(key)) or not _filled(b.get(key)):
             blank_keys.append({"key": key, "label": label, "telugu": te_label,
                                "state": "not_provided_by_one_side"})

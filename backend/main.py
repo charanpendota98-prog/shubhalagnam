@@ -7747,25 +7747,11 @@ def get_matches(tsap_id: str, min_score: int = 70, limit: int = 20, caste_filter
         # matches list.
         public_photo_values = PROFILE_GRANTS.photo_urls_for_viewer(
             profile.get("tsap_id"), clean_id, public_photo_values)
-        # The comparison text is built from the raw record, so a member who
-        # restricted their birth details was still quoted in another member's
-        # observations ("Both profiles list Rohini for birth star") while the
-        # profile payload withheld the same value. Rebuild the comparison from
-        # the record this viewer may see, so the row cannot carry what the
-        # profile withholds. Found by the score's rank-leak test; fixed here for
-        # both orders, because the row is the same serializer either way.
-        birth_hidden = not PROFILE_GRANTS.birth_public_visible(
-            str(profile.get("tsap_id") or "").upper(), clean_id)
-        if birth_hidden:
-            visible_profile = {key: value for key, value in profile.items()
-                               if key not in ("star", "rasi", "gothram", "dosham")}
-            comparison = topmatch.score_match_v2(user, visible_profile)
-            match = dict(match,
-                         observations=comparison.get("observations", []),
-                         observations_te=comparison.get("observations_te", []),
-                         differences=comparison.get("differences", []),
-                         differences_te=comparison.get("differences_te", []),
-                         preferences=comparison.get("preferences", []))
+        # The comparison text is built by topmatch, which now gates the record it reads
+        # before it writes a sentence, so this row cannot carry a value the profile
+        # payload withholds and the withheld field is named as withheld. The per-row
+        # rebuild that used to live here stripped the keys and rebuilt the comparison,
+        # which left a restricted field reading as one the member never filled in.
         row.update({
             "observations": match.get("observations", []),
             "observations_te": match.get("observations_te", []),
@@ -10462,6 +10448,12 @@ def api_profile_insights(viewer_id: str, profile_id: str, request: Request = Non
         raise HTTPException(404, "Mee profile dorakaledu")
     profile = _find_user(profile_id)
     if not profile or not _is_approved_profile(profile):
+        raise _approved_profile_404()
+    # The block is decided before any comparison work runs. This route used to compare
+    # the pair first and never check the block at all, so a blocked pair was scored and
+    # its sentences built; the refusal belongs here, with the same 404 and wording the
+    # radar and compare routes answer, so the status cannot be read as "no such profile".
+    if safety.is_blocked(viewer_id, profile_id, DB_BLOCKS):
         raise _approved_profile_404()
     try:
         searches = quality.saved_for(viewer_id)
