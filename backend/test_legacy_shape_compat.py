@@ -45,7 +45,15 @@ class LegacyHeightShapes(unittest.TestCase):
         self.assertEqual(quality._height_cm("5ft 6in"), 168)
 
     def test_ambiguous_bare_numbers_stay_unknown(self):
-        self.assertEqual(quality._height_cm("170"), 0)   # 170 cm? 1.70 m? unknown
+        # A bare "170" has exactly two readings, 170 cm and 1.70 m, and they are the same
+        # length, so there is nothing ambiguous to stay unknown about. The old expectation
+        # was right about the CLASS of bare numbers and wrong about this instance: the rule
+        # that matters is the plausible-band guard, which is what keeps "51" and "300"
+        # unknown while "170" parses.
+        self.assertEqual(quality._height_cm("170"), 170)
+        self.assertEqual(quality._height_cm("90"), 0)    # below a plausible adult height
+        self.assertEqual(quality._height_cm("300"), 0)   # above it
+        self.assertEqual(quality._height_cm("51"), 0)    # two digits, no unit: still unknown
         self.assertEqual(quality._height_cm(""), 0)
         self.assertEqual(quality._height_cm(None), 0)
         self.assertEqual(quality._height_cm("6"), 180)   # single digit = feet, long-standing intent
