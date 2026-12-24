@@ -166,9 +166,13 @@ def test_verification_refresh_requires_the_profile_owner() -> None:
     M.DB_USERS.extend([target, other])
     M._reindex_users()
 
-    anon_real = CLIENT.post("/api/verify/request", json={"tsap_id": target["tsap_id"], "kind": "phone"})
-    anon_fake = CLIENT.post("/api/verify/request", json={"tsap_id": "MV-NO-SUCH-MEMBER", "kind": "phone"})
-    assert anon_real.status_code == 401
+    # Its own client with an empty cookie jar: CLIENT is module-level and an earlier test
+    # in this file logs in, so reusing it makes "anonymous" depend on what ran before.
+    anon_client = TestClient(M.app)
+    anon_real = anon_client.post("/api/verify/request", json={"tsap_id": target["tsap_id"], "kind": "phone"})
+    anon_fake = anon_client.post("/api/verify/request", json={"tsap_id": "MV-NO-SUCH-MEMBER", "kind": "phone"})
+    assert anon_real.status_code == 401, "expected 401 for an anonymous caller, got %s: %s" % (
+        anon_real.status_code, anon_real.text)
     # An unauthenticated caller must not be able to tell a real member id from a
     # fabricated one. The route used to look the profile up before it authorised the
     # caller, so a real id answered 401 and a fabricated one 404 - an existence oracle

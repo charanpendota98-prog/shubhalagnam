@@ -70,6 +70,16 @@ def _photo(seed: int) -> bytes:
 
 @pytest.fixture(scope="module")
 def env():
+    # This fixture used to set five environment variables and restore none of them, and it
+    # imported hardening AFTER the update, so hardening's cookie-session constants were
+    # computed from the changed values and stayed that way for every later module in the
+    # process. That is why a test in another file passed alone and failed in a full run:
+    # its "anonymous" request carried a session cookie the guards' fixture had switched on.
+    # Restoring the environment alone is not enough - the constants are read at import, so
+    # they are recomputed from the restored values below, which is the same leak one layer
+    # down if it is skipped.
+    _SAVED = {k: os.environ.get(k) for k in
+              ("APP_ENV", "ENV", "TSAP_AUTH_MODE", "OTP_DEV_MODE", "MEMBER_COOKIE_SESSIONS")}
     os.environ.update(APP_ENV="test", ENV="test", TSAP_AUTH_MODE="enforce", OTP_DEV_MODE="true",
                       MEMBER_COOKIE_SESSIONS="true")
     if "main" not in sys.modules:
@@ -113,8 +123,16 @@ def env():
     # route is a different payload from the signed-in one, and it is the shape a stranger
     # reads, so it gets its own probe below.
     anon = TestClient(main.app, raise_server_exceptions=False)
-    return {"main": main, "client": client, "anon": anon, "owner": owner, "other": other,
-            "register": register}
+    yield {"main": main, "client": client, "anon": anon, "owner": owner, "other": other,
+           "register": register}
+    for key, value in _SAVED.items():
+        if value is None:
+            os.environ.pop(key, None)
+        else:
+            os.environ[key] = value
+    import hardening as _h
+    _h.MEMBER_COOKIE_SESSIONS_OPT_OUT = _h._flag("MEMBER_COOKIE_SESSIONS") in ("0", "false", "no", "off")
+    _h.MEMBER_COOKIE_SESSIONS = _h.PRODUCTION or not _h.MEMBER_COOKIE_SESSIONS_OPT_OUT
 
 
 def _inventory():
