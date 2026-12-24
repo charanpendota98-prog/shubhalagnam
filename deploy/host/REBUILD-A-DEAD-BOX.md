@@ -525,6 +525,49 @@ configured path must resolve inside the root. `APP_ENV=production` is also what 
 storage, operator-config and secret-length gates (`production_gates.py:13-40`), so a refusal at
 boot that names a variable is the gate doing its job, not a broken restore.
 
+### The eight refusals a production boot makes, in the order it makes them
+
+**Measured on 2026-12-24 by booting the 7059c995 artefact against an empty store**, not by reading
+the gates: each line below is a refusal that stopped the process, in this order. The archive's
+`run-api.env` carries all eight, which is why the box works and why nobody has noticed that this
+document named four. A rebuild that has to reconstruct the environment instead of restoring it
+hits these one at a time, with no list of what is still missing, which is the worst way to meet
+them.
+
+| # | what it wants | enforced at | what it says |
+| --- | --- | --- | --- |
+| 1 | `APP_ENV=production` | `production_gates.py:381` | "APP_ENV must explicitly select production" |
+| 2 | `TSAP_AUTH_SECRET` (or `JWT_SECRET`), 32+ chars | `hardening.py:99` | "TSAP_AUTH_SECRET/JWT_SECRET must be configured in production" |
+| 3 | `ADMIN_KEY`, 32+ random chars | `production_gates.py:394` | "ADMIN_KEY (32+ random chars) is required in production" |
+| 4 | `TSAP_TOKEN_VERSIONS_FILE` inside `MANA_VIVAHA_STATE_DIR` | `hardening.py:190` | "TSAP_TOKEN_VERSIONS_FILE must point to durable storage in production" |
+| 5 | 22 store paths outside the code tree | `main.py:270-305`, `production_gates.py:60-83` | one refusal naming every offender, e.g. "CMS content -> .../backend/cms15.json" |
+| 6 | the core database must already exist | `production_gates.py:205` | "Production core database is missing at ...; startup is blocked to protect registrations" |
+| 7 | a CONTROL owner account carrying a `password_hash` | `control_auth.py:64-101`, `production_gates.py:398` | "No CONTROL owner/worker account configured in production" |
+| 8 | `EMAIL_MODE=resend`, `RESEND_API_KEY`, and `MANA_VIVAHA_EMAIL_FROM` at an `@manavivaha.in` address | `auth_policy.py:9-21` | "Production verified-email recovery requires EMAIL_MODE=resend, RESEND_API_KEY and an approved manavivaha.in sender" |
+
+Three of those deserve a sentence each, because each one is a trap rather than a missing value.
+
+**Row 5 is the ratio worth remembering.** This document names four environment variables in total
+and the code needs twenty-two for the stores alone. They are listed nowhere except
+`production_gates.py`'s own table, and the refusal names them all at once, so the cheapest way to
+find them is to boot and read the refusal. On a rebuild from an archive this row never fires; on a
+rebuild that reconstructs the environment it fires on the first boot and names twenty-two paths,
+each of which needs its own variable.
+
+**Row 6 has an escape hatch that is only for a brand-new install.** `backend/bootstrap_core_db.py
+--confirm-new-install` creates an empty core database and says so; it is the right answer for a
+scratch store and the wrong one on a box that was supposed to restore a real one, because an empty
+core database looks exactly like a working one until the first member tries to sign in.
+
+**Row 8 is not optional and cannot be turned off.** A production process refuses to boot with
+`EMAIL_MODE=off`: verified-email recovery is a supported path, so the gate requires a provider, a
+key and a sender at the real domain. On a rebuild from an archive the key is the live one and email
+works. On a scratch store the honest configuration is `EMAIL_MODE=resend` with a syntactically
+valid but non-existent key (`re_...`) and a sender such as `phasea-replay@manavivaha.in`: the email
+path is enabled in code, every send is rejected at the provider, and nothing can be delivered. Do
+not put that shape on the real box; there it has to be the archive's key and a mailbox someone
+reads.
+
 In the 2026-12-22 rebuild, 37 lines in the dump carried an absolute path from the old box.
 
 Then check that every path in the file landed inside the restored tree. The old check was
