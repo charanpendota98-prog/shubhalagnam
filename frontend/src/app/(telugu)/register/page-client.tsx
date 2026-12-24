@@ -1,5 +1,6 @@
 "use client";
 import { registrationNameError, registrationFailureMessage } from "@/lib/registration-validation";
+import { MOTHER_TONGUE_OPTIONS } from "@/lib/mother-tongue";
 
 /**
  * MANA VIVAHA — MATRIMONY REGISTRATION & PROFILE ONBOARDING
@@ -844,7 +845,7 @@ function DobFields({ value, onChange, minAge, error }: { value: string; onChange
 const PHOTO_REJECTION_REASONS = new Set([
   "PHOTO_REQUIRED", "PHOTO_CONSENT_REQUIRED", "PHOTO_REUSED",
   "BAD_FORMAT", "TOO_BIG", "TOO_SMALL_FILE", "LOW_RES", "IMAGE_DIMENSIONS", "ANIMATED",
-  "TOO_DARK", "TOO_BRIGHT", "FLAT", "BLURRY", "GLARE", "PHOTO_OF_PHOTO",
+  "TOO_DARK", "TOO_BRIGHT", "FLAT", "BLURRY", "COMPRESSED", "GLARE", "PHOTO_OF_PHOTO",
   "TEXT_WATERMARK", "NO_FACE", "MULTIPLE_FACES", "FACE_CHECK_UNAVAILABLE",
   // PHOTO_QUALITY_V2 and PHOTO_DUP_GATE are off today, so FACE_BLURRY,
   // FACE_TOO_SMALL and PHOTO_REUSED cannot fire yet. They are listed anyway: a gate
@@ -1113,6 +1114,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
   const [regMode, setRegMode] = useState<"quick" | "full">("quick");
   const [step, setStep] = useState(1);
   const [f, setF] = useState<Record<string, any>>(DEFAULT_FORM);
+  const [mtOther, setMtOther] = useState(false);
   const [errs, setErrs] = useState<{ field: string; message: string }[]>([]);
   const errSummaryRef = useRef<HTMLDivElement | null>(null);
   const errFor = (field: string) => errs.find((entry) => entry.field === field)?.message;
@@ -2815,6 +2817,43 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                   </select>
                   {errFor("marital_status") && <p id="reg-error-marital" className="text-[11px] font-bold text-rose-700">{errFor("marital_status")}</p>}
                 </div>
+              </div>
+
+              {/* Optional on purpose: a required select of seven languages plus Other is the
+                  one field on this form that could stop a real member registering, and a blank
+                  is not a wrong answer while a guessed Telugu is. Not gated on religion either -
+                  language is not a rite, so every member is asked, Hindu, Muslim or Christian. */}
+              <div className="space-y-1.5">
+                <label htmlFor="quick-mother-tongue" className="text-xs font-bold text-slate-800">{T("మాతృభాష", "Mother tongue")}</label>
+                <select
+                  name="quick-mother-tongue"
+                  id="quick-mother-tongue"
+                  value={mtOther ? "Other" : String(f.mother_tongue || "")}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (value === "Other") { setMtOther(true); set("mother_tongue", ""); return; }
+                    setMtOther(false); set("mother_tongue", value);
+                  }}
+                  className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
+                >
+                  <option value="">{T("మాతృభాష ఎంచుకోండి (తప్పనిసరి కాదు)", "Select mother tongue (optional)")}</option>
+                  {MOTHER_TONGUE_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>{te ? `${option.te} (${option.value})` : option.value}</option>
+                  ))}
+                  <option value="Other">{T("ఇతర", "Other")}</option>
+                </select>
+                {mtOther && (
+                  <input
+                    name="quick-mother-tongue-other"
+                    aria-label={T("మాతృభాష పేరు రాయండి", "Type your mother tongue")}
+                    value={String(f.mother_tongue || "")}
+                    onChange={(e) => set("mother_tongue", e.target.value.slice(0, 60))}
+                    maxLength={60}
+                    placeholder={T("ఉదా: లంబాడీ, కొంకణి", "e.g. Lambadi, Konkani")}
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
+                  />
+                )}
+                <p className="text-[11px] text-slate-500">{T("తప్పనిసరి కాదు — తర్వాత మీ ప్రొఫైల్‌లో మార్చుకోవచ్చు.", "Optional - you can change it later on your profile.")}</p>
               </div>
 
               <div className="space-y-1.5">
