@@ -10561,7 +10561,11 @@ def _interest_respond_locked(payload: dict, request: Request = None):
 def interest_status(request_id: str, request: Request):
     rec = next((i for i in DB_INTERESTS if i["request_id"] == request_id), None)
     if not rec:
-        raise HTTPException(404, "Request not found")
+        raise HTTPException(404, {
+            "detail_en": "Request not found",
+            "detail_te": "రిక్వెస్ట్ కనిపించలేదు.",
+            "en": "Request not found",
+        })
     # 🛡️ WAVE 25: full names + private note — sender/receiver (leda admin) matrame
     try:
         require_owner(request, rec.get("from_id", ""))
@@ -12668,7 +12672,14 @@ def _otp_digest(code: str) -> str:
 @app.post("/api/otp/send")
 def otp_send(payload: dict):
     if _is_production_environment() and not AUTH_POLICY.capabilities(os.environ)["phone_otp"]:
-        raise HTTPException(503, "Phone OTP is unavailable. Use your phone number and password, or recover with a previously verified email.")
+        raise HTTPException(503, {
+            "detail_en": "Phone OTP is unavailable. Use your phone number and password, or recover with a previously verified email.",
+            # Reused from the /login lead (frontend RouteFrame.tsx leadTe), second clause only: the
+            # full sentence opens with a noun fragment meant to sit under a form, and "ఈ deployment లో"
+            # is developer vocabulary the English error does not use.
+            "detail_te": "phone OTP ప్రస్తుతం అందుబాటులో లేదు; password recovery నిర్ధారించిన email ద్వారా జరుగుతుంది.",
+            "en": "Phone OTP is unavailable. Use your phone number and password, or recover with a previously verified email.",
+        })
     # Serialize the cooldown/history reservation and delivery result per phone;
     # two concurrent resends must not both pass the same 60-second check.
     with _OTP_SEND_LOCK:
@@ -18742,7 +18753,14 @@ def api_astro_chart_default(tsap_id: str = "", request: Request = None):
 def api_top_matches_default(tsap_id: str = "", limit: int = 10, min_score: int = 60,
                            request: Request = None):
     if not tsap_id.strip():
-        raise HTTPException(400, "A signed-in profile ID is required for personalized matches")
+        raise HTTPException(400, {
+            "detail_en": "A signed-in profile ID is required for personalized matches",
+            # Reused from frontend PayBox.tsx:96: it already tells the member to sign in or register
+            # and that a profile ID is needed. It does not name "personalised matches"; the visitor is
+            # on the matches surface, so the context supplies that, and adding it would be new copy.
+            "detail_te": "ముందుగా ఖాతాలోకి ప్రవేశించండి లేదా రిజిస్టర్ చేసుకోండి. మీ ప్రొఫైల్ ఐడీ అవసరం.",
+            "en": "A signed-in profile ID is required for personalized matches",
+        })
     return api_top_matches(tsap_id, limit, min_score, request=request)
 
 
