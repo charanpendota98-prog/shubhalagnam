@@ -38,6 +38,7 @@ who owns the product needs that number before you start, not after.
    archives. On 2026-12-22 they sat in the Drive root of `charan.pendota98@gmail.com`, not in a
    subfolder: the folder named `Manavivaha Backups` existed and was empty. The backup-key item is
    in the vault, named `Manavivaha backup encryption key (openssl AES-256, do not delete)`.
+   Section 2 is where the file you pick here is copied onto the box, with its sidecar.
 2. Take the newest filename of the form `data-YYYYMMDDTHHMMSSZ.tar.gz.enc`. The stamp inside the
    name is UTC and is the moment the snapshot was taken.
 3. Subtract it from now. That difference is the data you are about to lose.
@@ -234,6 +235,42 @@ should have been, which is what an earlier revision of this document asked them 
 
 The restore script is in the repository, which section 1 already cloned. The run below uses
 that clone's absolute path, so the "run it from the repository root" trap cannot bite:
+
+### Get the archive onto the box
+
+**The archive is in the owner's Google Drive, not on this box, and nothing in this document
+fetches it for you. You are the transfer.** An earlier revision of this section ran the restore
+against `$R/data-<stamp>.tar.gz.enc` without ever putting the file there, which a cold reader
+reaches holding a filename and no file.
+
+On your own machine, in the Drive, take the newest `data-YYYYMMDDTHHMMSSZ.tar.gz.enc` **and** the
+file whose name is that plus `.sha256`. Both, every time. The restore verifies the sidecar before
+it decrypts, so an archive without its `.sha256` is a stop, not a warning. Download the two files
+individually: Drive's "download all" on a multi-file selection arrives as a zip, and the names
+inside it are not the names the restore expects.
+
+```sh
+# on your own machine, from the folder you downloaded into
+scp data-<stamp>.tar.gz.enc data-<stamp>.tar.gz.enc.sha256 \
+    ubuntu@<the box's public IP>:/home/ubuntu/rebuild-<stamp>/
+```
+
+`$R` is the directory section 1 created, under `umask 077`, so the ciphertext and its sidecar
+land where only root and `ubuntu` can read them. The box's public address is the one section 6b
+points DNS at; if you do not have it yet, the OCI console shows it on the instance's VNIC, and
+section 6b has the metadata call.
+
+Then, on the box, before anything decrypts:
+
+```sh
+cd "$R"
+sha256sum -c data-<stamp>.tar.gz.enc.sha256
+```
+
+`OK` is the only acceptable answer. A mismatch means the file did not survive the download or was
+never the file you think it was, and the restore's own sidecar check would refuse it one step
+later anyway. If the `.sha256` is missing, stop and go back to the Drive: a restore that cannot
+verify its input is not a restore, and there is no flag in this document that skips the check.
 
 **The key is the one secret in this document that no command can fetch for you.** It is a vault
 item, and a vault item is shown to its owner, not to an agent. Open the item named above, use its
