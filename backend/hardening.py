@@ -948,7 +948,18 @@ def require_owner(request: Request, tsap_id: str) -> None:
             "message_en": "This record belongs to another account. You are signed in, but you cannot act on it.",
             "message_te": "ఈ record వేరే ఖాతాకు చెందినది. మీరు లాగిన్ అయ్యారు, కానీ దీనిపై మీరు చర్య తీసుకోలేరు.",
         })
-    raise HTTPException(401, "🔒 మీ account కి login చెయ్యండి — ఫోన్ నంబర్ మరియు పాస్‌వర్డ్ (OTP ఉపయోగించబడదు). Token లేకపోతే ఈ data చూడలేరు.")
+    # The Telugu below is the sentence this guard already wrote; it was sitting in an unlabelled
+    # `detail`, where the client rejects it in BOTH locales - Telugu because an unlabelled field
+    # containing Latin letters is refused, English because any text containing Telugu is refused.
+    # Labelling it puts the sentence the server already wrote in front of the Telugu visitor, and
+    # gives the English visitor the same fact instead of a generic line. `en` is the key the
+    # English extractor reads inside an object (it reads `detail_en` only at the top level of a
+    # body, which an HTTPException detail is not).
+    raise HTTPException(401, {
+        "detail_te": "🔒 మీ account కి login చెయ్యండి — ఫోన్ నంబర్ మరియు పాస్‌వర్డ్ (OTP ఉపయోగించబడదు). Token లేకపోతే ఈ data చూడలేరు.",
+        "detail_en": "Sign in to your account with your phone number and password (OTP is not used). Without a token this data is not visible.",
+        "en": "Sign in to your account with your phone number and password (OTP is not used). Without a token this data is not visible.",
+    })
 
 
 def require_admin(request: Request, staff_ok: bool = False) -> str:
