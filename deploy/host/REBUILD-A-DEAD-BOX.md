@@ -133,6 +133,24 @@ pm2 --version                    # a version number, not "command not found"
 `sudo` is in that package list because the flip scripts call it (`mv-pm2.sh:6` runs
 `sudo -u manavivaha`), and `ufw` because section 6b needs it.
 
+**If the instance was provisioned with `deploy/oci/cloud-init.yaml`, read this before the block
+above.** That file deliberately installs a different stack, and its own header says it installs
+host prerequisites only. An instance that ran it already has: `caddy` from apt (2.4 on jammy) and
+enabled, Docker CE installed and enabled with a `/etc/docker/daemon.json`, a `manaops` user,
+sysctl hardening, `/var/lib/mana-vivaha`, and ufw with 22 from `OPERATOR_CIDR` plus 80 and 443.
+Two of those collide with this document. The apt caddy is a second Caddy, and if it is running it
+holds 80 and 443, so the unit section 6 writes cannot bind and fails at boot. Docker is not part
+of the box this document rebuilds, and nothing below uses it.
+
+So check, and take the package caddy out of the way **before** section 6 writes its own unit of
+the same name, or the disable command hits the unit you just installed:
+
+```sh
+dpkg -l caddy 2>/dev/null | tail -1           # a package caddy, if cloud-init ran
+systemctl is-active caddy 2>/dev/null        # active means it holds 80 and 443
+systemctl disable --now caddy 2>/dev/null    # the package unit; section 6 installs its own
+```
+
 **`ca-certificates` is the one that bites.** Without it every https step below fails with a
 certificate error that reads like a network problem, and you will spend the next hour on DNS.
 Install it first. `python3.11` is not in 22.04 at all, so the venv step in section 4 needs the
@@ -1158,7 +1176,7 @@ you find either, fix it here rather than working around it, because the workarou
 | `APP_ENV is not set, so this process cannot say what kind of deployment it is` | the archive's env has no `APP_ENV` | set `APP_ENV=production` (section 5) |
 | `Token-version state cannot be read` | `TSAP_TOKEN_VERSIONS_FILE` points at the old box | point it inside `MANA_VIVAHA_STATE_DIR` |
 | backend exits with no message | a path in the env still names the old box | the section 5 check must print `0 path(s) outside` |
-| `ModuleNotFoundError: No module named 'backend'` | started without `cd` to the release root | start from `cd "$R/$TOP"` |
+| `ModuleNotFoundError: No module named 'backend'` | started without `cd` to the release root | start from `cd "$BACK"` |
 | `/api/health` 500 through the front's port | the baked proxy at `127.0.0.1:8018`, which production does not use | route `/api/*` to the backend (section 6) |
 | the caste hub prints "The current count is not available right now" | the front has no `BACKEND_URL`, or it names the wrong port | export it on the `pm2 start` line (section 7) |
 | `pm2` commands succeed and nothing restarts | you are talking to another user's daemon | `sudo -iu manavivaha env PM2_HOME=/home/manavivaha/.pm2 pm2 ...` |
