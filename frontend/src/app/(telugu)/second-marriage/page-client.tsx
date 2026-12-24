@@ -11,7 +11,6 @@ import { SITE_CONFIG } from "@/lib/site-config";
 import { whatsappPhoneLink } from "@/lib/wa";
 import { useLang } from "@/lib/lang";
 import {
-  CASTES,
   CASTE_TELUGU,
   TS_DISTRICTS,
   AP_DISTRICTS,
@@ -22,7 +21,9 @@ import {
   stateFullName,
   isSecondMarriageStatus,
   normalizeMaritalStatus,
+  REGISTRATION_COMMUNITIES,
 } from "@/lib/telugu-data";
+import { casteChoices } from "@/lib/match-caste-choices.mjs";
 
 interface ProfileRow {
   tsap_id: string;
@@ -71,6 +72,11 @@ function parseChildrenCount(value?: string | null): number | null {
   const match = /\d+/.exec(raw);
   return match ? Number(match[0]) : null;
 }
+
+/** Every community a member can register as. The page used the Hindu catalogue (61
+ *  names), so a member whose community is Sheikh or Converted Christian could not
+ *  filter for it on a page that exists to help them remarry. */
+const COMMUNITY_OPTIONS = casteChoices(REGISTRATION_COMMUNITIES, "");
 
 export default function SecondMarriagePage({ initialEmpty = true }: { initialEmpty?: boolean | null } = {}) {
   const { lang } = useLang();
@@ -385,7 +391,7 @@ export default function SecondMarriagePage({ initialEmpty = true }: { initialEmp
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-maroon"
               >
                 <option value="">{te ? "అన్ని కులాలు" : "All communities"}</option>
-                {CASTES.map((c) => (
+                {COMMUNITY_OPTIONS.map((c) => (
                   <option key={c} value={c}>
                     {te && CASTE_TELUGU[c] ? `${CASTE_TELUGU[c]} (${c})` : c}
                   </option>
