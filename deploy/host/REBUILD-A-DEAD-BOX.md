@@ -413,26 +413,39 @@ echo "tag=$TAG sha=$SHA"      # tag=artifact-dd05420d sha=dd05420db4c15cffd1abdb
 `git ls-remote` needs no token and no rate limit; the API call is one request. Both were run
 against this repository on 2026-12-23 and returned the tag and the full sha above.
 
-### Download, and derive the directory instead of assuming it
+### Download, and extract it into the name this document uses
 
 ```sh
 BASE="https://github.com/$REPO/releases/download/$TAG"
 curl -fsSL -o "release-$SHA.tar.gz"        "$BASE/release-$SHA.tar.gz"
 curl -fsSL -o "release-$SHA.tar.gz.sha256" "$BASE/release-$SHA.tar.gz.sha256"
 sha256sum -c "release-$SHA.tar.gz.sha256"
-tar -xzf "release-$SHA.tar.gz"
-TOP=$(tar tzf "release-$SHA.tar.gz" | head -1 | cut -d/ -f1)
-echo "top-level directory: $TOP"          # release-1
-cat "$TOP/BUILD_ID" "$TOP/BUILD_SHA"
+S8=${SHA:0:8}
+mkdir -p "release-$S8"
+tar -xzf "release-$SHA.tar.gz" -C "release-$S8" --strip-components=1
+test -s "release-$S8/BUILD_ID" || { echo "extraction produced no BUILD_ID"; exit 1; }
+cat "release-$S8/BUILD_ID" "release-$S8/BUILD_SHA"
 ```
 
 **The tarball's single top-level directory is `release-1`, not `release-<sha8>`.**
 `release-artifact.yml` stages `/tmp/release-1` and tars it with `tar -C /tmp ... release-1`, so
 the name is a staging directory and has nothing to do with the commit. Until 2026-12-23 this
-document wrote `release-$S8` about fifteen times: the extract created `./release-1` and the very
-next line died with `cat: release-dd05420d/BUILD_ID: No such file or directory`. Read `TOP` from
-the archive, as above, and use `$TOP` everywhere below. If `$TOP` is not `release-1`, the
-workflow changed and the rest of this document still works as long as you keep using `$TOP`.
+document wrote `release-$S8` about fifteen times and extracted the tarball without stripping that
+prefix: the extract created `./release-1` and the very next line died with
+`cat: release-dd05420d/BUILD_ID: No such file or directory`.
+
+Two fixes are possible and both work. This document strips the prefix and keeps its own name, for
+three reasons. `--strip-components=1` does not care what the top-level directory is called, so it
+works on the artifacts already published, which contain `release-1`, and on a future one that
+contains something else. Reading the name out of the archive (`tar tzf ... | head -1`) depends on
+the entry order: a pax header or a `./` prefix makes that first line something that is not the
+directory, and the failure is a path with a piece missing in the middle of a restore. And the
+name below is one the reader can see for themselves when they `ls`, instead of a variable they
+have to remember. `deploy/build/build-release.sh:124` unpacks with `--strip-components=1` for the
+same reason.
+
+The `test -s` line is not decoration. The old failure was silent for fifteen commands, and this
+turns it into one line at the extraction, where the reader is standing.
 
 `BUILD_ID` is the Next build id and equals the full sha; `BUILD_SHA` is the source commit. Check
 both against `$SHA` before you start anything.
@@ -457,7 +470,7 @@ difference between the ten-minute rebuild and the two-minute one.
 ```sh
 python3.11 -m venv "$R/venv"
 "$R/venv/bin/pip" install -q --upgrade pip
-"$R/venv/bin/pip" install -q -r "$R/$TOP/backend/requirements.txt"
+"$R/venv/bin/pip" install -q -r "$R/release-$S8/backend/requirements.txt"
 ```
 
 **The archived env names a venv that does not exist on a new box** (`pm_exec_path`, e.g.
@@ -469,7 +482,7 @@ it private to root, and section 7 starts the backend as `manavivaha`. Code is re
 user; the data directory is the only thing it writes:
 
 ```sh
-chmod -R go+rX "$R/$TOP" "$R/venv"
+chmod -R go+rX "$R/release-$S8" "$R/venv"
 ```
 
 ## 5. The backend environment is in the archive
@@ -696,7 +709,7 @@ and write the two ecosystem files a flip is invoked with. All of that before any
 ### Install the release as the two directories the deploy path expects
 
 ```sh
-S8=${SHA:0:8}
+# S8 is the eight characters the extraction in section 3 already used
 FRONT=/home/ubuntu/manavivaha-front-$S8
 BACK=/home/ubuntu/manavivaha-back-$S8
 FRONT_PORT=3401          # the pair section 6 put in the Caddyfile
@@ -706,14 +719,14 @@ rm -rf "$FRONT" "$BACK"
 mkdir -p "$FRONT" "$BACK"
 # the whole tree goes to the front directory, including the backend/ that build-release.sh
 # also leaves there; the backend directory gets its own copy, as that script does at 145-160
-cp -a "$R/$TOP/." "$FRONT/"
-cp -a "$R/$TOP/backend" "$BACK/backend"
+cp -a "$R/release-$S8/." "$FRONT/"
+cp -a "$R/release-$S8/backend" "$BACK/backend"
 install -m 600 "$R/run-api.env" "$BACK/run-api.env"
 chown -R manavivaha:manavivaha "$FRONT" "$BACK"
 chmod -R go+rX "$FRONT" "$BACK"
 ```
 
-A copy, not a move: `$R/$TOP` stays where it is until the box has been proved, and the two
+A copy, not a move: `$R/release-$S8` stays where it is until the box has been proved, and the two
 directories above are what pm2 and every later deploy address.
 
 ### The launcher, with three paths rewritten
@@ -1255,5 +1268,5 @@ you find either, fix it here rather than working around it, because the workarou
 | the caste hub prints "The current count is not available right now" | the front has no `BACKEND_URL`, or it names the wrong port | export it on the `pm2 start` line (section 7) |
 | `pm2` commands succeed and nothing restarts | you are talking to another user's daemon | `sudo -iu manavivaha env PM2_HOME=/home/manavivaha/.pm2 pm2 ...` |
 | Caddy is active and https still fails | port 80 or 443 closed, or no DNS record | section 6b, then `journalctl -u caddy -n 50` |
-| `tar: release-dd05420d/BUILD_ID: No such file or directory` | the top-level directory is `release-1` | read `TOP` from `tar tzf` (section 3) |
+| `tar: release-dd05420d/BUILD_ID: No such file or directory` | the tarball's top-level directory is `release-1`, not `release-<sha8>` | extract with `--strip-components=1` into `release-$S8` (section 3) |
 | public stats show 2 of 21 | 19 members are pending review | not a fault; see section 8 |
