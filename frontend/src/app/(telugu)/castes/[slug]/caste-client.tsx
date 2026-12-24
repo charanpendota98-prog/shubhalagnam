@@ -26,19 +26,15 @@ type Chan = {
 
 type FaqItem = { id: string; q: string; a: string };
 
-/** Approved-profile count and anonymised rows for this community, from the server. */
-export type CommunitySnapshot = {
-  total: number;
-  preview: Array<{
-    age: number | null;
-    maritalStatus: string;
-    district: string;
-    state: string;
-    hasPhoto: boolean;
-    selfieRecorded: boolean;
-    idRecorded: boolean;
-  }>;
-};
+/**
+ * The server's snapshot type, re-exported rather than re-declared.
+ *
+ * This page used to keep its own hand-copied subset, and the copy drifted: the snapshot
+ * gained countsClosed in @/lib/community-snapshot and the page kept compiling against a
+ * type that did not have it, so the value was read here (line 143) and the type said it
+ * could not exist. One owner for the shape; this page imports it.
+ */
+export type { CommunitySnapshot } from "@/lib/community-snapshot";
 
 export default function CasteClient({ caste, role, district, chan, otherChan, faqEn, faqTe, snapshot }: {
   caste: Caste; role: "bride" | "groom"; district: District | null;
