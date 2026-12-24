@@ -6085,6 +6085,11 @@ def _diet_choice(prefs: dict) -> str:
     return "" if value.casefold() in _DIET_ANY else value
 
 
+# SPECIFICATION, NOT LIVE BEHAVIOUR. The mutual list these two exist for is not built, and
+# the only caller today is test_mutual_fit_rule.py. Nothing in the product enforces this
+# rule yet - do not read it as a rule that is enforced. When the list is built, the test
+# moves onto the list's own output, because that is where the regression would happen.
+#
 # The choices that can exclude somebody. A field that only ranks, and a value the save
 # route wrote for a member who never answered, are not choices - _marital_choice and
 # _diet_choice already know that, and this list has to agree with them or the mutual rule
