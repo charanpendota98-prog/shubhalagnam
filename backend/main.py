@@ -5946,6 +5946,46 @@ def _diet_choice(prefs: dict) -> str:
     return "" if value.casefold() in _DIET_ANY else value
 
 
+# The choices that can exclude somebody. A field that only ranks, and a value the save
+# route wrote for a member who never answered, are not choices - _marital_choice and
+# _diet_choice already know that, and this list has to agree with them or the mutual rule
+# and the gate chain would disagree about who has asked for anything.
+_CHOICE_KEYS = ("castes", "sub_castes", "educations", "jobs", "districts", "states")
+
+
+def _has_saved_choice(prefs: dict) -> bool:
+    """Whether a member saved at least one choice that can exclude anybody."""
+    prefs = prefs if isinstance(prefs, dict) else {}
+    if any(prefs.get(_key) for _key in _CHOICE_KEYS):
+        return True
+    if _marital_choice(prefs) or _diet_choice(prefs):
+        return True
+    if str(prefs.get("min_salary") or "").strip():
+        return True
+    if str(prefs.get("height_min") or "").strip() or str(prefs.get("height_max") or "").strip():
+        return True
+    return False
+
+
+def _mutual_preference_fit(viewer: dict, viewer_prefs: dict, candidate: dict,
+                           candidate_prefs: dict) -> bool:
+    """Both sides' saved choices fit the other person - and both sides must have one.
+
+    A member who saved nothing is UNKNOWN, not a match. The evaluator's natural answer for
+    an empty preference set is True, because a gate nobody set excludes nobody; that is
+    right for a one-direction check and wrong here. Inherited, it would make a member who
+    saved nothing mutual with the entire site, and the mutual list would tell them a
+    stranger is looking for someone like them when that stranger asked for nothing.
+
+    Nothing calls this yet: the list is a design, and test_mutual_fit_rule.py pins the rule
+    so the build cannot get it wrong.
+    """
+    if not (_has_saved_choice(viewer_prefs) and _has_saved_choice(candidate_prefs)):
+        return False
+    return bool(_evaluate_partner_preferences_match(viewer, viewer_prefs, candidate)[0]
+                and _evaluate_partner_preferences_match(candidate, candidate_prefs, viewer)[0])
+
+
 def _matching_preferences(user: dict) -> dict:
     """The member's saved preferences with the age band brought up to date.
 
