@@ -6427,16 +6427,15 @@ def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict
                    if marital_ok else
                    f"అభ్యర్థి వివరం {cand_marital}, ఎంచుకున్న వైవాహిక స్థితి ఎంపికల్లో లేదు."))
 
-    # Education is the fourth gate. It is the choice members actually make - every one
-    # of the 14 with saved preferences fills it - so a list that ignores it ignores the
-    # field they use most. A candidate with no education listed stays in: absence is not
-    # a mismatch, the same rule the marital gate follows.
+    # Education is reported, not enforced. It stays off the gate list until the product
+    # decides whether the field filters the list or leaves the form: a gate hides members
+    # by a rule nobody chose, and a card line that says what it found costs nobody a
+    # match. The refusal that used to sit here was the fourth gate; it is gone, and the
+    # line it printed is not.
     pref_educations = values("educations")
     cand_education = str(candidate.get("education") or "").strip()
     if pref_educations and cand_education and "educations" not in ignore_gates:
         education_ok = _has_overlap(cand_education, pref_educations)
-        if not education_ok and not rank_only:
-            return False, []
         add_check("educations", "Education", education_ok,
                   (f"Candidate lists {cand_education}, within the selected education options."
                    if education_ok else
@@ -6445,15 +6444,12 @@ def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict
                    if education_ok else
                    f"అభ్యర్థి వివరం {cand_education}, ఎంచుకున్న విద్య ఎంపికల్లో లేదు."))
 
-    # Profession is a list like education: outside the choice is out of pass one, and a
-    # candidate who lists no profession stays in for the same reason - absence is not a
-    # mismatch we can prove.
+    # Profession is reported, not enforced, for the same reason as education. A candidate
+    # who lists no profession stays in either way: absence is not a mismatch we can prove.
     pref_jobs = values("jobs")
     cand_job = str(candidate.get("job") or "").strip()
     if pref_jobs and cand_job and "jobs" not in ignore_gates:
         job_ok = _has_overlap(cand_job, pref_jobs)
-        if not job_ok and not rank_only:
-            return False, []
         add_check("jobs", "Profession", job_ok,
                   (f"Candidate lists {cand_job}, within the selected profession options."
                    if job_ok else
@@ -13802,9 +13798,7 @@ def advanced_search(
             for _key, _detail, _gate in (
                 ("caste", "community choice not applied", "caste"),
                 ("marital_status", "marital status not applied", "marital_status"),
-                ("educations", "education choice not applied", "educations"),
                 ("min_salary", "minimum income not applied", "min_salary"),
-                ("jobs", "profession choice not applied", "jobs"),
                 ("diet", "diet choice not applied", "diet"),
                 ("sub_castes", "sub-community choice not applied", "sub_castes"),
             ):
