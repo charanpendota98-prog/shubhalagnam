@@ -31,6 +31,7 @@ something it is supposed to do is missing. `SELF-HEALING` means the script or un
 | `/usr/local/bin/mv-log-rotate.sh` | `mv-log-rotate.service` `ExecStart` | **yes**, as `host/localbin/mv-log-rotate.sh` | place it there, mode 755 | **DEGRADED**: weekly rotation fails, pm2 logs grow until they cost disk. |
 | `/etc/systemd/system/mv-*.service`, `mv-*.timer`, `pm2-*.service`, and their `.d/` drop-ins | systemd | **yes**, as `host/systemd/` | install them, `systemctl daemon-reload`, then enable the four timers and the pm2 unit | **DEGRADED** at best: the box serves only if every process is started by hand, and nothing survives the next reboot. |
 | `/home/ubuntu/manavivaha-data` | the backend's `MANA_VIVAHA_STATE_DIR`, and `mv-backup.sh`'s `DATA` | **yes**, as `data/` | restore the tree to that path | **STOP**: the apps would start against an empty store, which is not a restore. An empty member table that answers requests is worse than a site that is down. |
+| `<state>/erasure/ledger.jsonl` | `erasure_ledger.py`, replayed at boot and at restore | **no, and deliberately not**: the backup globs only the top level of the state root, so this subdirectory is invisible to both the backup and the restore | the newest object from `deploy/host/mv-erasure-ledger-carry.sh`, decrypted and copied back **before the first boot** | **SILENTLY WRONG**: the box comes up, serves, and a restore of any snapshot taken before an erasure brings that member back, because the only record that would have stopped it was on the disk that died. There is no error and no log line; the member simply reappears. |
 | `/var/lib/manavivaha/alerts`, `/var/lib/manavivaha/reports` | `mv-unit-alert.sh`, `mv-plaintext-sweep.sh` | the alert record is now carried as `ops/alerts/`; the sweep reports are not carried | `mkdir -p`, done by the scripts | **SELF-HEALING**. |
 | `/home/ubuntu/backups` | `mv-backup.sh`'s `DEST` | **no**, and it is the archive's own destination | `mkdir -p`, done by the script | **SELF-HEALING**. |
 | `/home/manavivaha/.pm2` (the directory, not the dump) | pm2 | **no** | created by pm2 on first start | **SELF-HEALING**, provided the dump above was placed. |
@@ -52,6 +53,22 @@ eco, that the file names a sha and a cwd, that the cwd is the release tree for t
 `release-<sha>` or `artifact-<sha8>` tag still exists on the remote. It reads refs only; it never
 clones or pushes. Run it on an archive before trusting that the archive plus the artifact make a
 flippable box.
+
+## The erasure ledger is the one thing a rebuild must carry by hand
+
+Everything else in this table is either in the archive or fetchable. The erasure ledger is neither,
+by design: it lives in a subdirectory of the state root so that a restore cannot revert an erasure
+and cannot delete the ledger either. The cost of that design is that a dead box takes the ledger with
+it, and the next restore of a pre-erasure snapshot brings that member back with nothing to stop it.
+
+`deploy/host/mv-erasure-ledger-carry.sh` is the answer: its own encrypted object per run, its own
+sidecar, never overwritten, and a chain file (`<stamp> <object_sha256> <chain_sha256> <object_name>`)
+that makes append-only evidence rather than a convention. It writes nowhere near the archive, and the
+restore path cannot see it. A rebuild copies the newest object back to `<state>/erasure/` by hand
+before the first boot, and verifies the chain with `VERIFY_ONLY=1`.
+
+It is **not installed** on the box: no timer runs it, and the courier does not yet carry its objects.
+That is a separate decision.
 
 ## Three things this table exists to keep straight
 
