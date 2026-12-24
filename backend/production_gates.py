@@ -99,7 +99,13 @@ def validate_storage(paths, token_path: str) -> dict:
     root = os.path.realpath(root_value)
     state_root = os.path.realpath(state_value)
     if root == "/" or root == "/tmp" or root.startswith("/tmp/"):
-        raise RuntimeError("Production persistence cannot use the container root or ephemeral /tmp")
+        raise RuntimeError(
+            "Production persistence cannot use the container root or ephemeral /tmp "
+            "(MANA_VIVAHA_PERSISTENT_ROOT=%s, which resolves to %s). /tmp is cleared on reboot, "
+            "so a store there is "
+            "not a store. Point MANA_VIVAHA_PERSISTENT_ROOT, MANA_VIVAHA_STATE_DIR and "
+            "TSAP_DB_FILE at a durable directory that survives a restart, such as "
+            "/home/<user>/manavivaha-data, then start again." % (root_value, root))
     try:
         token_state_is_backed_up = os.path.commonpath((state_root, os.path.realpath(token_path))) == state_root
     except ValueError:
@@ -254,6 +260,47 @@ def configured_paths(env):
     entries.extend([
         ('creator campaigns', val('MANA_VIVAHA_REFERRAL_FILE', os.path.join(base, 'referral_state.json')) + '.campaigns.json', False),
         ('consent ledger', os.path.join(state, 'consent_ledger_state.json'), False),
+        # The erasure ledger is a durable store like the rest: an id whose person was
+        # erased must survive a restore, so it belongs in the same inventory the boot
+        # gate and the restore path both read. main.py already declared it; this is the
+        # same entry on the side that enumerates the paths.
+        ('erasure ledger', os.path.abspath(os.path.join(
+            os.path.abspath(env.get('MANA_VIVAHA_ERASURE_LEDGER_DIR', '').strip())
+            if env.get('MANA_VIVAHA_ERASURE_LEDGER_DIR', '').strip()
+            else os.path.join(
+                os.path.abspath(
+                    env.get('MANA_VIVAHA_STATE_DIR', '').strip()
+                    or env.get('MANA_VIVAHA_APP_STATE_DIR', '').strip()
+                    or os.path.join(os.path.expanduser('~'), '.local', 'share', 'manavivaha', 'state')
+                ),
+                'erasure',
+            ),
+            'ledger.jsonl',
+        )), False),
+        # The ledger and the audit log are the same store's two files and both are
+        # enumerated here for the same reason: main.py declares them so a boot that
+        # resolves either inside the code directory is refused, and a store that appears
+        # in one manifest and not the other is a store that refusal cannot see. Each
+        # expression mirrors its module function exactly - erasure_ledger.ledger_dir()'s
+        # three variables for the directory, and the audit log's own variable first -
+        # because an entry that is right only when the operator has set nothing is the
+        # kind of divergence that gets copied forward by whoever reads it next.
+        ('erasure audit log', os.path.abspath(
+            env.get('MANA_VIVAHA_ERASURE_LOG_FILE', '').strip()
+            or os.path.join(
+                os.path.abspath(env.get('MANA_VIVAHA_ERASURE_LEDGER_DIR', '').strip())
+                if env.get('MANA_VIVAHA_ERASURE_LEDGER_DIR', '').strip()
+                else os.path.join(
+                    os.path.abspath(
+                        env.get('MANA_VIVAHA_STATE_DIR', '').strip()
+                        or env.get('MANA_VIVAHA_APP_STATE_DIR', '').strip()
+                        or os.path.join(os.path.expanduser('~'), '.local', 'share', 'manavivaha', 'state')
+                    ),
+                    'erasure',
+                ),
+                'audit.jsonl',
+            )
+        ), False),
         ('saved searches', os.path.join(state, 'saved_searches_state.json'), False),
         ('ecosystem 3.0 state', os.path.abspath(env.get('MANA_VIVAHA_ECOSYSTEM_FILE', '').strip() or os.path.join(state if env.get('MANA_VIVAHA_STATE_DIR', '').strip() else base, 'ecosystem3_state.json')), False),
         ('phase 2 state', os.path.abspath(env.get('MANA_VIVAHA_PHASE2_FILE', '').strip() or os.path.join(state if env.get('MANA_VIVAHA_STATE_DIR', '').strip() else base, 'phase2_state.json')), False),

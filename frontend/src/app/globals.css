@@ -831,6 +831,16 @@ button:not(:disabled):active { transform: scale(0.97); }
      inset). The fallback keeps pre-hydration paint sane. */
   body:has(.mobile-bottom-nav) { padding-bottom: var(--bottom-nav-h, calc(65px + env(safe-area-inset-bottom))); }
 }
+
+/* The install bar is fixed as well, so the page reserves the strip it paints
+   over by the same rule the tab bar uses: the bar publishes --pwa-bar-reserve
+   (the distance from the viewport bottom to its own top edge) and the page
+   reserves whichever of the two is taller. Released with the bar itself -
+   dismissal unmounts it, the :has() stops matching and the variable is removed
+   - so no page keeps a strip of empty space for a bar nobody can see. */
+body:has([data-testid="pwa-install-bar"]) {
+  padding-bottom: max(var(--bottom-nav-h, 0px), var(--pwa-bar-reserve, 0px));
+}
 @media (min-width: 1024px) {
   :root { --header-h: 56px; }
 }
@@ -3672,6 +3682,24 @@ textarea.ds-control { min-height: 6rem; }
 .wedding-editorial-theme .route-frame [class*="shadow-lg"]{box-shadow:0 12px 40px #442c220a;}
 .wedding-eyebrow{font-size:11px;letter-spacing:.15em;font-weight:750;text-transform:uppercase;line-height:1.7;color:#79583d;}
 .wedding-editorial{display:grid;grid-template-columns:1.05fr 1fr;max-width:1320px;margin:auto;gap:32px;padding:50px 40px 36px;}
+
+/* The hero section is content-sized, so on a cold load it grows as its children parse and
+   moves everything below it: measured at 1280 the section sat at 655 and settled at 1190,
+   a 535px growth scored as CLS. Pinning the settled height from 1280 up removes the hero
+   from every layout-shift entry: over 8 cold runs at 1.6 Mbps / 4x CPU the median fell
+   from 0.0733 to 0.0479 and IMG.hero-bd__media and DIV.hero-bd__glow disappeared from all
+   eight. It does not reach zero, and nobody should promise that: the remaining entries are
+   the separate 288-wide box, which is a passenger of the same height.
+   Over-reserve is the fail-safe direction - a few px of extra space under a section is
+   invisible, under-reserving puts the shift back. Telugu settles at 1190 and English at
+   1197 at 1280, and 1195 at 1440, so 1200 clears all three by 3 to 10px. Below 1280 it is
+   deliberately not applied: at 1024 the section settles at 1138, so a global number would
+   leave a 62px gap. */
+@media (min-width: 1280px) {
+  .wedding-editorial {
+    min-height: 1200px;
+  }
+}
 .wedding-editorial__intro{align-self:center;padding:12px 0 24px;}
 .wedding-editorial h1{font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:clamp(42px,4.3vw,68px);line-height:1.1;letter-spacing:-.045em;margin:22px 0;color:#572137;}
 .wedding-editorial h1 span{font-style:normal;color:#87522d;}
@@ -3884,6 +3912,25 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
 @media (min-width:1322px){
 .home-search-card{min-height:417px;}
 }
+/* The outer reserve above holds the card's BOX. It does not hold what is inside it: the form is a
+   four-column grid with align-items:end, so every cell's top is the row's bottom minus that cell's
+   own height. When the card's markup arrives in more than one chunk the age fieldset (the tallest
+   cell, 108: legend 23.1 + 9 + label 76) can land a frame after the cells beside it, and the row
+   grows from 82 to 108 with them already painted. Bottom-aligned, that moves who and caste DOWN 26
+   and the age fieldset UP into place in the same frame - the opposite-direction pair measured at
+   1280 (age 843->816, who 816->842, caste 822->848). Reserving the two form rows at their natural
+   height at every desktop width makes the row the right shape from the first frame, so a cell that
+   arrives late cannot move the ones beside it. minmax keeps them growing if a label ever needs it.
+   Measured natural first row: 108 at 1024/1280/1366/1440/1920, Telugu and English; second row 76. */
+@media (min-width:1024px){
+.wedding-editorial__search .home-search-card form{grid-template-rows:minmax(108px,auto) minmax(76px,auto);}
+/* The row reserve holds the cells' POSITIONS. It does not hold a range fieldset's own box: a fieldset
+   that paints before its legend and labels have parsed is a few pixels tall, and inside a bottom-
+   aligned row it then grows upward. Measured once in twelve cold runs on the reserved tree: the height
+   fieldset went [949,892,260,8] to [948,816,261,84] - same bottom, 76 taller. Reserving the fieldsets'
+   own height at the same natural 108 makes that box the right shape from its first frame too. */
+.home-search-card form>.home-search-card__range{min-height:108px;}
+}
 .wedding-editorial__search>.home-search-card>div:first-child{display:flex;}
 .home-search-card__heading{display:flex;gap:12px;align-items:center;}
 .home-search-card__heading>span{display:grid;place-items:center;width:42px;height:42px;border:1px solid #d8c39f;border-radius:14px;background:#f5ecd9;color:#6d1631;flex-shrink:0;}
@@ -4011,8 +4058,10 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
   .brand-header .brand-name-telugu { display: none; }
   /* With the wordmark gone the logo is the whole brand, so the link must keep
      the logo's width: the actions group does not shrink, and without this the
-     flex row squeezes the brand link to zero and the logo stops being tappable. */
-  .brand-header .header-home { flex: 0 0 auto; min-width: 40px; }
+     flex row squeezes the brand link to zero and the logo stops being tappable.
+     44px, not 40: at 40x44 the brand was the only tappable in the header under
+     44 in both dimensions, and it is the way home from every page. */
+  .brand-header .header-home { flex: 0 0 auto; min-width: 44px; }
 }
 /* At 320-519 one row cannot hold the brand, the compact language toggle, the
    login and register pills and the menu button: measured in Telugu the actions

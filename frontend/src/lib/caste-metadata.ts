@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { parseSlug } from "./seo-pages";
+import { buildSlug, parseSlug } from "./seo-pages";
 import { SITE_CONFIG } from "./site-config";
 
 type MetadataLang = "te" | "en";
@@ -10,7 +10,7 @@ type MetadataLang = "te" | "en";
  * Both routes call this. Before, the English route copied the Telugu route's
  * title and description verbatim. Give each route its own localized copy.
  */
-export function buildCasteMetadata(slug: string, lang: MetadataLang): Metadata {
+export function buildCasteMetadata(slug: string, lang: MetadataLang, empty = false): Metadata {
   const parsed = parseSlug(slug);
   if (!parsed) return { title: "Caste Matrimony Channels" };
   const { caste, role, district } = parsed;
@@ -26,7 +26,10 @@ export function buildCasteMetadata(slug: string, lang: MetadataLang): Metadata {
   const description = lang === "te"
     ? `${caste.name} ${roleTe} ప్రొఫైల్స్ | ${placeTe}. మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం. ప్లాన్ ధరలు /pricing లో ఉన్నాయి.`
     : `${caste.name} ${role} profiles in ${placeEn}. The first 3 interest requests are free. Plan prices are on the pricing page.`;
-  const path = `/castes/${encodeURIComponent(slug)}`;
+  // Canonical and hreflang come from the catalogue, not from the address that was
+  // requested. A renamed community answers under its new slug even if an old one
+  // reaches the page, so no page declares itself canonical at a URL that redirects.
+  const path = `/castes/${encodeURIComponent(buildSlug(caste.key, role, district?.slug))}`;
   const canonical = lang === "en" ? `/en${path}` : path;
   return {
     title,
@@ -37,6 +40,10 @@ export function buildCasteMetadata(slug: string, lang: MetadataLang): Metadata {
       `telugu matrimony ${district?.name || "telangana"}`, "Telugu matrimony", "manavivaha",
     ],
     alternates: { canonical: `${SITE_CONFIG.siteUrl}${canonical}`,languages:{"te-IN":path,"en-IN":`/en${path}`,"x-default":path} },
+    // An empty community page stays reachable and keeps its self-canonical; it just does not
+    // ask to be indexed. follow stays on so the links to the community's other pages and to
+    // the hub still count. Unknown (backend down) arrives here as false and stays indexed.
+    ...(empty ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       type: "website",
       url: `${SITE_CONFIG.siteUrl}${canonical}`,

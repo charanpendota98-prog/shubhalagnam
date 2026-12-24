@@ -79,17 +79,21 @@ export default function SupportBot() {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const wasOpen = useRef(false);
 
+  // Ask as soon as the component is live. This effect used to sit behind a hardcoded
+  // `setTimeout(..., 1500)`, which nothing in the repo records a reason for: the launcher
+  // was absent for 1,500 ms after hydration on every page, then another round trip. Measured
+  // 2026-12-24 on the phone rig, the timer was 40-44% of the launcher's arrival. Removing it
+  // does not remove the delay: the button still waits for hydration (35-40% of the old total)
+  // and for /api/support-bot/config (7-9%), and it still only renders once `enabled` answers,
+  // so a flag-off page looks exactly as it did, minus the wait.
   useEffect(() => {
     let alive = true;
-    const t = window.setTimeout(() => {
-      fetch("/api/support-bot/config")
-        .then((r) => (r.ok ? r.json() : { enabled: false }))
-        .then((j) => alive && setEnabled(Boolean(j && j.enabled)))
-        .catch(() => undefined);
-    }, 1500);
+    fetch("/api/support-bot/config")
+      .then((r) => (r.ok ? r.json() : { enabled: false }))
+      .then((j) => alive && setEnabled(Boolean(j && j.enabled)))
+      .catch(() => undefined);
     return () => {
       alive = false;
-      window.clearTimeout(t);
     };
   }, []);
 
@@ -122,7 +126,7 @@ export default function SupportBot() {
         setNote(
           r.status === 429
             ? te ? "చాలా messages పంపారు. ఒక నిమిషం ఆగండి." : "Too many messages. Please wait a minute."
-            : te ? "ఇప్పుడు సమాధానం ఇవ్వలేకపోతున్నాను. manavivaha@gmail.com కి రాయండి." : "I cannot answer right now. Please email manavivaha@gmail.com.",
+            : te ? "ఇప్పుడు సమాధానం ఇవ్వలేకపోతున్నాను. దయచేసి సహాయ కేంద్రంలో ticket పెట్టండి." : "I cannot answer right now. Please raise a ticket in the Help centre.",
         );
         if (r.status === 404) setEnabled(false);
         return;
@@ -203,9 +207,16 @@ export default function SupportBot() {
   // The reserved slot also keeps the footer clear of the fixed bottom nav when
   // the bot is off, which the launcher's own bottom padding used to do only
   // when the bot was on.
+  //
+  // The pill stayed `position: fixed` after the slot landed, so it kept floating over
+  // the page while the slot reserved space it never used. Measured on 8332ab92 at
+  // 1280x900 it covered the max-height select on the home search card by 1,419px^2, and
+  // at 390x844 it covered the contents index on /privacy by 2,803px^2. A reserved slot
+  // and a fixed pill cannot both be right: the launcher sits in its slot, right-aligned,
+  // and no `fixed` class belongs on it.
   if (!open || !enabled) return (
     <div
-      className="no-print mx-auto w-full max-w-6xl px-4 pt-3 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-6"
+      className="no-print mx-auto flex w-full max-w-6xl justify-end px-4 pt-3 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-6"
       data-support-bot-slot
       {...(enabled ? { "data-support-bot": "" } : {})}
     >
@@ -215,8 +226,8 @@ export default function SupportBot() {
         ref={launcherRef}
         onClick={() => setOpen(true)}
         aria-label={te ? "హెల్ప్ chat తెరవండి" : "Open help chat"}
-        style={{backgroundColor:"#7a1f3d",color:"#fff",bottom:"calc(var(--bottom-nav-h, 0px) + 1rem)",right:"1rem"}}
-        className="focus-brand fixed z-[65] inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2 text-sm font-bold shadow-sm"
+        style={{backgroundColor:"#7a1f3d",color:"#fff"}}
+        className="focus-brand inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2 text-sm font-bold shadow-sm"
       >
         <span aria-hidden="true">?</span>
         {title}

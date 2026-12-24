@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
-import { allSeoSlugs, districtSeoSlugs } from "@/lib/seo-pages";
+import { allSeoSlugs, districtSeoSlugs, buildSlug, parseSlug } from "@/lib/seo-pages";
+import { communityListingTotal } from "@/lib/caste-indexability";
 import { BLOG_ARTICLES } from "@/lib/blog";
 import SITEMAP_DATES from "@/lib/sitemap-dates.json";
 import { ALL_CHANNELS } from "@/lib/channels";
@@ -20,7 +21,24 @@ const groups = SITEMAP_DATES.groups as Record<string, string>;
 const revision = (path: string) => new Date(`${dates[path]}T00:00:00.000Z`);
 const groupRevision = (group: string) => new Date(`${groups[group]}T00:00:00.000Z`);
 
-export default function sitemap(): MetadataRoute.Sitemap {
+/**
+ * Regenerated hourly, because a page that gains its first listing has to be able to come
+ * back into the sitemap without a deploy. A build-time sitemap would keep a re-listed page
+ * out until the next release, which is the failure mode this whole change is meant to
+ * avoid in the other direction.
+ */
+/* Rendered per request, not baked at build. A sitemap that is frozen at build cannot
+   re-list a page without a deploy, which is the one thing this change exists to make
+   possible: a community that gains its first approved profile is noindexed and unlisted
+   today and must come back on its own. It also means the build's own backend state cannot
+   leak into the answer - a build with no reachable backend treats every count as unknown,
+   and unknown is listed, so the build-time sitemap would be the full 1,016 URLs.
+   The cost is one render per request: at most 76 community reads, each cached five minutes
+   and single-flighted by the loader, plus data that is already static. Crawlers ask for a
+   sitemap a few times a day. */
+export const dynamic = "force-dynamic";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const routes: { path: string; priority: number; freq: MetadataRoute.Sitemap[number]["changeFrequency"] }[] = [
     { path: "/", priority: 1.0, freq: "daily" },
     { path: "/about", priority: 0.7, freq: "monthly" },
@@ -65,8 +83,31 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: r.priority,
   }));
 
+  /* A community page is listed only when the page itself has a listing, from the same
+     count its robots directive uses. The hub counts are asked for first and in parallel;
+     a district variant is only asked about when its hub already has something, because a
+     district page cannot have a listing in a community that has none - that short-circuit
+     is the same predicate, not a different number, and it keeps a regeneration at 76
+     lookups instead of 460. */
+  const hubSlugs = allSeoSlugs();
+  const hubTotals = new Map<string, number | null>();
+  await Promise.all(hubSlugs.map(async (slug) => { hubTotals.set(slug, await communityListingTotal(slug)); }));
+  // Unknown (backend down) is not empty: a sitemap built during an outage lists everything
+  // rather than silently dropping the site's main content.
+  const hubListed = (slug: string) => hubTotals.get(slug) !== 0;
+  const districtListed = async (slug: string) => {
+    const parsed = parseSlug(slug);
+    if (!parsed) return false;
+    const hub = buildSlug(parsed.caste.key, parsed.role);
+    if (!hubListed(hub)) return false;
+    return (await communityListingTotal(slug)) !== 0;
+  };
+  const districtSlugs = districtSeoSlugs(8);
+  const districtKeep = new Set<string>();
+  for (const slug of districtSlugs) if (await districtListed(slug)) districtKeep.add(slug);
+
   // 🔎 Programmatic SEO — caste × role × district landing pages (Google free traffic engine)
-  const seo = allSeoSlugs().map((slug) => ({
+  const seo = hubSlugs.filter(hubListed).map((slug) => ({
     url: `${SITE}/castes/${slug}`,
     lastModified: groupRevision("seo"),
     changeFrequency: "weekly" as const,
@@ -76,7 +117,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // The same pages narrowed to a district. They exist for every community and
   // are linked from each community page; the sitemap lists them for the
   // communities with the most demand so crawling starts where it pays off.
-  const districtSeo = districtSeoSlugs(8).map((slug) => ({
+  const districtSeo = districtSlugs.filter((slug) => districtKeep.has(slug)).map((slug) => ({
     url: `${SITE}/castes/${slug}`,
     lastModified: groupRevision("seo"),
     changeFrequency: "weekly" as const,

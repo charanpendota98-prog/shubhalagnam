@@ -77,7 +77,13 @@ class PublicProfileVisibilityTests(unittest.TestCase):
     def test_deactivation_removes_profile_from_public_search_but_owner_can_access_it(self) -> None:
         public = self.client.get(f"/api/search/{self.profile_id}")
         self.assertEqual(public.status_code, 200)
-        self.assertEqual(self.client.get(f"/api/astro/chart/{self.profile_id}").status_code, 200)
+        # The chart answers a signed-in caller for an approved profile. A signed-out
+        # caller gets one refusal for every id, so the status cannot say which ids are
+        # real members - see test_astro_guna_oracle.py.
+        self.assertEqual(
+            self.client.get(f"/api/astro/chart/{self.profile_id}", headers=self.member_headers).status_code,
+            200)
+        self.assertEqual(self.client.get(f"/api/astro/chart/{self.profile_id}").status_code, 404)
         cards_dir = Path(main.CARD_MEDIA_DIR)
         cards_dir.mkdir(parents=True, exist_ok=True)
         card_path = cards_dir / f"{self.profile_id}.png"

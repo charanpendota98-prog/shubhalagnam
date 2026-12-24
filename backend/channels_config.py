@@ -290,7 +290,7 @@ CASTE_CLUSTERS: List[Dict] = [
      "wave": 3, "members": ["Kummari", "Kummara", "Kulala", "Kumbhara"]},
     {"key": "perika", "en": "Perika", "te": "పెరిక", "category": "BC", "split": True,
      "wave": 3, "members": ["Perika"]},
-    {"key": "lambada_banjara", "en": "Lambada • Banjara (ST)", "te": "లంబాడ • బంజార", "category": "ST",
+    {"key": "lambada_banjara", "en": "Lambada • Banjara (ST)", "te": "లంబాడి • బంజారా", "category": "ST",
      "split": True, "wave": 3, "members": ["Lambada", "Lambadi", "Banjara", "Lambani", "Sugali"]},
     {"key": "others_bc", "en": "Other BC Communities", "te": "ఇతర BC కులాలు", "category": "BC", "split": True,
      "wave": 3, "members": ["Salivahana", "Gandla", "Telikula", "Uppara", "Sagara", "Vaddera", "Odde",
@@ -299,7 +299,7 @@ CASTE_CLUSTERS: List[Dict] = [
                             "Bhatraju", "Kalinga", "Bondili", "Meru", "Are Katika", "Nakaralu", "Krishna Balija"]},
     {"key": "others_sc", "en": "Other SC Communities", "te": "ఇతర SC కులాలు", "category": "SC", "split": True,
      "wave": 3, "members": ["Adi Andhra", "Adi Dravida", "Arundhatiya", "Relli", "Arwa Mala", "Samban", "Dandasi"]},
-    {"key": "others_st", "en": "Other ST Communities", "te": "ఇతర ST కులాలు", "category": "ST", "split": True,
+    {"key": "others_st", "en": "Other ST Communities", "te": "ఇతర ST తెగలు", "category": "ST", "split": True,
      "wave": 3, "members": ["Koya", "Koitur", "Gond", "Rajgond", "Naikpod", "Chenchu", "Bagata", "Konda Reddi",
                             "Savara", "Andh"]},
     # ---------------------------------------------------------------------
@@ -383,6 +383,64 @@ for _cl in CASTE_CLUSTERS:
     CASTE_TO_CLUSTER[_cl["key"]] = _cl["key"]
     for _m in _cl["members"]:
         CASTE_TO_CLUSTER[_m.strip().lower()] = _cl["key"]
+
+# The community landing pages ask for a cluster by its display label with the "•"
+# separators stripped ("Arya Vysya Komati", not "Arya Vysya • Komati"), and that
+# string is in neither the member list nor the alias map, so the page's own name
+# resolved to nothing. Index the label in the same stripped form, derived from the
+# label itself rather than typed again.
+def _cluster_lookup_key(value: str) -> str:
+    flat = re.sub(r"[^a-z0-9&/,()' -]", " ", str(value or "").lower())
+    return re.sub(r"\s+", " ", flat).strip()
+
+for _cl in CASTE_CLUSTERS:
+    _label_key = _cluster_lookup_key(_cl.get("en", ""))
+    if _label_key:
+        CASTE_TO_CLUSTER.setdefault(_label_key, _cl["key"])
+
+# One stored value, with a record behind it: a live member's record holds "ST Others",
+# the cluster label is "Other ST Communities", and the label is not inside the stored
+# string, so the substring fallback cannot find them either. Same community, two
+# spellings. Agnikula Kshatriya and Togata are deliberately not added here: no record
+# holds them, and an alias with no member behind it would be a guess.
+CASTE_TO_CLUSTER.setdefault("st others", "others_st")
+
+def cluster_for_caste(value) -> str:
+    """Cluster key for a caste string, or "" when the string is not a known caste."""
+    raw = str(value or "").strip().lower()
+    if not raw:
+        return ""
+    return CASTE_TO_CLUSTER.get(raw) or CASTE_TO_CLUSTER.get(_cluster_lookup_key(raw), "")
+
+def caste_matches(values, parts) -> bool:
+    """True when a member's caste fields match one of the requested caste strings.
+
+    Matching is by cluster, not by substring. The old test asked whether the
+    request string appeared inside the stored value, which broke in both
+    directions: a community page asks for its display label ("Arya Vysya
+    Komati"), which no stored value can contain, so every such hub counted zero;
+    and "Brahmin" sits inside "Viswabrahmin", so the Brahmin hub counted
+    Viswabrahmin members.
+
+    A string that maps to no cluster keeps the old substring behaviour, so a
+    member who wrote their own community is still findable.
+    """
+    for part in parts:
+        cluster = cluster_for_caste(part)
+        for value in values:
+            stored = str(value or "").strip().lower()
+            if not stored:
+                continue
+            if cluster:
+                stored_cluster = cluster_for_caste(stored)
+                if stored_cluster:
+                    if stored_cluster == cluster:
+                        return True
+                elif part in stored:
+                    return True
+            elif part in stored:
+                return True
+    return False
 
 # ---------------------------------------------------------------------------
 # PERFECT CONTENT — title/description anni channel ki (Telugu-first, search-optimised)
@@ -502,7 +560,14 @@ CASTE_ALIASES = {
     "goud": "goud", "gouda": "goud", "ediga": "goud", "gamalla": "goud", "idiga": "goud",
     "goundla": "goud", "kalalee": "goud",
     "yadav": "yadava_goud", "yadava": "yadava_goud", "golla": "yadava_goud", "golla(yadava)": "yadava_goud",
-    "settibalija": "yadava_goud",
+    # Settibalija is a Goud sub-community, not a Yadava/Golla one: community_catalog.json
+    # lists "Settibalija Goud" under Goud, and where the code disagrees with the catalogue
+    # the catalogue is the data of record. This entry used to point at yadava_goud, which
+    # filed those members under a community the catalogue does not put them in. Both the
+    # spelling the form sends and the spelling the catalogue carries resolve to Goud. The
+    # Balija names above stay on Kapu, which is right for them: this one only looks like
+    # them.
+    "settibalija": "goud", "settibalija goud": "goud",
     "kuruma": "kuruma", "kuruba": "kuruma", "kuruba(golla)": "kuruma", "kuruva": "kuruma", "gorrela": "kuruma",
     "viswakarma": "viswabrahmana", "viswabrahmin": "viswabrahmana", "viswabrahmana": "viswabrahmana",
     "kamsali": "viswabrahmana", "kammari": "viswabrahmana", "kanchari": "viswabrahmana",

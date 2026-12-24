@@ -61,9 +61,40 @@ def test_every_placeholder_resolves_in_both_languages():
             assert "{{" not in KB.render(t, lang)
 
 
-def test_support_email_matches_policy_facts_file():
-    facts = (FRONT / "lib" / "policy-facts.ts").read_text(encoding="utf-8")
-    assert KB.SUPPORT_EMAIL in facts
+def test_support_card_offers_the_ticket_handoff_without_a_mailbox():
+    import support_bot as bot
+
+    contact = (FRONT / "components" / "SupportBot.tsx").read_text(encoding="utf-8")
+    assert "Talk to a person" in contact and '"/api/support-bot/escalate"' in contact
+    answer = bot.answer("how to contact support")
+    assert answer["handoff"] is True
+    for lang in ("en", "te"):
+        form = KB.render("{{SUPPORT_FORM}}", lang)
+        assert "Talk to a person" in form
+        for _, _, text in _all_rendered(lang):
+            assert "mailto:" not in text.lower()
+            assert not re.search(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", text, re.I)
+
+
+def test_account_delete_card_uses_the_configured_grace_period(monkeypatch):
+    import erasure
+    import support_bot as bot
+
+    card = KB.card_by_id("account_delete")
+    assert "ERASURE_GRACE_DAYS" not in KB.POLICY
+    for configured_days in ("9", "23"):
+        monkeypatch.setenv("MANA_VIVAHA_ERASURE_GRACE_DAYS", configured_days)
+        days = erasure.grace_days()
+        en = KB.render(card["body"]["en"], "en")
+        te = KB.render(card["body"]["te"], "te")
+        assert f"{days} days from confirmation" in en
+        assert f"{days} రోజుల గడువు" in te
+        assert "scheduled date before you confirm" in en
+        assert "if it appears" in card["summary"]["en"]
+        assert KB.render("{{SUPPORT_FORM}}", "en") in en
+    answer = bot.answer("how to delete my data")
+    assert answer["handoff"] is True
+    assert answer["cards"][0]["id"] == "account_delete"
 
 
 def test_policy_numbers_match_published_pages():

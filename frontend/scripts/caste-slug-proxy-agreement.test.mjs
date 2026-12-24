@@ -16,8 +16,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 
 const SEARCH = ['src/lib/seo-pages.ts', 'src/lib/caste-route-404.ts'];
+const nodeRequire = createRequire(import.meta.url);
 const cache = new Map();
 
 function loadTs(file) {
@@ -31,6 +34,9 @@ function loadTs(file) {
     module: mod,
     exports: mod.exports,
     require: (id) => {
+      // Plain .mjs modules (lib/public-slugs.mjs) load directly; only .ts goes through the
+      // transpiler. Node 22 can require() an ES module, so no async loader is needed here.
+      if (id.endsWith('.mjs')) return nodeRequire(fileURLToPath(new URL('../src/lib/' + id.replace(/^\.\//, ''), import.meta.url)));
       if (id === './seo-pages') return loadTs('src/lib/seo-pages.ts');
       if (id.startsWith('./')) return loadTs('src/lib/' + id.slice(2) + '.ts');
       return require(id);
