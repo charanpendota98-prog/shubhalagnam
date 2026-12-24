@@ -4905,6 +4905,37 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
   .wedding-editorial--cinema > .faith-band--phones .faith-band__card figcaption { color: #f6e6c9; font-size: 9px; letter-spacing: .12em; padding-top: 7px; }
 }
 
+/* Phones: the search card's first field row has to clear the fixed bottom nav.
+   On 7c789abd at 390x844 the nav covers y 779-844 and the age selects sit at 783.7-827.7, so
+   elementFromPoint at the centre of each age select returns an svg inside the nav: the most
+   important control on the page hands the tap to the navigation bar. A reserved strip at the end
+   of the document cannot fix that, because it cannot lift a control out of the middle of the
+   first screen; the height has to come out of the stack above the card. This takes 68px of
+   spacing and nothing else: intro padding 26/24 -> 14/12, brand eyebrow gap 10 -> 4, h1 gap
+   12 -> 8, faith band gap 16 -> 8, search offset 18 -> 8, search padding-top 18 -> 12, card
+   heading gap 14 -> 10, and the form's row gap 12 -> 9. After: age selects 715.7-759.7, 19px
+   clear of the nav, and every field, label and the field order unchanged. */
+@media (max-width: 767px) {
+  .wedding-editorial--cinema > .wedding-editorial__intro { padding: 14px 2px 12px; }
+  .wedding-editorial--cinema > .wedding-editorial__intro > .wedding-editorial__brand-eyebrow { margin-bottom: 4px; }
+  .wedding-editorial--cinema > .wedding-editorial__intro > h1 { margin-bottom: 8px; }
+  .wedding-editorial--cinema > .faith-band--phones { margin-bottom: 8px; }
+  .wedding-editorial--cinema > .wedding-editorial__search { margin-top: 8px; padding-top: 12px; }
+  .wedding-editorial--cinema > .wedding-editorial__search .home-search-card form { margin-top: 10px; row-gap: 9px; }
+}
+
+/* Scroll clearance: the bar overlays the last 65px of the viewport at every scroll position, so
+   a row that ends up under it must still be able to reach clear air. The document already
+   reserves the bar's height at the end of the page (body:has(.mobile-bottom-nav) above); this
+   makes the browser's own scroll-into-view - focus, anchor jumps, find-in-page - land a row
+   above the bar and below the sticky header instead of underneath either one. */
+@media (max-width: 1023px) {
+  .home-search-card :is(select, button, input, a, fieldset, .home-search-card__place, .home-search-card__district) {
+    scroll-margin-top: calc(var(--header-h, 64px) + 12px);
+    scroll-margin-bottom: calc(var(--bottom-nav-h, 65px) + 12px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-bd__clip { display: none; }
 }
