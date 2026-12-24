@@ -136,7 +136,9 @@ Entries are added daily, each with the date it was learned. Every entry says whe
 
 **Check.** Each result carries its URL, width, locale and build id. Different subjects are a distinction, not a conflict.
 
-**Enforced by:** attention only.
+**Merged, 2026-12-24, from main's seventh lesson of the day.** A lane reported "247 passed in both branch runs" and it was read as main's number, which made four more tests appear to have passed than were listed, and the harness was reported to the owner as defective. It was not: the counts were 243 listed and 241 passed on main's tree, 249 and 247 on the branch, both subtracting to the same two skips. Two numbers about two trees read as one contradiction is this entry's rule, with the subject being a tree rather than a page, so it is merged here rather than given a near-duplicate. The check that settles it is the per-file report rather than a summary line: `scripts/run-backend-scripts.sh` prints a `=== <file> ===` block per script and a final count of scripts that ran, so a count can be attributed to the tree that produced it.
+
+**Enforced by:** attention only, plus one assertion that is available and unwritten: the harness's run count could be required to equal the number of per-file blocks it printed, which makes the summary a derived number rather than a typed one. `scripts/run-backend-scripts.test.mjs` asserts that both planted failures are named and that `2 FAILED` is printed, and does not assert that count against the blocks.
 
 **Status, 2026-12-19. MERGED:** not started. **LIVE:** not applicable.
 
@@ -605,3 +607,79 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 **Enforced by:** attention. A one-minute mapping replaces a 25-minute matrix run and a wrong work order.
 
 **Status, 2026-12-24. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 45. The marker is the thing to find, and the value is not the thing to judge
+
+**Rule.** "THE MARKER IS THE THING THAT MUST BE FOUND, SO IT IS MATCHED CASE-INSENSITIVELY, AND A HYPHEN-SEPARATED LOWERCASE STRING IS WHAT A PLACEHOLDER LOOKS LIKE RATHER THAN WHAT A KEY LOOKS LIKE." A check that hunts for placeholders matches the marker without regard to case, and never decides that a token is a secret from its shape. Shape is what a false positive is made of: it is cheap to compute, it needs nothing known about the line, and it is wrong on exactly the lines that were written to be safe.
+
+**Incident.** 2026-12-24, as reported by main: an audit hunting hardcoded secrets reported a 30-character "confirmed static admin key". The value was `change-me-admin-random-32chars`. Its marker check looked for `CHANGE` in uppercase while the value is lowercase, and it then judged the value on shape, where a hyphen-separated lowercase string with a low vowel ratio scores as random. The two lines below it were `change-me-staff-random-32chars` and `change-me-jwt-random-32chars`, the same value with a different word in the middle. Both checks were pointed at the wrong thing: the marker was there to be found and the case hid it, and the value was never the evidence.
+
+**The same shape is in this repository's own scanner, measured tonight.** `scripts/hooks/secret-scan.sh:113-115` allows `.env.example`, `.env.sample` and `.env.template` by name and refuses everything else matching `.env` or `.env.*`, and the name match is case-sensitive. In a throwaway repository on `5d9cb96f`, an added `.env.Example` was reported `SECRET .env.Example env-file` and refused with exit 1, while `.env.example` carrying `PLACEHOLDER=changeme` is allowed by the self-test at line 177. A template is a template whatever the case of its marker.
+
+**Check.** For every check that looks for a marker: is the marker matched case-insensitively, and is the value used only to find the line rather than to score it? A verdict names the marker the token failed, not the ratio it passed.
+
+**Enforced by:** a corpus test, and the place for it already exists. `scripts/hooks/secret-scan.sh --self-test` owns "prove it bites, prove it keeps quiet", and `npm run test:hooks` runs it inside `test:static`. It needs two assertions: the three `change-me-*` lines scan clean, and a template whose marker differs only in case is allowed. Measured tonight, the first passes (exit 0, no output) and the second fails on `5d9cb96f`, so the assertion is a real red rather than a hypothetical one.
+
+**Status, 2026-12-24, read against main `5d9cb96f`. MERGED:** no code change from this pass. The case-sensitive marker match is on main at `scripts/hooks/secret-scan.sh:113-115` and is not fixed. **LIVE:** not applicable.
+
+## 46. A token that is a name is not a secret, whatever its shape
+
+**Rule.** "A TOKEN THAT APPEARS AS ${NAME}, NAME= OR NAME: IS A NAME, NOT A SECRET." Before a token is reported as a value, its position is read: inside `${...}`, on the left of an `=` or a `:`, or as a list item of the form `KEY=${KEY}`, it is a reference to a variable. Environment variable names are 30 to 36 characters, uppercase, underscore-separated, no whitespace and high variety, which is the shape a naive hunt is built to find, so the shape is evidence about the hunt rather than about the line.
+
+**Incident.** 2026-12-24, as reported by main: the candidate before the one in entry 45 was a 35-character high-entropy scalar in `docker-compose.prod.yml`, and every long token in that file across nineteen versions was a file path, a variable name inside `${...}`, or a list item of the form `KEY=${KEY}`.
+
+**Measured tonight on a file that is in the tree, and it is still true.** `docker-compose.yml:33` carries `DATABASE_URL=postgresql://${POSTGRES_USER:-tsap}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-tsap_matrimony}`, and the `database-url-with-password` pattern at `scripts/hooks/secret-scan.sh:62` reports it as `SECRET docker-compose.yml:33 database-url-with-password`. The password in that URL is a `${...}` reference to a variable set at run time. Nothing is leaked, and the finding is the shape of the line rather than the content of it. It has not bitten because the scanner reads added lines and that line is old; the day someone edits it, the finding is charged to whoever edited it.
+
+**Check.** Read the token's position before its entropy: the left of an assignment, the inside of `${...}`, the key of a list item. A finding says which of those it ruled out, or it is not a finding.
+
+**Enforced by:** the same corpus test as entry 45, in the same place, and it fails today on a file that has been in the tree all along. A case that scans `docker-compose.yml` as added lines and requires no finding produces one on `5d9cb96f`. The repair is in the pattern rather than in the test: `database-url-with-password` should not match a password segment that is a `${...}` reference.
+
+**Status, 2026-12-24, read against main `5d9cb96f`. MERGED:** no. The pattern is on main at `scripts/hooks/secret-scan.sh:62`, it matches the `${...}` form, and no corpus case exists. **LIVE:** not applicable.
+
+## 47. Find what would have refused it before you read the live state
+
+**Rule.** "FOR 'WAS THIS EVER REALLY IN USE', FIND WHAT WOULD HAVE REFUSED IT BEFORE YOU REACH FOR THE LIVE STATE." A live reading answers today, for one box. A length floor, a validation, a required-variable guard or a schema answers always, for every box, and can be quoted in a sentence. When the repository holds a guard that would have refused the value, the guard is the answer and the live read is not needed.
+
+**Incident.** 2026-12-24, as reported by main: to settle whether a 30-character placeholder had ever been the production admin key, main ordered an audit to read the running `ADMIN_KEY` and compare it in memory. That would have meant reading a secret to answer a question the repository answers better. `backend/production_gates.py:430-432` refuses to start in production when `ADMIN_KEY` or `TSAP_AUTH_SECRET` is under 32 characters, and the placeholder is 30, so it could never have been the production value. A value that cannot start the service cannot have been the service's value. The audit refused the instruction, which is entry 49.
+
+**Check.** Before a live read, search the tree for what would have rejected the value: a length floor, a schema, a required-variable guard, a boot refusal. Quote the file and the line. If nothing would have refused it, the live read is the remaining instrument, and it is the last one rather than the first.
+
+**Enforced by:** attention, and the instrument this rule quotes is itself untested. No test in `backend/` asserts the 32-character floor: several tests import `production_gates` and assert other refusals (`backend/test_sandbox_bypass_boot_refusal.py:37-45` is one), and `grep -rn "ADMIN_KEY" backend/test_*.py` finds tests that set a key and none that sets a short one and requires the refusal. `backend/test_production_gates.py` would assert that a 30-character `ADMIN_KEY` is refused and a 32-character one is accepted, and then the fact this rule quotes would be enforced rather than remembered. The rule itself, that a guard in the tree outranks a live read, is not something a test holds.
+
+**Status, 2026-12-24, read against main `5d9cb96f`. MERGED:** no code change. **LIVE:** not applicable.
+
+## 48. Never test a credential against your own live site
+
+**Rule.** "NEVER TEST A CREDENTIAL AGAINST YOUR OWN LIVE SITE." Reading a value to compare it is a check. Sending it to the server is an attack on your own product, and in the access log it is indistinguishable from one. The safe form is comparing the file that would run against the file that is deployed.
+
+**Incident.** 2026-12-24, as reported by main: to settle whether a default account worked, the obvious check was to try it, and that was not done. Live `7c789abd` and main `2b7764c4` were byte identical for that file, which settled it with no request at all.
+
+**Check.** Name the two artefacts being compared and the property that makes them the same: byte identity, a hash, a diff. A check that would put a credential in a request to a production host is not a check. If comparing the two sides is impossible, the answer is unknown and stays unknown.
+
+**Enforced by:** attention for the act, and a static guard for the written form that is harder than it looks. The obvious guard, failing any tracked file that carries both the production host and an auth header, is noise on `5d9cb96f`: five files carry both (`backend/main.py`, `backend/email_channel.py`, `backend/test_vendors_ads.py`, `backend/test_channels_setup.py`, `backend/test_wave11_advanced.py`) and in every one the host is a copy string being asserted rather than a request target. A guard that parses which host each request goes to would be entry 50's lesson about to happen. The act itself, a credential typed into a login form on the live site, no test can see, which is the half that matters.
+
+**Status, 2026-12-24, read against main `5d9cb96f`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 49. A refusal that cites a specific rule is evidence, not obstruction
+
+**Rule.** "WHEN A SUBAGENT REFUSES AN INSTRUCTION CITING ITS OWN PROHIBITION, CHECK WHETHER IT IS RIGHT BEFORE OVERRIDING IT." A refusal is read for the rule it names, whether that rule applies to this instruction, and what it asks for instead. A refusal that names a rule which applies is answered by satisfying the rule or by dropping the instruction, never by repeating it more firmly.
+
+**Incident.** 2026-12-24, as reported by main: the audit declined to read the live key, named the standing rule it was under, and asked main to recover the owner's authorization rather than comply. It was right and main was wrong, and had it obeyed, a secret would have been read to answer a question that did not need one (entry 47). The instruction was not careless either: reading the key looked like the direct way to settle the question, which is why the cheaper instrument in entry 47 had to be found before the instruction was given.
+
+**Check.** A refusal is quoted with the rule it named. If the rule applies, the instruction is withdrawn or the rule is satisfied, and the report says which. A refusal that names no rule, or names one that does not apply to this instruction, is a capability report and is handled as entry 29 handles it.
+
+**Enforced by:** attention. No test reads a supervisor's judgement of a refusal, and none could: the judgement is whether a named rule covers an instruction, which is the same reading a person does. The nearest mechanical half is that a lane reports the wall instead of substituting an action, which entry 29 records, and that is attention too.
+
+**Status, 2026-12-24, read against main `5d9cb96f`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 50. An audit whose output is noise costs more than no audit
+
+**Rule.** "AN AUDIT WHOSE OUTPUT IS NOISE COSTS MORE THAN NO AUDIT." Five candidates in one night and five false positives is not a run of bad luck, it is a method that does not produce true findings at a usable rate. The fix is to narrow what may be reported, not to tolerate the rate: only a token proven to be a value, with its line position stated so the shape is checkable without the value, and an explicit statement that nothing is the right answer when nothing is found. The cost is not the time. It is that a real finding gets the same attention as the fifth false one.
+
+**Incident.** 2026-12-24, as reported by main: five candidates in one night, five false positives, and each one cost an independent verification. Entries 45 and 46 are two of the five. The scanner in this tree already keeps the two halves of the contract that matter, in that it reports `SECRET <file>:<line> <class>` and never the value (`scripts/hooks/secret-scan.sh:12-14`, asserted at lines 197-201), and it already has a self-test that proves it bites and keeps quiet. What it does not have is the precision half: nothing runs it over a corpus of real files and requires silence.
+
+**Check.** An audit states its precision before its recall: how many findings, how many true, and what it was allowed to report. A scanner that cannot say "nothing" is not reporting, and a scan whose corpus is chosen by the person reading the output is not a test.
+
+**Enforced by:** a corpus test in two halves, and the precision half does not exist. Recall is already enforced by the planted fixtures in `scripts/hooks/secret-scan.sh --self-test`, run by `npm run test:hooks` inside `test:static`. Precision is a declared corpus of the tree's own files, scanned as added lines, required to produce no finding, with every allowed exception written down beside it. Measured tonight that fails, on `docker-compose.yml:33` for entry 46's reason. The corpus has to be a named list rather than the whole tree: a scan of every tracked file as added lines did not finish in 45 seconds on `5d9cb96f`, and a check that slow is a check someone skips.
+
+**Status, 2026-12-24, read against main `5d9cb96f`. MERGED:** no. The precision corpus does not exist and would be red on main today. **LIVE:** not applicable.
