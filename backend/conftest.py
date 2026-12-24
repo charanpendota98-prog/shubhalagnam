@@ -39,12 +39,52 @@ and cannot hand its mutations to the next one. Buckets are cleared at the end of
 module: they are per-run ephemeral, and a bucket that outlives the module that spent it
 is never what a test means.
 """
+import sys
+
 import pytest
+
+
+"""ONE FILE PER PROCESS IS NOT THE SAME SHAPE AS ONE PROCESS FOR THE WHOLE SUITE.
+
+Everything below exists for the second shape: several test modules sharing a process, so
+what one module leaves in main.DB_USERS or in a rate-limit bucket is still there when the
+next one runs. The gate runs the first shape - `python -m pytest tests/test_x.py -q`, one
+file, one process, then exit - where nothing can leak in from an earlier module because
+there is no earlier module.
+
+In that shape these fixtures were not repairing anything, they were causing damage: both
+import the application (main, or hardening which main imports) before the module's own
+fixtures have run, and every module in this suite that isolates its stores or sets its
+test environment does it in a module-scoped fixture, expecting to be the first thing that
+touches the app. Fifteen modules guard their isolation with `if "main" not in sys.modules`,
+which was therefore never true, so they read the repository's own data_db.json instead of
+a disposable store - and a module that sets MEMBER_COOKIE_SESSIONS in its fixture set it
+for a process that had already frozen the flag off, so its requests went out signed out.
+
+So in the one-file shape both fixtures step aside and let the module be the first importer,
+which is the order every one of those modules was written for. The multi-module shape keeps
+both fixtures exactly as they were.
+"""
+
+
+def _one_test_file_per_process():
+    """True when this process was pointed at exactly one test file, as the gate does it."""
+    targets = [a for a in sys.argv[1:] if not a.startswith("-")]
+    return len(targets) == 1 and targets[0].endswith(".py")
+
+
+ONE_FILE_PER_PROCESS = _one_test_file_per_process()
 
 
 @pytest.fixture(autouse=True, scope="module")
 def _isolate_module_state():
     from copy import deepcopy
+
+    if ONE_FILE_PER_PROCESS:
+        # Nothing earlier in this process to undo, and importing main here is what stopped
+        # the module's own `if "main" not in sys.modules` isolation from ever running.
+        yield
+        return
 
     import main as M
 
@@ -80,6 +120,13 @@ becomes harmless instead of load-bearing.
 @pytest.fixture(autouse=True)
 def _environment_matches_enforced_keys():
     import os as _os
+
+    if ONE_FILE_PER_PROCESS:
+        # Same reason: importing hardening here freezes the flags the module sets in its
+        # own fixture, which is how a module that asks for member cookie sessions got a
+        # process that had already read the flag as off.
+        yield
+        return
 
     try:
         import hardening
