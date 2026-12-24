@@ -206,18 +206,61 @@ image has that user; a bare rootfs does not. Create it rather than renaming the 
 `/var/lib/manavivaha` itself (the store snapshots at `mv-flip.sh:711-713`) is created by the flip
 as root; only the `reports` directory has to exist in advance.
 
-## 2. The release artefact, the release id, and the repository
+## 2. Restore the data
 
-**The release tarball does not contain `ops/`.** At its top level it holds `server.js`,
-`BUILD_ID`, `BUILD_SHA`, `BUILT_AT`, `MANIFEST.sha256`, `package.json`, `public/`, `.next/`,
-`node_modules/` and `backend/`. The restore script is in the repository, which is section 1
-already cloned; the run below uses that clone's absolute path, so the "run it from the
-repository root" trap cannot bite:
+**Why this is section 2 and the artefact is section 3: the archive names the release and the
+release does not name the archive.** `MANIFEST.txt` inside the restored tree carries the release
+directory that was running when the backup was taken, and section 3 needs that name to build its
+download URL. Run in the other order, a reader has a tarball and no way to know which commit it
+should have been, which is what an earlier revision of this document asked them to guess.
+
+The restore script is in the repository, which section 1 already cloned. The run below uses
+that clone's absolute path, so the "run it from the repository root" trap cannot bite:
 
 ```sh
 test -f /home/ubuntu/shubhalagnam/ops/restore/mv-restore.sh \
   || echo "STOP: the runbook is out of date, that path is gone"
+
+# the key comes from the vault item named above, written to a mode-0600 file, never typed
+bash /home/ubuntu/shubhalagnam/ops/restore/mv-restore.sh \
+  --archive "$R/data-<stamp>.tar.gz.enc" \
+  --key     "$R/backup-key" \
+  --dest    "$R/restored"
 ```
+
+An earlier revision of this step used the relative `./ops/restore/mv-restore.sh` from `$R` and
+then explained, three paragraphs later, that it fails there with `No such file or directory`. The
+absolute path cannot fail that way.
+
+Success looks like this and nothing less:
+
+```
+ok: sidecar verified before decrypt
+  members: restored 21, manifest 21
+  media_files: restored 43, manifest 43
+  media_bytes: restored 6728114, manifest 6728114
+  photos: 21
+  store files: 12
+RESTORE PASSED
+```
+
+The restored tree is `restored/data/{state,media,stores,posters}`, `restored/env/` (the runtime
+config: `run-api.env`, `Caddyfile`, `pm2-jlist.json`, `dump.pm2`, `run-api.sh`,
+`live-processes.txt`, and any `ecosystem-*.json`), **`restored/host/`**, and `MANIFEST.txt`.
+
+`restored/host/` is the operating machinery: `host/bin` (every script in `/home/ubuntu/bin`, 37
+of them as of 2026-12-23), `host/localbin` (`mv-log-rotate.sh`) and `host/systemd` (the
+`mv-*.service`, `mv-*.timer` and `pm2-*.service` units, with their drop-ins). The backup script
+ships it on purpose (`deploy/oci/mv-backup.sh:382-410`, archive members at `mv-backup.sh:686`),
+and section 7b installs from it. Nothing else in this document mentions it, and a restorer who
+does not know it is there copies a partial set of scripts from the repository instead.
+
+## 3. The release artefact, the release id, and the repository
+
+**The release tarball does not contain `ops/`, and it does not contain the restore script.**
+At its top level it holds `server.js`, `BUILD_ID`, `BUILD_SHA`, `BUILT_AT`, `MANIFEST.sha256`,
+`package.json`, `public/`, `.next/`, `node_modules/` and `backend/`. The restore script came from
+the repository clone section 1 made, and section 2 already ran it.
 
 Release assets on this repository are **public**. Download them anonymously.
 
@@ -296,43 +339,6 @@ lookup above goes through the tag list rather than copying that line.)
 If a release has no asset, the artefact does not exist and you cannot rebuild from it. Do not
 improvise a build on this box: a front build needs about 750MB that does not fit beside the
 live site (2026-12-19: load 13.05, swap 2,412MB, `/en/pricing` served "no plans" for 20s).
-
-## 3. Restore the data
-
-```sh
-# the key comes from the vault item named above, written to a mode-0600 file, never typed
-bash /home/ubuntu/shubhalagnam/ops/restore/mv-restore.sh \
-  --archive "$R/data-<stamp>.tar.gz.enc" \
-  --key     "$R/backup-key" \
-  --dest    "$R/restored"
-```
-
-Run it by absolute path from anywhere. An earlier version of this step used the relative
-`./ops/restore/mv-restore.sh` from `$R` and then explained, three paragraphs later, that it
-fails there with `No such file or directory`. It does. The absolute path cannot.
-
-Success looks like this and nothing less:
-
-```
-ok: sidecar verified before decrypt
-  members: restored 21, manifest 21
-  media_files: restored 43, manifest 43
-  media_bytes: restored 6728114, manifest 6728114
-  photos: 21
-  store files: 12
-RESTORE PASSED
-```
-
-The restored tree is `restored/data/{state,media,stores,posters}`, `restored/env/` (the runtime
-config: `run-api.env`, `Caddyfile`, `pm2-jlist.json`, `dump.pm2`, `run-api.sh`,
-`live-processes.txt`, and any `ecosystem-*.json`), **`restored/host/`**, and `MANIFEST.txt`.
-
-`restored/host/` is the operating machinery: `host/bin` (every script in `/home/ubuntu/bin`, 37
-of them as of 2026-12-23), `host/localbin` (`mv-log-rotate.sh`) and `host/systemd` (the
-`mv-*.service`, `mv-*.timer` and `pm2-*.service` units, with their drop-ins). The backup script
-ships it on purpose (`deploy/oci/mv-backup.sh:382-410`, archive members at `mv-backup.sh:686`),
-and section 7b installs from it. Nothing else in this document mentions it, and a restorer who
-does not know it is there copies a partial set of scripts from the repository instead.
 
 ## 4. The Python environment
 
@@ -730,7 +736,7 @@ on 2026-12-22 a rebuild of `dd05420d` answered `"release":"1ea1d81f..."`, the ar
 answering. Never use it to decide which code you are running: that comes from `BUILD_SHA` and
 `BUILD_ID` in the tree you extracted, and from the release id the archive recorded in
 `MANIFEST.txt`. (This paragraph used to send you to "the release id in the archive's name", which
-is a timestamp; section 2 is where the id actually survives.)
+is a timestamp; section 3 is where the id actually survives.)
 
 **You cannot log in as an existing member.** Passwords are PBKDF2 hashes and are not recoverable,
 which is correct, but it means "log in and check" is not a check a restorer can perform. To prove
@@ -974,5 +980,5 @@ you find either, fix it here rather than working around it, because the workarou
 | the caste hub prints "The current count is not available right now" | the front has no `BACKEND_URL`, or it names the wrong port | export it on the `pm2 start` line (section 7) |
 | `pm2` commands succeed and nothing restarts | you are talking to another user's daemon | `sudo -iu manavivaha env PM2_HOME=/home/manavivaha/.pm2 pm2 ...` |
 | Caddy is active and https still fails | port 80 or 443 closed, or no DNS record | section 6b, then `journalctl -u caddy -n 50` |
-| `tar: release-dd05420d/BUILD_ID: No such file or directory` | the top-level directory is `release-1` | read `TOP` from `tar tzf` (section 2) |
+| `tar: release-dd05420d/BUILD_ID: No such file or directory` | the top-level directory is `release-1` | read `TOP` from `tar tzf` (section 3) |
 | public stats show 2 of 21 | 19 members are pending review | not a fault; see section 8 |
