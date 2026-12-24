@@ -265,6 +265,28 @@ def configured_paths(env):
         # gate and the restore path both read. main.py already declared it; this is the
         # same entry on the side that enumerates the paths.
         ('erasure ledger', os.path.join(state if env.get('MANA_VIVAHA_STATE_DIR', '').strip() else base, 'erasure', 'ledger.jsonl'), False),
+        # The audit log is the ledger's neighbour and belongs in the same inventory for the
+        # same reason: main.py declares it so a boot that resolves it inside the code
+        # directory is refused, and a store that appears in one manifest and not the other
+        # is a store that refusal cannot see. The expression mirrors
+        # erasure.audit_log_path() exactly - its own variable first, then the ledger
+        # directory chain - so the two sides agree wherever the operator points them.
+        ('erasure audit log', os.path.abspath(
+            env.get('MANA_VIVAHA_ERASURE_LOG_FILE', '').strip()
+            or os.path.join(
+                os.path.abspath(env.get('MANA_VIVAHA_ERASURE_LEDGER_DIR', '').strip())
+                if env.get('MANA_VIVAHA_ERASURE_LEDGER_DIR', '').strip()
+                else os.path.join(
+                    os.path.abspath(
+                        env.get('MANA_VIVAHA_STATE_DIR', '').strip()
+                        or env.get('MANA_VIVAHA_APP_STATE_DIR', '').strip()
+                        or os.path.join(os.path.expanduser('~'), '.local', 'share', 'manavivaha', 'state')
+                    ),
+                    'erasure',
+                ),
+                'audit.jsonl',
+            )
+        ), False),
         ('saved searches', os.path.join(state, 'saved_searches_state.json'), False),
         ('ecosystem 3.0 state', os.path.abspath(env.get('MANA_VIVAHA_ECOSYSTEM_FILE', '').strip() or os.path.join(state if env.get('MANA_VIVAHA_STATE_DIR', '').strip() else base, 'ecosystem3_state.json')), False),
         ('phase 2 state', os.path.abspath(env.get('MANA_VIVAHA_PHASE2_FILE', '').strip() or os.path.join(state if env.get('MANA_VIVAHA_STATE_DIR', '').strip() else base, 'phase2_state.json')), False),
