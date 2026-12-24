@@ -18,6 +18,7 @@ os.environ['REFERRAL_POSTER_DIR'] = os.path.join(ROOT, 'referral-posters')
 import main as M
 import auth_policy as A
 import production_gates as G
+import erasure
 from fastapi.testclient import TestClient
 C = TestClient(M.app)
 
@@ -31,12 +32,42 @@ class SupportedAuthTests(unittest.TestCase):
         return G.validate_core_database(self.path)
 
     def test_manifest_matches_actual_module_paths(self):
-        # 41 since the erasure ledger joined the durable stores: the count is asserted
-        # against the manifest, not hard-coded against a number the product outgrew.
+        # 42 since the erasure audit log joined the ledger in the durable stores: the count
+        # is asserted against the manifest, not hard-coded against a number the product
+        # outgrew. The guard is what caught the audit log being added to main.py's list and
+        # not to configured_paths - see the two variable cases below.
         actual = {label: (os.path.realpath(v), d) for label,v,d in M._production_storage_paths()}
         resolved = {label: (os.path.realpath(v), d) for label,v,d in G.configured_paths(os.environ)}
-        self.assertEqual(len(actual), 41)
+        self.assertEqual(len(actual), 42)
         self.assertEqual(actual, resolved)
+
+    def _assert_audit_log_parity(self):
+        resolved = {label: (os.path.realpath(v), d) for label, v, d in G.configured_paths(os.environ)}
+        self.assertIn('erasure audit log', resolved)
+        self.assertEqual(resolved['erasure audit log'], (os.path.realpath(erasure.audit_log_path()), False))
+
+    def test_audit_log_parity_when_the_log_file_points_outside_the_release(self):
+        # The parity test above runs in whatever environment the suite happens to have, so
+        # without these cases it would only ever prove the default path agrees with itself.
+        # This one sets the variable that actually moves the audit log, to a path outside
+        # both the state directory and the release tree.
+        outside = os.path.join(ROOT, 'outside-release', 'audit.jsonl')
+        release = os.path.dirname(os.path.realpath(M.__file__))
+        self.assertFalse(os.path.realpath(outside).startswith(release + os.sep))
+        with patch.dict(os.environ, {'MANA_VIVAHA_ERASURE_LOG_FILE': outside}):
+            self._assert_audit_log_parity()
+            self.assertEqual(os.path.realpath(erasure.audit_log_path()), os.path.realpath(outside))
+
+    def test_audit_log_parity_when_only_the_state_dir_is_set(self):
+        # The other half of the same question: no log-file variable, a state directory that
+        # is not the code directory. audit_log_path falls back to the ledger directory, and
+        # the manifest has to fall back the same way rather than to the release tree.
+        env = {k: v for k, v in os.environ.items() if k != 'MANA_VIVAHA_ERASURE_LOG_FILE'}
+        env['MANA_VIVAHA_STATE_DIR'] = os.path.join(ROOT, 'state-only')
+        with patch.dict(os.environ, env, clear=True):
+            self._assert_audit_log_parity()
+            resolved = os.path.realpath(erasure.audit_log_path())
+            self.assertTrue(resolved.startswith(os.path.realpath(env['MANA_VIVAHA_STATE_DIR']) + os.sep))
 
     def test_shared_authority(self):
         tree = ast.parse(Path(M.__file__).read_text())
