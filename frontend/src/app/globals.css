@@ -3980,6 +3980,12 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
  .home-search-card__range legend{display:none;}
  .home-search-card select,.home-search-card__picker{min-height:44px;font-size:16px;padding:0 8px;margin-top:5px;}
  .home-search-card__who>div{margin-top:5px;}.home-search-card__who button{min-height:44px;}
+ /* The picker's value is a nowrap span with an ellipsis (line 3953). At 200% text
+    the community and district boxes are 96px wide and the label loses up to 82px of
+    itself, so the reader cannot see what the field is set to. Let it wrap here, in the
+    single-column layout, where the box can grow: same mechanism as the bottom nav's
+    labels, truncate-and-hide becoming wrap-and-grow. Desktop keeps the ellipsis. */
+ .home-search-card__picker>span{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;}
  .wedding-editorial__search form>.home-search-card__submit{grid-column:1/-1;min-height:48px;}
  .home-search-card__safety{margin-top:11px;font-size:10px;line-height:1.6;}
 }
