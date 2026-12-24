@@ -5,8 +5,10 @@ an archive the box wrote itself. The archive carries these files, so a rebuild *
 them; a rebuild **from the repo** does not. That is the whole point of this list: the archives make
 the gap survivable, which is exactly what makes it easy to leave.
 
-Counts on 2026-12-23: 37 scripts in the archive's `host/bin`, 17 files in the repo's `deploy/host`
-and `deploy/oci`, 28 scripts with no file of that name anywhere in the repo.
+Counts on 2026-12-23: 37 scripts in the archive's `host/bin`, 32 files in the repo's `deploy/host`
+(27) and `deploy/oci` (5), and 20 of the 29 scripts named below have no file of that name anywhere
+in the repo. Nine were brought over by the flip-parity merge the same day; before it the gap was
+28 of 29.
 
 This file records them and what it would take to close each one. Nothing here is a plan until
 someone picks a tier.
@@ -81,8 +83,18 @@ saying so in the runbook.
 
 ## The one that is not on this list and should be
 
-`mv-flip.sh`. It is in the repo at `deploy/host/mv-flip.sh`, 122 lines, sha256 `8e804143`, and the
-box ran 879 lines (`fc56b52c`) at 11:50 on 2026-12-23 and a newer 992-line copy (`e2ad5b38`) was
-installed at about 12:45. So the repo holds a copy about a seventh of the size of the one that flips
-the site. That is the same defect as the backup script, on the script where a mistake takes the site
-down rather than losing an hour of data, and it should be the next one closed.
+`mv-flip.sh`, which was the worst of them and is now closed. The repo held 122 lines against the
+box's 992; the flip-parity merge brought the box's copy in at 1104 lines together with every file it
+calls, and `deploy/host/test_deploy_parity.sh` compares fourteen pairs so the next drift is caught by
+a run instead of by reading both files. It still cannot run in a merge gate (the box copies are only
+on the box, or in an archive), which is why it is a box-side step in `frontend/scripts/gate-parity.json`
+and nothing in CI runs it.
+
+Re-measured 2026-12-24: the repo's copy is 1,104 lines (`sha256 10f15203...`) and the box's is
+1,115, so the parity merge's copy has drifted again, in the box's favour, by eleven lines. The
+same date, `deploy/oci/mv-backup.sh` is 759 lines and byte-identical to the box's copy
+(`fba72fa611231147...`), so it is not one of the missing scripts; but
+`deploy/oci/mana-vivaha-backup.service` runs `/opt/mana-vivaha/scripts/backup-volume.sh` on a
+15-minute timer rather than `mv-backup.sh`, so the repo's provisioning and the box's timer are
+two different programs for one job. The count above (20 of 28 with no repo file) still holds when
+re-run against `7059c995`.

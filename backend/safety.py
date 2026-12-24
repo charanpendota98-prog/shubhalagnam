@@ -214,7 +214,8 @@ def verification_badge(user: Dict) -> Dict:
 
 # --------------------------------------------------------------- moderation
 def moderation_queue(reports: Optional[List[Dict]] = None, users: Optional[List[Dict]] = None,
-                     limit: int = 50, signals: Optional[List[Dict]] = None) -> Dict:
+                     limit: int = 50, signals: Optional[List[Dict]] = None,
+                     member_state=None) -> Dict:
     """Open reports first, then any trust signals handed in by the caller.
 
     `signals` is the staff review queue built from stored trust signals
@@ -224,6 +225,12 @@ def moderation_queue(reports: Optional[List[Dict]] = None, users: Optional[List[
     separate endpoint nobody calls is not detection. Signals are read-only and
     carry no action - a human decides. Report rows keep their exact shape, so the
     resolve endpoint and its callers are untouched.
+
+    `member_state` is main's derived state for one record, passed in for the same
+    reason as `signals`: the label belongs on the target row and there must be one
+    rule that produces it. A report about a member who has left is still a report
+    that has to be closed, so nothing here filters on it - the row says what state
+    the target is in and a reviewer decides.
     """
     reports = DB_REPORTS if reports is None else reports
     users = users or []
@@ -243,6 +250,8 @@ def moderation_queue(reports: Optional[List[Dict]] = None, users: Optional[List[
             "target": ({"tsap_id": tgt.get("tsap_id"), "full_name": tgt.get("full_name"),
                         "phone_last4": tgt.get("phone_last4"), "district": tgt.get("district"),
                         "is_approved": tgt.get("is_approved", True),
+                        "status": str(tgt.get("status") or ""),
+                        "member_state": (member_state(tgt) if member_state else ""),
                         "verification": verification_badge(tgt)["level"]} if tgt else None),
             "suggested_action": ("ban" if r["severity"] == "high" and len(same_target) >= 2 else
                                  "hide" if r["severity"] == "high" else "warn"),

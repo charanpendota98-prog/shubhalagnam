@@ -1,6 +1,16 @@
 """
 MANA VIVAHA SUPPORT BOT: RETRIEVER, GUARDS, REDACTION (Tier 0, no LLM)
 ======================================================================
+THE MEMBER-FACING ANSWER "I am not an AI model" DEPENDS ON THIS FILE HAVING NO MODEL CALL.
+The chat's opening line, in SupportBot.tsx, tells a member asking for help that they are not
+talking to a model. That is true only while this path stays a matcher over approved cards.
+If anyone adds a generation call here - a completion, a summarise step, anything that writes
+a sentence nobody reviewed - that sentence becomes a lie told to the person least able to
+check it, and the copy has to change in the same PR that adds the call. The three paths that
+already assemble text (render() filling placeholders from PLACEHOLDERS, the two account/leave
+joins that append _ACCOUNT_OFFER, and did_you_mean returning several cards) are all built
+from approved strings, so "nothing is generated, every sentence is authored and reviewed"
+holds today. It stops holding the moment this file calls a model.
 Pure Python, standard library only, no network, no file or database access.
 It takes one user message and returns one of:
 

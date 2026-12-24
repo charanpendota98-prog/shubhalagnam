@@ -2295,7 +2295,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
                 <option value="">{T("ఎంచుకోండి", "Select…")}</option>
                 {HEIGHTS.map((h) => (
                   <option key={h} value={h}>
-                    {heightLabel(h)}
+                    {heightLabel(h, te)}
                   </option>
                 ))}
               </select>
