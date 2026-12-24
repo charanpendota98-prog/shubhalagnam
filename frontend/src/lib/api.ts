@@ -312,7 +312,7 @@ export async function apiFetch<T = unknown>(path: string, opts: Opts = {}): Prom
       const localizedError = lang === "en"
         ? (englishMessage || cleanEnglishCandidate(rawMessage) || englishFallback)
         : (rawMessage || (res.status === 401
-          ? "మీ ఖాతాలోకి మళ్లీ ప్రవేశించండి."
+          ? "మీ ఖాతాలోకి ప్రవేశించండి."
           : res.status === 403
           ? "ఈ చర్యకు మీకు అనుమతి లేదు."
           : res.status === 429
