@@ -138,6 +138,7 @@ def test_referral_lookup_and_assets_do_not_expose_pending_profiles() -> None:
             "education": "BTech", "job": "Teacher", "salary": "40k",
             "phone": "9876500099", "password": "PhoneProbe123!",
             "consent_confirmed": "true", "photo_consent_confirmed": "true",
+            "family_type": "Nuclear",
             "photo_private": "false", "referral_code": approved["phone"],
         },
         files={"photo_file": ("profile.jpg", TEST_PROFILE_PHOTO, "image/jpeg")},

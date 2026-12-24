@@ -75,7 +75,11 @@ def _register(client, phone: str, name: str, gender: str, seed: int) -> str:
             px[x, y] = (max(0, min(255, r + n)), max(0, min(255, g + n)), max(0, min(255, b + n)))
     data = {"password": "isolated-test-only", "religion": "Hindu", "caste": "Reddy", "state": "TS",
             "district": "Hyderabad", "photo_private": "false", "photo_consent_confirmed": "true",
+            "height": "5'5\"",
+            "marital_status": "Pelli Kaledu",
             "consent_confirmed": "true", "dob": "1996-05-20", "phone": phone, "full_name": name,
+            "height": "5'5\"",
+            "marital_status": "Pelli Kaledu",
             "gender": gender, "about_myself": "Family oriented, working in Hyderabad, likes music and travelling with family."}
     r = client.post("/api/register", data=data,
                     files={"photo_file": ("fixture.jpg", corpus._encode(im, 90), "image/jpeg")})
