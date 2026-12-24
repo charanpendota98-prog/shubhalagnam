@@ -297,3 +297,62 @@ def test_interest_send_is_in_the_store_a_new_process_reads(tmp_path):
     _run(INTEREST % {"uid": "MV-DW-INTEREST", "to": "MV-DW-TARGET",
                      "phone": "9876500096", "to_phone": "9876500097"}, env)
     _run(READ_INTEREST % {"uid": "MV-DW-INTEREST", "to": "MV-DW-TARGET"}, env)
+
+
+# ---------------------------------------------------------------------------
+# The failure path of the one route where a member spends a credit.
+# ---------------------------------------------------------------------------
+
+INTEREST_ROLLBACK = '''
+import os
+import hardening
+import main
+
+from_id, to_id = "%(uid)s", "%(to)s"
+sender = {"tsap_id": from_id, "full_name": "Rollback Sender", "gender": "Groom",
+          "phone": "%(phone)s", "credits": 3, "plan": "FREE", "status": "approved",
+          "is_approved": True, "email_verified": True, "email": "rollback@example.com"}
+target = {"tsap_id": to_id, "full_name": "Rollback Target", "gender": "Bride",
+          "phone": "%(to_phone)s", "credits": 0, "plan": "FREE", "status": "approved",
+          "is_approved": True}
+main.DB_USERS.extend([sender, target])
+main._reindex_users()
+assert main._persist_core_state()
+credits_before = int(sender.get("credits", 0))
+from testutil_client import TestClient
+client = TestClient(main.app)
+# The write fails at the store. Everything after this point is the route's own rollback.
+main._persist_core_state = lambda *a, **k: False
+reply = client.post("/api/interest/send",
+                    json={"from_id": from_id, "to_id": to_id, "note": "rollback test"},
+                    headers={"x-tsap-token": hardening.sign_token(from_id)})
+assert reply.status_code == 503, (reply.status_code, reply.text)
+rows = [r for r in main.DB_INTERESTS
+        if r.get("from_id") == from_id and r.get("to_id") == to_id]
+assert not rows, "the row survived a failed write: %%r" %% (rows,)
+assert int(sender.get("credits", 0)) == credits_before, (sender.get("credits"), credits_before)
+print("503 and the row is gone; credits", sender.get("credits"))
+import sys
+sys.stdout.flush()
+os._exit(0)
+'''
+
+READ_NO_INTEREST = '''
+import db_store
+snap = db_store.load() or {}
+rows = [r for r in (snap.get("interests") or [])
+        if r.get("from_id") == "%(uid)s" and r.get("to_id") == "%(to)s"]
+print("read back interests:", len(rows))
+assert not rows, "a failed request is in the store a new process reads: %%r" %% (rows[:1],)
+u = next((x for x in (snap.get("users") or []) if x.get("tsap_id") == "%(uid)s"), None)
+assert u is not None, "the member is not in the store a new process reads"
+assert int(u.get("credits", 0) or 0) == 3, u.get("credits")
+'''
+
+
+def test_a_failed_interest_write_leaves_no_row_and_takes_no_credit(tmp_path):
+    env = _env(tmp_path)
+    fields = {"uid": "MV-DW-ROLLBACK", "to": "MV-DW-RB-TARGET",
+              "phone": "9876500098", "to_phone": "9876500099"}
+    _run(INTEREST_ROLLBACK % fields, env)
+    _run(READ_NO_INTEREST % fields, env)
