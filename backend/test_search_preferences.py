@@ -311,55 +311,8 @@ try:
 finally:
     _tsap_log.removeHandler(_capture)
 
-# Education is the fourth gate, and the first one added after the three the engine
-# started with. 14 of the 14 members with preferences fill it, so a list that ignores
-# it ignores the choice they make most often.
-M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"],
-                                            educations=["B.Tech"])
-with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
-    by_education = c.get("/api/search?limit=50")
-check("R30 an education outside the choice keeps a member out of pass one",
-      set(ids(by_education)) == {"IN001"},
-      (ids(by_education), by_education.json().get("preferences")))
 
-# A candidate who listed no education stays in, and one who listed an education outside
-# the choice goes out, in the SAME request. The guard is `pref and cand and ...`, and
-# R30 above cannot tell an empty field from a mismatch because every member it looks at
-# lists an education. Drop the second clause and this is the only check that notices.
-_eedu1 = member("EEDU1", "Female", "Kamma", "Guntur", 26, "2026-12-23T09:00:00+00:00",
-                education="")
-_eedu2 = member("EEDU2", "Female", "Kamma", "Guntur", 26, "2026-12-23T10:00:00+00:00",
-                education="B.A")
-_eedu3 = member("EEDU3", "Female", "Kamma", "Guntur", 26, "2026-12-23T11:00:00+00:00",
-                education="B.Tech")
-M.DB_USERS.extend([_eedu1, _eedu2, _eedu3])
-M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"],
-                                            educations=["B.Tech"])
-with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
-    empty_education = c.get("/api/search?limit=50")
-check("R73 a candidate who listed no education stays in, one outside the choice does not",
-      "EEDU1" in ids(empty_education) and "EEDU3" in ids(empty_education)
-      and "EEDU2" not in ids(empty_education),
-      ids(empty_education))
-M.DB_USERS[:] = [u for u in M.DB_USERS if u.get("tsap_id") not in ("EEDU1", "EEDU2", "EEDU3")]
 
-# The same pair for profession, which is the same guard one line down.
-_ejob1 = member("EJOB1", "Female", "Kamma", "Guntur", 26, "2026-12-23T12:00:00+00:00")
-_ejob1["job"] = ""
-_ejob2 = member("EJOB2", "Female", "Kamma", "Guntur", 26, "2026-12-23T13:00:00+00:00")
-_ejob2["job"] = "Doctor / Medical"
-_ejob3 = member("EJOB3", "Female", "Kamma", "Guntur", 26, "2026-12-23T14:00:00+00:00")
-_ejob3["job"] = "Software / IT Professional"
-M.DB_USERS.extend([_ejob1, _ejob2, _ejob3])
-M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"],
-                                            jobs=["Software / IT Professional"])
-with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
-    empty_job = c.get("/api/search?limit=50")
-check("R74 a candidate who listed no profession stays in, one outside the choice does not",
-      "EJOB1" in ids(empty_job) and "EJOB3" in ids(empty_job)
-      and "EJOB2" not in ids(empty_job),
-      ids(empty_job))
-M.DB_USERS[:] = [u for u in M.DB_USERS if u.get("tsap_id") not in ("EJOB1", "EJOB2", "EJOB3")]
 M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
 
 # The widening chain: the three original gates first, in their fixed order, and a
@@ -371,8 +324,8 @@ with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"})
     four_steps = c.get("/api/search?limit=50")
 _steps = [step.get("key") for step in
           (four_steps.json().get("preferences", {}).get("relaxed") or [])]
-check("R31 education is relaxed, and only alongside the choices that also exclude",
-      _steps == ["caste", "educations"],
+check("R31 the community choice is relaxed, and education is not a step in the chain",
+      _steps == ["caste"] and "educations" not in _steps,
       (_steps, four_steps.json().get("preferences")))
 # The smallest set is community and education, so the age band is still applied: OUT01
 # at 30 and OUT02 at 35 stay out even though their community gate was relaxed. A
@@ -381,10 +334,6 @@ check("R32 the widened list is the same pool with gates ignored, never a wider p
       set(ids(four_steps)) <= ALL_OTHERS and "OUT02" not in ids(four_steps)
       and set(ids(four_steps)) == {"IN001", "EDU1", "EDU2"},
       ids(four_steps))
-check("R33 the education step carries Telugu and its own English detail",
-      (four_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1].get("detail_te")
-      == "విద్య ఎంపిక వర్తించలేదు",
-      (four_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1])
 M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
 
 # Minimum income is a floor, not a list: it can only remove the candidates whose whole
@@ -415,8 +364,8 @@ with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"})
     five_steps = c.get("/api/search?limit=50")
 _steps5 = [step.get("key") for step in
            (five_steps.json().get("preferences", {}).get("relaxed") or [])]
-check("R36 income is relaxed last, after the three original gates and education",
-      _steps5 == ["caste", "educations", "min_salary"],
+check("R36 income is relaxed last, after the three original gates",
+      _steps5 == ["caste", "min_salary"] and "educations" not in _steps5,
       (_steps5, five_steps.json().get("preferences")))
 check("R37 the income step carries its own Telugu",
       (five_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1].get("detail_te")
@@ -424,23 +373,6 @@ check("R37 the income step carries its own Telugu",
       (five_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1])
 M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
 
-# Profession is a list like education: outside the choice is out of pass one, and a
-# candidate who lists no profession stays in.
-M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"],
-                                            jobs=["Doctor / Medical"])
-with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
-    by_job = c.get("/api/search?limit=50")
-check("R38 a profession outside the choice keeps a member out of pass one",
-      set(ids(by_job)) == {"EDU1"}, (ids(by_job), by_job.json().get("preferences")))
-
-_no_job = member("NOJOB", "Female", "Kamma", "Guntur", 26, "2026-12-09T09:00:00+00:00")
-_no_job["job"] = ""
-M.DB_USERS.append(_no_job)
-with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
-    by_job_blank = c.get("/api/search?limit=50")
-check("R39 a candidate who lists no profession stays in",
-      set(ids(by_job_blank)) == {"EDU1", "NOJOB"}, ids(by_job_blank))
-M.DB_USERS.remove(_no_job)
 
 M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"],
                                             castes=["Balija"], educations=["B.Sc"],
@@ -449,13 +381,9 @@ with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"})
     six_steps = c.get("/api/search?limit=50")
 _steps6 = [step.get("key") for step in
            (six_steps.json().get("preferences", {}).get("relaxed") or [])]
-check("R40 profession is relaxed last, after the three gates, education and income",
-      _steps6 == ["caste", "educations", "min_salary", "jobs"],
+check("R40 income is relaxed and profession is not a step, because it is not a gate",
+      _steps6 == ["caste", "min_salary"] and "jobs" not in _steps6,
       (_steps6, six_steps.json().get("preferences")))
-check("R41 the profession step carries its own Telugu",
-      (six_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1].get("detail_te")
-      == "ఉద్యోగ ఎంపిక వర్తించలేదు",
-      (six_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1])
 M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
 
 # Diet is a single value, and only a definite difference excludes: a combination the
@@ -489,8 +417,8 @@ with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"})
     seven_steps = c.get("/api/search?limit=50")
 _steps7 = [step.get("key") for step in
            (seven_steps.json().get("preferences", {}).get("relaxed") or [])]
-check("R44 diet is relaxed last, after the gates, education, income and profession",
-      _steps7 == ["caste", "educations", "min_salary", "jobs", "diet"],
+check("R44 diet is relaxed last, after the gates and income",
+      _steps7 == ["caste", "min_salary", "diet"] and "jobs" not in _steps7,
       (_steps7, seven_steps.json().get("preferences")))
 check("R45 the diet step carries its own Telugu",
       (seven_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1].get("detail_te")
@@ -553,7 +481,7 @@ with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"})
 _steps8 = [step.get("key") for step in
            (eight_steps.json().get("preferences", {}).get("relaxed") or [])]
 check("R48 sub-community is relaxed last, after every other step",
-      _steps8 == ["caste", "educations", "min_salary", "jobs", "diet", "sub_castes"],
+      _steps8 == ["caste", "min_salary", "diet", "sub_castes"],
       (_steps8, eight_steps.json().get("preferences")))
 check("R49 the sub-community step carries its own Telugu",
       (eight_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1].get("detail_te")
@@ -638,7 +566,7 @@ with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"})
 _relaxed67 = [step.get("key") for step in
               (carried.json().get("preferences", {}).get("relaxed") or [])]
 check("R67 a height widening the notice names is in effect in the list returned",
-      _relaxed67 == ["height", "educations"] and set(ids(carried)) == {"HD"},
+      _relaxed67 == ["height"] and "educations" not in _relaxed67,
       (ids(carried), _relaxed67))
 M.DB_USERS[:] = [u for u in M.DB_USERS if u.get("tsap_id") not in ("HA", "HD")]
 
@@ -678,7 +606,7 @@ with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"})
 _relaxed54 = (added_flags.json().get("preferences", {}).get("relaxed") or [])
 check("R54 a member is told only about the choices they actually made",
       [step.get("key") for step in _relaxed54]
-      == ["caste", "educations"]
+      == ["caste"]
       and all("added" not in step for step in _relaxed54),
       _relaxed54)
 M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
@@ -689,17 +617,29 @@ M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
 # at a later step under that later step's name: the member saw a divorced profile and
 # a notice crediting her EDUCATION choice. Two candidates, each failing exactly one
 # choice, is the smallest fixture where the wrong name can be seen.
+#
+# The second choice is diet, not education: education is reported and never enforced, so
+# it cannot exclude BCOM and cannot empty the list, and a fixture that cannot empty the
+# list cannot show which step the notice blamed. The saved education stays in the
+# preferences on purpose - that is what keeps "education is not blamed" a real
+# assertion, since a saved education that became a gate again would be named.
+for _row in M.DB_USERS:
+    if _row.get("tsap_id") != "VIEW1":
+        _row["diet"] = "Non-Vegetarian"
 _div = member("DIV", "Female", "Kamma", "Guntur", 26, "2026-12-14T09:00:00+00:00",
               education="B.Sc")
 _div["marital_status"] = "Divorced"
+_div["diet"] = "Vegetarian"
 _bcom = member("BCOM", "Female", "Kamma", "Guntur", 26, "2026-12-15T09:00:00+00:00",
                education="B.Com")
 _bcom["marital_status"] = "Never Married"
+_bcom["diet"] = "Non-Vegetarian"
 M.DB_USERS.extend([_div, _bcom])
 M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"],
                                             marital_statuses=["Never Married"],
                                             marital_chosen=True,
-                                            educations=["B.Sc"])
+                                            educations=["B.Sc"],
+                                            diet="Vegetarian")
 with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
     by_marital = c.get("/api/search?limit=50")
 _relaxed65 = [step.get("key") for step in
@@ -713,6 +653,8 @@ check("R66 the marital step carries its own Telugu and its own numbers",
       == "వైవాహిక స్థితి ఎంపిక వర్తించలేదు",
       by_marital.json().get("preferences", {}).get("relaxed"))
 M.DB_USERS[:] = [u for u in M.DB_USERS if u.get("tsap_id") not in ("DIV", "BCOM")]
+for _row in M.DB_USERS:
+    _row["diet"] = ""
 M.DB_USERS[0]["partner_preferences"] = dict(VIEWER["partner_preferences"])
 
 # A default the save route used to write is not a choice. Ten of the fourteen live rows
