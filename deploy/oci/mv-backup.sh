@@ -13,6 +13,16 @@ if [ "${1:-}" = "--self-test" ]; then
   check() { if [ "$2" = 1 ]; then echo "  PASS $1"; pass=$((pass+1)); else echo "  FAIL $1"; failn=$((failn+1)); fi; }
   manifest_of() { local a; a=$(find "$1" -name 'data-*.tar.gz.enc' | head -1); [ -n "$a" ] || return 1; openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$2" -in "$a" 2>/dev/null | tar -xzO MANIFEST.txt 2>/dev/null; }
 
+  # The machinery guard refuses a run with no readable /home/ubuntu/bin, which is right on the box
+  # and impossible on a laptop or a runner. Without fixtures, fifteen cases that expect a successful
+  # run fail for the machine's sake rather than the code's, and a suite that reports fifteen red on
+  # a clean checkout teaches everyone to ignore red. Say why, once, instead of failing silently.
+  if [ ! -d "${HOST_BIN:-/home/ubuntu/bin}" ] && [ -z "${HOST_BIN:-}" ]; then
+    echo "note: no /home/ubuntu/bin on this machine and no HOST_BIN set: cases that expect a"
+    echo "      successful run will fail here for the machine's sake, not the code's. Set"
+    echo "      HOST_BIN, HOST_LOCALBIN and HOST_UNITS to fixtures, as .github/workflows/ci.yml does."
+  fi
+
   # fixture: a normal small data dir
   mkdir -p "$root/a/data/state" "$root/a/data/media"
   printf '{"users":[],"interests":[],"payments":[],"otps":{},"verified_phones":[],"views":[],"saves":[],"digest":[]}' > "$root/a/data/state/data_db.json"
@@ -312,6 +322,60 @@ if [ "${1:-}" = "--self-test" ]; then
   uenc=$(find "$root/u/backups" -name '*.enc' 2>/dev/null | wc -l)
   [ "$uenc" -eq 0 ] && r=1 || r=0
   check "the refusal leaves no archive behind" $r
+  echo "case O: the alert record and the backup health travel with the archive"
+  # O1: an alerts directory holding a failed-unit record, and a health file.
+  mkdir -p "$root/o/data/state" "$root/o/data/media" "$root/o/alerts"
+  cp "$root/a/data/state/data_db.json" "$root/o/data/state/data_db.json"
+  printf 'unit: mv-x.service\n' > "$root/o/alerts/20261224T000000Z-mv-x.service.txt"
+  printf '{"status":"ok"}\n' > "$root/o/health.json"
+  printf 'KEY' > "$root/o/outside.key"
+  out=$(DATA="$root/o/data" DEST="$root/o/backups" WORKROOT="$root/o" ENC_KEY_FILE="$root/o/outside.key" \
+        ALERT_DIR="$root/o/alerts" HEALTH_FILE="$root/o/health.json" "$SELF" 2>&1); rc=$?
+  [ $rc -eq 0 ] && r=1 || r=0
+  check "a run with an alert record present still backs up" $r
+  m=$(manifest_of "$root/o/backups" "$root/o/outside.key")
+  [ "$(printf '%s\n' "$m" | grep '^ops.alerts=')" = "ops.alerts=present" ] && r=1 || r=0
+  check "the manifest says the alert record is present" $r
+  [ "$(printf '%s\n' "$m" | grep '^ops.alerts_files=')" = "ops.alerts_files=1" ] && r=1 || r=0
+  check "and how many files it holds" $r
+  [ "$(printf '%s\n' "$m" | grep '^ops.health=')" = "ops.health=present" ] && r=1 || r=0
+  check "the manifest says the backup health file is present" $r
+  enc=$(find "$root/o/backups" -name '*.enc' | head -1)
+  listing="$root/o/listing.txt"
+  openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$root/o/outside.key" -in "$enc" 2>/dev/null | tar -tz 2>/dev/null > "$listing"
+  grep -qx "ops/alerts/20261224T000000Z-mv-x.service.txt" "$listing" && r=1 || r=0
+  check "the failed-unit record is inside the archive" $r
+  grep -q "^ops/health/" "$listing" && r=1 || r=0
+  check "the backup health file is inside the archive" $r
+  [ "$(printf '%s\n' "$m" | grep '^ops.delivery=')" = "ops.delivery=archive-only" ] && r=1 || r=0
+  check "the manifest says the archive is the delivery path, not an alerting fix" $r
+
+  # O2: the directory exists and holds nothing; the health file is absent.
+  mkdir -p "$root/o2/data/state" "$root/o2/data/media" "$root/o2/alerts"
+  cp "$root/a/data/state/data_db.json" "$root/o2/data/state/data_db.json"
+  printf 'KEY' > "$root/o2/outside.key"
+  out=$(DATA="$root/o2/data" DEST="$root/o2/backups" WORKROOT="$root/o2" ENC_KEY_FILE="$root/o2/outside.key" \
+        ALERT_DIR="$root/o2/alerts" HEALTH_FILE="$root/o2/no-such-health.json" "$SELF" 2>&1); rc=$?
+  m2=$(manifest_of "$root/o2/backups" "$root/o2/outside.key")
+  [ $rc -eq 0 ] && r=1 || r=0
+  check "an empty alert record does not stop the backup" $r
+  [ "$(printf '%s\n' "$m2" | grep '^ops.alerts=')" = "ops.alerts=empty" ] && r=1 || r=0
+  check "an alerts directory holding nothing is recorded as empty, not present" $r
+  [ "$(printf '%s\n' "$m2" | grep '^ops.health=')" = "ops.health=missing" ] && r=1 || r=0
+  check "a missing health file is recorded as missing" $r
+
+  # O3: no alerts directory at all. The whole point: empty and missing must not read alike.
+  mkdir -p "$root/o3/data/state" "$root/o3/data/media"
+  cp "$root/a/data/state/data_db.json" "$root/o3/data/state/data_db.json"
+  printf 'KEY' > "$root/o3/outside.key"
+  out=$(DATA="$root/o3/data" DEST="$root/o3/backups" WORKROOT="$root/o3" ENC_KEY_FILE="$root/o3/outside.key" \
+        ALERT_DIR="$root/o3/no-such-dir" HEALTH_FILE="$root/o3/no-such-health.json" "$SELF" 2>&1); rc=$?
+  m3=$(manifest_of "$root/o3/backups" "$root/o3/outside.key")
+  [ "$(printf '%s\n' "$m3" | grep '^ops.alerts=')" = "ops.alerts=missing" ] && r=1 || r=0
+  check "an absent alerts directory is recorded as missing" $r
+  e2=$(printf '%s\n' "$m2" | grep '^ops.alerts='); e3=$(printf '%s\n' "$m3" | grep '^ops.alerts=')
+  [ -n "$e2" ] && [ -n "$e3" ] && [ "$e2" != "$e3" ] && r=1 || r=0
+  check "empty and missing are different values, so a restorer can tell them apart" $r
 
   set -e
   echo "self-test: $pass passed, $failn failed"
@@ -757,6 +821,53 @@ fi
 [ "$shipped_launcher" = yes ] || echo "note: no launcher shipped (no running backend release found)"
 chmod -R go-rwx "$WORK/env"
 
+# ---- ops: the box's own record of what failed, and the backup's own health.
+#
+# A failed unit is recorded by mv-unit-alert.sh into a directory on this box, and the watchdog
+# writes its verdict into backup-health.json. Neither leaves the box by itself: ALERT_HOOK is
+# declared in no unit and no drop-in (checked across the box's own /etc/systemd/system on
+# 2026-12-24), so the push branch of mv-unit-alert.sh has never run. Carrying these two places in
+# the archive is what makes the courier the delivery path: the archive is copied off the box
+# hourly by a lane that already runs and already watches itself, so a failed unit reaches a
+# person without a new credential on this box and without the box speaking as the product.
+#
+# WHAT THIS IS NOT: an alerting fix. A restored box writes its failures to the same local
+# directory and still tells nobody. The archive is the delivery path; the box still cannot shout.
+#
+# Three states are recorded rather than two. An alerts directory that exists and holds nothing,
+# and one that does not exist at all, are different facts about the box, and after a restore they
+# must not look alike: the first says the unit-alert path ran and had nothing to say, the second
+# says it has never run.
+ALERT_DIR="${ALERT_DIR:-/var/lib/manavivaha/alerts}"
+HEALTH_FILE="${HEALTH_FILE:-/home/ubuntu/backups/backup-health.json}"
+mkdir -p "$WORK/ops"
+if [ -d "$ALERT_DIR" ]; then
+  alert_files=$(find "$ALERT_DIR" -maxdepth 1 -type f 2>/dev/null | wc -l)
+  if [ "$alert_files" -gt 0 ]; then
+    mkdir -p "$WORK/ops/alerts"
+    for f in "$ALERT_DIR"/*; do
+      if [ -f "$f" ]; then
+        cp -a "$f" "$WORK/ops/alerts/" || fail "could not copy the alert record $f"
+      fi
+    done
+    ops_alerts=present
+  else
+    ops_alerts=empty
+  fi
+else
+  ops_alerts=missing
+fi
+if [ -f "$HEALTH_FILE" ]; then
+  mkdir -p "$WORK/ops/health"
+  cp -a "$HEALTH_FILE" "$WORK/ops/health/" || fail "could not copy $HEALTH_FILE"
+  ops_health=present
+else
+  ops_health=missing
+fi
+chmod -R go-rwx "$WORK/ops"
+export MV_OPS_ALERTS="$ops_alerts" MV_OPS_HEALTH="$ops_health" MV_OPS_ALERT_DIR="$ALERT_DIR"
+echo "ops: alert record $ops_alerts (${alert_files:-0} file(s) from $ALERT_DIR), backup health $ops_health"
+
 # ---- manifest: counts, live releases, checksums
 python3 - "$WORK" <<'PY'
 import hashlib, json, os, subprocess, sys, time
@@ -793,6 +904,18 @@ lines.append("env.ecosystem_files=" + str(sum(1 for x in env_names if x.startswi
 lines.append("env.files=" + ",".join(env_names))
 lines.append("env.launcher=" + ("present" if "run-api.sh" in env_names else "missing"))
 lines.append("env.pm2_dump=" + ("present" if "dump.pm2" in env_names else "missing"))
+ops_alerts_dir = os.path.join(work, "ops", "alerts")
+ops_n = 0
+if os.path.isdir(ops_alerts_dir):
+    ops_n = len([f for f in os.listdir(ops_alerts_dir) if os.path.isfile(os.path.join(ops_alerts_dir, f))])
+lines.append("ops.alerts=" + os.environ.get("MV_OPS_ALERTS", "unknown"))
+lines.append("ops.alerts_files=" + str(ops_n))
+lines.append("ops.alerts_dir=" + os.environ.get("MV_OPS_ALERT_DIR", ""))
+lines.append("ops.health=" + os.environ.get("MV_OPS_HEALTH", "unknown"))
+lines.append("ops.delivery=archive-only")
+lines.append("ops.note=" + ("a restored box still cannot notify anyone: ALERT_HOOK is declared in no unit, "
+                            "so a failed unit is written to the alerts directory on that box and nowhere else. "
+                            "This archive is the delivery path, not an alerting fix."))
 lines.append(f"media_files={n}")
 lines.append(f"media_bytes={total}")
 # The state directory, recorded so a restore can tell "the settings were not there" from "the settings
@@ -844,7 +967,7 @@ PY
 
 # ---- archive
 ARCHIVE="$OUT/data-$STAMP.tar.gz"
-archive_members=(data env host MANIFEST.txt)
+archive_members=(data env host ops MANIFEST.txt)
 [ -f "$WORK/MANIFEST.sha256" ] && archive_members+=(MANIFEST.sha256)
 tar -C "$WORK" -czf "$ARCHIVE" "${archive_members[@]}" || { rm -f "$ARCHIVE"; fail "tar failed; no archive left behind"; }
 tar -tzf "$ARCHIVE" > /dev/null || fail "archive is not readable after writing"
