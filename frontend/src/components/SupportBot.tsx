@@ -79,17 +79,21 @@ export default function SupportBot() {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const wasOpen = useRef(false);
 
+  // Ask as soon as the component is live. This effect used to sit behind a hardcoded
+  // `setTimeout(..., 1500)`, which nothing in the repo records a reason for: the launcher
+  // was absent for 1,500 ms after hydration on every page, then another round trip. Measured
+  // 2026-12-24 on the phone rig, the timer was 40-44% of the launcher's arrival. Removing it
+  // does not remove the delay: the button still waits for hydration (35-40% of the old total)
+  // and for /api/support-bot/config (7-9%), and it still only renders once `enabled` answers,
+  // so a flag-off page looks exactly as it did, minus the wait.
   useEffect(() => {
     let alive = true;
-    const t = window.setTimeout(() => {
-      fetch("/api/support-bot/config")
-        .then((r) => (r.ok ? r.json() : { enabled: false }))
-        .then((j) => alive && setEnabled(Boolean(j && j.enabled)))
-        .catch(() => undefined);
-    }, 1500);
+    fetch("/api/support-bot/config")
+      .then((r) => (r.ok ? r.json() : { enabled: false }))
+      .then((j) => alive && setEnabled(Boolean(j && j.enabled)))
+      .catch(() => undefined);
     return () => {
       alive = false;
-      window.clearTimeout(t);
     };
   }, []);
 

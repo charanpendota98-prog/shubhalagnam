@@ -281,7 +281,10 @@ export default function SiteHeader() {
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   const groupTitle = (en: string, teL: string) => (
-    <div data-drawer-group="" className="px-4 pt-3 pb-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-gold-deep">
+    // Gold for a label this size has to clear 4.5:1 on the cream panel: gold-deep (#B8912A) measures
+    // 2.78:1 there, which is why axe flagged all three group labels. --ds-gold-text (#8A6A1F) is the
+    // palette's own text-safe gold and measures 4.76:1. The size and weight are unchanged.
+    <div data-drawer-group="" className="px-4 pt-3 pb-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[color:var(--ds-gold-text)]">
       {te ? teL : en}
     </div>
   );

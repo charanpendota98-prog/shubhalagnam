@@ -3687,9 +3687,31 @@ def _request_id(request: Request) -> str:
     return "req_" + secrets.token_urlsafe(12).replace("-", "_").replace("~", "_")
 
 
+# ---------------------------------------------------------------------------------------------
+# THE STORE-RELOAD ROUTE AND THE ONE PIECE OF STATE IT NEEDS.
+#
+# A deploy has to make the new colour re-read the member store after the old colour's shutdown
+# flush, without restarting it. mv-flip.sh has called POST /api/admin/store/reload since
+# 2026-12-22 and nothing has ever served it, so every flip paid a full cold restart instead -
+# 13,091 ms on 2026-12-24, against Caddy's 15 s lb_try_duration, a 1.9 s margin.
+#
+# This flag is that route's guard, not analytics. A reload throws away in-memory state, so it is
+# only safe for a process that has not yet answered a member. It is set on the first request that
+# carries a member credential, and never cleared.
+_MEMBER_TRAFFIC = {"served": False}
+_FLIP_PROBE_HEADER = "x-mv-flip-probe"
+
+
 @app.middleware("http")
 async def _track_visits_middleware(request: Request, call_next):
     try:
+        # Guard state for POST /api/admin/store/reload (see _MEMBER_TRAFFIC above). A request
+        # carrying a member credential counts as a member having been answered, valid or not. A
+        # probe-tagged request never counts: the flip's preflight deliberately exercises routes
+        # that read the store, and it must not disqualify the reload it is about to ask for.
+        if not _MEMBER_TRAFFIC["served"] and not request.headers.get(_FLIP_PROBE_HEADER):
+            if member_credential_presented(request):
+                _MEMBER_TRAFFIC["served"] = True
         path = request.url.path
         is_trackable = (request.method == "GET" and path not in ("", "/")
                         and not any(path.startswith(x) for x in _SKIP_TRACK))
@@ -17680,6 +17702,101 @@ def _rebind_core_from_store() -> bool:
         # can never disagree.
         _reindex_users()
     return True
+
+
+@app.get("/api/admin/store/reload")
+async def api_admin_store_reload_status(request: Request):
+    """Answer whether the POST on this path would be allowed. Changes nothing.
+
+    A flip kills the old colour before it asks the POST, so a refusal there arrives after the
+    point of no return. This answers the same question at the preflight stage, while the old
+    colour is still serving. It is sufficient rather than advisory: nothing can set the flag
+    between this answer and the POST, because Caddy does not point at the new colour until the
+    reload has happened and the new colour's port is loopback-only.
+    """
+    require_admin(request)
+    served = bool(_MEMBER_TRAFFIC["served"])
+    return {"success": True, "would_reload": not served, "member_requests_served": served}
+
+
+@app.post("/api/admin/store/reload")
+async def api_admin_store_reload(request: Request):
+    """Re-read the member store into this process. Called by a deploy, not by a person.
+
+    WHY THIS EXISTS. A flip boots the new colour before the old one stops, because the boot peak
+    has to be paid off-traffic. The old colour's shutdown flush is then the last write to the
+    store, so the new colour's memory predates it and has to be re-read. Doing that by restarting
+    costs the whole cold start - 13,091 ms measured on 2026-12-24 - inside Caddy's 15 s
+    lb_try_duration, leaving 1.9 s of margin. This route costs one store read instead (median
+    4.9 ms on the same box) and no restart.
+
+    IT IS NOT A SECOND RELOAD PATH. It calls _rebind_core_from_store(), the function the restore
+    route already uses, so it takes the same _REGISTER_LOCK and a registration cannot land
+    between the read and the rebind.
+
+    THE GUARD. A reload discards in-memory state, which is only safe for a process that has not
+    answered a member. It refuses with 409 once one has. During a flip the new colour is
+    off-traffic and has answered only anonymous renders and probe-tagged requests, so the guard
+    passes exactly when the route is wanted - the guard is per-process, not a statement about
+    site traffic. A 409 is meant to be FATAL for the flip rather than a fallback: it means a
+    member-authenticated request reached a colour the flip believed was idle, so the flip's own
+    assumption is broken and the deploy should stop rather than pay the cold start quietly. Only
+    503 (reload_failed) is a fall-back-to-restart case.
+
+    THE RESPONSES, because the caller branches on the status and a refusal must be readable in a
+    log rather than looking like a failure:
+      200  {"reloaded": true, "file_mtime": <float>, "counts": {...}, "erasure_replay": {...}}
+      409  {"code": "reload_refused_member_served", ...}
+      503  {"code": "reload_failed", "error": ...}
+    A test for this route must assert the refusal's CODE, not merely that it refused: 409 and 503
+    both stop the flip from using the route, and only one of them means the guard worked.
+    """
+    require_admin(request)
+    if _MEMBER_TRAFFIC["served"]:
+        raise HTTPException(409, {
+            "code": "reload_refused_member_served",
+            "message_en": ("This process has already answered a member, so its memory may be newer "
+                           "than the store and a reload would discard that. Restart the backend "
+                           "instead, or call this before the colour serves traffic."),
+            "message_te": ("ఈ ప్రాసెస్ ఇప్పటికే సభ్యుడికి సమాధానం ఇచ్చింది — మెమరీ స్టోర్ కంటే కొత్తదిగా ఉండవచ్చు. రీలోడ్ దాన్ని పోగొడుతుంది. బ్యాకెండ్ రీస్టార్ట్ చేయండి."),
+        })
+    try:
+        reloaded = await asyncio.to_thread(_rebind_core_from_store)
+    except Exception as exc:  # the read or the rebind failed: say so, do not pretend
+        raise HTTPException(503, {"code": "reload_failed", "error": type(exc).__name__}) from exc
+    if not reloaded:
+        raise HTTPException(503, {"code": "reload_failed", "error": "store_unreadable"})
+    # The ledger is replayed for the same reason the boot path and the restore route replay it: a
+    # store written before an erasure would otherwise bring that member back as a live profile. The
+    # flip's ordering makes that impossible today - the row is blanked in memory before the ledger
+    # line is written, and the old colour's shutdown flush writes that memory - but that is an
+    # argument about the erasure routine's current order, and this call returns immediately when
+    # the ledger is empty. Outside _REGISTER_LOCK, matching the restore route: _rebind_core_from_store
+    # has already taken and released that lock.
+    try:
+        replay = await asyncio.to_thread(
+            ERASURE_LEDGER.replay, DB_USERS, _erase_account_now, source="reload")
+    except Exception as exc:
+        raise HTTPException(503, {"code": "reload_failed",
+                                  "error": "erasure_replay_" + type(exc).__name__}) from exc
+    try:
+        file_mtime = os.stat(DBSTORE.DB_FILE).st_mtime
+    except OSError:
+        file_mtime = None
+    return {
+        "success": True,
+        "reloaded": True,
+        "file_mtime": file_mtime,
+        "counts": {
+            "users": len(DB_USERS), "interests": len(DB_INTERESTS), "payments": len(DB_PAYMENTS),
+            "views": len(DB_VIEWS), "otps": len(DB_OTPS), "saves": len(DB_SAVES),
+            "blocks": len(DB_BLOCKS),
+        },
+        "erasure_replay": {"ledger_entries": replay.get("ledger_entries"),
+                           "replayed": len(replay.get("replayed") or [])},
+        "note": ("reload is not a restart: the wa/push satellites keep the state they booted with, "
+                 "and only the core store collections are rebuilt"),
+    }
 
 
 @app.post("/api/admin/backup/import")
