@@ -340,6 +340,42 @@ jobs:
           sudo apt-get update
       - name: Install Chromium for strict browser tests
         run: npx playwright install --with-deps chromium
+      # Diagnosis only, for the Telugu fallback-metrics work: this prints the face that
+      # renders Telugu before the webfont arrives on this image, and the numbers a
+      # size-adjust / ascent-override / descent-override / line-gap-override set is
+      # solved from. It asserts nothing and gates nothing; it is read in the log and
+      # then discarded with the branch.
+      - name: Read the pre-swap Telugu metrics
+        run: |
+          set -euo pipefail
+          echo "fc-match :lang=te -> $(fc-match :lang=te)"
+          echo "telugu-capable families on this image: $(fc-list :lang=te family | wc -l)"
+          fc-list :lang=te family | sort -u | head -20 || true
+          node - <<'NODE'
+          const { chromium } = require('playwright');
+          const T = '\u0c2a\u0c46\u0c33\u0c4d\u0c33\u0c3f \u0c38\u0c02\u0c2c\u0c02\u0c27\u0c3e\u0c32\u0c41 \u0c12\u0c15 \u0c2e\u0c02\u0c1a\u0c3f \u0c2a\u0c30\u0c3f\u0c1a\u0c2f\u0c02. \u0c2e\u0c40\u0c15\u0c41 \u0c28\u0c1a\u0c4d\u0c1a\u0c47 \u0c38\u0c02\u0c2c\u0c02\u0c27\u0c3e\u0c28\u0c4d\u0c28\u0c3f \u0c35\u0c46\u0c24\u0c15\u0c02\u0c21\u0c3f.';
+          (async () => {
+            const b = await chromium.launch();
+            const p = await b.newPage();
+            await p.setContent('<style>body{margin:0;font-size:100px}#s{font-family:system-ui,sans-serif;line-height:normal}</style><span id="s"></span>');
+            const out = await p.evaluate((text) => {
+              const el = document.getElementById('s');
+              el.textContent = text;
+              const c = document.createElement('canvas').getContext('2d');
+              c.font = '100px ' + getComputedStyle(el).fontFamily;
+              const m = c.measureText(text);
+              return {
+                family: getComputedStyle(el).fontFamily,
+                advance: Math.round(m.width * 100) / 100,
+                ascent: Math.round((m.fontBoundingBoxAscent || 0) * 100) / 100,
+                descent: Math.round((m.fontBoundingBoxDescent || 0) * 100) / 100,
+                lineBox: Math.round(el.getBoundingClientRect().height * 100) / 100,
+              };
+            }, T);
+            console.log('PRE-SWAP TELUGU METRICS ' + JSON.stringify(out));
+            await b.close();
+          })();
+          NODE
       - name: Build and verify delayed server pricing snapshots
         run: npm run build && node scripts/pricing-browser.mjs
         env:
