@@ -3912,6 +3912,25 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
 @media (min-width:1322px){
 .home-search-card{min-height:417px;}
 }
+/* The outer reserve above holds the card's BOX. It does not hold what is inside it: the form is a
+   four-column grid with align-items:end, so every cell's top is the row's bottom minus that cell's
+   own height. When the card's markup arrives in more than one chunk the age fieldset (the tallest
+   cell, 108: legend 23.1 + 9 + label 76) can land a frame after the cells beside it, and the row
+   grows from 82 to 108 with them already painted. Bottom-aligned, that moves who and caste DOWN 26
+   and the age fieldset UP into place in the same frame - the opposite-direction pair measured at
+   1280 (age 843->816, who 816->842, caste 822->848). Reserving the two form rows at their natural
+   height at every desktop width makes the row the right shape from the first frame, so a cell that
+   arrives late cannot move the ones beside it. minmax keeps them growing if a label ever needs it.
+   Measured natural first row: 108 at 1024/1280/1366/1440/1920, Telugu and English; second row 76. */
+@media (min-width:1024px){
+.wedding-editorial__search .home-search-card form{grid-template-rows:minmax(108px,auto) minmax(76px,auto);}
+/* The row reserve holds the cells' POSITIONS. It does not hold a range fieldset's own box: a fieldset
+   that paints before its legend and labels have parsed is a few pixels tall, and inside a bottom-
+   aligned row it then grows upward. Measured once in twelve cold runs on the reserved tree: the height
+   fieldset went [949,892,260,8] to [948,816,261,84] - same bottom, 76 taller. Reserving the fieldsets'
+   own height at the same natural 108 makes that box the right shape from its first frame too. */
+.home-search-card form>.home-search-card__range{min-height:108px;}
+}
 .wedding-editorial__search>.home-search-card>div:first-child{display:flex;}
 .home-search-card__heading{display:flex;gap:12px;align-items:center;}
 .home-search-card__heading>span{display:grid;place-items:center;width:42px;height:42px;border:1px solid #d8c39f;border-radius:14px;background:#f5ecd9;color:#6d1631;flex-shrink:0;}
