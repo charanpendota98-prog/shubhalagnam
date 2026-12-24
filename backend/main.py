@@ -18625,7 +18625,16 @@ def api_compare_profiles(payload: dict, request: Request = None):
             pid = str(raw.get("tsap_id", "")).strip().upper()
             if not pid or pid == str(viewer.get("tsap_id", "")).strip().upper():
                 continue
-            result = topmatch.score_match_v2(viewer, raw)
+            # Scored against the record this viewer may see. Scoring the raw record put a
+            # withheld star back into the note ("Profiles list different birth star values:
+            # X and Y") while the profile payload withheld the same value - the 19:45
+            # finding. Same rule as the matches list above, for the same reason.
+            scored = raw
+            if not PROFILE_GRANTS.birth_public_visible(
+                    pid, str(viewer.get("tsap_id", "")).strip().upper()):
+                scored = {key: value for key, value in raw.items()
+                          if key not in ("star", "rasi", "gothram", "dosham")}
+            result = topmatch.score_match_v2(viewer, scored)
             comparisons[pid] = {
                 "preference_checks": result.get("preferences", []),
                 "field_checks": result.get("breakdown", []),

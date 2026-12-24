@@ -409,6 +409,16 @@ def safe_user(u: Optional[Dict]) -> Dict:
     # The viewer comes from the request scope main.py binds; no viewer means withheld.
     public = profile_grants.view_public_profile(
         u.get("tsap_id"), profile_grants.current_viewer(), public, surface="safe_user")
+    # A birth key is emitted only when it has a value. Withheld and never-filled then look
+    # the same to every caller - absent - which is the only shape where comparing two
+    # members tells you nothing. Emitting them empty instead made a member who filled her
+    # details in and restricted them distinguishable from one who left them blank, by the
+    # presence of the key alone. The field names are schema, identical for every member, so
+    # nothing is lost by omitting the empty ones; every consumer reads the property and
+    # already defaults it (p.star || ""), so absent and empty are the same value to the UI.
+    for _birth_key in profile_grants.PUBLIC_BIRTH_KEYS:
+        if not public.get(_birth_key):
+            public.pop(_birth_key, None)
     # P1-9 - the payload may only advertise a photo the photo route would serve. The
     # member's per-viewer choice is the same decision on both sides: a member who
     # restricted their photo to named viewers is not shown as having an openable photo
@@ -630,8 +640,11 @@ def interest_to_owner_text(requester: Dict, owner: Dict, rec: Dict) -> str:
         f"💰 {r['salary']}  |  📏 {r['height']}\n"
         f"📍 {r['district']}, {r['state']}{'  •  💼 ' + r['work_location'] if r['work_location'] else ''}\n"
         f"💍 {r['caste']}{' / ' + r['sub_caste'] if r['sub_caste'] else ''}"
-        f"{'  |  గోత్రం: ' + r['gothram'] if r['gothram'] else ''}\n"
-        f"🌟 నక్షత్రం / రాశి (సభ్యుడు నమోదు చేసినవి; verify అయిన జాతకం కాదు): {r['star'] or '—'}  |  {r['rasi'] or '—'}\n"
+        # Read with .get: a birth key is only present when it has a value, so a member who
+        # never filled hers has no key at all and a subscript raises. The line is built the
+        # same way either way - an absent value and an empty one read identically here.
+        f"{'  |  గోత్రం: ' + r.get('gothram', '') if r.get('gothram') else ''}\n"
+        f"🌟 నక్షత్రం / రాశి (సభ్యుడు నమోదు చేసినవి; verify అయిన జాతకం కాదు): {r.get('star') or '—'}  |  {r.get('rasi') or '—'}\n"
         + (f"📝 *చూడటానికి profile వివరాలు (match verdict కాదు):*\n{observations}\n" if observations else "")
         + (f"📝 *సందేశం:* \"{rec['note']}\"\n" if rec.get("note") else "")
         + f"━━━━━━━━━━━━━━━━\n"
