@@ -51,6 +51,8 @@ def _register(client, phone, name):
         "gender": "Bride", "full_name": name, "dob": "1998-01-15",
         "password": "isolated-test-only", "religion": "Hindu", "caste": "Reddy",
         "state": "TS", "district": "Hyderabad", "phone": phone,
+        "height": "5'5\"",
+        "marital_status": "Pelli Kaledu",
         "photo_private": "true", "photo_consent_confirmed": "true", "consent_confirmed": "true",
     }, files={"photo_file": ("portrait.jpg", PHOTO, "image/jpeg")})
 

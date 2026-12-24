@@ -68,6 +68,8 @@ REG = {
     "gender": "Bride", "dob": "1998-01-15", "password": "isolated-test-only",
     "religion": "Hindu", "caste": "Reddy", "state": "TS", "district": "Hyderabad",
     "photo_private": "false", "photo_consent_confirmed": "true", "consent_confirmed": "true",
+    "height": "5'5\"",
+    "marital_status": "Pelli Kaledu",
 }
 
 

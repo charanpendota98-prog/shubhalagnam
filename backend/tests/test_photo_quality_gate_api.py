@@ -42,7 +42,11 @@ _REG = {
     "district": "Hyderabad",
     "photo_private": "false",
     "photo_consent_confirmed": "true",
+    "height": "5'5\"",
+    "marital_status": "Pelli Kaledu",
     "consent_confirmed": "true",
+    "height": "5'5\"",
+    "marital_status": "Pelli Kaledu",
 }
 
 
