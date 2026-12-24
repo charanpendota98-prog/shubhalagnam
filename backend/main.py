@@ -6324,6 +6324,91 @@ _RELAXED_LABEL = {
 }
 
 
+# Which stored field each criterion reads on the candidate. The evaluator spells these
+# pairs out inline, and this table exists so "is this choice removing anybody" is
+# answered from the same nine keys the notice names rather than from a second reading of
+# the preferences dict. test_search_inactive_notice.py pins the two together: a key the
+# evaluator reads and this table omits is a criterion the page could never call inactive.
+_CRITERION_CANDIDATE_FIELD = {
+    "age": "age",
+    "height": "height",
+    "caste": "caste",
+    "marital_status": "marital_status",
+    "educations": "education",
+    "min_salary": "salary",
+    "jobs": "job",
+    "diet": "diet",
+    "sub_castes": "sub_caste",
+}
+
+# Criteria the page shows on a card and never removes anybody for. A member who set one
+# is told it is shown and does not filter, because saying nothing is what made the page
+# lie: the control looked like it worked.
+_REPORTED_ONLY_CRITERIA = ("educations", "jobs")
+
+
+def _choice_stated(prefs: dict, key: str) -> bool:
+    """Whether the member made a choice for this criterion, rather than leaving a default.
+
+    The same tests the widening chain uses to decide whether a step exists at all: a band
+    nobody narrowed, an "Any" diet, an empty community list and a blank income are the
+    form's defaults, and a default is not a choice the member made.
+    """
+    prefs = prefs if isinstance(prefs, dict) else {}
+    if key == "age":
+        try:
+            return (int(prefs.get("age_min") or 18) > 18
+                    or int(prefs.get("age_max") or 70) < 70)
+        except (TypeError, ValueError):
+            return False
+    if key == "height":
+        return bool(str(prefs.get("height_min") or "").strip()
+                    or str(prefs.get("height_max") or "").strip())
+    if key == "caste":
+        return bool(prefs.get("castes")) and not bool(prefs.get("caste_no_bar"))
+    if key == "marital_status":
+        return bool(_marital_choice(prefs))
+    if key == "diet":
+        return bool(_diet_choice(prefs))
+    if key == "min_salary":
+        return str(prefs.get("min_salary") or "").strip().casefold() not in ("", "any")
+    return bool(prefs.get(key))
+
+
+def _inactive_preferences(prefs: dict, shown: list, relaxed_keys=()) -> list:
+    """The choices the member made that remove nobody from the list they are on.
+
+    Two reasons, and the page says which one: a field no profile in this list states, and
+    a criterion the product shows without filtering. Both are invisible from the list
+    itself, which is the whole reason the page has to say them - a member who set
+    "Kamma only" and got a full list believes the filter worked.
+
+    A criterion the widening notice already named is skipped: it is reported as given up,
+    and naming it again as inactive would contradict the sentence above it.
+    """
+    prefs = prefs if isinstance(prefs, dict) else {}
+    shown = [row for row in (shown or []) if isinstance(row, dict)]
+    relaxed = {str(key) for key in (relaxed_keys or ())}
+    if not prefs or not shown:
+        return []
+    out = []
+    for key, field in _CRITERION_CANDIDATE_FIELD.items():
+        if key in relaxed or not _choice_stated(prefs, key):
+            continue
+        missing = sum(1 for row in shown if not str(row.get(field) or "").strip())
+        if key in _REPORTED_ONLY_CRITERIA:
+            reason = "reported_only"
+        elif missing == len(shown):
+            reason = "field_blank"
+        else:
+            continue
+        label = _RELAXED_LABEL.get(key) or (key, key)
+        out.append({"key": key, "label": label[0], "label_te": label[1],
+                    "reason": reason, "missing": missing, "total": len(shown)})
+    return out
+
+
+
 def _relaxed_step(key: str, **fields) -> dict:
     """One widening step, in both languages and as data.
 
@@ -13753,7 +13838,7 @@ def advanced_search(
     prefs_met: Dict[str, int] = {}
     prefs_checked: Dict[str, int] = {}
     preferences = {"saved": bool(saved_prefs), "applied": False, "widened": False,
-                   "relaxed": [], "reason": ""}
+                   "relaxed": [], "reason": "", "inactive": []}
 
     def _inside_preferences(pool_prefs: dict, ignore: tuple = ()) -> list:
         return [_candidate for _candidate in items
@@ -14024,6 +14109,18 @@ def advanced_search(
         results_page = serialized[offset:offset + limit]
     else:
         results_page = serialized
+
+    # The other half of the notice: a choice the member set that removes nobody from the
+    # list it is on. Measured over the records on THIS page rather than over the whole
+    # pool, because the sentence the member reads says "none of the profiles here", and a
+    # count taken over a pool they cannot see would describe a list they are not looking at.
+    if saved_prefs and results_page:
+        _page_ids = {str(row.get("tsap_id") or "").strip().upper() for row in results_page}
+        _page_records = [u for u in target_slice
+                         if str(u.get("tsap_id") or "").strip().upper() in _page_ids]
+        preferences["inactive"] = _inactive_preferences(
+            saved_prefs, _page_records,
+            relaxed_keys={str(step.get("key") or "") for step in (preferences.get("relaxed") or [])})
 
     if _list_viewer is None and not _search_is_staff(request):
         # Build teasers from the raw records: a serialized row has already dropped
