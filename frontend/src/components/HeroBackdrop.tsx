@@ -122,7 +122,9 @@ export default function HeroBackdrop({
     <div className="hero-bd" ref={root} aria-hidden="true">
       <picture>
         <source media="(max-width: 767px)" srcSet={posterPhone} />
-        <img className="hero-bd__media" src={poster} alt="" />
+        {/* fetchPriority matches the preload link in the page head, so the two agree and a later
+            refactor cannot silently undo one half of it. */}
+        <img className="hero-bd__media" src={poster} alt="" fetchPriority="high" />
       </picture>
       {clip ? (
         /* The poster matters: without it the video paints its first frame as a new, large paint
