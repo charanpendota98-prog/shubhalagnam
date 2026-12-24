@@ -418,7 +418,7 @@ if [ "${1:-}" = "--self-test" ]; then
   # The acceptance question the todo asks: is the shipped eco one a flip could use, taken alone?
   openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$root/p/outside.key" -in "$enc" 2>/dev/null | tar -xzO env/eco-back-deadbeef.json 2>/dev/null > "$root/p/shipped.json"
   if python3 -c "import json,sys; d=json.load(open('$root/p/shipped.json')); a=d['apps'][0]; sys.exit(0 if a.get('cwd') and a.get('name') else 1)"; then r=1; else r=0; fi
-  check "the eco inside the archive parses and carries apps[0].cwd, so a flip can read it" $r
+  check "the eco inside the archive parses and carries apps[0].cwd (the archive carries NO CODE: that tree comes from the release artifact tagged for the same sha, and deploy/host/verify-archive-eco.sh asserts the two agree)" $r
 
   echo "case Q: no ecosystem for the running colour says so, by name and by pattern"
   mkdir -p "$root/q/data/state" "$root/q/data/media" "$root/q/live"

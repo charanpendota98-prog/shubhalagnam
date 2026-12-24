@@ -36,6 +36,23 @@ something it is supposed to do is missing. `SELF-HEALING` means the script or un
 | `/home/manavivaha/.pm2` (the directory, not the dump) | pm2 | **no** | created by pm2 on first start | **SELF-HEALING**, provided the dump above was placed. |
 | Caddy's own unit in `/lib/systemd/system` | systemd | **no**, and it cannot be: the package ships it | `apt install caddy` at the pinned version | **STOP** for TLS termination until the package is installed. |
 
+## The ecosystem file is in the archive; the code it names is not
+
+An archive now carries the ecosystem files a flip needs - both naming rules, `eco-<role>-<sha8>.json`
+and `ecosystem-<sha>.json` - and each is recorded in the MANIFEST as
+`env.eco.<name>=role=... sha=... cwd=...`. What it does not carry is the tree that `cwd` names.
+
+That is by design and it is not a gap the backup should close: release trees are tens of megabytes,
+they are immutable, and they are already keyed by the same sha in the repo's release artifact. The
+archive and the artifact are two halves of one restore, and the thing worth checking is that they
+agree rather than that one duplicates the other.
+
+`deploy/host/verify-archive-eco.sh` is that check. Given a MANIFEST it asserts, for every shipped
+eco, that the file names a sha and a cwd, that the cwd is the release tree for that sha, and that a
+`release-<sha>` or `artifact-<sha8>` tag still exists on the remote. It reads refs only; it never
+clones or pushes. Run it on an archive before trusting that the archive plus the artifact make a
+flippable box.
+
 ## Three things this table exists to keep straight
 
 **The encryption key is the one that must never be guessed or regenerated.** It is the only item here
