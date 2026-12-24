@@ -34,8 +34,10 @@ for(const lang of ['en','te'])for(const width of [1280,390]){
     // and there is no channel destination anywhere on the page to click.
     await expect(page.getByText(absence(lang),{exact:true})).toBeVisible();
     await expect(page.getByText(recorded(lang),{exact:true})).toHaveCount(0);
-    await expect(page.getByText(lang==='te'?'లింక్ నమోదు కాలేదు':'NO LINK RECORDED',{exact:true})).toHaveCount(0);
-    await expect(page.getByText(lang==='te'?'ఈ గ్రూప్ లింక్ ఇంకా నమోదు కాలేదు':"This group's link is not recorded yet",{exact:true})).toHaveCount(0);
+    // The old badge and the old hero sentence no longer exist in the component, so there is no
+    // stable copy to assert against: the number of links inside the card is the structural fact.
+    // Empty state keeps exactly one, the "All N channels" directory link.
+    expect(await page.locator('aside > div').first().locator('a').count()).toBe(1);
     expect(await page.locator('a[href^="https://t.me/"]').count()).toBe(0);
     expect(await page.locator('a[href^="https://chat.whatsapp.com/"]').count()).toBe(0);
     expect(errors).toEqual([]);
@@ -54,6 +56,8 @@ for(const lang of ['en','te'])for(const width of [1280,390]){
     // carry the URLs the directory returned rather than a support fallback.
     await expect(page.getByText(recorded(lang),{exact:true})).toBeVisible();
     await expect(page.getByText(absence(lang),{exact:true})).toHaveCount(0);
+    // Populated: the Telegram link, the WhatsApp link and the directory link, and nothing else.
+    expect(await page.locator('aside > div').first().locator('a').count()).toBe(3);
     const tg=page.getByRole('link',{name:lang==='te'?'నమోదైన Telegram లింక్ తెరవండి':'Open the recorded Telegram link',exact:true});
     await expect(tg.first()).toHaveAttribute('href',TG);
     const wa=page.getByRole('link',{name:lang==='te'?'లిస్టు చేసిన WhatsApp ఛానల్ తెరవండి':'Open listed WhatsApp channel',exact:true});
