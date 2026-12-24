@@ -812,6 +812,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Refuse to verdict a narrowed diagnosis run
+        # A workflow_dispatch run with inputs.only narrows the shards to the spec paths
+        # given. Every leg still concludes success, so without this the verdict job would
+        # pass and the record job would write a record for a run whose full suite never
+        # ran. "A narrowed run is not a gate" was a comment and a human rule; this makes
+        # it a check, so the verdict can safely be a required status check later.
+        env:
+          NARROWED: ${{ github.event_name == 'workflow_dispatch' && inputs.only || '' }}
+        run: |
+          set -euo pipefail
+          if [ -n "${NARROWED}" ]; then
+            echo "::error title=Gate completeness::this run was narrowed to '${NARROWED}' by workflow_dispatch; a narrowed run is not a gate"
+            exit 1
+          fi
       - name: Every gate job must have run and passed
         env:
           BACKEND: ${{ needs.backend.result }}
@@ -871,6 +885,20 @@ jobs:
       contents: read
       actions: read # read this run's own job list
     steps:
+      - name: Refuse to verdict a narrowed diagnosis run
+        # A workflow_dispatch run with inputs.only narrows the shards to the spec paths
+        # given. Every leg still concludes success, so without this the verdict job would
+        # pass and the record job would write a record for a run whose full suite never
+        # ran. "A narrowed run is not a gate" was a comment and a human rule; this makes
+        # it a check, so the verdict can safely be a required status check later.
+        env:
+          NARROWED: ${{ github.event_name == 'workflow_dispatch' && inputs.only || '' }}
+        run: |
+          set -euo pipefail
+          if [ -n "${NARROWED}" ]; then
+            echo "::error title=Gate record::this run was narrowed to '${NARROWED}' by workflow_dispatch; a narrowed run is not a gate"
+            exit 1
+          fi
       - name: Refuse to record a gate that did not pass
         env:
           COMPLETENESS: ${{ needs['gate-completeness'].result }}
