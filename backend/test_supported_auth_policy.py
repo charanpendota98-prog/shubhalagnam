@@ -19,6 +19,7 @@ import main as M
 import auth_policy as A
 import production_gates as G
 import erasure
+import erasure_ledger
 from fastapi.testclient import TestClient
 C = TestClient(M.app)
 
@@ -41,33 +42,59 @@ class SupportedAuthTests(unittest.TestCase):
         self.assertEqual(len(actual), 42)
         self.assertEqual(actual, resolved)
 
-    def _assert_audit_log_parity(self):
+    def _assert_erasure_store_parity(self):
+        # Both files of the erasure store, against the module functions that actually
+        # write them. A default-only comparison proves the default agrees with itself.
         resolved = {label: (os.path.realpath(v), d) for label, v, d in G.configured_paths(os.environ)}
-        self.assertIn('erasure audit log', resolved)
-        self.assertEqual(resolved['erasure audit log'], (os.path.realpath(erasure.audit_log_path()), False))
+        for label, expected in (('erasure ledger', erasure_ledger.ledger_path()),
+                                ('erasure audit log', erasure.audit_log_path())):
+            self.assertIn(label, resolved)
+            self.assertEqual(resolved[label], (os.path.realpath(expected), False), label)
 
-    def test_audit_log_parity_when_the_log_file_points_outside_the_release(self):
-        # The parity test above runs in whatever environment the suite happens to have, so
-        # without these cases it would only ever prove the default path agrees with itself.
-        # This one sets the variable that actually moves the audit log, to a path outside
-        # both the state directory and the release tree.
+    def test_erasure_store_parity_when_the_log_file_points_outside_the_release(self):
+        # The variable that actually moves the audit log, set to a path outside both the
+        # state directory and the release tree. The ledger is untouched by it.
         outside = os.path.join(ROOT, 'outside-release', 'audit.jsonl')
         release = os.path.dirname(os.path.realpath(M.__file__))
         self.assertFalse(os.path.realpath(outside).startswith(release + os.sep))
         with patch.dict(os.environ, {'MANA_VIVAHA_ERASURE_LOG_FILE': outside}):
-            self._assert_audit_log_parity()
+            self._assert_erasure_store_parity()
             self.assertEqual(os.path.realpath(erasure.audit_log_path()), os.path.realpath(outside))
 
-    def test_audit_log_parity_when_only_the_state_dir_is_set(self):
-        # The other half of the same question: no log-file variable, a state directory that
-        # is not the code directory. audit_log_path falls back to the ledger directory, and
-        # the manifest has to fall back the same way rather than to the release tree.
-        env = {k: v for k, v in os.environ.items() if k != 'MANA_VIVAHA_ERASURE_LOG_FILE'}
+    def test_erasure_store_parity_when_only_the_state_dir_is_set(self):
+        # No log-file and no ledger-dir variable: both files fall back to the ledger
+        # directory under the state root, and the manifest has to fall back the same way
+        # rather than to the release tree.
+        env = {k: v for k, v in os.environ.items()
+               if k not in ('MANA_VIVAHA_ERASURE_LOG_FILE', 'MANA_VIVAHA_ERASURE_LEDGER_DIR')}
         env['MANA_VIVAHA_STATE_DIR'] = os.path.join(ROOT, 'state-only')
         with patch.dict(os.environ, env, clear=True):
-            self._assert_audit_log_parity()
-            resolved = os.path.realpath(erasure.audit_log_path())
-            self.assertTrue(resolved.startswith(os.path.realpath(env['MANA_VIVAHA_STATE_DIR']) + os.sep))
+            self._assert_erasure_store_parity()
+            root = os.path.realpath(env['MANA_VIVAHA_STATE_DIR']) + os.sep
+            self.assertTrue(os.path.realpath(erasure.audit_log_path()).startswith(root))
+            self.assertTrue(os.path.realpath(erasure_ledger.ledger_path()).startswith(root))
+
+    def test_erasure_store_parity_when_the_ledger_dir_is_set(self):
+        # ledger_dir() returns this variable as the directory itself, not as a parent to
+        # append 'erasure' to. An entry that appends it anyway agrees in every other
+        # environment and disagrees here, which is why this case exists.
+        env = {k: v for k, v in os.environ.items() if k != 'MANA_VIVAHA_ERASURE_LOG_FILE'}
+        env['MANA_VIVAHA_ERASURE_LEDGER_DIR'] = os.path.join(ROOT, 'ledger-dir')
+        with patch.dict(os.environ, env, clear=True):
+            self._assert_erasure_store_parity()
+            self.assertEqual(os.path.realpath(erasure.audit_log_path()),
+                             os.path.realpath(os.path.join(ROOT, 'ledger-dir', 'audit.jsonl')))
+
+    def test_erasure_store_parity_when_only_the_app_state_dir_is_set(self):
+        # The third variable in the chain, with no state dir: the store still resolves
+        # under the app state directory rather than the code directory.
+        env = {k: v for k, v in os.environ.items()
+               if k not in ('MANA_VIVAHA_ERASURE_LOG_FILE', 'MANA_VIVAHA_ERASURE_LEDGER_DIR', 'MANA_VIVAHA_STATE_DIR')}
+        env['MANA_VIVAHA_APP_STATE_DIR'] = os.path.join(ROOT, 'app-state-only')
+        with patch.dict(os.environ, env, clear=True):
+            self._assert_erasure_store_parity()
+            root = os.path.realpath(env['MANA_VIVAHA_APP_STATE_DIR']) + os.sep
+            self.assertTrue(os.path.realpath(erasure_ledger.ledger_path()).startswith(root))
 
     def test_shared_authority(self):
         tree = ast.parse(Path(M.__file__).read_text())
