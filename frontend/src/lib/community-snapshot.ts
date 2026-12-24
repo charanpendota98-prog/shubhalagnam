@@ -29,6 +29,14 @@
 
 export type CommunitySnapshot = {
   total: number;
+  /**
+   * True when the community has members but the site does not publish counts for it.
+   * `total` stays 0 in that case, deliberately: the page is server-rendered, so a real
+   * number passed here would travel to the browser inside the payload and leak the
+   * count the policy withholds. The page needs to know which sentence to print, not
+   * the number behind it.
+   */
+  countsClosed?: boolean;
   preview: Array<{
     age: number | null;
     maritalStatus: string;
@@ -155,7 +163,8 @@ async function fetchSnapshot(
       //   above zero, closed -> the fallback, and the number is never printed.
       //   above zero, open   -> the count.
       if (total === 0) return { total: 0, preview: [] };
-      if (!countsPublished) return null;
+      // Members exist but counts are closed: say so, and never carry the number.
+      if (!countsPublished) return { total: 0, preview: [], countsClosed: true };
       const rows = Array.isArray(payload?.preview) ? payload.preview : [];
       return {
         total,
