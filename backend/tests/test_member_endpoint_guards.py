@@ -68,6 +68,9 @@ def _photo(seed: int) -> bytes:
     return corpus._encode(im, 90)
 
 
+_SAVED: dict = {}
+
+
 @pytest.fixture(scope="module")
 def env():
     # This fixture used to set five environment variables and restore none of them, and it
@@ -78,6 +81,7 @@ def env():
     # Restoring the environment alone is not enough - the constants are read at import, so
     # they are recomputed from the restored values below, which is the same leak one layer
     # down if it is skipped.
+    global _SAVED
     _SAVED = {k: os.environ.get(k) for k in
               ("APP_ENV", "ENV", "TSAP_AUTH_MODE", "OTP_DEV_MODE", "MEMBER_COOKIE_SESSIONS")}
     os.environ.update(APP_ENV="test", ENV="test", TSAP_AUTH_MODE="enforce", OTP_DEV_MODE="true",
@@ -123,8 +127,18 @@ def env():
     # route is a different payload from the signed-in one, and it is the shape a stranger
     # reads, so it gets its own probe below.
     anon = TestClient(main.app, raise_server_exceptions=False)
-    yield {"main": main, "client": client, "anon": anon, "owner": owner, "other": other,
-           "register": register}
+    try:
+        yield {"main": main, "client": client, "anon": anon, "owner": owner, "other": other,
+               "register": register}
+    finally:
+        # try/finally, not a bare tail: teardown has to run when the generator is closed
+        # as well as when pytest exhausts it, or a test that drives this fixture directly
+        # cannot observe the restore.
+        _restore()
+    return
+
+
+def _restore():
     for key, value in _SAVED.items():
         if value is None:
             os.environ.pop(key, None)
