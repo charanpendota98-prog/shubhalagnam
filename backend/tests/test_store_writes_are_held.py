@@ -194,3 +194,92 @@ def test_webhook_fulfilment_is_in_the_store_a_new_process_reads(tmp_path):
     _run(WEBHOOK % fields, env)
     out = _run(READ_MEMBER % {"uid": "MV-DW-WEBHOOK"}, env)
     assert "S_99" in out, out
+
+
+# ---------------------------------------------------------------------------
+# The two access routes, added after the three money ones. Same shape: answer, die, read back.
+# ---------------------------------------------------------------------------
+
+VERIFY_REQUEST = '''
+import os
+import hardening
+import main
+
+uid = "%(uid)s"
+u = {"tsap_id": uid, "full_name": "Durable Verifier", "gender": "Bride",
+     "phone": "%(phone)s", "credits": 0, "plan": "FREE", "status": "approved",
+     "is_approved": True, "phone_verified": True}
+main.DB_USERS.append(u)
+main._reindex_users()
+assert main._persist_core_state()
+from testutil_client import TestClient
+client = TestClient(main.app)
+reply = client.post("/api/verify/request", json={"tsap_id": uid, "kind": "phone"},
+                    headers={"x-tsap-token": hardening.sign_token(uid)})
+assert reply.status_code == 200, reply.text
+body = reply.json()
+assert body.get("success"), body
+print("verify/request answered:", body.get("verification"))
+import sys
+sys.stdout.flush()
+os._exit(0)
+'''
+
+READ_VERIFICATION = '''
+import db_store
+snap = db_store.load() or {}
+users = snap.get("users") or []
+u = next((x for x in users if x.get("tsap_id") == "%(uid)s"), None)
+assert u is not None, "the member is not in the store a new process reads: %%r" %% (users[:1],)
+print("read back verification:", u.get("verification"), u.get("verification_level"))
+'''
+
+INTEREST = '''
+import os
+import hardening
+import main
+
+from_id, to_id = "%(uid)s", "%(to)s"
+sender = {"tsap_id": from_id, "full_name": "Durable Sender", "gender": "Groom",
+          "phone": "%(phone)s", "credits": 3, "plan": "FREE", "status": "approved",
+          "is_approved": True, "email_verified": True, "email": "sender@example.com"}
+target = {"tsap_id": to_id, "full_name": "Durable Target", "gender": "Bride",
+          "phone": "%(to_phone)s", "credits": 0, "plan": "FREE", "status": "approved",
+          "is_approved": True}
+main.DB_USERS.extend([sender, target])
+main._reindex_users()
+assert main._persist_core_state()
+from testutil_client import TestClient
+client = TestClient(main.app)
+reply = client.post("/api/interest/send",
+                    json={"from_id": from_id, "to_id": to_id, "note": "durable write test"},
+                    headers={"x-tsap-token": hardening.sign_token(from_id)})
+assert reply.status_code == 200, reply.text
+assert reply.json().get("success"), reply.text
+print("interest/send answered:", reply.json().get("interest", {}) or reply.json())
+import sys
+sys.stdout.flush()
+os._exit(0)
+'''
+
+READ_INTEREST = '''
+import db_store
+snap = db_store.load() or {}
+rows = snap.get("interests") or []
+print("read back interests:", len(rows), rows[:1])
+assert any(r.get("from_id") == "%(uid)s" and r.get("to_id") == "%(to)s" for r in rows), rows[:2]
+'''
+
+
+def test_verify_request_is_in_the_store_a_new_process_reads(tmp_path):
+    env = _env(tmp_path)
+    _run(VERIFY_REQUEST % {"uid": "MV-DW-VERIFYREQ", "phone": "9876500095"}, env)
+    out = _run(READ_VERIFICATION % {"uid": "MV-DW-VERIFYREQ"}, env)
+    assert "phone" in out, out
+
+
+def test_interest_send_is_in_the_store_a_new_process_reads(tmp_path):
+    env = _env(tmp_path)
+    _run(INTEREST % {"uid": "MV-DW-INTEREST", "to": "MV-DW-TARGET",
+                     "phone": "9876500096", "to_phone": "9876500097"}, env)
+    _run(READ_INTEREST % {"uid": "MV-DW-INTEREST", "to": "MV-DW-TARGET"}, env)
