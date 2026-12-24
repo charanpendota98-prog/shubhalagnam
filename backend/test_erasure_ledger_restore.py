@@ -130,6 +130,13 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
     check("restore accepted", restored.status_code == 200, restored.text[:200])
     check("the restore replayed the ledger", int((body.get("erasure_replay") or {}).get("replayed") or 0) == 1,
           body.get("erasure_replay"))
+    # The response has to carry the denominator as well as the numerator. "replayed: 0" on its
+    # own is indistinguishable from a restore that had nothing to replay, which is how a replay
+    # can pass while doing nothing; a caller has to be able to assert replayed == ledger_entries
+    # from the response alone, without the boot line and without this file.
+    check("the response carries the ledger count",
+          int((body.get("erasure_replay") or {}).get("ledger_entries") or 0) == 1,
+          body.get("erasure_replay"))
 
     print("=== 5. Look for the person again ===")
     after = find(TID) or {}
