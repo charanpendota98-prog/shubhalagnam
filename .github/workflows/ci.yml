@@ -704,8 +704,19 @@ jobs:
           PY
 
       - name: The shards must be balanced
-        # Count-based sharding balances by test count, not by time, and a shard
-        # handed twice the work of another is how a 22-minute stall stays hidden.
+        # Balance is judged against the MANIFEST, not against what the runners did.
+        #
+        # The old check compared test COUNTS across the reports and failed above 2x. That
+        # was the right principle - a shard handed twice the work of another is how a
+        # 22-minute stall hides - but the wrong metric twice over: a duration-balanced split
+        # legitimately has unequal counts (161 against 423 here), and asserting observed
+        # time instead would fail the gate for a slow runner rather than for the code.
+        #
+        # So it reads the declared per-shard seconds out of tests/visual-shards.json, which
+        # are the sums of the measured per-file durations the split was built from, and
+        # fails if one shard's DECLARED total is more than 2x another's. Deterministic, and a
+        # rebalanced manifest passes by construction. Observed skew is printed as a number so
+        # a real drift is visible without being a verdict.
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -713,27 +724,47 @@ jobs:
           import json
           import os
 
-          counts = {}
+          manifest = json.load(open("tests/visual-shards.json", encoding="utf-8"))
+          declared = {int(k): float(v) for k, v in (manifest.get("declared_seconds") or {}).items()}
+          if len(declared) < 2:
+              raise SystemExit("the manifest declares no per-shard seconds, so balance cannot be judged")
+
+          observed_counts, observed_seconds = {}, {}
           for path in glob.glob(os.path.join("shard-reports", "**", "visual-results.json"), recursive=True):
               artifact = path.split(os.sep)[1]
-              stats = json.load(open(path)).get("stats", {})
-              counts[artifact] = sum(
+              report = json.load(open(path))
+              stats = report.get("stats", {})
+              observed_counts[artifact] = sum(
                   int(stats.get(key, 0) or 0)
                   for key in ("expected", "unexpected", "flaky", "skipped")
               )
-          if len(counts) < 2:
-              raise SystemExit(f"cannot judge balance from {len(counts)} shard report(s)")
-          biggest = max(counts.values())
-          smallest = min(counts.values())
-          print(counts)
+              total = 0
+              def walk(suites):
+                  global total
+                  for suite in suites:
+                      for spec in suite.get("specs", []):
+                          for test in spec.get("tests", []):
+                              for result in test.get("results", []):
+                                  total += int(result.get("duration", 0) or 0)
+                      walk(suite.get("suites", []))
+              walk(report.get("suites", []))
+              observed_seconds[artifact] = total / 1000.0
+
+          print("declared seconds per shard:", dict(sorted(declared.items())))
+          if observed_seconds:
+              print("observed seconds per shard:", {k: round(v) for k, v in sorted(observed_seconds.items())})
+              print("observed test counts per shard:", dict(sorted(observed_counts.items())))
+
+          biggest = max(declared.values())
+          smallest = min(declared.values())
           if smallest < 1:
-              raise SystemExit("a shard reported no tests, so balance cannot be judged")
+              raise SystemExit("a shard declares no seconds, so balance cannot be judged")
           ratio = biggest / smallest
-          print(f"largest {biggest} / smallest {smallest} = {ratio:.2f}")
+          print(f"declared largest {biggest:.0f}s / smallest {smallest:.0f}s = {ratio:.2f}")
           if ratio > 2:
               raise SystemExit(
-                  f"one shard carries {ratio:.1f}x the tests of another; "
-                  "re-split by measured duration, not by test count"
+                  f"one shard declares {ratio:.1f}x the work of another; "
+                  "rebalance tests/visual-shards.json from measured per-file durations"
               )
           PY
 

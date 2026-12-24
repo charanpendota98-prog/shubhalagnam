@@ -72,3 +72,28 @@ test("the shard count matches the workflow's matrix", () => {
     "the manifest's buckets and the workflow's shard numbers must be the same set",
   );
 });
+
+test("the declared per-shard seconds match their buckets and are balanced", () => {
+  const seconds = manifest.file_seconds ?? {};
+  const declared = manifest.declared_seconds ?? {};
+  assert.deepEqual(
+    Object.keys(declared).map(Number).sort((a, b) => a - b),
+    Object.keys(manifest.buckets).map(Number).sort((a, b) => a - b),
+    "every bucket must declare its seconds, because the browser-qa balance check reads them",
+  );
+  for (const [shard, files] of Object.entries(manifest.buckets)) {
+    const sum = files.reduce((total, file) => total + (seconds[file] ?? NaN), 0);
+    assert.ok(Number.isFinite(sum), `shard ${shard} has a file with no measured seconds, so the split has an estimate in it`);
+    assert.ok(
+      Math.abs(sum - declared[shard]) <= files.length,
+      `shard ${shard} declares ${declared[shard]}s but its files measure ${sum.toFixed(1)}s`,
+    );
+  }
+  const values = Object.values(declared).map(Number);
+  const ratio = Math.max(...values) / Math.min(...values);
+  assert.ok(
+    ratio <= 2,
+    `one shard declares ${ratio.toFixed(2)}x the work of another, which is the skew the balance check fails on; ` +
+      "rebalance the manifest from measured per-file durations rather than editing the check",
+  );
+});
