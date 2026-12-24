@@ -16,7 +16,16 @@ from pathlib import Path
 import photo_gate
 from photo_face import _GATE, _MODEL, _MODEL_SHA
 
-FACE_SHARP_MIN = 120.0     # Laplacian variance of the face crop, downscaled to at most 96px wide
+# Laplacian variance of the face crop, downscaled to at most 96px wide.
+# Calibrated on 99 real member photographs and 99 blurred copies of them (sigma 2.5):
+#   floor  60: 0 sharp refused, 78 of 79 blurred caught
+#   floor  90: 0 sharp refused, 78 of 79 blurred caught   <- this value
+#   floor 100: 1 sharp refused, 79 of 79 blurred caught
+#   floor 120: 5 sharp refused, 79 of 79 blurred caught   (the previous value)
+# 120 bought one extra catch for five wrongly refused members, and the floor sat inside
+# the sharp population (p10 275.6, minimum 96) rather than above it. Do not move this
+# without a sweep on a corpus of real photographs, and change the test with the reason.
+FACE_SHARP_MIN = 90.0
 FACE_MIN_FRAC = 0.12       # face box width / image width, and height / image height >= 0.12
 DUP_MAX_DISTANCE = 6       # dHash bits (of 64). UNCALIBRATED for false positives: see main._photo_dup_check
 
