@@ -640,8 +640,11 @@ def interest_to_owner_text(requester: Dict, owner: Dict, rec: Dict) -> str:
         f"💰 {r['salary']}  |  📏 {r['height']}\n"
         f"📍 {r['district']}, {r['state']}{'  •  💼 ' + r['work_location'] if r['work_location'] else ''}\n"
         f"💍 {r['caste']}{' / ' + r['sub_caste'] if r['sub_caste'] else ''}"
-        f"{'  |  గోత్రం: ' + r['gothram'] if r['gothram'] else ''}\n"
-        f"🌟 నక్షత్రం / రాశి (సభ్యుడు నమోదు చేసినవి; verify అయిన జాతకం కాదు): {r['star'] or '—'}  |  {r['rasi'] or '—'}\n"
+        # Read with .get: a birth key is only present when it has a value, so a member who
+        # never filled hers has no key at all and a subscript raises. The line is built the
+        # same way either way - an absent value and an empty one read identically here.
+        f"{'  |  గోత్రం: ' + r.get('gothram', '') if r.get('gothram') else ''}\n"
+        f"🌟 నక్షత్రం / రాశి (సభ్యుడు నమోదు చేసినవి; verify అయిన జాతకం కాదు): {r.get('star') or '—'}  |  {r.get('rasi') or '—'}\n"
         + (f"📝 *చూడటానికి profile వివరాలు (match verdict కాదు):*\n{observations}\n" if observations else "")
         + (f"📝 *సందేశం:* \"{rec['note']}\"\n" if rec.get("note") else "")
         + f"━━━━━━━━━━━━━━━━\n"
