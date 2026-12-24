@@ -217,6 +217,22 @@ should have been, which is what an earlier revision of this document asked them 
 The restore script is in the repository, which section 1 already cloned. The run below uses
 that clone's absolute path, so the "run it from the repository root" trap cannot bite:
 
+**The key is the one secret in this document that no command can fetch for you.** It is a vault
+item, and a vault item is shown to its owner, not to an agent. Open the item named above, use its
+copy page, and paste it at a prompt that does not echo and does not enter your shell history:
+
+```sh
+umask 077
+read -rs -p "paste the backup key, then Enter: " MV_KEY && printf '%s\n' "$MV_KEY" > "$R/backup-key"
+unset MV_KEY
+chmod 600 "$R/backup-key"
+test -s "$R/backup-key" || echo "STOP: the key file is empty"
+```
+
+Not `export KEY=...` on a command line, which lands in history and in `ps`; not a paste into a
+chat. The file is mode 600 in a directory created under `umask 077`, and the restore reads it with
+`--key`.
+
 ```sh
 test -f /home/ubuntu/shubhalagnam/ops/restore/mv-restore.sh \
   || echo "STOP: the runbook is out of date, that path is gone"
@@ -553,6 +569,17 @@ when you only serve 443.
    `www.manavivaha.in`, both pointing at the instance's public IP. Both are required: the
    Caddyfile's site address is `manavivaha.in, www.manavivaha.in` (`deploy/caddy/Caddyfile.production:11`),
    and a name with no record fails its own certificate.
+
+   The address itself comes from the instance, not from the console: on OCI the metadata service
+   answers it, and a box behind NAT is exactly where that is the only reliable source.
+
+   ```sh
+   # OCI metadata: the VNIC's public address
+   curl -s -H 'Authorization: Bearer Oracle' http://169.254.169.254/opc/v2/vnics/ \
+     | python3 -c 'import json,sys;print([v["publicIp"] for v in json.load(sys.stdin) if v.get("publicIp")])'
+   # if that returns nothing (not an OCI instance), ask the outside instead
+   curl -s https://ifconfig.me; echo
+   ```
 
    ```sh
    curl -fsS "https://dns.google/resolve?name=manavivaha.in&type=A" | python3 -c 'import json,sys;print([a["data"] for a in json.load(sys.stdin).get("Answer",[])])'
@@ -917,6 +944,15 @@ front); a certificate error or a timeout is DNS, a closed port or Caddy never ge
 certificate. `notAfter` on the last line is the certificate's real expiry, issued by Let's
 Encrypt, not something you configured.
 
+**The first https attempt can fail for about thirty seconds, and that is expected.** Caddy answers
+`systemctl is-active` as soon as it starts and obtains the certificate afterwards, over port 80 or
+443. A failure in that first half-minute is the certificate arriving, not a broken config. Watch it
+instead of editing anything:
+
+```sh
+journalctl -u caddy -n 50 --no-pager | grep -iE 'certificate|obtain|acme|challenge'
+```
+
 ## 7b. The flip scripts live in `/home/ubuntu/bin/`, and the flip refuses without them
 
 A rebuilt box can serve the site with none of these. It cannot **flip** to a new release without
@@ -1033,11 +1069,20 @@ root-only. A rebuild that installs the older versions will refuse on a store tha
   `build-release.sh:164-165` dies with "could not read the venv python".
 - **The ecosystem files the flip is invoked with.** `mv-flip.sh` takes four as arguments (new
   front, new back, rollback front, rollback back). Section 7 writes the first colour's two from
-  `run-api.env`; from the second deploy onward `mv-eco.py` derives them from the previous colour,
-  which is why the box-only `mv-eco.py` in `restored/host/bin` matters from then on and not before.
+  `run-api.env`. From the second deploy onward `mv-eco.py` derives a new pair from a previous one,
+  and it must be told which one, because its default is hardcoded to a colour this box has never
+  run and it dies at line 52 without it:
 
-Neither is a step that degrades: without them the flip cannot be invoked at all, and a box that
-has both but no `mv-eco.py` can flip once.
+  ```sh
+  # from the second deploy onward: the new colour's ecos, derived from the colour it replaces
+  python3 /home/ubuntu/bin/mv-eco.py <full-40-char-sha> <new-front-port> <new-back-port> \
+    --from-front /home/ubuntu/eco-front-<previous-sha8>.json \
+    --from-back  /home/ubuntu/eco-back-<previous-sha8>.json
+  ```
+
+  The same two port numbers then go to `mv-flip.sh`, where they bind `NF_PORT` and `NB_PORT`
+  (`mv-flip.sh:12,21`). Neither is a step that degrades: without the ecos the flip cannot be
+  invoked at all, and a box that has both but no `mv-eco.py` can flip exactly once.
 
 ## 8. The counts will look wrong and are not
 
