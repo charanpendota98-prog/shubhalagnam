@@ -5,7 +5,7 @@ import { readApiJson } from "@/lib/api";
 /**
  * 📊 LIVE STATS — honest, backend-derived numbers for hero / trust band.
  * ================================================================
- * Mundu hero + WhyChooseUs lo "10,000+ verified profiles / families" ani
+ * Mundu hero lo "10,000+ verified profiles / families" ani
  * hard-code chesaru. Kani backend `/api/stats` lo nijam inventory konni vanda
  * profiles matrame — adi oka LIVE, PAID site lo misleading commercial claim
  * (Consumer Protection Act 2019 + ASCI + payment-gateway KYC risk), and it
