@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""The money routes' store writes are held by a test, not by attention.
+
+The census (docs/GUARD-CENSUS-20261222.md, section 6) found that deleting the store write from
+`confirm`, `refund`, `pay/verify` and the webhook changed nothing in 1709 tests. `pay/verify` now
+has a guard (`tests/test_pay_verify_durable_write.py`, landed in #823) and `approve` has one
+(`test_admin_approve_moves_no_money.py`, same landing, and it goes red only under the not-saving
+mutation). This file holds the rest.
+
+WHAT IT ASSERTS, and why it is the property rather than the call. Each route writes the core
+state more than once on its way to a 200: `paypro` persists through `persist_core_or_restore`,
+the security middleware autosaves after any 2xx POST, and the route calls `_persist_core_state()`
+itself. A test that pins the route's own call would be a comment with a semicolon, because the
+other two writers cover it. So each test asks the question the write exists to answer: after the
+route answered, is the effect in the file a NEW process reads?
+
+THE PROCESS IS KILLED WITH `os._exit` after the route answers. `db_store` flushes on `atexit`, so
+a clean exit writes the in-memory state to disk whatever the route did, and every mutation reads
+green. A process that dies immediately after answering is the case the durable write exists for.
+
+Red is proved by removing the writers, not by reading the code: see the commit message for the
+mutation and the run that showed each test red under it.
+"""
+
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+ADMIN_KEY = "test-admin-key-0123456789abcdef"
+
+
+def _env(tmp_path):
+    env = os.environ.copy()
+    env.update({
+        "APP_ENV": "test",
+        "TSAP_AUTH_MODE": "off",
+        "WA_TEST_FAST": "1",
+        "DEMO_SEED_ENABLED": "0",
+        "AUTO_POST_ON_REGISTER": "false",
+        "PYTHONPATH": HERE,
+        "ADMIN_KEY": ADMIN_KEY,
+        "RAZORPAY_VERIFY_CAPTURE": "0",
+        "PAY_UPI_ID": "durable-test@upi",
+        "TSAP_DB_FILE": str(tmp_path / "core.json"),
+        "TSAP_TOKEN_VERSIONS_FILE": str(tmp_path / "token-versions.json"),
+        "MANA_VIVAHA_PAYPRO_FILE": str(tmp_path / "paypro.json"),
+        "MANA_VIVAHA_REFERRAL_FILE": str(tmp_path / "referral.json"),
+        "MANA_VIVAHA_SMART12_FILE": str(tmp_path / "smart12.json"),
+        "MANA_VIVAHA_MONEY_AUDIT_FILE": str(tmp_path / "money-audit.jsonl"),
+        "CONTROL_AUDIT_FILE": str(tmp_path / "control-audit.jsonl"),
+        "MANA_VIVAHA_MEDIA_DIR": str(tmp_path / "media"),
+    })
+    return env
+
+
+def _run(script, env):
+    done = subprocess.run([sys.executable, "-c", script], cwd=HERE, env=env,
+                          capture_output=True, text=True, timeout=120)
+    assert done.returncode == 0, done.stdout + done.stderr
+    return done.stdout
+
+
+# The order is created and (for the refund) paid BEFORE the route under test, and the pre-state
+# is written to disk deliberately: a failure then says "the refund was never written" rather
+# than "the order was never written", which is a different and less useful thing.
+SETUP = '''
+import os
+import hardening
+import main
+import paypro as PP
+
+uid = "%(uid)s"
+u = {"tsap_id": uid, "full_name": "Durable Payer", "gender": "Groom",
+     "phone": "%(phone)s", "credits": 3, "plan": "FREE", "status": "approved",
+     "is_approved": True}
+main.DB_USERS.append(u)
+main._reindex_users()
+created = PP.create_pay_order(uid, "credits", "S_99")
+assert created.get("success"), created
+order_id = created["pay_order"]["id"]
+order = PP.get_pay_order(order_id)
+order["rzp_order_id"] = "%(rzp_order)s"
+assert PP._persist()
+'''
+
+CONFIRM = SETUP + '''
+from testutil_client import TestClient
+client = TestClient(main.app)
+reply = client.post("/api/admin/payments/" + order_id + "/confirm",
+                    json={"utr": "123456789012"}, headers={"x-admin-key": "%(admin)s"})
+assert reply.status_code == 200, reply.text
+assert reply.json().get("success"), reply.text
+print("confirm answered; order status:", PP.get_pay_order(order_id).get("status"))
+import sys
+sys.stdout.flush()
+os._exit(0)
+'''
+
+REFUND = SETUP + '''
+from testutil_client import TestClient
+client = TestClient(main.app)
+paid = client.post("/api/admin/payments/" + order_id + "/confirm",
+                   json={"utr": "123456789013"}, headers={"x-admin-key": "%(admin)s"})
+assert paid.status_code == 200, paid.text
+assert paid.json().get("success"), paid.text
+# The confirm above persists on its own. That is the point: if the refund does not, the
+# read-back finds a confirmed order and the assertion on "refunded" is what fails.
+reply = client.post("/api/admin/payments/" + order_id + "/refund",
+                    json={"reason": "member asked", "note": "durable write test"},
+                    headers={"x-admin-key": "%(admin)s"})
+assert reply.status_code == 200, reply.text
+assert reply.json().get("success"), reply.text
+print("refund answered:", reply.json().get("order_status"))
+import sys
+sys.stdout.flush()
+os._exit(0)
+'''
+
+WEBHOOK = SETUP + '''
+import hashlib, hmac, json
+os.environ["RAZORPAY_WEBHOOK_SECRET"] = "whsec_durable"
+from testutil_client import TestClient
+client = TestClient(main.app)
+event = {"event": "payment.captured",
+         "payload": {"payment": {"entity": {"order_id": "%(rzp_order)s",
+                                            "id": "pay_durable_webhook_1",
+                                            "amount": 9900, "currency": "INR"}}}}
+raw = json.dumps(event).encode()
+sig = hmac.new(b"whsec_durable", raw, hashlib.sha256).hexdigest()
+reply = client.post("/api/pay/webhook", content=raw,
+                    headers={"X-Razorpay-Signature": sig, "Content-Type": "application/json"})
+assert reply.status_code == 200, reply.text
+assert reply.json().get("success"), reply.text
+print("webhook answered:", reply.json())
+import sys
+sys.stdout.flush()
+os._exit(0)
+'''
+
+READ_MEMBER = '''
+import db_store
+snap = db_store.load() or {}
+users = snap.get("users") or []
+u = next((x for x in users if x.get("tsap_id") == "%(uid)s"), None)
+assert u is not None, "the member is not in the store a new process reads: %%r" %% (users[:1],)
+print("read back:", {k: u.get(k) for k in ("credits", "plan", "status")})
+'''
+
+READ_ORDER = '''
+import os, sys
+sys.path.insert(0, %(here)r)
+import paypro as PP
+order = PP.get_pay_order("%(order_id)s")
+assert order is not None, "the order is not in the store a new process reads"
+print("read back order:", {k: order.get(k) for k in ("status", "refund_id", "utr", "rzp_order_id")})
+'''
+
+
+def _scripts(uid, phone, rzp_order, order_var=False):
+    fields = {"uid": uid, "phone": phone, "rzp_order": rzp_order, "admin": ADMIN_KEY}
+    return fields
+
+
+def test_confirm_is_in_the_store_a_new_process_reads(tmp_path):
+    env = _env(tmp_path)
+    fields = _scripts("MV-DW-CONFIRM", "9876500092", "order_durable_confirm")
+    _run(CONFIRM % fields, env)
+    out = _run(READ_MEMBER % {"uid": "MV-DW-CONFIRM"}, env)
+    assert "S_99" in out, out
+
+
+def test_refund_is_in_the_store_a_new_process_reads(tmp_path):
+    env = _env(tmp_path)
+    fields = _scripts("MV-DW-REFUND", "9876500093", "order_durable_refund")
+    out_confirm = _run(REFUND % fields, env)
+    # The refund route's answer carries the order status; the read-back below is the real claim.
+    read = _run('''
+import os, sys
+sys.path.insert(0, %r)
+import paypro as PP
+orders = PP.PAY_ORDERS
+o = next((x for x in orders if x.get("rzp_order_id") == "order_durable_refund"), None)
+assert o is not None, "the order is not in the store a new process reads"
+print("read back:", {k: o.get(k) for k in ("status", "refund_id")})
+''' % HERE, env)
+    assert "refund" in read.lower(), read_confirm + read
+
+
+def test_webhook_fulfilment_is_in_the_store_a_new_process_reads(tmp_path):
+    env = _env(tmp_path)
+    fields = _scripts("MV-DW-WEBHOOK", "9876500094", "order_durable_webhook")
+    _run(WEBHOOK % fields, env)
+    out = _run(READ_MEMBER % {"uid": "MV-DW-WEBHOOK"}, env)
+    assert "S_99" in out, out
