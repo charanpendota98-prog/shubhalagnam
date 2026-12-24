@@ -84,7 +84,7 @@ from channels_config import (
     build_hashtags, live_channels, pending_channels, all_channels, resolve_caste_key,
     setup_plan as channels_config_setup_plan, caste_split_report, channel_health_report,
     channel_links, BOT_USERNAME, _routing_is_explicit, is_public_channel,
-    public_channels, public_channel_stats,
+    public_channels, public_channel_stats, caste_matches,
 )
 try:
     from card_pro import create_pro_card, has_telugu_font  # full-detail neat card
@@ -2186,10 +2186,11 @@ def control_directory(
     if gender:
         items = [u for u in items if str(u.get("gender", "")).lower() == gender.lower()]
 
-    # 8. Caste filter
+    # 8. Caste filter — matched by cluster, not by substring; see caste_matches.
     if caste:
         c_low = [x.strip().lower() for x in caste.split(",") if x.strip()]
-        items = [u for u in items if any(c in str(u.get("caste", "")).lower() or c in str(u.get("sub_caste", "")).lower() for c in c_low)]
+        if c_low:
+            items = [u for u in items if caste_matches((u.get("caste", ""), u.get("sub_caste", "")), c_low)]
 
     # 9. District filter
     if district:
@@ -12977,7 +12978,9 @@ def advanced_search(
     if caste:
         c_list = [c.strip().lower() for c in str(caste).split(",") if c.strip()]
         if c_list:
-            items = [u for u in items if any(c in str(u.get("caste", "")).lower() or c in str(u.get("sub_caste", "")).lower() for c in c_list)]
+            # Cluster match, not substring: a hub asks for its display label, and
+            # "Brahmin" must not count "Viswabrahmin". See caste_matches.
+            items = [u for u in items if caste_matches((u.get("caste", ""), u.get("sub_caste", "")), c_list)]
     if sub_caste:
         sc_list = [sc.strip().lower() for sc in str(sub_caste).split(",") if sc.strip()]
         if sc_list:
