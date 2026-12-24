@@ -923,17 +923,34 @@ export const MUSLIM_COMMUNITIES_DETAILED: CasteInfo[] = [
 // =========================================================================
 // ✝️ TELUGU CHRISTIAN COMMUNITIES (క్రైస్తవ సమాజాలు)
 // =========================================================================
-// Caste background is the community (the equivalent of Reddy or Kamma), and the
-// denomination is a separate question answered by CHRISTIAN_DENOMINATIONS. Both
-// are real: Telugu Christian matrimony sites list "Christian, Mala" and
-// "Christian, Madiga" (gtcmatrimony.com, matchfinder.in) while the big Telugu
-// sites list CSI, Lutheran and Pentecost instead (telugumatrimony.com). Flattening
-// the two into one list would ask a member to choose between a community and a
-// church, so the directory and registration keep them apart.
+// Caste background is the community, and the denomination is a separate question
+// answered by CHRISTIAN_DENOMINATIONS. Flattening the two into one list would ask
+// a member to choose between a community and a church, so they stay apart.
+//
+// KAMMA IS NOT OFFERED HERE, AND THE OTHER FOUR ARE. Converted Christian, Mala,
+// Madiga and Reddy are each attested as a label Telugu Christian families state:
+// Kiranmai Marriage Links names Converted Christian in its own Andhra/Telangana
+// title, Mala and Madiga are reported as Dalit Christian backgrounds (Indian
+// Express; Moche on Dalit Christians in South India), and Matchfinder carries
+// member profiles titled "Christian Reddy / Reddy Christian" from Kurnool,
+// Hyderabad and Kadapa - a member stating it rather than a service asserting it.
+// Kamma has no such evidence: the only Kamma profiles on that site are on the
+// general side, which means Hindu Kamma, and the single claim that pastors are
+// Kamma converts describes pastors rather than a label a family states. A
+// directory that says who a community contains is a public statement about that
+// community, so Kamma waits for a source.
+//
+// The field stays required: seven options remain, four of them named backgrounds
+// (Converted Christian, Madiga, Mala, Reddy) and three generic (no preference,
+// other Christian, the member's own words), so withdrawing one narrows the list
+// without locking anyone out. The backend keeps
+// Kamma accepted for a profile that already holds it (CHRISTIAN_LEGACY_GROUPS),
+// and CASTE_TELUGU below still carries its Telugu spelling so a stored value
+// renders. The store held no Christian profile at all on 24 December 2026, 22:15;
+// re-count at merge time rather than trusting this note.
 export const CHRISTIAN_COMMUNITIES_DETAILED: CasteInfo[] = [
   { en: "Caste No Bar", te: "కుల పట్టింపు లేదు", display: "కుల పట్టింపు లేదు (Caste No Bar)", subcastes: [] },
   { en: "Converted Christian", te: "మతం మారిన క్రైస్తవులు", display: "మతం మారిన క్రైస్తవులు (Converted Christian)", subcastes: [] , gloss: "Families who do not claim a caste background.", glossTe: "కుల నేపథ్యం చెప్పుకోని క్రైస్తవ కుటుంబాలు." },
-  { en: "Kamma", te: "కమ్మ", display: "కమ్మ (Kamma)", subcastes: [] , gloss: "Kamma families who converted; mainly in the Guntur area.", glossTe: "మతం మారిన కమ్మ కుటుంబాలు; ఎక్కువగా గుంటూరు ప్రాంతంలో." },
   { en: "Madiga", te: "మాదిగ", display: "మాదిగ (Madiga)", subcastes: [] , gloss: "Dalit community; Christian Madigas are BC-C, not SC.", glossTe: "దళిత సమాజం; క్రైస్తవ మాదిగలు BC-C, SC కాదు." },
   { en: "Mala", te: "మాల", display: "మాల (Mala)", subcastes: [] , gloss: "Dalit community; most Telugu Protestant converts came from here, and Christian Malas are BC-C.", glossTe: "దళిత సమాజం; తెలుగు ప్రొటెస్టంట్ మతమార్పిడిలో ఎక్కువ మంది ఇక్కడి నుంచే; క్రైస్తవ మాలలు BC-C." },
   { en: "Other Christian", te: "ఇతర క్రైస్తవ", display: "ఇతర క్రైస్తవ (Other Christian)", subcastes: [] },
@@ -1101,7 +1118,8 @@ export const COMMUNITIES_BY_RELIGION: Record<string, string[]> = {
   Hindu: sortUniqueOptions([...CASTES, "Agnikula Kshatriya", "Dasari", "Jalari", "Jogi", "Kshatriya",
     "Mangali", "Vadabalija", "Valmiki", "Viswakarma", "Vysya", "Yadav", OTHER_COMMUNITY_OPTION]),
   Muslim: sortUniqueOptions(["Caste No Bar", "Chaush", "Dudekula", "Labbai", "Mughal", "Other Muslim", "Pathan", "Qureshi", "Sheikh", "Siddi", "Syed", OTHER_COMMUNITY_OPTION]),
-  Christian: sortUniqueOptions(["Caste No Bar", "Converted Christian", "Kamma", "Madiga", "Mala", "Other Christian", "Reddy", OTHER_COMMUNITY_OPTION]),
+  // No Kamma: see the note above CHRISTIAN_COMMUNITIES_DETAILED.
+  Christian: sortUniqueOptions(["Caste No Bar", "Converted Christian", "Madiga", "Mala", "Other Christian", "Reddy", OTHER_COMMUNITY_OPTION]),
 };
 
 const CATALOGUE_BY_RELIGION: Record<string, CasteInfo[]> = {
