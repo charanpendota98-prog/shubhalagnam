@@ -3016,10 +3016,10 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     <option value="Bank Officer / PO / Manager">{T("బ్యాంక్ ఉద్యోగం / Finance", "Bank Officer / Finance")}</option>
                     <option value="Doctor / Physician">{T("డాక్టర్ / Healthcare", "Doctor / Healthcare")}</option>
                     <option value="Teacher / School Faculty">{T("టీచర్ / Professor", "Teacher / Professor")}</option>
-                    <option value="Business Owner / Entrepreneur">{T("వ్యాపారం / Self Employed", "Business / Self Employed")}</option>
+                    <option value="Business Owner / Entrepreneur">{T("వ్యాపారం / సొంత ఉద్యోగం", "Business / Self Employed")}</option>
                     <option value="Farmer / Farm Owner">{T("రైతు / Agriculture", "Farmer / Agriculture")}</option>
-                    <option value="Private Sector">{T("ప్రైవేట్ ఉద్యోగం / Private Sector", "Private Sector Professional")}</option>
-                    <option value="Not Working / Student">{T("విద్యార్థి / Looking for Job", "Student / Looking for Job")}</option>
+                    <option value="Private Sector">{T("ప్రైవేట్ ఉద్యోగం", "Private Sector Professional")}</option>
+                    <option value="Not Working / Student">{T("విద్యార్థి / ఉద్యోగం వెతుకుతున్నారు", "Student / Looking for Job")}</option>
                   </select>
                   {errFor("job") && <p id="reg-error-job" className="text-[11px] font-bold text-rose-700">{errFor("job")}</p>}
                 </div>
