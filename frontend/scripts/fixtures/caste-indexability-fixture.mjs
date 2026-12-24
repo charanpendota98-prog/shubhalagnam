@@ -26,6 +26,22 @@ export const LISTED = { caste: "Reddy", role: "groom" };
 /** The community the stub refuses to answer for, so the unknown direction has a sample. */
 export const UNKNOWN = { caste: "Kamma", role: "bride" };
 
+/* The two pages that must always be probed, even if the sitemap or the hub fails to link
+   them. Discovery can lose a page; the control cases cannot depend on discovery. */
+export const LISTED_PATH = "/castes/reddy-groom";
+export const UNKNOWN_PATH = "/castes/kamma-bride";
+
+/* The loader sends gender as "Bride" / "Groom" and the caste display name as a word like
+   "Reddy". Comparing those literally is how this fixture first went wrong: the stub matched
+   nothing, every community came back empty, and the guard reported the listed and unknown
+   directions as missing samples. Normalise both sides. */
+const genderWord = (value) => {
+  const v = String(value || "").trim().toLowerCase();
+  if (v === "groom" || v === "bride") return v;
+  return v;
+};
+const casteWord = (value) => String(value || "").trim().toLowerCase().split(/[^a-z]+/).filter(Boolean)[0] || "";
+
 const slugify = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
 /**
@@ -34,7 +50,7 @@ const slugify = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+
  * direction can never lose its sample either.
  */
 export function snapshotFor({ caste, gender, district }) {
-  const isListed = caste === LISTED.caste && gender === LISTED.role && !district;
+  const isListed = casteWord(caste) === casteWord(LISTED.caste) && genderWord(gender) === LISTED.role && !district;
   if (isListed) {
     return {
       status: 200,
@@ -55,7 +71,7 @@ export function snapshotFor({ caste, gender, district }) {
       },
     };
   }
-  const isUnknown = caste === UNKNOWN.caste && gender === UNKNOWN.role && !district;
+  const isUnknown = casteWord(caste) === casteWord(UNKNOWN.caste) && genderWord(gender) === UNKNOWN.role && !district;
   if (isUnknown) return { status: 503, body: { detail: "fixture: the snapshot backend is unavailable" } };
   return { status: 200, body: { total: 0, counts_published: true, preview: [] } };
 }

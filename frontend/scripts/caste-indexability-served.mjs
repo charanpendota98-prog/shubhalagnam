@@ -29,7 +29,7 @@
  *   node scripts/caste-indexability-served.mjs           # against production
  */
 
-import { expectedForSlug, decide } from "./fixtures/caste-indexability-fixture.mjs";
+import { expectedForSlug, decide, LISTED_PATH, UNKNOWN_PATH } from "./fixtures/caste-indexability-fixture.mjs";
 
 const BASE = (process.env.BASE_URL || "https://manavivaha.in").replace(/\/+$/, "");
 const SAMPLE = Number(process.env.SAMPLE || 8);
@@ -56,7 +56,10 @@ const linked = new Set(
   [...hub.html.matchAll(/href="((?:\/en)?\/castes\/[^"#?]+)"/g)].map((m) => m[1]).filter((p) => !/\/castes\/p\//.test(p)),
 );
 
-const candidates = [...new Set([...inSitemap, ...linked])];
+/* The control cases are probed whether or not discovery finds them: a page that the hub
+   stops linking, or that the sitemap drops, must not take the listed or unknown direction
+   with it. */
+const candidates = [...new Set([...inSitemap, ...linked, LISTED_PATH, UNKNOWN_PATH])];
 const byState = { listed: [], empty: [], unknown: [] };
 for (const path of candidates) byState[expectedForSlug(path)].push(path);
 
