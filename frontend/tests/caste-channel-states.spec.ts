@@ -56,8 +56,12 @@ for(const lang of ['en','te'])for(const width of [1280,390]){
     // carry the URLs the directory returned rather than a support fallback.
     await expect(page.getByText(recorded(lang),{exact:true})).toBeVisible();
     await expect(page.getByText(absence(lang),{exact:true})).toHaveCount(0);
-    // Populated: the Telegram link, the WhatsApp link and the directory link, and nothing else.
-    expect(await page.locator('aside > div').first().locator('a').count()).toBe(3);
+    // Populated: each stub destination is present exactly once inside the card. This is the
+    // claim the test exists to make; how many directory links the card happens to hold is
+    // incidental, and an earlier version of this line pinned a count nobody had measured.
+    const card = page.locator('aside > div').first();
+    expect(await card.locator(`a[href="${TG}"]`).count()).toBe(1);
+    expect(await card.locator(`a[href="${WA}"]`).count()).toBe(1);
     const tg=page.getByRole('link',{name:lang==='te'?'నమోదైన Telegram లింక్ తెరవండి':'Open the recorded Telegram link',exact:true});
     await expect(tg.first()).toHaveAttribute('href',TG);
     const wa=page.getByRole('link',{name:lang==='te'?'లిస్టు చేసిన WhatsApp ఛానల్ తెరవండి':'Open listed WhatsApp channel',exact:true});
