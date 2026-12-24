@@ -52,16 +52,19 @@ for(const lang of ['en','te'])for(const width of [1280,390]){
     await page.route('**/api/channels/join',r=>r.fulfill({json:POPULATED}));
     const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
     await page.goto(localeHref('/castes/reddy-bride',lang));
-    // The resolved link reaches the page: the badge states it once, and both destinations
-    // carry the URLs the directory returned rather than a support fallback.
+    // The destinations come FIRST, because they are what proves the directory response was
+    // applied: until /api/channels/join resolves the component falls back to the registry's own
+    // links, and both the badge and the anchors exist in that fallback too. A web-first matcher
+    // retries until the state settles; a one-shot count would read whatever happened to be on
+    // screen at that instant, which is how this spec failed twice for two different reasons.
+    const card = page.locator('aside > div').first();
+    await expect(card.locator(`a[href="${TG}"]`)).toHaveCount(1);
+    await expect(card.locator(`a[href="${WA}"]`)).toHaveCount(1);
+    // Only now does the badge mean what it looks like it means: the directory answered, and the
+    // card states the resolved link once. On its own this assertion proves only that some badge
+    // rendered - it passes in the registry fallback as well.
     await expect(page.getByText(recorded(lang),{exact:true})).toBeVisible();
     await expect(page.getByText(absence(lang),{exact:true})).toHaveCount(0);
-    // Populated: each stub destination is present exactly once inside the card. This is the
-    // claim the test exists to make; how many directory links the card happens to hold is
-    // incidental, and an earlier version of this line pinned a count nobody had measured.
-    const card = page.locator('aside > div').first();
-    expect(await card.locator(`a[href="${TG}"]`).count()).toBe(1);
-    expect(await card.locator(`a[href="${WA}"]`).count()).toBe(1);
     const tg=page.getByRole('link',{name:lang==='te'?'నమోదైన Telegram లింక్ తెరవండి':'Open the recorded Telegram link',exact:true});
     await expect(tg.first()).toHaveAttribute('href',TG);
     const wa=page.getByRole('link',{name:lang==='te'?'లిస్టు చేసిన WhatsApp ఛానల్ తెరవండి':'Open listed WhatsApp channel',exact:true});
