@@ -175,20 +175,28 @@ c = MP.castes_for("Christian")
 # separate question. This check asserts the split in all three directions rather
 # than only that the list is long enough: the denomination is not offered as a
 # community, every background label the directory shows is offered, and the list
-# stays alphabetical. It used to assert "CSI" was IN the community list, which
-# was the pre-split design.
-_christian_backgrounds = ("Caste No Bar", "Converted Christian", "Kamma", "Madiga",
-                          "Mala", "Other Christian", "Other / self-described", "Reddy")
+# stays alphabetical. It used to assert "CSI" was IN the community list, which was
+# the pre-split design.
+#
+# Kamma is the one background that is asserted ABSENT, because it is the one the
+# directory withdrew for want of a source on 24 December 2026. The other four stay:
+# each is attested as a label Telugu Christian families state, and Kamma is not.
+_christian_backgrounds = ("Caste No Bar", "Converted Christian", "Madiga", "Mala",
+                          "Other Christian", "Other / self-described", "Reddy")
 check("D5 Christian community list is caste background, denomination is separate",
       "CSI" in MP.CHRISTIAN_DENOMINATIONS and "CSI" not in c["castes"]
       and all(_lbl in c["castes"] for _lbl in _christian_backgrounds)
+      and "Kamma" not in c["castes"]
       and c["castes"] == MP._alpha_unique(c["castes"]),
       {"offered": c["castes"], "denominations": MP.CHRISTIAN_DENOMINATIONS})
 _legacy_c = MP.legacy_communities("Christian")
 check("D5b retired Christian labels stay accepted and are never offered",
       all(_lbl in _legacy_c and _lbl not in c["castes"]
           for _lbl in ("Baptist", "CSI", "Lutheran", "Methodist", "Pentecostal",
-                       "Roman Catholic", "Seventh-day Adventist", "Marthoma", "Orthodox"))
+                       "Roman Catholic", "Seventh-day Adventist", "Marthoma", "Orthodox",
+                       # Withdrawn for want of a source, and a member who holds it must
+                       # still be able to save: the creation routes re-validate.
+                       "Kamma"))
       and not (set(_legacy_c) & set(c["castes"])),
       _legacy_c)
 check("D6 alias Islam→Muslim", MP.castes_for("Islam")["religion"] == "Muslim")
@@ -517,7 +525,11 @@ check("N3 legacy score API publishes only factual comparisons",
 section("O. RETIRED LABELS STILL SAVE (stored value keeps working)")
 _retired = {}
 for _lbl, _phone in (("CSI", "9948077771"), ("Roman Catholic", "9948077772"),
-                     ("Baptist", "9948077773")):
+                     ("Baptist", "9948077773"),
+                     # A label withdrawn from the offered list on 24 December 2026: the
+                     # list losing it and the route still accepting it are two facts, and
+                     # the second is the one that would strand a member.
+                     ("Kamma", "9948077775")):
     _resp = client.post("/api/register", data=dict(
         BASE, religion="Christian", gender="Bride", age="27", dob="1998-05-09",
         phone=_phone, full_name="Wave Fourteen Bride " + _lbl.replace(" ", ""),
