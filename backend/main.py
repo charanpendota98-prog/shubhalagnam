@@ -503,19 +503,28 @@ def is_call_sheet_member(user: Dict[str, Any]) -> bool:
 def is_marketplace_demand(user: Dict[str, Any]) -> bool:
     """Whether this record counts as demand in the marketplace aggregate.
 
-    The demand matrix answers "who is looking", so two records that are live on a record do
-    not count: a member who has left, and a member whose status says they have just married.
-    Counting the second makes a community look supplied by people who are no longer looking,
-    and the numbers are used to decide where to spend effort, so the error is a decision made
-    on a wrong figure rather than a cosmetic one.
+    The demand matrix answers "who is looking", and three kinds of record are not, for three
+    different reasons that happen to share an answer:
 
-    Banned is deliberately not excluded here: that was decided for the call sheet, where the
-    question is who to telephone, and it was not decided for the aggregate. If it should be,
-    it is one line - and this docstring is where the reason would go.
+    * departed - they have left. There is nobody to be looking.
+    * married_fixed - they are live and their record is real, but a member who has just
+      married is not looking for a match. Counting them makes a community look supplied by
+      people who are no longer in the market.
+    * banned - they cannot send an interest request, answer one, or appear to anyone, so they
+      are neither looking nor available to be looked at. Counting them inflates the number in
+      the one direction a reader would never check.
+
+    The numbers here decide where effort is spent and are the kind a client reads as evidence
+    the site is working, so a wrong figure is a decision made on a wrong number rather than a
+    cosmetic one. The call sheet excludes the same three for a different question - who to
+    telephone - and the two predicates are kept apart on purpose so neither reason has to be
+    bent to fit the other.
     """
     if not isinstance(user, dict):
         return False
     if is_departed_member(user):
+        return False
+    if is_banned_member(user):
         return False
     return str(user.get("status") or "").strip().lower() != "married_fixed"
 

@@ -55,6 +55,7 @@ os.environ["CONTROL_ACCOUNTS_JSON"] = json.dumps(
 # than a difference between two runs.
 DEPARTED_CASTE = "Synthetic Departed Caste"
 MARRIED_CASTE = "Synthetic Married Caste"
+BANNED_CASTE = "Synthetic Banned Caste"
 
 DEPARTED = "MV-CLOSED-DEPARTED"
 ERASED = "MV-CLOSED-ERASED"
@@ -90,7 +91,7 @@ def store(monkeypatch):
         # Banned in the shape the live store writes: the status string is the ban and
         # nothing sets the legacy is_banned flag, so this row and the pending row below
         # are identical on both flags the payload used to carry.
-        _member(BANNED, "9000000193", status="banned"),
+        _member(BANNED, "9000000193", status="banned", caste=BANNED_CASTE),
         _member(PENDING, "9000000194", status="pending"),
         _member(ACTIVE, "9000000195", status="approved", is_approved=True),
         # Live member, real state. Never excluded, and not "pending" either.
@@ -261,8 +262,11 @@ def test_the_demand_matrix_does_not_count_a_departed_member(store, owner):
     # Live on the record, and still not looking. The matrix answers "who is looking", so a
     # member whose status says they have just married does not count as demand.
     assert MARRIED_CASTE not in castes, "a married_fixed member is counted as marketplace demand"
+    # Neither looking nor available to be looked at: a banned member cannot send an interest
+    # request, answer one, or appear to anyone.
+    assert BANNED_CASTE not in castes, "a banned member is counted as marketplace demand"
     assert "Reddy" in castes, "live members must still be counted"
-    assert castes["Reddy"]["total"] == 3, "the Reddy count is not the members who are looking"
+    assert castes["Reddy"]["total"] == 2, "the Reddy count is not the members who are looking"
 
 
 # --------------------------------------------------------------- the payload
