@@ -22,11 +22,16 @@ const summaryAlert = (page: import('@playwright/test').Page) =>
   page.getByRole('alert').filter({has: page.locator('[data-summary-field]')});
 /**
  * The number of fields an empty submit marks invalid is READ FROM THE PAGE, not written
- * down here. It was 15 until this batch made the consent box a required field, and an
- * absolute number in a test is the same defect as a wording constant: it fails on a form
- * change that is correct, and the fix is always to bump the number rather than to look.
- * What the summary must satisfy is the RELATION - one line per invalid field, none dropped -
- * so the count comes from the page and is compared with itself.
+ * down here. An absolute number in a test is the same defect as a wording constant: it
+ * fails on a form change that is correct, and the fix is always to bump the number rather
+ * than to look. What the summary must satisfy is the RELATION - one line per invalid field,
+ * none dropped - so the count comes from the page and is compared with itself.
+ *
+ * An earlier version of this comment said the page's fifteen was the stale side and the
+ * summary's sixteen was right. It was backwards, and it is worth keeping the correction
+ * here: the page marked fifteen because the photo control was never marked invalid at all,
+ * and the summary was right to name sixteen. A count that disagrees with a list cannot say
+ * which side is wrong; only the source can, and the source said the page.
  */
 async function invalidCount(page: import('@playwright/test').Page) {
   return page.evaluate(() => document.querySelectorAll('[aria-invalid="true"]').length);
@@ -161,6 +166,44 @@ for (const [path, locale] of [['/register', 'te'], ['/en/register', 'en']] as co
     // Drift is impossible only if the line IS the field's own error text; a second wording
     // that happens to read the same would pass today and fail the first time one is edited.
     expect(unmatched, `summary lines with no matching field error: ${JSON.stringify(unmatched, null, 2)}`).toEqual([]);
+  });
+
+  test(`${locale}: the photo line points at a visible control, not the hidden file input`, async ({page}) => {
+    const alert = await submitEmpty(page, path);
+    const link = alert.locator('a[data-summary-field="photo"]');
+    await expect(link, 'an empty submit must name the photo').toHaveCount(1);
+
+    // The photo field is a card holding two hidden file inputs and two visible buttons. The
+    // defect this case exists for: the summary named "photo", the page never marked anything
+    // invalid for it, and the link had nothing to move focus to that a member could see.
+    const fileInputs = page.locator('#profile-photo-card input[type="file"]');
+    expect(await fileInputs.count()).toBeGreaterThan(0);
+    for (const input of await fileInputs.all()) await expect(input).toBeHidden();
+
+    const picker = page.locator('#profile-photo-card button[aria-invalid="true"]');
+    await expect(picker, 'the photo control the summary names must say it is invalid').toHaveCount(1);
+    await expect(picker).toBeVisible();
+    const describedBy = await picker.getAttribute('aria-describedby');
+    expect(describedBy, 'the invalid photo control must be described by the error it shows').toBeTruthy();
+    // One wording, not two: the description IS the summary line.
+    const description = (await page.locator(`#${describedBy}`).textContent()) || '';
+    const line = ((await link.textContent()) || '').replace(/^•\s*/, '');
+    expect(description.trim()).toBe(line.trim());
+
+    await link.click();
+    const focused = await page.evaluate(() => {
+      const active = document.activeElement as HTMLElement | null;
+      if (!active) return null;
+      return {
+        tag: active.tagName.toLowerCase(),
+        type: active.getAttribute('type'),
+        inCard: Boolean(active.closest('#profile-photo-card')),
+      };
+    });
+    expect(focused, 'activating the photo line must move focus').not.toBeNull();
+    expect(focused!.tag, 'focus must land on a button, not on the hidden input it opens').toBe('button');
+    expect(focused!.type).not.toBe('file');
+    expect(focused!.inCard, 'focus must stay inside the photo card').toBe(true);
   });
 }
 

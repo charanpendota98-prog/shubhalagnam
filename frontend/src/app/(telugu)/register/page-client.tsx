@@ -893,6 +893,7 @@ function RequiredProfilePhoto({
   photoPrivate,
   photoConsent,
   consentError,
+  requiredError,
   onChoose,
   onRetake,
   onRetry,
@@ -910,6 +911,15 @@ function RequiredProfilePhoto({
   photoPrivate: boolean;
   photoConsent: boolean;
   consentError?: string;
+  /**
+   * The validation message for a missing photo. Until this existed the summary named a
+   * "photo" field that no control on the page ever marked invalid: the card's two file
+   * inputs are hidden and carry no aria-invalid, and the visible buttons carried none
+   * either, so the summary promised a link per invalid field and delivered sixteen to
+   * fifteen. A member who submitted with no photo got a line that jumped to a hidden input
+   * with no invalid state and no description.
+   */
+  requiredError?: string;
   onChoose: (file?: File) => void;
   /** Called before the picker opens from a server rejection, so the reason clears. */
   onRetake: () => void;
@@ -974,10 +984,16 @@ function RequiredProfilePhoto({
               event.currentTarget.value = "";
             }}
           />
+          {/* The picker is a hidden file input: it can be neither focused nor announced, so an
+              invalid state on it would be invisible to everyone. Both the state and the
+              description go on the button that opens it, which is what the summary's photo
+              line resolves to and what a screen reader can actually read. */}
           <button
             type="button"
             onClick={() => cameraRef.current?.click()}
             disabled={preparing || submitting}
+            aria-invalid={requiredError ? true : undefined}
+            aria-describedby={requiredError ? "reg-error-photo" : undefined}
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#7A0C2E] px-4 py-2.5 text-xs font-black text-white shadow-sm transition hover:bg-[#5E0824] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A0C2E] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60"
           >
             <Camera aria-hidden="true" className="mv-registration-result-icon" />{te ? "కెమెరా" : "Use camera"}
@@ -992,6 +1008,10 @@ function RequiredProfilePhoto({
           </button>
         </div>
       </div>
+
+      {requiredError && (
+        <p id="reg-error-photo" className={`px-4 pb-2 text-[11px] font-bold text-rose-700 sm:px-5 ${te ? "telugu" : ""}`}>{requiredError}</p>
+      )}
 
       {preparing || file ? (
         <div className="mx-4 mb-4 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white/90 p-3 sm:mx-5 sm:flex-row sm:items-center">
@@ -3316,6 +3336,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 photoPrivate={!!f.photo_private}
                 photoConsent={!!f.photo_consent_confirmed}
                 consentError={errFor("photo_consent")}
+                requiredError={errFor("photo")}
                 onChoose={selectProfilePhoto}
                 onRetake={() => { setPhotoServerError(""); setPhotoServerReason(""); }}
                 onRetry={() => { void executeSubmit(regMode === "quick"); }}
@@ -3938,6 +3959,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       photoPrivate={!!f.photo_private}
                       photoConsent={!!f.photo_consent_confirmed}
                       consentError={errFor("photo_consent")}
+                      requiredError={errFor("photo")}
                       onChoose={selectProfilePhoto}
                       onRetake={() => { setPhotoServerError(""); setPhotoServerReason(""); }}
                       onRetry={() => { void executeSubmit(false); }}
