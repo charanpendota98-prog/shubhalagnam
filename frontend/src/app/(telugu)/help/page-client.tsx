@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "@/components/LocaleLink";
+import { useSupportBot } from "@/components/SupportBotProvider";
 import { useLang } from "@/lib/lang";
 
 /**
@@ -24,6 +25,7 @@ const TOPICS: { href: string; te: string; en: string; teNote: string; enNote: st
 export default function HelpPageClient() {
   const { lang } = useLang();
   const te = lang === "te";
+  const support = useSupportBot();
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 space-y-6">
@@ -60,9 +62,19 @@ export default function HelpPageClient() {
           {te
             ? "మీ ప్రొఫైల్ ID తో ఇక్కడే ticket పెట్టండి. Ticket అందిన 24 గంటల్లో స్పందిస్తాం."
             : "Raise a ticket with your profile ID right here. We reply within 24 hours of your ticket."}{" "}
-          <Link href="/help" className="font-bold text-emerald-700 underline">
-            {te ? "సహాయ కేంద్రం" : "Help centre"}
-          </Link>
+          {/* This sentence promises a ticket "right here", and until now the only control in it
+              was a link to /help - the page the visitor is already on, so following it reloaded
+              the same page and no ticket could be raised. The panel behind the header launcher
+              is where the ticket form actually lives, so the control opens that instead. Its
+              label is the string the panel itself uses for this action, reused rather than
+              rewritten: "Talk to a person" in English, "మా team తో మాట్లాడండి" in Telugu. */}
+          <button
+            type="button"
+            onClick={() => support?.setOpen(true)}
+            className="focus-brand min-h-11 font-bold text-emerald-700 underline"
+          >
+            {te ? "మా team తో మాట్లాడండి" : "Talk to a person"}
+          </button>
         </p>
         <p className="mt-2">
           {te ? "ఫోన్ సహాయం కోసం సంప్రదింపు పేజీ చూడండి." : "For phone support see the contact page."}{" "}
