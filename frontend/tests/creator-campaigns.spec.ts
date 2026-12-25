@@ -48,18 +48,24 @@ test("campaign landing preserves token and invite into registration",async({page
  await page.goto(localeHref(`/r/CREATOR?campaign=${token}&inv=INVITE01`,"en"));await page.waitForURL(`**/register?ref=CREATOR&inv=INVITE01&campaign=${token}`);expect(click).toContain(`campaign=${token}`);expect(click).toContain("inv=INVITE01");
 });
 test("partner campaigns require private OTP flow and scoped header",async({page})=>{
- await page.addInitScript(()=>localStorage.setItem("tsap_lang","en"));let campaignRequests=0;
+ await page.addInitScript(()=>localStorage.setItem("tsap_lang","en"));let campaignRequests=0;const campaignTokens:string[]=[];
  await page.route("**/api/**",async route=>{
   const u=new URL(route.request().url());let d:any={success:true};
   if(u.pathname==="/api/referral/partner/SYN-PARTNER")d={success:true,partner_id:"SYN-PARTNER",clicks:0,registrations:0,paid_count:0};
   if(u.pathname.endsWith("/auth"))d={success:true,partner_token:"synthetic-scoped-token"};
   if(u.pathname.endsWith("/private"))d={success:true,partner_id:"SYN-PARTNER",wallet:0,pending_payout:0,qualifying_rewards_total:0};
-  if(u.pathname==="/api/referral/SYN-PARTNER/campaigns"){campaignRequests++;expect(route.request().headers()["x-partner-token"]).toBe("synthetic-scoped-token");d={success:true,campaigns:[]};}
+  if(u.pathname==="/api/referral/SYN-PARTNER/campaigns"){campaignRequests++;campaignTokens.push(String(route.request().headers()["x-partner-token"]??""));d={success:true,campaigns:[]};}
   return route.fulfill({json:d});
  });
  await page.goto(localeHref("/referral/register","en"));await expect(page.getByRole("region",{name:"Creator campaigns"})).toHaveCount(0);
  await page.getByLabel("Partner ID",{exact:true}).fill("SYN-PARTNER");await page.getByRole("button",{name:"View",exact:true}).click();
  await page.getByLabel("Registered 10-digit mobile",{exact:true}).fill("9000014599");await page.getByRole("button",{name:"Send OTP",exact:true}).click();await page.getByLabel("4-digit OTP",{exact:true}).fill("1234");await page.getByRole("button",{name:"Verify & continue",exact:true}).click();
- await expect(page.getByRole("region",{name:"Creator campaigns"})).toBeVisible();await expect(page.getByText("No campaigns yet. Create a link for your first video.")).toBeVisible();expect(campaignRequests).toBeGreaterThan(0);
+ await expect(page.getByRole("region",{name:"Creator campaigns"})).toBeVisible();
+ // The panel paints its empty state before its first campaigns read is issued, so the
+ // two visibility assertions above are true even when no read has happened yet. Wait
+ // for the read itself, then keep the count assertion exactly as it was.
+ await expect.poll(()=>campaignRequests,{timeout:15_000,message:"the partner campaigns read must happen before the empty state is believed"}).toBeGreaterThan(0);
+ await expect(page.getByText("No campaigns yet. Create a link for your first video.")).toBeVisible();expect(campaignRequests).toBeGreaterThan(0);
+ for(const seen of campaignTokens)expect(seen).toBe("synthetic-scoped-token");
  await page.locator("input").first().blur();await page.mouse.click(1,1);await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:`${evidence}/ui-partner-private.png`,fullPage:true});
 });
