@@ -7,7 +7,7 @@
   "files_measured": 217,
   "total_seconds": 4171,
   "overhead_seconds_per_shard": 150,
-  "note": "declared_seconds below is the sum of its bucket's file seconds. The browser-qa balance check reads those numbers and fails if one shard's declared total is more than 2x another's - deterministic, and a rebalanced manifest passes by construction rather than by whatever the runners did that night. One entry is an estimate rather than a measurement: api-code-vs-name.spec.ts is set to 0.0 from api-localized-errors.spec.ts, its neighbour in bucket 8 and the same shape (pure apiDisplayMessage calls, no page), which measured 0.0 in run 51602447277; replace it at the next run that measures every file."
+  "note": "declared_seconds below is the sum of its bucket's file seconds. The browser-qa balance check reads those numbers and fails if one shard's declared total is more than 2x another's - deterministic, and a rebalanced manifest passes by construction rather than by whatever the runners did that night. One entry is an estimate rather than a measurement: api-code-vs-name.spec.ts is set to 0.0 from api-localized-errors.spec.ts, its neighbour in bucket 8 and the same shape (pure apiDisplayMessage calls, no page), which measured 0.0 in run 51602447277; replace it at the next run that measures every file. The same applies to shared-network-429-copy.spec.ts, set to 4.4 from lang-pill-first-tap.spec.ts (4.4, one page load plus an interaction); it is three page loads with the API fulfilled and no backend. Both are estimates from a neighbour, not measurements, and both should be replaced at the next measuring run."
  },
  "file_seconds": {
   "a11y.spec.ts": 16.3,
@@ -206,6 +206,7 @@
   "selfie-review-state.spec.ts": 4.1,
   "service-worker-private-cache.spec.ts": 0.2,
   "shared-landmarks.spec.ts": 5.9,
+  "shared-network-429-copy.spec.ts": 4.4,
   "shortlist-intent.spec.ts": 12.0,
   "shortlist-read-integrity.spec.ts": 25.4,
   "shortlist-write-integrity.spec.ts": 2.5,
@@ -237,7 +238,7 @@
   "5": 521,
   "6": 521,
   "7": 521,
-  "8": 521
+  "8": 525.7
  },
  "buckets": {
   "1": [
@@ -448,6 +449,7 @@
    "account-content-icons.spec.ts",
    "api-localized-errors.spec.ts",
    "api-code-vs-name.spec.ts",
+   "shared-network-429-copy.spec.ts",
    "biodata-religion-output.spec.ts",
    "campaign-response-integrity.spec.ts",
    "community-landing-copy.spec.ts",
