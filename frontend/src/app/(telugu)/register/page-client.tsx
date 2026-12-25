@@ -104,7 +104,6 @@ const REGISTRATION_ENGLISH_COPY: Record<string, string> = {
   "మీ పూర్తి పేరు నమోదు చేయండి": "Enter your full name",
   "వయసు పుట్టిన తేదీ నుంచి ఆటోమేటిక్‌గా లెక్కిస్తాం": "Age is calculated from the date of birth.",
   "పుట్టిన తేదీ ఎంచుకున్న తర్వాత లెక్కిస్తాం": "Calculated after you enter your date of birth",
-  "మతం ఎంచుకోండి (Select religion)": "Select a religion",
   "కులం / సమాజం ఎంచుకోండి…": "Select a community…",
   "సమాజాల జాబితా లోడ్ అవుతోంది…": "Loading communities…",
   "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; జాబితా పూర్తి కాకపోతే ‘ఇతర / మీరే రాసుకున్నది’ ఎంచుకోండి.": "Using the local list. Choose ‘Other / self-described’ if your community is not listed.",
@@ -125,9 +124,6 @@ const REGISTRATION_ENGLISH_COPY: Record<string, string> = {
   "పాస్‌వర్డ్ (Password)": "Password",
   "జిల్లా / నగరం (District / City)": "District / city",
   "జిల్లా (District)": "District",
-  "కులం / సమాజం (Caste / Community)": "Community",
-  "ఉపకులం (Sub-caste - Optional)": "Sub-community (optional)",
-  "ఉపకులం / ఉపసమాజం (Optional)": "Sub-community (optional)",
   "కనీసం 8 అక్షరాలు (min 8 chars)": "At least 8 characters",
   "కనీసం 8 అక్షరాలు": "At least 8 characters",
   "రాష్ట్రం ఎంచుకోండి (Select state)": "Select a state",
@@ -153,10 +149,12 @@ function translatedRegistrationCopy(lang: "en" | "te", value: React.ReactNode, f
   if (!/[\u0c00-\u0c7f]/.test(text)) return value;
   return fallback;
 }
+// Telugu only: the English page prints the value itself (Hindu, Muslim, Christian),
+// so a gloss here would be the same word twice in one breath.
 const RELIGION_LABELS: Record<string, string> = {
-  Hindu: "హిందూ (Hindu)",
-  Muslim: "ముస్లిం (Muslim)",
-  Christian: "క్రైస్తవ (Christian)",
+  Hindu: "హిందూ",
+  Muslim: "ముస్లిం",
+  Christian: "క్రైస్తవ",
 };
 
 // The homemaker option is the one label a validation message quotes back to the
@@ -258,14 +256,14 @@ function communityCopy(religion: string, te: boolean) {
         : (te ? "ఉపకులం / ఉపసమాజం" : "sub-caste or sub-community");
   return {
     noun,
-    field: te ? `${noun} (${hindu ? "Caste" : other ? "Community" : "Caste / Community"})` : hindu ? "Caste" : "Community",
+    field: te ? noun : hindu ? "Caste" : "Community",
     placeholder: te ? `${noun} ఎంచుకోండి…` : hindu ? "Select a caste…" : "Select a community…",
-    custom: te ? `మీ ${noun} పేరు (Enter ${hindu ? "caste" : "community"} name)` : hindu ? "Enter caste name" : "Enter community name",
+    custom: te ? `మీ ${noun} పేరు` : hindu ? "Enter caste name" : "Enter community name",
     fallback: te ? noun : hindu ? "Caste" : "Community",
     // The field renders its own optional marker, so the gloss never repeats one.
-    subField: te ? `${sub} (${christian ? "Denomination" : hindu ? "Sub-caste" : other ? "Sub-community" : "Sub-caste or sub-community"})` : christian ? "Denomination" : hindu ? "Sub-caste" : other ? "Sub-community" : "Sub-caste or sub-community",
+    subField: te ? sub : christian ? "Denomination" : hindu ? "Sub-caste" : other ? "Sub-community" : "Sub-caste or sub-community",
     subPlaceholder: te ? `${sub} ఎంచుకోండి…` : "Select a sub-community…",
-    subCustom: te ? `${sub} పేరు (Enter subgroup name)` : "Enter subgroup name",
+    subCustom: te ? `${sub} పేరు` : "Enter subgroup name",
   };
 }
 
@@ -3350,7 +3348,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 <span>{T("ప్రొఫైల్ వివరాలు ఎప్పుడు పూర్తి చేయాలి?", "When can I complete my profile details?")}</span>
               </div>
               <p className="text-slate-600 leading-relaxed">
-                {T(<>ఇప్పుడే ప్రాథమిక నమోదు పూర్తి చేయండి. తర్వాత మీ ఖాతాలో <strong className="text-maroon">&ldquo;My Profile&rdquo;</strong> ద్వారా చదువు, ఉద్యోగం, కుటుంబ వివరాలు పూర్తి చేయవచ్చు. మీ ఫోటో ఇప్పుడు సమర్పిస్తున్నాం; చూపించే ముందు రివ్యూ చేస్తారు.</>, <>Complete the basic registration now. Later, use <strong className="text-maroon">&ldquo;My Profile&rdquo;</strong> to add education, work, and family details. Your photo is submitted now and reviewed before it may be shown.</>)}
+                {T(<>ఇప్పుడే ప్రాథమిక నమోదు పూర్తి చేయండి. తర్వాత మీ ఖాతాలో <strong className="text-maroon">&ldquo;నా ప్రొఫైల్ సవరణ&rdquo;</strong> ద్వారా చదువు, ఉద్యోగం, కుటుంబ వివరాలు పూర్తి చేయవచ్చు. మీ ఫోటో ఇప్పుడు సమర్పిస్తున్నాం; చూపించే ముందు రివ్యూ చేస్తారు.</>, <>Complete the basic registration now. Later, use <strong className="text-maroon">&ldquo;Edit Profile&rdquo;</strong> to add education, work, and family details. Your photo is submitted now and reviewed before it may be shown.</>)}
               </p>
             </div>
 
