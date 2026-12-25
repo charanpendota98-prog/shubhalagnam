@@ -30,6 +30,58 @@ export function recompute(manifest) {
   return {declared, total};
 }
 
+/**
+ * Replace one TOP-LEVEL number in the manifest text, and nothing else.
+ *
+ * WHY NOT A REGEX. The file holds two keys called total_seconds: the root one, which is the
+ * manifest's own sum, and `measured.total_seconds`, which records which run the per-file
+ * durations came from. They are different quantities with the same name, and the first version
+ * of this command replaced the first match in the file - so it rewrote the provenance field and
+ * left the number it was written to fix, while printing that it had succeeded. Matching the last
+ * occurrence would fix today's file and break the moment anyone adds another one below the root.
+ *
+ * So this walks the text, tracks brace depth outside strings, and only acts on a key that is a
+ * direct member of the root object. `measured` is at depth 2 and cannot be reached, which makes
+ * "never write the provenance subtree" true by construction rather than by a careful pattern.
+ */
+export function replaceTopLevelNumber(raw, key, value) {
+  const target = `"${key}":`;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < raw.length; i += 1) {
+    const ch = raw[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') {
+      if (depth === 1 && raw.startsWith(target, i)) {
+        const afterKey = i + target.length;
+        const number = /^\s*(-?[0-9.]+)/.exec(raw.slice(afterKey));
+        if (!number) return raw;
+        return raw.slice(0, afterKey) + " " + value + raw.slice(afterKey + number[0].length);
+      }
+      inString = true;
+      continue;
+    }
+    if (ch === "{") depth += 1;
+    else if (ch === "}") depth -= 1;
+  }
+  return raw;
+}
+
+/** The text this command would write, given the raw file and the recomputed numbers. */
+export function writeTotals(raw, {declared, total}) {
+  const block = `"declared_seconds": {\n${Object.entries(declared)
+    .map(([shard, value]) => `  "${shard}": ${value.toFixed(1)}`)
+    .join(",\n")}\n }`;
+  const withDeclared = raw.replace(/"declared_seconds": \{[^}]*\}/, block);
+  return replaceTopLevelNumber(withDeclared, "total_seconds", total.toFixed(1));
+}
+
 export function drift(manifest) {
   const {declared, total} = recompute(manifest);
   const out = [];
@@ -52,12 +104,7 @@ if (isMain) {
     // 5.0 into 5 and would touch thirty lines that have nothing to do with this change. The
     // file's own style is one-space indent and one decimal place, so the replacement matches it.
     const raw = readFileSync(MANIFEST, "utf8");
-    const block = `"declared_seconds": {\n${Object.entries(declared)
-      .map(([shard, value]) => `  "${shard}": ${value.toFixed(1)}`)
-      .join(",\n")}\n }`;
-    const next = raw
-      .replace(/"declared_seconds": \{[^}]*\}/, block)
-      .replace(/"total_seconds": [0-9.]+/, `"total_seconds": ${total.toFixed(1)}`);
+    const next = writeTotals(raw, {declared, total});
     writeFileSync(MANIFEST, next);
     console.log(`rewrote ${Object.keys(declared).length} shard totals and total_seconds (${total}s)`);
   } else if (out.length) {
