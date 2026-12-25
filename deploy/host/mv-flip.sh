@@ -510,6 +510,27 @@ fi
 for f in "$NF_ECO" "$NB_ECO" "$RF_ECO" "$RB_ECO"; do
   [ -f "$f" ] || { result "did_not_start" "missing $f" ""; say "ABORT missing $f"; exit 2; }
 done
+
+# DEPLOY PARITY: THE BOX MUST RUN THE BYTES THIS RELEASE CARRIES.
+# Every host script this flip uses is compared to its copy at $SHA in the repository, and a
+# difference REFUSES the flip rather than warning about it. A warning here is a runbook line with
+# extra steps, and the runbook line is exactly what failed on 2026-12-25: the box ran a 329-line
+# build-release.sh for a day while the repo held 426, because the only thing that compared them was
+# a sentence telling a person to. A flip driven by host scripts the release does not carry is a
+# flip nobody reviewed, and it fails here, before anything is started and before Caddy is touched.
+# It fails closed when the checker itself is missing from the box: a check that cannot run is not a
+# check that passed. Build-class scripts (build-release.sh) are compared and printed but do not
+# refuse, so that installing a newer build script does not block a rollback to an older release.
+PARITY=/home/ubuntu/bin/test_deploy_parity.sh
+if [ ! -f "$PARITY" ]; then
+  result "did_not_flip" "deploy parity: $PARITY is not on the box, so the host scripts cannot be compared to $SHA; nothing started, old colour serving, Caddy untouched" ""
+  say "ABORT deploy parity: the checker is missing from the box"; exit 2
+fi
+if ! bash "$PARITY" --rev "$SHA" --repo-root "${MV_REPO_ROOT:-/home/ubuntu/shubhalagnam}"; then
+  result "did_not_flip" "deploy parity refused: the box's host scripts are not the bytes $SHA carries; nothing started, old colour serving, Caddy untouched" ""
+  say "ABORT deploy parity: the box's host scripts are not the release's"; exit 2
+fi
+say "deploy parity: every host script this flip uses is byte-identical to its copy at $SHA"
 [ "$(bid "$OF_PORT")" = "$PREV" ] || say "WARN old colour on $OF_PORT does not report $PREV"
 
 # Both gates run BEFORE a new colour is started, and the memory gate runs again before the old

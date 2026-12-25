@@ -445,6 +445,12 @@ test -x "$(sed -n 's/^ExecStart=\([^ ]*\).*/\1/p' /etc/systemd/system/pm2-manavi
 Check: the parity test exits 0, the pm2 unit's `ExecStart` is the pm2 `command -v pm2` prints,
 and `/home/ubuntu/bin` holds the archive's full set (37 on 2026-12-23), not the repo's 27.
 
+**The flip runs the same comparison itself, so this line is a second opinion rather than the only
+one.** `mv-flip.sh` calls `test_deploy_parity.sh --rev <sha>` in its static preflight, before
+anything is started and before Caddy is touched, and refuses when the box's host scripts are not
+the bytes that sha carries. That means `/home/ubuntu/bin/test_deploy_parity.sh` must be installed
+with the other host scripts - if it is missing, the flip refuses rather than skipping the check.
+
 **If it fails:** the archived `pm2-manavivaha.service` runs
 `/usr/lib/node_modules/pm2/bin/pm2`, which does not exist when pm2 came from the npm prefix under
 `/opt`; copying it over the unit step 12 generated gives a box that boots with nothing running.
