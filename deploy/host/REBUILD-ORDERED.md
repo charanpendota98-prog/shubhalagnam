@@ -397,6 +397,20 @@ whatever is in the map and assumes no fixed key set, so it does not care that a 
 capture put all 102 keys in `env` while a later one puts 64 there and 38 in the noise map. A
 script that counts keys instead of iterating them would care, and would be wrong.
 
+**Which version wrote a given capture, without opening both.** The archive carries the script that
+was installed when it was taken, at `host/bin/mv-capture-process-env.sh`, so the question is
+answerable from the archive alone:
+
+```sh
+tar -xzOf "$R/restored/data-...tar.gz" host/bin/mv-capture-process-env.sh \
+  | grep -c process_env_noise     # 0 = the pre-2026-12-25 script, 1+ = the one that splits
+```
+
+A capture with only `env` (102 keys on the live box) came from the pre-fix script; one with `env`
+plus `process_env_noise` (64 + 38) came from the fixed one. Both are valid captures - the pre-fix
+script's hazard was that it could start a second pm2 daemon, not that its file was wrong - so the
+answer decides how to read the file, not whether to trust it.
+
 **Run the capture while the old box is still up**, and treat "no capture and no live box" as values
 lost rather than values defaulted:
 
