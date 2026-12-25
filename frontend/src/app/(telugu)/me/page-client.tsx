@@ -2578,6 +2578,96 @@ function EditProfilePanel({ myId }: { myId: string }) {
               />
             </div>
             <div>
+              <label htmlFor="me-house_name" className="font-bold text-slate-800 block mb-1">{T("ఇంటిపేరు", "House / family name")}:</label>
+              <input id={`me-house_name`}
+                type="text"
+                value={profile.house_name ?? ""}
+                onChange={(e) => setField("house_name", e.target.value)}
+                placeholder={T("ఉదా: పెండోట", "e.g. Pendota")}
+                className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
+              />
+            </div>
+            <div>
+              <label htmlFor="me-properties" className="font-bold text-slate-800 block mb-1">{T("స్థిరాస్తులు / భూములు", "Property / land")}:</label>
+              <input id={`me-properties`}
+                type="text"
+                value={profile.properties ?? ""}
+                onChange={(e) => setField("properties", e.target.value)}
+                placeholder={T("ఉదా: 3 ఎకరాలు", "e.g. 3 acres")}
+                className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
+              />
+            </div>
+            <div>
+              <label htmlFor="me-contact_person" className="font-bold text-slate-800 block mb-1">{T("సంప్రదించవలసిన వ్యక్తి", "Contact person")}:</label>
+              <input id={`me-contact_person`}
+                type="text"
+                value={profile.contact_person ?? ""}
+                onChange={(e) => setField("contact_person", e.target.value)}
+                placeholder={T("ఉదా: రామారావు, 98480 00000", "e.g. Rama Rao, 98480 00000")}
+                className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
+              />
+            </div>
+            <div>
+              <label htmlFor="me-address" className="font-bold text-slate-800 block mb-1">{T("చిరునామా", "Address")}:</label>
+              <input id={`me-address`}
+                type="text"
+                value={profile.address ?? ""}
+                onChange={(e) => setField("address", e.target.value)}
+                placeholder={T("ఇంటి నంబర్, వీధి, ఊరు", "Door number, street, town")}
+                className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
+              />
+            </div>
+            <div>
+              <label htmlFor="me-islamic_sect" className="font-bold text-slate-800 block mb-1">{T("ఫిర్కా / శాఖ", "Firqa / sect")}:</label>
+              <input id={`me-islamic_sect`}
+                type="text"
+                value={profile.islamic_sect ?? ""}
+                onChange={(e) => setField("islamic_sect", e.target.value)}
+                placeholder={T("ఉదా: సున్నీ", "e.g. Sunni")}
+                className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
+              />
+            </div>
+            <div>
+              <label htmlFor="me-islamic_jamath" className="font-bold text-slate-800 block mb-1">{T("జమాత్ / శాఖ", "Jamat / branch")}:</label>
+              <input id={`me-islamic_jamath`}
+                type="text"
+                value={profile.islamic_jamath ?? ""}
+                onChange={(e) => setField("islamic_jamath", e.target.value)}
+                placeholder={T("ఉదా: జమాత్", "e.g. Jamat")}
+                className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
+              />
+            </div>
+            <div>
+              <label htmlFor="me-namaz_status" className="font-bold text-slate-800 block mb-1">{T("నమాజ్ / దీన్ ఆచరణ", "Prayer / faith practice")}:</label>
+              <input id={`me-namaz_status`}
+                type="text"
+                value={profile.namaz_status ?? ""}
+                onChange={(e) => setField("namaz_status", e.target.value)}
+                placeholder={T("ఉదా: రోజుకు ఐదు సార్లు", "e.g. five times daily")}
+                className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
+              />
+            </div>
+            <div>
+              <label htmlFor="me-christian_denomination" className="font-bold text-slate-800 block mb-1">{T("క్రైస్తవ తెగ", "Christian denomination")}:</label>
+              <input id={`me-christian_denomination`}
+                type="text"
+                value={profile.christian_denomination ?? ""}
+                onChange={(e) => setField("christian_denomination", e.target.value)}
+                placeholder={T("ఉదా: లూథరన్", "e.g. Lutheran")}
+                className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
+              />
+            </div>
+            <div>
+              <label htmlFor="me-church_name" className="font-bold text-slate-800 block mb-1">{T("చర్చి పేరు", "Church name")}:</label>
+              <input id={`me-church_name`}
+                type="text"
+                value={profile.church_name ?? ""}
+                onChange={(e) => setField("church_name", e.target.value)}
+                placeholder={T("ఉదా: సెయింట్ పాల్ చర్చి", "e.g. St. Paul's Church")}
+                className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
+              />
+            </div>
+            <div>
               <label htmlFor="me-complexion" className="font-bold text-slate-800 block mb-1">{T("వర్ణం", "Complexion")}:</label>
               <select id={`me-complexion`}
                 value={profile.complexion || ""}
