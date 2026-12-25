@@ -103,6 +103,44 @@ async function loadCut(page: Page, at: { marker: string; then?: string; plus?: n
   });
   await page.goto("/", { waitUntil: "load" });
   await page.unroute("**/*");
+  // The baseline in the test body is taken after document.fonts.ready, so a cut state has to be
+  // taken in that same state or the comparison measures the font swap rather than the card. A font
+  // is the one subresource `load` does not wait for: it is requested by layout, not by the parser,
+  // so at the load event document.fonts.status can still be "loading" and the text above the card
+  // can still be the fallback. That is what failed PR 839: a docs-only tree, five boxes 19px low,
+  // and the byte-identical spec green on the previous tree, because the cut side lost a race the
+  // baseline cannot lose. Same race, same 3000ms cap, and it says which happened, so a green here
+  // is still evidence about the font.
+  //
+  // If the wait times out, this THROWS instead of comparing. A cut state still pre-swap against a
+  // post-swap baseline is the comparison this wait exists to prevent, and reporting it as "five
+  // boxes moved" is what cost an hour across three lanes on a docs-only tree: the number was real,
+  // the cause was a measurement moment, and the message named neither. Measured in the wrong state
+  // is not measured, so the failure says so at the assertion, with the cut named.
+  //
+  // WHAT THIS SPEC DOES NOT CLAIM, and must not be read as claiming: it is not a CLS or
+  // layout-shift guard, and with both ends measured post-swap it no longer reports a shift that
+  // happens on font load. A green here says the card's geometry is independent of where the markup
+  // is truncated, not that fonts cannot move the page. The font's own behaviour (which face is
+  // used, font-display: swap) is held by tests/telugu-font.spec.ts, and the home page's
+  // layout-shift work is held by tests/home-hero-section-reserve.spec.ts, which is where a shift on
+  // font load would have to be asserted deliberately, with a threshold. If a later tidy-up reads
+  // this wait as redundant and deletes it, the two ends stop being comparable again.
+  const fontWait = await page.evaluate(async () => {
+    const timeout = new Promise<string>((resolve) => setTimeout(() => resolve("timeout after 3000ms"), 3000));
+    const ready = document.fonts.ready.then(() => "loaded");
+    return Promise.race([ready, timeout]);
+  });
+  const fontStatus = await page.evaluate(() => document.fonts.status);
+  const cutName = `${at.marker}${at.then ?? ""}`;
+  console.log(`cut ${cutName}: fonts ${fontWait}, status ${fontStatus}`);
+  if (fontWait !== "loaded") {
+    throw new Error(
+      `cut ${cutName}: the cut state could not be settled within 3000ms (document.fonts.status "${fontStatus}"), ` +
+        "so it and the settled baseline are in different font states and any geometry comparison here would " +
+        "measure the font swap rather than the card. Nothing was compared for this state.",
+    );
+  }
 }
 
 test.describe("home search card holds its shape while the markup is still arriving", () => {
