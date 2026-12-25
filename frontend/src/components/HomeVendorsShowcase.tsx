@@ -118,7 +118,16 @@ export default function HomeVendorsShowcase({ initialEmpty = true }: { initialEm
                 ? "ఫోటోగ్రఫీ, క్యాటరింగ్, అలంకరణలు, మేకప్, కళ్యాణ మండపాలు & పండితులు — అందుబాటులో ఉన్న contact optionsను చూడండి."
                 : "Photography, catering, decorations, makeup and function halls — see the contact options each vendor has provided."}
             </p>
-            <p className="mt-1.5 max-w-3xl text-[11px] leading-relaxed text-gray-600">
+            {/* Two lines reserved: at 11px with leading-relaxed one line is 17.88px, and the
+                Telugu sentence below needs two lines in the self-hosted face and one in the
+                system fallback. Measured on a production build of ed3de738 at 1280: this
+                paragraph is 17.88 with the woff2 blocked and 35.75 with it loaded, and the
+                document grows 8874 to 8893 - the whole of the home page's font-dependent
+                height change. The reserved height removes 18 of those 19 pixels without
+                depending on which font renders, which a metrics override cannot do here:
+                Chrome ignores ascent/descent/line-gap overrides on a unicode-range-restricted
+                face, and unrestricted the Telugu fallback would take over Latin. */}
+            <p className="mt-1.5 max-w-3xl min-h-[35.75px] text-[11px] leading-relaxed text-gray-600">
               {te
                 ? "₹149 ప్యాకేజీ ఒకరోజు ప్రైవేట్‌గా పంచుకోగల ప్రచార కిట్ మాత్రమే; డైరెక్టరీ జాబితా కాదు. మొదటి డైరెక్టరీ జాబితా ప్లాన్ Basic ₹499 నుంచి. బయటి పోస్టింగ్ లేదా రీచ్‌కు హామీ లేదు."
                 : "The ₹149 option is a one-day private share-ready promo kit, not a directory listing. The first directory-listing plan is Basic at ₹499. No external post or reach is guaranteed."}
