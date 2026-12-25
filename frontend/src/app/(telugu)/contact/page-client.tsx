@@ -7,9 +7,11 @@ import { SITE_CONFIG } from "@/lib/site-config";
 /**
  * /contact — how to reach a person.
  *
- * Only channels that actually exist are printed: the support email always, phone
- * and WhatsApp only when the deployment supplies them. Nothing here promises a
- * channel the site cannot answer on.
+ * Only channels that actually exist are printed: the support email only when the
+ * deployment supplies one, phone and WhatsApp only when it supplies them, and the
+ * Help centre ticket route always, because that is the one that exists on every
+ * deployment. Nothing here promises a channel the site cannot answer on - the page
+ * used to tell visitors email was how to reach us while carrying no address at all.
  */
 export default function ContactPageClient() {
   const { lang } = useLang();
@@ -27,11 +29,6 @@ export default function ContactPageClient() {
         <h1 className="telugu mt-1 text-2xl font-bold md:text-3xl">
           {te ? "మమ్మల్ని సంప్రదించండి" : "Contact us"}
         </h1>
-        <p className="telugu mt-2 max-w-2xl text-sm text-amber-100/90">
-          {te
-            ? "సహాయం, ఫిర్యాదు, రీఫండ్ లేదా ఖాతా విషయంలో ఇమెయిల్ ద్వారానే మమ్మల్ని చేరుకోవచ్చు."
-            : "For help, a complaint, a refund or an account question, email is how you reach us."}
-        </p>
       </header>
 
       <section aria-labelledby="contact-email-heading" className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
@@ -61,8 +58,8 @@ export default function ContactPageClient() {
           </li>
           <li>
             {te
-              ? "ఇమెయిల్ అందిన 24 గంటల్లో స్పందిస్తాం; ఫిర్యాదు అయితే ఆ స్పందనతోనే అందినట్టు తెలుస్తుంది. ఫిర్యాదును 7 రోజుల్లో పరిష్కరిస్తాం."
-              : "We reply within 24 hours of your email, and that reply acknowledges a complaint. A complaint is resolved within 7 days."}
+              ? "ఫిర్యాదు: అందినట్టు 24 గంటల్లో తెలియజేస్తాం, 7 రోజుల్లో పరిష్కరిస్తాం"
+              : "Complaint: acknowledged within 24h, resolved within 7 days"}
           </li>
         </ul>
       </section>
@@ -107,9 +104,8 @@ export default function ContactPageClient() {
         </h2>
         <ul className="mt-3 space-y-1.5">
           <li>
-            {te
-              ? "అన్ని ఫిర్యాదులు ఈ ఇమెయిల్ ద్వారానే వస్తాయి."
-              : "All complaints come through this email."}
+            {te ? "సహాయ కేంద్రంలో ticket పెట్టండి: " : "Raise a ticket in the Help centre: "}
+            <Link href="/help" className="font-bold underline">{te ? "సహాయ కేంద్రం" : "Help centre"}</Link>
           </li>
           <li>
             {te
