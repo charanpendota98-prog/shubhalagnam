@@ -1,0 +1,198 @@
+# THE PROCESS HALF, NOT THE KERNEL HALF.
+#
+# Proves, on a real Ubuntu 22.04 x86 runner: the release artefact's backend and front start under
+# pm2 with an env in the shape the deploy path writes; /api/health answers with the artefact's sha;
+# the front serves; the store restores from a SYNTHETIC encrypted archive and the counts are read
+# back from the store itself; a second restore to a fresh destination is byte-identical; and the
+# erasure ledger, carried by hand because it is not in the archive, is replayed at boot.
+#
+# NOT TESTED here, and it is stated rather than implied: cloud-init, systemd as PID 1, a real
+# certificate, and a reboot. A GitHub runner has no init, no public address and no kernel boot of
+# ours, so none of those can be proved on it.
+#
+# No production data: the archive is built in-job from invented members. The repository is public.
+name: replay-process-half
+
+on:
+  push:
+    paths:
+      - '.github/workflows/replay-process-half.yml'
+      - 'deploy/host/replay-synthetic-archive.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  process-half:
+    name: process half (not the kernel half)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    env:
+      ART_SHA: dd05420db4c15cffd1abdb229e7606616fbd9291
+      ART_TAG: artifact-dd05420d
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+
+      - name: Layout (never under /tmp: the production gate refuses an ephemeral root)
+        run: |
+          set -euo pipefail
+          R="$GITHUB_WORKSPACE/../replay"
+          echo "R=$R" >> "$GITHUB_ENV"
+          mkdir -p "$R"
+
+      - name: Build the synthetic encrypted archive
+        run: |
+          set -euo pipefail
+          python3 deploy/host/replay-synthetic-archive.py "$GITHUB_WORKSPACE" "$R" 20261225T000000Z
+
+      - name: STEP A - restore, twice, to two fresh destinations
+        run: |
+          set -euo pipefail
+          A="$R/data-20261225T000000Z.tar.gz.enc"
+          bash ops/restore/mv-restore.sh --archive "$A" --key "$R/key" --dest "$R/restored" | tee /tmp/restore1.log
+          grep -q 'RESTORE PASSED' /tmp/restore1.log
+          bash ops/restore/mv-restore.sh --archive "$A" --key "$R/key" --dest "$R/restored2" | tee /tmp/restore2.log
+          grep -q 'RESTORE PASSED' /tmp/restore2.log
+          # the second attempt is a fresh destination, because the script refuses an existing one
+          # by design; the property proved is that the tree is identical, not that it re-runs in place
+          diff -r "$R/restored/data" "$R/restored2/data" && echo "IDEMPOTENT: second restore is byte-identical"
+          echo "--- a third restore onto the same destination must REFUSE:"
+          set +e
+          bash ops/restore/mv-restore.sh --archive "$A" --key "$R/key" --dest "$R/restored" > /tmp/restore3.log 2>&1
+          rc=$?
+          set -e
+          echo "third-restore rc=$rc (expect 65)"; tail -1 /tmp/restore3.log
+          test "$rc" = 65
+
+      - name: STEP B - the store, read back from the store
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, sqlite3, os
+          R = os.environ['R']
+          d = json.load(open(R + '/restored/data/state/data_db.json'))
+          users = d['users']
+          approved = [u for u in users if u.get('is_approved')]
+          con = sqlite3.connect(R + '/restored/data/state/identity_phase2.sqlite3')
+          members = con.execute('select count(*) from identity_members').fetchone()[0]
+          print(f"STORE BEFORE BOOT: users={len(users)} approved={len(approved)} identity_members={members}")
+          assert len(users) == 2 and len(approved) == 2 and members == 2
+          PY
+
+      - name: STEP C - carry the erasure ledger by hand (it is not in the archive)
+        run: |
+          set -euo pipefail
+          mkdir -p "$R/restored/data/state/erasure"
+          printf '%s\n' '{"tsap_id":"TSAP90002","erased_at":"2026-12-21T00:00:00","requested_at":"","source":"sweep","recorded_at":"2026-12-21T00:00:00"}' \
+            > "$R/restored/data/state/erasure/ledger.jsonl"
+          wc -l "$R/restored/data/state/erasure/ledger.jsonl"
+
+      - name: STEP D - the env the deploy path writes, rewritten to this root
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, secrets
+          R = os.environ['R']
+          src = R + '/restored/env/run-api.env'
+          salt = secrets.token_hex(16)
+          h = hashlib.pbkdf2_hmac('sha256', b'replay-owner-password', bytes.fromhex(salt), 600000)
+          control = json.dumps({"owner": {"username": "replay-owner",
+                   "password_hash": "pbkdf2_sha256$600000$%s$%s" % (salt, h.hex())}})
+          out = []
+          for line in open(src):
+              line = line.rstrip('\n')
+              if line.startswith('MANA_VIVAHA_PERSISTENT_ROOT='):
+                  line = 'MANA_VIVAHA_PERSISTENT_ROOT=' + R + '/restored/data'
+              elif line.startswith('MANA_VIVAHA_STATE_DIR='):
+                  line = 'MANA_VIVAHA_STATE_DIR=' + R + '/restored/data/state'
+              elif line.startswith('TSAP_DB_FILE='):
+                  line = 'TSAP_DB_FILE=' + R + '/restored/data/state/data_db.json'
+              elif line.startswith('TSAP_TOKEN_VERSIONS_FILE='):
+                  line = 'TSAP_TOKEN_VERSIONS_FILE=' + R + '/restored/data/state/token_versions.json'
+              elif line.startswith('MANA_VIVAHA_MEDIA_DIR='):
+                  line = 'MANA_VIVAHA_MEDIA_DIR=' + R + '/restored/data/media'
+              elif line.startswith('VENDOR_POSTER_DIR='):
+                  line = 'VENDOR_POSTER_DIR=' + R + '/restored/data/posters'
+              elif line.startswith('CONTROL_ACCOUNTS_JSON='):
+                  line = 'CONTROL_ACCOUNTS_JSON=' + control
+              elif line.startswith('RELEASE_ID='):
+                  line = 'RELEASE_ID=' + os.environ['ART_SHA']
+              out.append(line)
+          open(R + '/run-api.env', 'w').write('\n'.join(out) + '\n')
+          print('\n'.join(l.split('=')[0] for l in out))
+          PY
+          chmod 600 "$R/run-api.env"
+          grep -c "^RELEASE_ID=$ART_SHA$" "$R/run-api.env"
+
+      - name: STEP E - the venv from the artefact's own requirements
+        run: |
+          set -euo pipefail
+          cd "$R"
+          curl -fsSL -o "release-$ART_SHA.tar.gz" \
+            "https://github.com/${{ github.repository }}/releases/download/$ART_TAG/release-$ART_SHA.tar.gz"
+          curl -fsSL -o "release-$ART_SHA.tar.gz.sha256" \
+            "https://github.com/${{ github.repository }}/releases/download/$ART_TAG/release-$ART_SHA.tar.gz.sha256"
+          sha256sum -c "release-$ART_SHA.tar.gz.sha256"
+          mkdir -p release-dd05420d
+          tar -xzf "release-$ART_SHA.tar.gz" -C release-dd05420d --strip-components=1
+          test -s release-dd05420d/BUILD_ID
+          cat release-dd05420d/BUILD_ID release-dd05420d/BUILD_SHA
+          python3 -m venv venv
+          ./venv/bin/pip install -q --upgrade pip
+          ./venv/bin/pip install -q -r release-dd05420d/backend/requirements.txt
+          ./venv/bin/python -c 'import fastapi, uvicorn; print("deps ok", fastapi.__version__, uvicorn.__version__)'
+
+      - name: STEP F - start both processes under pm2, from the artefact
+        run: |
+          set -euo pipefail
+          npm install -g pm2 >/dev/null 2>&1
+          BACK="$R/manavivaha-back-dd05420d"; FRONT="$R/manavivaha-front-dd05420d"
+          mkdir -p "$BACK" "$FRONT"
+          cp -a "$R/release-dd05420d/." "$FRONT/"
+          cp -a "$R/release-dd05420d/backend" "$BACK/backend"
+          install -m 600 "$R/run-api.env" "$BACK/run-api.env"
+          cd "$BACK"
+          set -a; . "$BACK/run-api.env"; set +a
+          pm2 start "$R/venv/bin/python" --name mv-back --interpreter none -- \
+            -m uvicorn backend.main:app --app-dir "$BACK/backend" --host 127.0.0.1 --port 8401 --no-access-log
+          cd "$FRONT"
+          PORT=3401 NODE_ENV=production HOSTNAME=127.0.0.1 BACKEND_URL=http://127.0.0.1:8401 \
+            pm2 start server.js --name mv-front
+          pm2 save
+          sleep 20
+          pm2 list
+          pm2 logs mv-back --lines 60 --nostream || true
+
+      - name: STEP G - prove it, and say what is not proved
+        run: |
+          set -euo pipefail
+          echo "=== /api/health (backend)"; curl -sS --max-time 20 http://127.0.0.1:8401/api/health | tee /tmp/api.json; echo
+          python3 -c "import json;d=json.load(open('/tmp/api.json'));assert d.get('service')=='manavivaha-api',d;assert d.get('release')==__import__('os').environ['ART_SHA'],d;print('API OK: service and release sha match the artefact')"
+          echo "=== /healthz (front)"; curl -sS --max-time 20 http://127.0.0.1:3401/healthz | tee /tmp/healthz.json; echo
+          python3 -c "import json;d=json.load(open('/tmp/healthz.json'));assert d.get('service')=='manavivaha-web',d;print('FRONT OK')"
+          echo "=== / (front)"; curl -s -o /dev/null -w 'code=%{http_code} bytes=%{size_download}\n' --max-time 30 http://127.0.0.1:3401/
+          echo "=== store after the boot replay (the ledger must have removed TSAP90002)"
+          python3 - <<'PY'
+          import json, os
+          R = os.environ['R']
+          d = json.load(open(R + '/restored/data/state/data_db.json'))
+          ids = sorted(u.get('tsap_id') for u in d['users'])
+          print("users now:", len(d['users']), ids)
+          assert 'TSAP90002' not in ids, "the erasure ledger was not replayed"
+          assert 'TSAP90001' in ids, "the living member was removed"
+          print("LEDGER REPLAY OK: the erased member is gone and the living one remains")
+          PY
+          echo "=== NOT TESTED on this runner, and not claimed:"
+          echo "  - cloud-init (no first-boot on a runner)"
+          echo "  - systemd as PID 1 (pm2 started directly; no init)"
+          echo "  - a real certificate (no public name or address)"
+          echo "  - a reboot (no kernel boot of ours)"
