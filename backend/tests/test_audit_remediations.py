@@ -166,8 +166,16 @@ def test_verification_refresh_requires_the_profile_owner() -> None:
     M.DB_USERS.extend([target, other])
     M._reindex_users()
 
-    anon_real = CLIENT.post("/api/verify/request", json={"tsap_id": target["tsap_id"], "kind": "phone"})
-    anon_fake = CLIENT.post("/api/verify/request", json={"tsap_id": "MV-NO-SUCH-MEMBER", "kind": "phone"})
+    # A FRESH client, not the shared CLIENT: the module-level CLIENT's cookie jar already
+    # carries a member session by the time this test runs (an earlier test in this file
+    # signs in), and a request that carries a session is a cookie session, so it meets the
+    # CSRF gate and gets 403 csrf_required before the route's own auth check can answer
+    # 401. Clearing the jar instead would work but would reach into another test's state;
+    # a new client is genuinely anonymous and leaves the shared one alone. Both legs use
+    # it, so they still cannot drift apart.
+    anon_client = TestClient(M.app)
+    anon_real = anon_client.post("/api/verify/request", json={"tsap_id": target["tsap_id"], "kind": "phone"})
+    anon_fake = anon_client.post("/api/verify/request", json={"tsap_id": "MV-NO-SUCH-MEMBER", "kind": "phone"})
     assert anon_real.status_code == 401
     # An unauthenticated caller must not be able to tell a real member id from a
     # fabricated one. The route used to look the profile up before it authorised the
