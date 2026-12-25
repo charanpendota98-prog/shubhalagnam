@@ -97,11 +97,25 @@ test("the declared per-shard seconds match their buckets and are balanced", () =
   for (const [shard, files] of Object.entries(manifest.buckets)) {
     const sum = files.reduce((total, file) => total + (seconds[file] ?? NaN), 0);
     assert.ok(Number.isFinite(sum), `shard ${shard} has a file with no measured seconds, so the split has an estimate in it`);
+    // Exact, not approximate. declared_seconds is a second copy of a number file_seconds already
+    // holds, and a copy allowed to drift by "a few seconds" is a copy nobody can trust: the
+    // tolerance is what let a hand-written total disagree with its own bucket while the guard
+    // stayed green. Recompute instead of editing - scripts/visual-shards-totals.mjs --write.
     assert.ok(
-      Math.abs(sum - declared[shard]) <= files.length,
-      `shard ${shard} declares ${declared[shard]}s but its files measure ${sum.toFixed(1)}s`,
+      Math.abs(sum - declared[shard]) < 1e-9,
+      `shard ${shard} declares ${declared[shard]}s but its files sum to ${sum.toFixed(1)}s. ` +
+        "declared_seconds must be the exact sum of its bucket: run " +
+        "`node scripts/visual-shards-totals.mjs --write` rather than editing the total by hand",
     );
   }
+  const total = manifest.total_seconds;
+  assert.equal(typeof total, "number", "visual-shards.json must carry total_seconds");
+  const summed = Object.values(seconds).reduce((sum, value) => sum + value, 0);
+  assert.ok(
+    Math.abs(summed - total) < 1e-9,
+    `total_seconds says ${total}s but file_seconds sums to ${summed.toFixed(1)}s - the same copy ` +
+      "of a number, so the same rule: recompute it with scripts/visual-shards-totals.mjs --write",
+  );
   const values = Object.values(declared).map(Number);
   const ratio = Math.max(...values) / Math.min(...values);
   assert.ok(
