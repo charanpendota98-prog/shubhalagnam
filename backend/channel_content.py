@@ -237,8 +237,11 @@ def perfect_description(key: str, ch: Dict | None = None) -> str:
         en, te = ch["cluster_en"], ch["cluster_te"]
         mem = " • ".join((ch.get("members") or [])[:5])
         who = ("Brides" if key.endswith("_bride") else "Grooms" if key.endswith("_groom") else "Brides + Grooms")
-        body = ("%s — %s (%s). Sub-castes: %s. Profiles are member-submitted; details are not independently verified."
-                % (te, en, who, mem))
+        # A community with no listed sub-communities says nothing rather than
+        # "Sub-castes: ." - the Muslim and Christian rows have no sub-list yet.
+        subs = (" Sub-castes: %s." % mem) if mem else ""
+        body = ("%s — %s (%s).%s Profiles are member-submitted; details are not independently verified."
+                % (te, en, who, subs))
     elif key in REGION_TITLE:
         body = ("%s — %s. Regional directory for member-submitted profiles. Personal details are not independently verified; "
                 "availability and posting frequency may vary." % (REGION_TITLE[key][0], REGION_TITLE[key][1]))

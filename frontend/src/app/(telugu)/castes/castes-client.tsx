@@ -47,7 +47,8 @@ const LINK_TABS: DirectoryTab<"ALL" | "TELEGRAM" | "WHATSAPP">[] = [
   { key: "WHATSAPP", en: "WhatsApp channel listed", te: "WhatsApp ఛానల్ లింక్ ఉంది" },
 ];
 
-type ReligionFilter = "ALL" | "Hindu" | "Muslim" | "Christian";
+type Religion = "Hindu" | "Muslim" | "Christian";
+type ReligionFilter = "ALL" | Religion;
 
 const RELIGION_TABS: DirectoryTab<ReligionFilter>[] = [
   { key: "ALL", en: "All religions", te: "అన్ని మతాలు" },
@@ -60,7 +61,15 @@ type CasteDisplayCard = {
   key: string;
   teluguName: string;
   englishName: string;
-  category: CommunityCategory;
+  /* Blank for the Muslim and Christian rows: the OC/BC/SC/ST vocabulary is a
+     reservation classification and none of those four values describes these
+     communities honestly. A blank badge is a gap; "OTHER" would be an invented
+     answer about people who are not "other". */
+  category?: CommunityCategory;
+  religion: Religion;
+  /* False when no community channel is configured for this listing. The card
+     says so instead of showing two links to nothing. */
+  hasChannel: boolean;
   subcastes: string[];
   matchQuery: string;
   route: CasteInfo;
@@ -69,7 +78,11 @@ type CasteDisplayCard = {
 type CommunityMetadata = {
   englishName: string;
   teluguName: string;
-  category: CommunityCategory;
+  category?: CommunityCategory;
+  /* A listing's religion. The channel registry has no religion field and the
+     generated record has none, so the page holds it here. Absent means Hindu,
+     which is what the registry-backed caste listings are. */
+  religion?: Religion;
   casteLookup?: string;
   matchQuery?: string;
 };
@@ -77,6 +90,27 @@ type CommunityMetadata = {
 // Presentation labels supplement the canonical channel registry. All route
 // slugs and external destinations below are derived from that registry.
 const COMMUNITY_METADATA: Record<string, CommunityMetadata> = {
+  /* Muslim and Christian listings, 25 December 2026. No channel is configured for
+     any of them yet, so hasChannel is false and the card says so. The religion is
+     here because the registry has no religion field and the generated record has
+     none. Telugu spellings and their sources are in muslim-christian-names-table.md
+     - every one is a state BC list, Telugu Wikipedia, or Telugu press, and none is
+     a transliteration of the English. No category: the OC/BC/SC/ST vocabulary does
+     not describe these communities, and a blank is honest where "OTHER" is not. */
+  chaush: { englishName: "Chaush", teluguName: "చౌష్", religion: "Muslim", matchQuery: "Chaush" },
+  dudekula: { englishName: "Dudekula", teluguName: "దూదేకుల", religion: "Muslim", matchQuery: "Dudekula" },
+  labbai: { englishName: "Labbai", teluguName: "లబ్బాయి", religion: "Muslim", matchQuery: "Labbai" },
+  mughal: { englishName: "Mughal", teluguName: "మొఘల్", religion: "Muslim", matchQuery: "Mughal" },
+  pathan: { englishName: "Pathan", teluguName: "పఠాన్", religion: "Muslim", matchQuery: "Pathan" },
+  qureshi: { englishName: "Qureshi", teluguName: "ఖురేషి", religion: "Muslim", matchQuery: "Qureshi" },
+  sheikh: { englishName: "Sheikh", teluguName: "షేక్", religion: "Muslim", matchQuery: "Sheikh" },
+  siddi: { englishName: "Siddi", teluguName: "సిద్ధి", religion: "Muslim", matchQuery: "Siddi" },
+  syed: { englishName: "Syed", teluguName: "సయ్యద్", religion: "Muslim", matchQuery: "Syed" },
+  christian_converted: { englishName: "Converted Christian", teluguName: "మతం మారిన క్రైస్తవులు", religion: "Christian", matchQuery: "Converted Christian" },
+  christian_kamma: { englishName: "Kamma (Christian)", teluguName: "కమ్మ (క్రైస్తవ)", religion: "Christian", matchQuery: "Kamma" },
+  christian_madiga: { englishName: "Madiga (Christian)", teluguName: "మాదిగ (క్రైస్తవ)", religion: "Christian", matchQuery: "Madiga" },
+  christian_mala: { englishName: "Mala (Christian)", teluguName: "మాల (క్రైస్తవ)", religion: "Christian", matchQuery: "Mala" },
+  christian_reddy: { englishName: "Reddy (Christian)", teluguName: "రెడ్డి (క్రైస్తవ)", religion: "Christian", matchQuery: "Reddy" },
   reddy: { englishName: "Reddy", teluguName: "రెడ్డి", category: "OC", casteLookup: "Reddy", matchQuery: "Reddy" },
   kamma: { englishName: "Kamma", teluguName: "కమ్మ", category: "OC", casteLookup: "Kamma", matchQuery: "Kamma" },
   kapu: { englishName: "Kapu / Balija / Telaga", teluguName: "కాపు / బలిజ / తెలగ", category: "OC", casteLookup: "Kapu", matchQuery: "Kapu, Balija, Telaga" },
@@ -140,7 +174,9 @@ const EXTENDED_COMMUNITIES: CasteDisplayCard[] = CASTES.map((route) => {
     route,
     englishName,
     teluguName: metadata?.teluguName || teluguNameFromChannelDescription(route.desc) || CASTE_TELUGU[casteLookup] || route.name,
-    category: metadata?.category || "OTHER",
+    category: metadata?.category,
+    religion: metadata?.religion || "Hindu",
+    hasChannel: Boolean(route.bride?.link || route.groom?.link || route.bride?.username || route.groom?.username),
     subcastes: CASTE_SUBCASTES[casteLookup] || [],
     matchQuery: metadata?.matchQuery ?? englishName,
   };
@@ -148,9 +184,12 @@ const EXTENDED_COMMUNITIES: CasteDisplayCard[] = CASTES.map((route) => {
 
 /** Match a registration label to a hub only when a configured search alias,
  * registration parent, or listed sub-community explicitly connects them. */
-function hubForRegistrationOption(englishName: string): CasteDisplayCard | undefined {
+function hubForRegistrationOption(englishName: string, religion: Religion = "Hindu"): CasteDisplayCard | undefined {
   const normalizedName = englishName.trim().toLocaleLowerCase("en").replace(/\s+/g, " ");
   return EXTENDED_COMMUNITIES.find((hub) => {
+    /* Religion first: a Christian Kamma must never be handed the Hindu Kamma
+       listing, and the two rows share a name on purpose. */
+    if (hub.religion !== religion) return false;
     const metadata = COMMUNITY_METADATA[hub.key];
     const labels = [
       metadata?.englishName,
@@ -193,14 +232,15 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
       const matchesQuery = !q || [c.englishName, c.teluguName, c.route.name, ...c.subcastes]
         .some((value) => value.toLowerCase().includes(q));
       const matchesCat = selectedCat === "ALL" || c.category === selectedCat;
+      const matchesReligion = selectedReligion === "ALL" || c.religion === selectedReligion;
       const matchesLetter = selectedLetter === "ALL" || c.englishName.trim().charAt(0).toUpperCase() === selectedLetter;
       const links = [channelLinks(c.route.bride?.key, channelDirectory), channelLinks(c.route.groom?.key, channelDirectory)];
       const matchesLink = selectedLink === "ALL"
         || (selectedLink === "TELEGRAM" && links.some((link) => Boolean(link.telegram)))
         || (selectedLink === "WHATSAPP" && links.some((link) => Boolean(link.whatsapp)));
-      return matchesQuery && matchesCat && matchesLink && matchesLetter;
+      return matchesQuery && matchesCat && matchesLink && matchesLetter && matchesReligion;
     });
-  }, [search, selectedCat, selectedLink, selectedLetter, channelDirectory]);
+  }, [search, selectedCat, selectedLink, selectedLetter, selectedReligion, channelDirectory]);
 
   const filteredRegistrationOptions = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -230,6 +270,7 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
   const resultCount = directoryMode === "HUBS" ? filteredCastes.length : filteredRegistrationOptions.length;
   const resultTotal = directoryMode === "HUBS" ? EXTENDED_COMMUNITIES.length : REGISTRATION_COMMUNITIES.length;
   const hasActiveFilters = Boolean(search.trim()) || selectedLetter !== "ALL"
+    || selectedReligion !== "ALL"
     || (directoryMode === "HUBS" && (selectedCat !== "ALL" || selectedLink !== "ALL"));
 
   /* The registration list is the only view that covers every tradition, so the empty state
@@ -435,6 +476,29 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
             </div>
           )}
 
+          {directoryMode === "HUBS" ? (
+            <div className="mt-4 rounded-2xl border border-slate-100 bg-slate-50 px-3 py-2.5">
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label={te ? "మతం ప్రకారం వడపోత" : "Filter by religion"}>
+                {RELIGION_TABS.map((tab) => {
+                  const count = tab.key === "ALL"
+                    ? EXTENDED_COMMUNITIES.length
+                    : EXTENDED_COMMUNITIES.filter((item) => item.religion === tab.key).length;
+                  return (
+                    <button
+                      type="button"
+                      key={tab.key}
+                      aria-pressed={selectedReligion === tab.key}
+                      onClick={() => setSelectedReligion(tab.key)}
+                      className={`min-h-10 rounded-full border px-3 py-2 text-[11px] font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon ${selectedReligion === tab.key ? "border-transparent bg-[#7A0C2E] text-white shadow-sm" : "border-slate-200 bg-white text-slate-700 hover:border-maroon/40 hover:bg-amber-50"}`}
+                    >
+                      {te ? tab.te : tab.en} <span className="opacity-75">{count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
           <div className="mt-4 border-t border-slate-100 pt-3">
             <div className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-500">{te ? "అక్షరం ద్వారా వడపోత" : "Filter alphabetically"}</div>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label={te ? "అక్షర క్రమ వడపోత" : "Alphabetical community filter"}>
@@ -515,6 +579,11 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
                         ? (te ? `${c.subcastes.length} ఉపసమాజ ఎంపికలు` : `${c.subcastes.length} sub-community options`)
                         : (te ? "స్వయంగా పేరు చెప్పుకోవచ్చు" : "Self-described name supported")}
                     </p>
+                    {!c.hasChannel ? (
+                      <p className="mt-0.5 text-[10px] font-bold text-amber-700">
+                        {te ? "ఇంకా సమాజం ఛానల్ లేదు" : "No community channel yet"}
+                      </p>
+                    ) : null}
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
                     <Link href={`/castes/${buildSlug(c.key, "bride")}`} className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-gradient-to-r from-[#7A0C2E] to-[#A0143A] px-3 text-[11px] font-extrabold text-white shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon">
@@ -537,8 +606,9 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
           <>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {(castesFiltered ? filteredRegistrationOptions : paginate(filteredRegistrationOptions, regPage, CASTES_PAGE_SIZE).items).map((community, i) => {
-              // A Hindu hub must not be offered to a Muslim or Christian entry that shares a name.
-              const relatedHub = community.religion === "Hindu" ? hubForRegistrationOption(community.en) : undefined;
+              // Religion-matched: a Christian Kamma must not be offered the Hindu Kamma hub,
+              // and the Muslim and Christian listings are real rows now, so they can be offered.
+              const relatedHub = hubForRegistrationOption(community.en, community.religion as Religion);
               const isSelfDescribed = community.en === OTHER_COMMUNITY_OPTION;
               const matchesHref = isSelfDescribed ? "/matches" : `/matches?caste=${encodeURIComponent(community.en)}`;
               return (

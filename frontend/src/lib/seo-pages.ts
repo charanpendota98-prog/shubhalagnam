@@ -93,12 +93,11 @@ function casteDisplayName(key: string, channelName: string): string {
   return key.replace(/_/g, " ").replace(/\b\w/g, (m) => m.toUpperCase());
 }
 
-/* Every record below comes from the L3_CASTE tier of the channel registry, and every
-   channel in that tier is Hindu. So the religion is set HERE, once, rather than on 38
-   records: the day the list stops being Hindu-only, this is the one line that changes,
-   and the records that are not Hindu cannot be introduced by forgetting a field on each
-   one. Nothing else about the record set moves with it. */
-const HUB_RELIGION: Religion = "Hindu";
+/* The registry carries no religion field, and the record below does not either:
+   a listing's religion is a presentation fact, held in the page's community
+   metadata next to the category and the Telugu name. It is not asserted here,
+   because a constant cannot be right for a list that is no longer Hindu-only -
+   that was the bug this replaces. */
 
 export const CASTES: CasteInfo[] = casteKeysInOrder().map((key) => {
   const bride = channelForCaste(key, "bride");
@@ -108,7 +107,6 @@ export const CASTES: CasteInfo[] = casteKeysInOrder().map((key) => {
   const name = casteDisplayName(key, base.name);
   return {
     key,
-    religion: HUB_RELIGION,
     name,
     full: `${name} Matrimony`,
     split: channelSplit(key),

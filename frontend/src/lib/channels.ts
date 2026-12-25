@@ -16,7 +16,7 @@ export type Channel = {
   externalStatusChecked: boolean;
 };
 
-export const CHANNEL_STATS = {"total": 85, "routing_eligible": 0, "not_routing_eligible": 85, "by_tier": {"L1_REGION": 5, "L2_RELIGION": 4, "L3_CASTE": 76}, "site": "https://manavivaha.in", "external_status_checked": false} as const;
+export const CHANNEL_STATS = {"total": 113, "routing_eligible": 0, "not_routing_eligible": 113, "by_tier": {"L1_REGION": 5, "L2_RELIGION": 4, "L3_CASTE": 104}, "site": "https://manavivaha.in", "external_status_checked": false} as const;
 
 export const CHANNEL_TIERS = [
   {
@@ -38,7 +38,7 @@ export const CHANNEL_TIERS = [
     "label": "Community-wise",
     "label_te": "సమాజాల వారీగా",
     "hint": "Selected community directory entries",
-    "count": 76
+    "count": 104
   }
 ] as const;
 
@@ -1279,7 +1279,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "బెస్త • గంగపుత్ర — Bestha • Gangaputra (Brides). Sub-castes: Bestha • Bestalu • Gangaputra • Gangavar • Gundla • Jalari (Bestha). Profiles are member-submitted; details are not independently verified.",
+    "desc": "బెస్త • గంగపుత్ర — Bestha • Gangaputra (Brides). Sub-castes: Bestha • Bestalu • Gangaputra • Gangavar • Gundla. Profiles are member-submitted; details are not independently verified.",
     "hashtags": [
       "#BesthaGangaputra",
       "#Bride",
@@ -1298,7 +1298,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "బెస్త • గంగపుత్ర — Bestha • Gangaputra (Grooms). Sub-castes: Bestha • Bestalu • Gangaputra • Gangavar • Gundla • Jalari (Bestha). Profiles are member-submitted; details are not independently verified.",
+    "desc": "బెస్త • గంగపుత్ర — Bestha • Gangaputra (Grooms). Sub-castes: Bestha • Bestalu • Gangaputra • Gangavar • Gundla. Profiles are member-submitted; details are not independently verified.",
     "hashtags": [
       "#BesthaGangaputra",
       "#Groom",
@@ -1650,6 +1650,538 @@ export const ALL_CHANNELS: Channel[] = [
     "wave": 4,
     "routingEligible": false,
     "externalStatusChecked": false
+  },
+  {
+    "key": "c_chaush_bride",
+    "tier": "L3_CASTE",
+    "name": "Chaush Brides | చౌష్ వధువులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "చౌష్ — Chaush (Brides). Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#Chaush",
+      "#Bride",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
+  },
+  {
+    "key": "c_chaush_groom",
+    "tier": "L3_CASTE",
+    "name": "Chaush Grooms | చౌష్ వరులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "చౌష్ — Chaush (Grooms). Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#Chaush",
+      "#Groom",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
+  },
+  {
+    "key": "c_dudekula_bride",
+    "tier": "L3_CASTE",
+    "name": "Dudekula Brides | దూదేకుల వధువులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "దూదేకుల — Dudekula (Brides). Sub-castes: Laddaf • Noorbasha • Pinjari. Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#Dudekula",
+      "#Bride",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
+  },
+  {
+    "key": "c_dudekula_groom",
+    "tier": "L3_CASTE",
+    "name": "Dudekula Grooms | దూదేకుల వరులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "దూదేకుల — Dudekula (Grooms). Sub-castes: Laddaf • Noorbasha • Pinjari. Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#Dudekula",
+      "#Groom",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
+  },
+  {
+    "key": "c_labbai_bride",
+    "tier": "L3_CASTE",
+    "name": "Labbai Brides | లబ్బాయి వధువులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "లబ్బాయి — Labbai (Brides). Sub-castes: Labbi. Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#Labbai",
+      "#Bride",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
+  },
+  {
+    "key": "c_labbai_groom",
+    "tier": "L3_CASTE",
+    "name": "Labbai Grooms | లబ్బాయి వరులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "లబ్బాయి — Labbai (Grooms). Sub-castes: Labbi. Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#Labbai",
+      "#Groom",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
+  },
+  {
+    "key": "c_mughal_bride",
+    "tier": "L3_CASTE",
+    "name": "Mughal Brides | మొఘల్ వధువులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "మొఘల్ — Mughal (Brides). Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#Mughal",
+      "#Bride",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
+  },
+  {
+    "key": "c_mughal_groom",
+    "tier": "L3_CASTE",
+    "name": "Mughal Grooms | మొఘల్ వరులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "మొఘల్ — Mughal (Grooms). Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#Mughal",
+      "#Groom",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
+  },
+  {
+    "key": "c_pathan_bride",
+    "tier": "L3_CASTE",
+    "name": "Pathan Brides | పఠాన్ వధువులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "పఠాన్ — Pathan (Brides). Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#Pathan",
+      "#Bride",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
+  },
+  {
+    "key": "c_pathan_groom",
+    "tier": "L3_CASTE",
+    "name": "Pathan Grooms | పఠాన్ వరులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "పఠాన్ — Pathan (Grooms). Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#Pathan",
+      "#Groom",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
+  },
+  {
+    "key": "c_qureshi_bride",
+    "tier": "L3_CASTE",
+    "name": "Qureshi Brides | ఖురేషి వధువులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "ఖురేషి — Qureshi (Brides). Sub-castes: Khasab. Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#Qureshi",
+      "#Bride",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
+  },
+  {
+    "key": "c_qureshi_groom",
+    "tier": "L3_CASTE",
+    "name": "Qureshi Grooms | ఖురేషి వరులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "ఖురేషి — Qureshi (Grooms). Sub-castes: Khasab. Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#Qureshi",
+      "#Groom",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
+  },
+  {
+    "key": "c_sheikh_bride",
+    "tier": "L3_CASTE",
+    "name": "Sheikh Brides | షేక్ వధువులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "షేక్ — Sheikh (Brides). Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#Sheikh",
+      "#Bride",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
+  },
+  {
+    "key": "c_sheikh_groom",
+    "tier": "L3_CASTE",
+    "name": "Sheikh Grooms | షేక్ వరులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "షేక్ — Sheikh (Grooms). Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#Sheikh",
+      "#Groom",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
+  },
+  {
+    "key": "c_siddi_bride",
+    "tier": "L3_CASTE",
+    "name": "Siddi Brides | సిద్ధి వధువులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "సిద్ధి — Siddi (Brides). Sub-castes: Habshi • Yaba. Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#Siddi",
+      "#Bride",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
+  },
+  {
+    "key": "c_siddi_groom",
+    "tier": "L3_CASTE",
+    "name": "Siddi Grooms | సిద్ధి వరులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "సిద్ధి — Siddi (Grooms). Sub-castes: Habshi • Yaba. Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#Siddi",
+      "#Groom",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
+  },
+  {
+    "key": "c_syed_bride",
+    "tier": "L3_CASTE",
+    "name": "Syed Brides | సయ్యద్ వధువులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "సయ్యద్ — Syed (Brides). Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#Syed",
+      "#Bride",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
+  },
+  {
+    "key": "c_syed_groom",
+    "tier": "L3_CASTE",
+    "name": "Syed Grooms | సయ్యద్ వరులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "సయ్యద్ — Syed (Grooms). Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#Syed",
+      "#Groom",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
+  },
+  {
+    "key": "c_christian_converted_bride",
+    "tier": "L3_CASTE",
+    "name": "Converted Christian Brides | మతం మారిన క్రైస్తవులు వధువులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "మతం మారిన క్రైస్తవులు — Converted Christian (Brides). Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#ChristianConverted",
+      "#Bride",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
+  },
+  {
+    "key": "c_christian_converted_groom",
+    "tier": "L3_CASTE",
+    "name": "Converted Christian Grooms | మతం మారిన క్రైస్తవులు వరులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "మతం మారిన క్రైస్తవులు — Converted Christian (Grooms). Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#ChristianConverted",
+      "#Groom",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
+  },
+  {
+    "key": "c_christian_kamma_bride",
+    "tier": "L3_CASTE",
+    "name": "Kamma (Christian) Brides | కమ్మ (క్రైస్తవ) వధువులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "కమ్మ (క్రైస్తవ) — Kamma (Christian) (Brides). Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#ChristianKamma",
+      "#Bride",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
+  },
+  {
+    "key": "c_christian_kamma_groom",
+    "tier": "L3_CASTE",
+    "name": "Kamma (Christian) Grooms | కమ్మ (క్రైస్తవ) వరులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "కమ్మ (క్రైస్తవ) — Kamma (Christian) (Grooms). Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#ChristianKamma",
+      "#Groom",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
+  },
+  {
+    "key": "c_christian_madiga_bride",
+    "tier": "L3_CASTE",
+    "name": "Madiga (Christian) Brides | మాదిగ (క్రైస్తవ) వధువులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "మాదిగ (క్రైస్తవ) — Madiga (Christian) (Brides). Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#ChristianMadiga",
+      "#Bride",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
+  },
+  {
+    "key": "c_christian_madiga_groom",
+    "tier": "L3_CASTE",
+    "name": "Madiga (Christian) Grooms | మాదిగ (క్రైస్తవ) వరులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "మాదిగ (క్రైస్తవ) — Madiga (Christian) (Grooms). Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#ChristianMadiga",
+      "#Groom",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
+  },
+  {
+    "key": "c_christian_mala_bride",
+    "tier": "L3_CASTE",
+    "name": "Mala (Christian) Brides | మాల (క్రైస్తవ) వధువులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "మాల (క్రైస్తవ) — Mala (Christian) (Brides). Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#ChristianMala",
+      "#Bride",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
+  },
+  {
+    "key": "c_christian_mala_groom",
+    "tier": "L3_CASTE",
+    "name": "Mala (Christian) Grooms | మాల (క్రైస్తవ) వరులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "మాల (క్రైస్తవ) — Mala (Christian) (Grooms). Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#ChristianMala",
+      "#Groom",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
+  },
+  {
+    "key": "c_christian_reddy_bride",
+    "tier": "L3_CASTE",
+    "name": "Reddy (Christian) Brides | రెడ్డి (క్రైస్తవ) వధువులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "రెడ్డి (క్రైస్తవ) — Reddy (Christian) (Brides). Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#ChristianReddy",
+      "#Bride",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
+  },
+  {
+    "key": "c_christian_reddy_groom",
+    "tier": "L3_CASTE",
+    "name": "Reddy (Christian) Grooms | రెడ్డి (క్రైస్తవ) వరులు",
+    "username": "",
+    "link": "",
+    "deepLink": "",
+    "whatsappLink": "",
+    "desc": "రెడ్డి (క్రైస్తవ) — Reddy (Christian) (Grooms). Profiles are member-submitted; details are not independently verified.",
+    "hashtags": [
+      "#ChristianReddy",
+      "#Groom",
+      "#TS",
+      "#AP"
+    ],
+    "wave": 5,
+    "routingEligible": false,
+    "externalStatusChecked": false
   }
 ];
 
@@ -1660,23 +2192,31 @@ export const CASTE_OPTIONS: string[] = [
   "Bestha • Gangaputra",
   "Boya • Valmiki",
   "Brahmin",
+  "Chaush",
+  "Converted Christian",
   "Dasari",
+  "Dudekula",
   "Gandla • Telikula",
   "Gavara",
   "Goud",
   "Jangam • Lingayat",
   "Kamma",
+  "Kamma (Christian)",
   "Kapu • Balija • Telaga",
   "Koya • Gond",
   "Kummari",
   "Kuruma",
+  "Labbai",
   "Lambada • Banjara (ST)",
   "Madiga",
+  "Madiga (Christian)",
   "Mala",
+  "Mala (Christian)",
   "Marathi • Odia • Bengali",
   "Marwari • Gujarati • Punjabi",
   "Medari • Medara",
   "Mudiraj • Tenugollu",
+  "Mughal",
   "Munnuru Kapu",
   "Nayee Brahmin • Mangali",
   "Open",
@@ -1684,10 +2224,16 @@ export const CASTE_OPTIONS: string[] = [
   "Other SC Communities",
   "Other ST Communities",
   "Padmashali • Devanga (Weavers)",
+  "Pathan",
   "Perika",
+  "Qureshi",
   "Rajaka",
   "Raju • Kshatriya",
   "Reddy",
+  "Reddy (Christian)",
+  "Sheikh",
+  "Siddi",
+  "Syed",
   "Uppara • Sagara",
   "Vaddera • Odde",
   "Velama",

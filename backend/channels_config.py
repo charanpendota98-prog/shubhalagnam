@@ -5,14 +5,20 @@ Profile routing policy and channel directory registry.
 Idi single source of truth: backend, bot, website anni ikkada nunchi chaduvutayi.
 Routing is disabled unless an exact Telegram destination is explicitly configured. Registry metadata does not check availability or bot permissions.
 
-LEVELS (CURRENT CHANNEL REGISTRY — 64 listings):
-  L0 OFFICIAL   — 1  (brand hub)
-  L1 REGION     — 5  (TS, AP and other-region listings)
-  L2 RELIGION   — 5  (religion/community directory listings)
-  L3 CASTE      — 45 (selected community-specific channel listings)
-  L4 SPECIAL    — 8  (additional member/profile categories)
+LEVELS (CURRENT CHANNEL REGISTRY — 131 entries, 113 public listings):
+  tier          registry  public   what it is
+  L0 OFFICIAL         1       0   brand hub (kept for routing, not a directory row)
+  L1 REGION           5       5   TS, AP and other-region listings
+  L2 RELIGION        13       4   religion/community directory listings
+  L3 CASTE           76     104   community-specific listings (76 Hindu, 28 Muslim/Christian)
+  L4 SPECIAL          8       0   additional member/profile categories
   ---------------------------------------------------------------
-  TOTAL         — 64 channels (catalogue includes distinct user-provided community destinations)
+  TOTAL             131     113
+
+These numbers are checked against public_channel_stats() by
+backend/test_caste_directory_rows.py, so a docstring that disagrees with its own
+generator fails the suite instead of misleading the next reader. When this block
+changes, change the numbers in the same commit.
 
 IMPORTANT RULES:
   * Only an explicitly configured destination can be used for routing.
@@ -259,7 +265,7 @@ CASTE_CLUSTERS: List[Dict] = [
      "members": ["Velama", "Padma Velama", "Koppula Velama"]},
     {"key": "brahmin", "en": "Brahmin", "te": "బ్రాహ్మణ", "category": "OC", "split": True, "wave": 2,
      "members": ["Vaidiki Brahmin", "Niyogi Brahmin", "Sistla", "Dravida Brahmin", "Iyer"]},
-    {"key": "vysya", "en": "Arya Vysya • Komati", "te": "వైశ్య • కోమటి", "category": "OC", "split": True, "wave": 2,
+    {"key": "vysya", "en": "Arya Vysya • Komati", "te": "ఆర్య వైశ్య • కోమటి", "category": "OC", "split": True, "wave": 2,
      "members": ["Arya Vysya", "Komati", "Komti", "Vaishya", "Sadhu Chetty"]},
     {"key": "yadava_goud", "en": "Yadava • Golla", "te": "యాదవ • గొల్ల", "category": "BC", "split": True,
      "wave": 2, "members": ["Yadav", "Yadava", "Golla", "Golla (Yadava)"]},
@@ -278,9 +284,9 @@ CASTE_CLUSTERS: List[Dict] = [
     {"key": "padmashali_weavers", "en": "Padmashali • Devanga (Weavers)", "te": "పద్మశాలి • దేవాంగ",
      "category": "BC", "split": True, "wave": 3,
      "members": ["Padmashali", "Padmasali", "Sali", "Pattusali", "Thogata", "Devanga", "Devanga Chettiar"]},
-    {"key": "mudiraj", "en": "Mudiraj • Tenugollu", "te": "ముదిరాజ • తెనుగొల్ల", "category": "BC", "split": True,
+    {"key": "mudiraj", "en": "Mudiraj • Tenugollu", "te": "ముదిరాజ్ • తెనుగొల్లు", "category": "BC", "split": True,
      "wave": 3, "members": ["Mudiraj", "Mudiraju", "Mutrasi", "Tenugollu"]},
-    {"key": "goud", "en": "Goud", "te": "గౌడ", "category": "BC", "split": True,
+    {"key": "goud", "en": "Goud", "te": "గౌడ్", "category": "BC", "split": True,
      "wave": 3, "members": ["Goud", "Gouda", "Ediga", "Gamalla", "Idiga", "Goundla", "Kalalee"]},
     {"key": "kuruma", "en": "Kuruma", "te": "కురుమ", "category": "BC", "split": True,
      "wave": 3, "members": ["Kuruma", "Kuruba", "Kuruba (Golla)", "Kuruva", "Gorrela"]},
@@ -292,12 +298,12 @@ CASTE_CLUSTERS: List[Dict] = [
      "wave": 3, "members": ["Perika"]},
     {"key": "lambada_banjara", "en": "Lambada • Banjara (ST)", "te": "లంబాడి • బంజారా", "category": "ST",
      "split": True, "wave": 3, "members": ["Lambada", "Lambadi", "Banjara", "Lambani", "Sugali"]},
-    {"key": "others_bc", "en": "Other BC Communities", "te": "ఇతర BC కులాలు", "category": "BC", "split": True,
+    {"key": "others_bc", "en": "Other BC Communities", "te": "ఇతర BC సమాజాలు", "category": "BC", "split": True,
      "wave": 3, "members": ["Salivahana", "Gandla", "Telikula", "Uppara", "Sagara", "Vaddera", "Odde",
                             "Mangali", "Nayi-Brahmin", "Boya", "Valmiki", "Srisayana", "Segidi", "Gavara",
                             "Bestha", "Gangaputra", "Jalari", "Vadabalija", "Jangam", "Jogi", "Dasari",
                             "Bhatraju", "Kalinga", "Bondili", "Meru", "Are Katika", "Nakaralu", "Krishna Balija"]},
-    {"key": "others_sc", "en": "Other SC Communities", "te": "ఇతర SC కులాలు", "category": "SC", "split": True,
+    {"key": "others_sc", "en": "Other SC Communities", "te": "ఇతర SC సమాజాలు", "category": "SC", "split": True,
      "wave": 3, "members": ["Adi Andhra", "Adi Dravida", "Arundhatiya", "Relli", "Arwa Mala", "Samban", "Dandasi"]},
     {"key": "others_st", "en": "Other ST Communities", "te": "ఇతర ST తెగలు", "category": "ST", "split": True,
      "wave": 3, "members": ["Koya", "Koitur", "Gond", "Rajgond", "Naikpod", "Chenchu", "Bagata", "Konda Reddi",
@@ -316,9 +322,9 @@ CASTE_CLUSTERS: List[Dict] = [
     {"key": "gandla_telikula", "en": "Gandla • Telikula", "te": "గాండ్ల • తెలికుల", "category": "BC",
      "split": True, "wave": 4, "members": ["Gandla", "Ganika", "Telikula", "Telaga (Gandla)"]},
     {"key": "uppara_sagara", "en": "Uppara • Sagara", "te": "ఉప్పర • సాగర", "category": "BC", "split": True,
-     "wave": 4, "members": ["Uppara", "Sagara", "Uppara (Sagara)"]},
+     "wave": 4, "members": ["Uppara", "Sagara", "Chetti Uppara", "Uppara (Sagara)"]},
     {"key": "bestha_gangaputra", "en": "Bestha • Gangaputra", "te": "బెస్త • గంగపుత్ర", "category": "BC",
-     "split": True, "wave": 4, "members": ["Bestha", "Bestalu", "Gangaputra", "Gangavar", "Jalari (Bestha)"]},
+     "split": True, "wave": 4, "members": ["Bestha", "Bestalu", "Gangaputra", "Gangavar", "Gundla", "Jalari (Bestha)"]},
     {"key": "gavara", "en": "Gavara", "te": "గవర", "category": "BC", "split": True,
      "wave": 4, "members": ["Gavara", "Gavara (Balija)", "Gavara Komati"]},
     {"key": "jangam_lingayat", "en": "Jangam • Lingayat", "te": "జంగం • లింగాయత", "category": "BC",
@@ -342,6 +348,62 @@ CASTE_CLUSTERS: List[Dict] = [
     {"key": "neighbour_south", "en": "Vokkaliga • Nair • Nadar", "te": "వొక్కలిగ • నాయర్ • నాదార్",
      "category": "OC", "split": True, "wave": 4,
      "members": ["Vokkaliga", "Gowda (Vokkaliga)", "Nair", "Nadar", "Nadar (Tamil)"]},
+
+    # ---------------------------------------------------------------------
+    # Muslim and Christian community listings (25 December 2026).
+    #
+    # These fourteen have no destination and are not routed: username, link and
+    # WhatsApp stay blank, so `live` is False for every one of them and the public
+    # card says plainly that no community channel exists yet. A directory row
+    # without a destination is a deliberate state, not a missing one - the
+    # alternative was telling a Muslim or Christian member their community is not
+    # here while the registration field lists it.
+    #
+    # `category` is blank rather than "OTHER". The OC/BC/SC/ST vocabulary is a
+    # reservation classification, the state lists place these communities in
+    # BC-A/BC-B/BC-E and BC-C/BC-D, and a wrong category is worse than a blank
+    # one. Sourcing that vocabulary is its own pass; nothing here invents it.
+    #
+    # Names: the four Latin pairs the catalogue offered twice (Moghal/Mughal,
+    # Shaik/Sheikh, Sayyad/Syed, Labbi/Labbai) are one row each here, with the
+    # Telugu spelling a Telugu source prints. Sources per row are in
+    # muslim-christian-names-table.md; every one is a state BC list, Telugu
+    # Wikipedia, or Telugu press. Chaush is the thinnest of them and is marked so
+    # there.
+    #
+    # Christian rows are religion-qualified on purpose: a Christian Kamma family
+    # must not land on the Hindu Kamma listing, and in an unfiltered list the
+    # qualifier is what keeps the two rows honest. Denominations are a separate
+    # question at registration and are not directory rows - a CSI listing would
+    # cut across Mala, Madiga, Reddy and Converted Christian families.
+    {"key": "chaush", "en": "Chaush", "te": "చౌష్", "category": "", "split": True, "wave": 5,
+     "members": []},
+    {"key": "dudekula", "en": "Dudekula", "te": "దూదేకుల", "category": "", "split": True, "wave": 5,
+     "members": ["Laddaf", "Noorbasha", "Pinjari"]},
+    {"key": "labbai", "en": "Labbai", "te": "లబ్బాయి", "category": "", "split": True, "wave": 5,
+     "members": ["Labbi"]},
+    {"key": "mughal", "en": "Mughal", "te": "మొఘల్", "category": "", "split": True, "wave": 5,
+     "members": []},
+    {"key": "pathan", "en": "Pathan", "te": "పఠాన్", "category": "", "split": True, "wave": 5,
+     "members": []},
+    {"key": "qureshi", "en": "Qureshi", "te": "ఖురేషి", "category": "", "split": True, "wave": 5,
+     "members": ["Khasab"]},
+    {"key": "sheikh", "en": "Sheikh", "te": "షేక్", "category": "", "split": True, "wave": 5,
+     "members": []},
+    {"key": "siddi", "en": "Siddi", "te": "సిద్ధి", "category": "", "split": True, "wave": 5,
+     "members": ["Habshi", "Yaba"]},
+    {"key": "syed", "en": "Syed", "te": "సయ్యద్", "category": "", "split": True, "wave": 5,
+     "members": []},
+    {"key": "christian_converted", "en": "Converted Christian", "te": "మతం మారిన క్రైస్తవులు",
+     "category": "", "split": True, "wave": 5, "members": []},
+    {"key": "christian_kamma", "en": "Kamma (Christian)", "te": "కమ్మ (క్రైస్తవ)",
+     "category": "", "split": True, "wave": 5, "members": []},
+    {"key": "christian_madiga", "en": "Madiga (Christian)", "te": "మాదిగ (క్రైస్తవ)",
+     "category": "", "split": True, "wave": 5, "members": []},
+    {"key": "christian_mala", "en": "Mala (Christian)", "te": "మాల (క్రైస్తవ)",
+     "category": "", "split": True, "wave": 5, "members": []},
+    {"key": "christian_reddy", "en": "Reddy (Christian)", "te": "రెడ్డి (క్రైస్తవ)",
+     "category": "", "split": True, "wave": 5, "members": []},
 ]
 
 SPLIT_MAP: Dict[str, Dict[str, str]] = {}      # cluster key -> {"Bride": key, "Groom": key}
