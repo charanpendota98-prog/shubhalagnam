@@ -387,8 +387,15 @@ jobs:
           # restarts 15, and failed once catching it errored at restarts 16. A check that needs a
           # precondition must establish it and then say which state it got, not assume the state it
           # wants and call the other one a failure of the rebuild.
+          # ONE decision function, used here and proved by its own negative control below, so the
+          # branch that says "no" is exercised on purpose instead of waiting for the app to have a
+          # bad day. A green that only ever prints guard_tested=yes proves half of this step.
+          live_pid() {
+            case "$1" in ''|0|*[!0-9]*) echo no; return ;; esac
+            [ -d "/proc/$1" ] && echo yes || echo no
+          }
           GUARD_TESTED=no
-          if [ -d "/proc/$BACKPID" ]; then
+          if [ "$(live_pid "$BACKPID")" = yes ]; then
             echo "backend pid $BACKPID on the unquoted env"
             set +e
             python3 "$R/envguard.py" "$BACK/run-api.env" "/proc/$BACKPID/environ"
@@ -437,6 +444,15 @@ jobs:
           [ -d "/proc/$BACKPID" ] || { echo "REFUSED: no pid after restoring the quoted env"; pm2 list; exit 1; }
           python3 "$R/envguard.py" "$BACK/run-api.env" "/proc/$BACKPID/environ"
           echo "restored to the quoted env, guard green again"
+          echo "=== the no-branch of the control above, exercised on purpose rather than waited for"
+          # The no-branch is the one that used to abort the step. It is proved here against the same
+          # function the step uses, with three inputs whose answers are known: pm2's zero, a pid that
+          # is not running, and this shell's own pid. If the function ever stops being able to say
+          # no, this line fails instead of the branch quietly disappearing.
+          [ "$(live_pid 0)" = no ] || { echo "FAIL: live_pid called pm2's zero a live process"; exit 1; }
+          [ "$(live_pid 999999)" = no ] || { echo "FAIL: live_pid called a dead pid a live process"; exit 1; }
+          [ "$(live_pid "$$")" = yes ] || { echo "FAIL: live_pid cannot see a live pid, so it always says no"; exit 1; }
+          echo "NEGATIVE CONTROL 3 OK: live_pid says no to pm2's zero and to a dead pid, and yes to this shell - the no-branch is reachable and does not abort"
 
       - name: STEP H - the owner can actually log in, not only that the process started
         run: |
