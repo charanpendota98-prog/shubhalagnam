@@ -4363,6 +4363,13 @@ def _erasure_store_step(name: str, tid: str, phone: str = "") -> Any:
     if name == "contact_reveal":
         contact_reveal.invalidate_member(tid)
         return {"invalidated": True}
+    if name == "search_projection":
+        # Rebuilding the projection is what takes an erased id out of search, so the retry
+        # for this step is the rebuild itself, followed by the same check that put it here.
+        ESQL.rebuild_search_projection(DB_USERS, ECOSYSTEM3.parse_salary_bounds_inr)
+        if ESQL.projection_has_member(tid):
+            raise RuntimeError("still in the search projection after a rebuild")
+        return {"removed": True}
     raise KeyError("unknown erasure store: %s" % (name,))
 
 
@@ -4633,6 +4640,29 @@ def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
     stores["core_save_after_cleanup"] = {
         "saved": core_saved, "media_queue_previously_durable": bool(queued_names),
     }
+
+    # The save above cannot promise the derived stores followed it: _persist_core_state wraps
+    # the identity sync and the search-projection rebuild in a bare except and still returns the
+    # snapshot's result. For an erasure the consequence that matters is the one a stranger can
+    # see - the member still in the projection search reads - so the erase asks the projection
+    # for its own id rather than trusting the save, and names it as outstanding if it is there.
+    # THIS IS THE ERASE'S CHECK, NOT THE PROJECTION'S FIX: every other mutation that calls
+    # _persist_core_state still reads True and believes the derived stores agree with it.
+    if core_saved:
+        try:
+            still_indexed = ESQL.projection_has_member(tid)
+            index_error = "still in the search projection after the erase" if still_indexed else ""
+        except Exception as exc:
+            still_indexed, index_error = True, "projection could not be read: %s" % str(exc)[:100]
+        if still_indexed:
+            stores["search_projection"] = {"error": index_error}
+            if "search_projection" not in failed_stores:
+                failed_stores.append("search_projection")
+            user["erasure_failed_stores"] = sorted(set(failed_stores))
+            # The list has to survive the process, or the retry only exists in this one.
+            stores["search_projection"]["list_saved"] = bool(_persist_core_state())
+        else:
+            stores["search_projection"] = {"removed": True}
 
     # A store that raised is not an erasure that finished. It is not a failure the
     # member is told about either: the row is blanked and the person is gone from

@@ -729,6 +729,27 @@ def rebuild_search_projection(
     return len(rows_to_insert)
 
 
+def projection_has_member(tsap_id: str) -> bool:
+    """Is this account id still in the projection that search reads?
+
+    The projection is rebuilt inside _persist_core_state under a bare except, so that save
+    can report success while the rebuild did not run. This is how a caller checks the one
+    consequence it can see for itself instead of trusting the save's answer.
+    """
+    tid = str(tsap_id or "").strip().upper()
+    if not tid:
+        return False
+    with _LOCK:
+        conn = IDENTITY_REPO._connect()
+        try:
+            row = conn.execute(
+                "SELECT COUNT(*) AS cnt FROM search_projection WHERE tsap_id = ?", (tid,)
+            ).fetchone()
+            return bool(row and int(row["cnt"]))
+        finally:
+            conn.close()
+
+
 def count_search_projection() -> int:
     """How many profiles the projection holds right now. Read only: one COUNT, no write.
 
