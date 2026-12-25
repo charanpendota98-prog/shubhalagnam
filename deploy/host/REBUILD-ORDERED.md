@@ -995,6 +995,34 @@ counting `ERASURE_LEDGER.replay`:
 including `82941c61` does not.** Choose an artefact from the replaying set, and say in the handover
 which one you restored from and what the count was.
 
+**THE ROLLBACK PATH IS A PARAMETER, NOT A BOUNDARY, AND THAT IS THE HOLE THIS SECTION
+DOES NOT CLOSE BY ITSELF.** `deploy/host/mv-flip.sh` takes the previous build as `$7` and uses it
+as `PREV`. It does not derive it, and it does not refuse it: line 513 only WARNS when the old
+colour's build id does not equal `PREV`. So the flip will happily roll back to whatever sha the
+caller names, and the only thing standing between a member who erased their account and their
+profile coming back is which name the operator typed.
+
+Measured on the live box on 2026-12-25: `/home/ubuntu/releases` held **19 release trees and not one
+of them contains `backend/erasure_ledger.py`** - they are all older than the ledger. The two trees
+that do carry it are the live one (`manavivaha-back-7ae5462a`) and the rollback colour
+(`manavivaha-back-f1a84cf7`). So a rollback pointed at any of those nineteen boots a build that
+replays nothing, and it will look healthy: the site serves, `/healthz` is green, and the erased
+member is simply there again.
+
+Before you point `PREV` at any tree, count the replay in THAT tree:
+
+```sh
+grep -c "ERASURE_LEDGER.replay" /home/ubuntu/<tree>/backend/main.py   # 0 = do not roll back to it
+```
+
+And the same count is the test for an artefact you are about to restore from - the table above is
+the same measurement taken across published artefacts rather than across trees on the box.
+
+**Today the risk is prospective, and that is a dated fact rather than a reassurance.** On
+2026-12-25 the erasure state directory `/home/ubuntu/manavivaha-data/state/erasure/` was EMPTY: no
+ledger file, no entries, so there was nothing a pre-ledger build could have un-erased. That stops
+being true the first time a member erases an account. Re-read it before relying on it.
+
 **A tag is not an artefact, and the difference has a one-line cause.** The live tree is
 `7ae5462a42748896eabe3c6be35ba2df70df48a2`; its code replays the ledger (3 occurrences), and its
 `release-7ae5462a` tag has **no published release and no assets**, so the exact tree that is running
