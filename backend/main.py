@@ -778,13 +778,30 @@ async def _app_lifespan(_application):
                  len(_replay["skipped_absent"]), len(_replay["conflicts"]), len(_replay["failed"])),
               file=sys.stderr, flush=True)
     except Exception as _exc:
-        # DELIBERATE, AND STILL DECIDED THE SAME WAY: a replay that RAISED does not stop the boot.
-        # Refusing there would take the whole site down because one erasure could not be replayed,
-        # and the line below is the record of it. The one condition that does stop the boot is the
-        # guard at the top of this function, and it is a different one: a build whose source has no
-        # replay call at all, facing a ledger that has lines. That build cannot try; this one tried
-        # and said so.
-        print("[ERASURE-LEDGER] boot replay skipped: %r" % (_exc,), file=sys.stderr)
+        # THIS OVERTURNS AN EARLIER DECISION, DELIBERATELY, AND HERE IS WHAT CHANGED IT.
+        #
+        # It used to serve and print one line: refusing to start would take the whole site down to
+        # protect one erasure. That argument held while the only failure anyone had seen was a
+        # single entry failing, which the replay collects into its own `failed` list and the retry
+        # machinery drains. A raise is a different animal: the replay STOPPED, the entries after
+        # the raise were never attempted, and nothing says which ones those were.
+        #
+        # Measured before deciding (2026-12-25): with two ledger lines and a raise on the second,
+        # the first entry applied, the second did not, and the app served - health 200, ready true.
+        # Some members erased, some not, and the only record is a line in a log that pm2 shows as
+        # green. That is the state this now refuses.
+        #
+        # A replay that COMPLETED with failures still serves: those failures are named, counted,
+        # retried and escalated, so the state is known and the site is up. A raise leaves an
+        # unknown remainder, and an unknown remainder is what must not be served.
+        print("[ERASURE-LEDGER] REFUSING TO START: the boot replay raised %r. Entries before the "
+              "raise may already have been replayed and the ones after it were never attempted, so "
+              "this process would serve a ledger it only half honoured. Fix the ledger or the store "
+              "the replay stopped on, then start again. Ledger: %s"
+              % (_exc, ERASURE_LEDGER.ledger_path()), file=sys.stderr, flush=True)
+        _application.state.ready = False
+        OBS.set_ready(False)
+        raise
     _application.state.ready = True
     OBS.set_ready(True)
     snapshot_task = asyncio.create_task(_startup_backup39())

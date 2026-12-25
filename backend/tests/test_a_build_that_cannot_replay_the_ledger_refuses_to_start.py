@@ -141,6 +141,21 @@ class TheBootGuard(unittest.TestCase):
             self.assertEqual(client.get("/api/health").status_code, 200)
             self.assertTrue(M.app.state.ready)
 
+    # 7. A replay that RAISED refuses too, and this one overturns an earlier decision.
+    #    Measured before it was written: two ledger lines, a raise on the second, and the first
+    #    entry applied while the app served with health 200 - some members erased, some not, and
+    #    the only record a log line pm2 shows as green.
+    def test_7_a_replay_that_raised_refuses_rather_than_half_serving(self):
+        write_ledger_line()
+        real_replay = LEDGER.replay
+        LEDGER.replay = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("replay exploded"))
+        try:
+            with self.assertRaises(RuntimeError):
+                self._run_startup()
+        finally:
+            LEDGER.replay = real_replay
+        self.assertFalse(M.app.state.ready, "a refusing boot must not leave the app ready")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
