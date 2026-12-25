@@ -31,6 +31,23 @@ def member(tid, phone, name):
             "created_at": "2026-12-01T00:00:00"}
 
 
+def _forget_ledger_lines():
+    """Remove the erasure ledger lines this test wrote.
+
+    The ledger is a FILE at <state root>/erasure/ledger.jsonl and it is shared by every module
+    that runs in this process, so a module that leaves lines behind makes the next one's counts
+    wrong: a test expecting one entry sees two, a test expecting none sees three. Each test
+    removes its own rather than the harness pointing the ledger at a temp directory, because
+    where the ledger lives is part of what some of these tests assert.
+    """
+    import erasure_ledger as _ledger
+    for path in (_ledger.ledger_path(), _ledger.conflicts_path()):
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
 class TheErasureLineIsRetried(unittest.TestCase):
     def setUp(self):
         self._users = list(M.DB_USERS)
@@ -41,6 +58,7 @@ class TheErasureLineIsRetried(unittest.TestCase):
         M._persist_core_state()
 
     def tearDown(self):
+        _forget_ledger_lines()
         M.DB_USERS[:] = self._users
         M._reindex_users()
 
