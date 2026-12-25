@@ -4438,14 +4438,24 @@ def _retry_erasure_media_cleanup() -> list:
         if not tid:
             continue
         old_names = list(names)
-        retry_names = {os.path.basename(str(name)) for name in names if str(name).strip()}
+        # A name that cannot name a file is not a file that is gone. An empty name or one
+        # carrying a NUL can never be examined, so dropping it as complete is how a corrupted
+        # queue empties itself in silence. It stays on the queue and is reported instead, and
+        # it is the residue the escalation in todo-01MAF64GQJZG9Y9WJGZMGPDZRD is about.
+        retry_names, unexaminable = set(), set()
+        for name in names:
+            base = os.path.basename(str(name))
+            if not base or "\x00" in base:
+                unexaminable.add(str(name))
+                continue
+            retry_names.add(base)
         files = ERASURE.media_files_for(tid, media)
         for name in retry_names:
             for directory in media.values():
                 candidate = os.path.join(directory, name)
                 if os.path.isfile(candidate) and candidate not in files:
                     files.append(candidate)
-        remaining = set()
+        remaining = set(unexaminable)
         removed = 0
         for path in files:
             if not os.path.isfile(path):
@@ -4465,7 +4475,8 @@ def _retry_erasure_media_cleanup() -> list:
             continue
         results.append({"tsap_id": tid,
                         "state": "cleanup_pending" if remaining else "cleanup_complete",
-                        "removed": removed, "remaining": len(remaining)})
+                        "removed": removed, "remaining": len(remaining),
+                        "unexaminable": len(unexaminable)})
     return results
 
 
