@@ -369,7 +369,35 @@ on record: `off` (default) / `shadow` / `enforce`, read from the environment by
 and in the pm2 dump, and the next restart from systemd resurrects a process without it. A
 rebuild from the archive therefore brings back the file's values and silently loses the rest.
 
-**Read them off the old box before it is gone, or off the running process now:**
+**First, look for a capture, because the process is a bad place to keep the only copy.**
+`deploy/host/mv-capture-process-env.sh` writes the running backend's environment into the state
+root as `process-env-<stamp>.json`, mode 0600, key names printed and values never printed. That
+path matters: `backup39.state_files()` exports `*.json` and `*.jsonl` at the **top level** of
+`MANA_VIVAHA_STATE_DIR`, so a capture taken before the box dies comes back with the archive as
+`$R/restored/data/state/process-env-*.json`. If a capture exists, this step is a file read:
+
+```sh
+ls -t "$R/restored/data/state"/process-env-*.json 2>/dev/null | head -3
+python3 - "$R/restored/data/state" <<'CAP'
+import glob, json, os, sys
+files = sorted(glob.glob(os.path.join(sys.argv[1], "process-env-*.json")), key=os.path.getmtime)
+if not files:
+    raise SystemExit("no capture in the archive: this step cannot be completed from the archive alone")
+d = json.load(open(files[-1]))
+print("newest capture:", os.path.basename(files[-1]), "taken", d.get("captured_at"), "app", d.get("app"))
+print("keys:", ",".join(sorted(d.get("env") or {})))
+CAP
+```
+
+**Run the capture while the old box is still up**, and treat "no capture and no live box" as values
+lost rather than values defaulted:
+
+```sh
+# on the box that is still serving, as root or the app user; it never prints a value
+/home/ubuntu/bin/mv-capture-process-env.sh
+```
+
+**Otherwise, read them off the old box before it is gone, or off the running process now:**
 
 ```sh
 # as the app user, on the box that is still up
