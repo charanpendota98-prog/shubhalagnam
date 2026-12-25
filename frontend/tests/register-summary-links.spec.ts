@@ -89,7 +89,7 @@ for (const [path, locale] of [['/register', 'te'], ['/en/register', 'en']] as co
       ),
     );
     const missing = EXPECTED_FIELDS.filter((f) => !named.includes(f));
-    const unexpected = named.filter((f) => !EXPECTED_FIELDS.includes(f));
+    const unexpected = named.filter((f) => f === null || !EXPECTED_FIELDS.includes(f));
     expect({missing, unexpected}, 'the summary must name every field an empty submit invalidates, and nothing else').toEqual({
       missing: [],
       unexpected: [],
