@@ -100,10 +100,11 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --artifact) ARTIFACT=${2:-}; shift 2 ;;
     --resolve-prev) RESOLVE_ONLY=1; shift ;;
-    *) echo "usage: build-release.sh <sha> [--artifact PATH] [--resolve-prev]" >&2; exit 2 ;;
+    --provenance-only) PROVENANCE_ONLY=1; shift ;;
+    *) echo "usage: build-release.sh <sha> [--artifact PATH] [--resolve-prev] [--provenance-only]" >&2; exit 2 ;;
   esac
 done
-[ -n "$SHA" ] || { echo "usage: build-release.sh <sha> [--artifact PATH] [--resolve-prev]" >&2; exit 2; }
+[ -n "$SHA" ] || { echo "usage: build-release.sh <sha> [--artifact PATH] [--resolve-prev] [--provenance-only]" >&2; exit 2; }
 case "$SHA" in
   [0-9a-f]*) [ ${#SHA} -eq 40 ] || { echo "sha must be the full 40 characters: $SHA" >&2; exit 2; } ;;
   *) echo "sha must be the full 40-character commit sha: $SHA" >&2; exit 2 ;;
@@ -114,6 +115,92 @@ DEPLOY_ENV=${DEPLOY_ENV:-/home/ubuntu/deploy.env}
 [ -f "$DEPLOY_ENV" ] && . "$DEPLOY_ENV"
 DEPLOY_ROOT=${DEPLOY_ROOT:-/home/ubuntu}
 REPO_SLUG=${REPO_SLUG:-charanpendota98-prog/shubhalagnam}
+
+# -- PROVENANCE ---------------------------------------------------------------------
+# An artefact must have a release-artifact workflow run behind it.
+#
+# Why the hashes below are not enough: every check this script makes - the sidecar, the
+# MANIFEST inside the tarball, BUILD_SHA - is satisfied by construction by anything that built
+# the tarball, including a person with a checkout and a personal token. On 2026-12-22 this box
+# deployed exactly such a tarball: release artifact-dd05420d existed, its digest matched byte for
+# byte, BUILD_SHA read dd05420d, and NO release-artifact run had that head. The run is the only
+# fact a hand build cannot manufacture.
+#
+# IT FAILS CLOSED: GitHub unreadable, tag bound to another commit, or no successful run on the
+# head - each is a refusal that names which fact failed.
+#
+# THIS LIVED ONLY ON THE BOX UNTIL 2026-12-25, IN THE PATCHED LAUNCHER, and installing the merged
+# launcher over it deleted it without anything announcing the loss. It is in the tree now, with
+# deploy/build/test-provenance-guard.sh proving the three refusals and the acceptance.
+#
+# GITHUB_API_URL is the test hook: the guard's test points it at a local server, so the bytes
+# under test are the bytes that ship. It is never set on the box.
+GITHUB_API_URL=${GITHUB_API_URL:-https://api.github.com}
+
+api_get(){ # $1 = path or full url
+  local url="$1"
+  case "$url" in http*) ;; *) url="$GITHUB_API_URL$url" ;; esac
+  if [ -n "${GH_TOKEN:-}" ]; then
+    curl -fsS --max-time 25 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$url"
+  else
+    curl -fsS --max-time 25 -H "Accept: application/vnd.github+json" "$url"
+  fi
+}
+
+runs_for(){ # $1 = full sha -> the count of successful release-artifact runs on that head
+  local sha="$1" json
+  json=$(api_get "/repos/$REPO_SLUG/actions/runs?head_sha=$sha&per_page=100") || return 1
+  printf '%s' "$json" | python3 -c '
+import json,sys
+sha=sys.argv[1]
+d=json.load(sys.stdin)
+n=sum(1 for r in d.get("workflow_runs",[])
+      if r.get("name")=="release-artifact" and r.get("status")=="completed"
+      and r.get("conclusion")=="success" and r.get("head_sha")==sha)
+print(n)' "$sha"
+}
+
+provenance_check(){ # $1 = tag, $2 = full sha
+  local tag="$1" sha="$2" rel ref tag_type tag_commit commit n
+  rel=$(api_get "/repos/$REPO_SLUG/releases/tags/$tag") || \
+    die "PROVENANCE REFUSED: cannot read release $tag from GitHub, so the origin of this artefact cannot be checked. Refusing to deploy rather than trusting the bytes alone."
+  # The release's target_commitish is a BRANCH NAME on workflow-published releases (it reads
+  # "main"), so it binds nothing. The tag ref does: it names the commit the release hangs on.
+  commit=$(printf '%s' "$rel" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("target_commitish","") or "")')
+  ref=$(api_get "/repos/$REPO_SLUG/git/ref/tags/$tag") || \
+    die "PROVENANCE REFUSED: release $tag exists but its tag ref cannot be read, so it cannot be tied to a commit."
+  tag_type=$(printf '%s' "$ref" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("object",{}).get("type",""))')
+  tag_commit=$(printf '%s' "$ref" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("object",{}).get("sha",""))')
+  if [ "$tag_type" != "commit" ]; then
+    tag_commit=$(api_get "/repos/$REPO_SLUG/git/tags/$tag_commit" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("object",{}).get("sha",""))')
+  fi
+  [ "$tag_commit" = "$sha" ] || \
+    die "PROVENANCE REFUSED: tag $tag points at commit '${tag_commit:-nothing}', not at $sha (target_commitish reads '${commit:-nothing}', which is a branch name and binds nothing). Refusing: the tag name alone is not evidence of the commit."
+  n=$(runs_for "$sha") || \
+    die "PROVENANCE REFUSED: cannot read release-artifact runs for $sha (GitHub unreachable or rate-limited). Refusing rather than deploying an artefact whose run cannot be seen."
+  [ "${n:-0}" -ge 1 ] || \
+    die "PROVENANCE REFUSED: release $tag exists for commit $sha, but NO successful release-artifact workflow run has that head. A hand-built tarball passes every hash check below; the run is the only thing that tells it apart. Refusing to deploy $sha."
+  say "provenance OK: release $tag is bound to $sha and backed by $n successful release-artifact run(s)"
+}
+
+# A staged tarball has no tag, so its provenance is resolved by digest: find the published asset
+# whose sha256 equals these bytes, then run the same check on that release.
+provenance_check_staged(){ # $1 = full sha, $2 = tarball path
+  local sha="$1" tar="$2" want tag
+  want=$(sha256sum "$tar" | awk '{print $1}')
+  tag=$(api_get "/repos/$REPO_SLUG/releases?per_page=40" | python3 -c '
+import json,sys
+want=sys.argv[1]
+d=json.load(sys.stdin)
+for rel in d:
+    for a in rel.get("assets",[]):
+        if (a.get("digest") or "")=="sha256:"+want:
+            print(rel.get("tag_name","")); raise SystemExit
+print("")' "$want") || die "PROVENANCE REFUSED: cannot list releases to match a staged artefact by digest."
+  [ -n "$tag" ] || \
+    die "PROVENANCE REFUSED: no published release asset has the digest of this staged tarball (sha256 $want). A staged file that was never published has no run behind it, and this script will not ship it."
+  provenance_check "$tag" "$sha"
+}
 FRONT_DIR=${FRONT_DIR:-$DEPLOY_ROOT/manavivaha-front-$S8}
 BACK_DIR=${BACK_DIR:-$DEPLOY_ROOT/manavivaha-back-$S8}
 STAGE=${STAGE:-$DEPLOY_ROOT/artifacts}
@@ -247,6 +334,23 @@ say(){ echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*"; }
 die(){ say "STOP: $*"; echo "STOP: $*" >&2; exit 1; }
 
 say "START ship-release $SHA (artefact path, no build)"
+
+if [ "${PROVENANCE_ONLY:-0}" = 1 ]; then
+  if [ -n "$ARTIFACT" ]; then
+    provenance_check_staged "$SHA" "$ARTIFACT"
+  else
+    provenance_check "artifact-$S8" "$SHA"
+  fi
+  say "PROVENANCE-ONLY: check finished, nothing staged, nothing unpacked, nothing started"
+  exit 0
+fi
+
+# Before a byte is fetched or trusted: the release, the tag and the run behind this sha.
+if [ -n "$ARTIFACT" ]; then
+  provenance_check_staged "$SHA" "$ARTIFACT"
+else
+  provenance_check "artifact-$S8" "$SHA"
+fi
 
 # 1. the toolchain this box claims to have. The app requires >=22.12.0; this box has had
 #    20.20.2 since before the requirement moved, and nothing has ever checked.
