@@ -29,35 +29,25 @@ function channelDisplayName(channel: Channel, telugu: boolean): string {
 // not lose the caveat with them, because the English page keeps it. The tier
 // caveat below says the same thing as the English caveat for that tier and is
 // always appended, so a Telugu reader is told exactly what an English reader is.
-const TELUGU_CAVEAT: Record<string, string> = {
-  L1_REGION:
-    "ప్రాంతీయ జాబితా, సభ్యులు ఇచ్చిన ప్రొఫైల్స్ ఆధారంగా. వ్యక్తిగత వివరాలు స్వతంత్రంగా వెరిఫై చేయబడలేదు; లభ్యత, పోస్టింగ్ ఫ్రీక్వెన్సీ మారవచ్చు.",
-  L2_RELIGION:
-    "మతం, సమాజం వారీగా జాబితా. వ్యక్తిగత వివరాలు స్వతంత్రంగా వెరిఫై చేయబడలేదు; లభ్యత, పోస్టింగ్ ఫ్రీక్వెన్సీ మారవచ్చు.",
-  L3_CASTE:
-    "ఎంచుకున్న సమాజం వారీగా జాబితా. సమాజాల పేర్లు పూర్తి జాబితా కాదు; ప్రొఫైల్ వివరాలు, బయటి ఛానల్ లభ్యత స్వతంత్రంగా వెరిఫై చేయబడలేదు.",
-};
 
 function channelDisplayDescription(channel: Channel, telugu: boolean): string {
+  // The availability caveat used to be appended to every card here, on top of the same clause
+  // sitting in the card's own desc text - which is how one page came to state it ten times and
+  // stop being read. It is now stated once, in the paragraph directly above the list, so a card
+  // says only what is true of that card: who it is for, and which sub-castes it covers.
   if (telugu) {
     const teluguSentences = channel.desc
       .split(/(?<=[.!?])\s+/)
       .filter((sentence) => TELUGU_SCRIPT.test(sentence.trim()));
-    const body = teluguSentences.join(" ").trim();
-    const caveat = TELUGU_CAVEAT[channel.tier] || TELUGU_CAVEAT.L3_CASTE;
-    return `${body} ${caveat}`.trim();
+    return teluguSentences.join(" ").trim();
   }
   const englishSentences = channel.desc
     .split(/(?<=[.!?])\s+/)
     .filter((sentence) => !TELUGU_SCRIPT.test(sentence.trim()));
   if (englishSentences.length) return englishSentences.join(" ").trim();
-  if (channel.tier === "L1_REGION") {
-    return "Regional directory listing for member-submitted profiles. Personal details are not independently verified; availability and posting frequency may vary.";
-  }
-  if (channel.tier === "L2_RELIGION") {
-    return "Religion and community directory listing. Personal details are not independently verified; availability and posting frequency may vary.";
-  }
-  return "Selected community directory listing. Community names are not exhaustive; profile details and external channel availability are not independently verified.";
+  // No English sentence of its own: say nothing rather than print a generic line that the
+  // page-level paragraph already says. The card still carries its name, its status and its links.
+  return "";
 }
 
 export default function ChannelsPage({ page = 1 }: { page?: number }) {
@@ -201,7 +191,9 @@ export default function ChannelsPage({ page = 1 }: { page?: number }) {
                       </div>
                       <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-slate-100 text-slate-600 whitespace-nowrap">{te ? "లిస్టులో ఉంది" : "LISTED"}</span>
                     </div>
-                    <div className="mv-channel-description text-[11px] text-gray-600 mt-1">{channelDisplayDescription(c, te)}</div>
+                    {channelDisplayDescription(c, te) ? (
+                      <div className="mv-channel-description text-[11px] text-gray-600 mt-1">{channelDisplayDescription(c, te)}</div>
+                    ) : null}
                     <div className="flex flex-wrap items-center gap-2 mt-3 pt-2 border-t border-green-200/40">
                       {lnk.telegram && (
                         <LocaleAnchor href={lnk.telegram} target="_blank" rel="noopener noreferrer"

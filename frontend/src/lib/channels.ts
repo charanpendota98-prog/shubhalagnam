@@ -51,7 +51,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/TSBRIDE",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "TS Brides — తెలంగాణ వధువులు. Regional directory for member-submitted profiles. Personal details are not independently verified; availability and posting frequency may vary.",
+    "desc": "TS Brides — తెలంగాణ వధువులు.",
     "hashtags": [
       "#TSBride",
       "#Telangana",
@@ -69,7 +69,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/TSGROOM1",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "TS Grooms — తెలంగాణ వరులు. Regional directory for member-submitted profiles. Personal details are not independently verified; availability and posting frequency may vary.",
+    "desc": "TS Grooms — తెలంగాణ వరులు.",
     "hashtags": [
       "#TSGroom",
       "#Telangana",
@@ -87,7 +87,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/APBRIDE",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "AP Brides — ఆంధ్రా వధువులు. Regional directory for member-submitted profiles. Personal details are not independently verified; availability and posting frequency may vary.",
+    "desc": "AP Brides — ఆంధ్రా వధువులు.",
     "hashtags": [
       "#APBride",
       "#AndhraPradesh"
@@ -104,7 +104,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/APGROOM1",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "AP Grooms — ఆంధ్రా వరులు. Regional directory for member-submitted profiles. Personal details are not independently verified; availability and posting frequency may vary.",
+    "desc": "AP Grooms — ఆంధ్రా వరులు.",
     "hashtags": [
       "#APGroom",
       "#AndhraPradesh"
@@ -121,7 +121,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "NRI Telugu Matrimony — విదేశీ సంబంధాలు. Regional directory for member-submitted profiles. Personal details are not independently verified; availability and posting frequency may vary.",
+    "desc": "NRI Telugu Matrimony — విదేశీ సంబంధాలు.",
     "hashtags": [
       "#NRI",
       "#TeluguAbroad",
@@ -215,7 +215,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+DdStvgCtmb83M2Y1",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbDpD0N5kg74TpAbIz1R",
-    "desc": "రెడ్డి — Reddy (Brides). Sub-castes: Reddy • Pakanati Reddy • Motati Reddy • Gudati Reddy • Deshathi Reddy. Profiles are member-submitted; details are not independently verified.",
+    "desc": "రెడ్డి — Reddy (Brides). Sub-castes: Reddy • Pakanati Reddy • Motati Reddy • Gudati Reddy • Deshathi Reddy.",
     "hashtags": [
       "#Reddy",
       "#Bride",
@@ -234,7 +234,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+bvcPm7h34VpmYTU1",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029Vb900wSEFeXrEfkBNQ0S",
-    "desc": "రెడ్డి — Reddy (Grooms). Sub-castes: Reddy • Pakanati Reddy • Motati Reddy • Gudati Reddy • Deshathi Reddy. Profiles are member-submitted; details are not independently verified.",
+    "desc": "రెడ్డి — Reddy (Grooms). Sub-castes: Reddy • Pakanati Reddy • Motati Reddy • Gudati Reddy • Deshathi Reddy.",
     "hashtags": [
       "#Reddy",
       "#Groom",
@@ -253,7 +253,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+oQcIdTKMlINmZWY1",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbDlfav2ZjChEwBJTB0g",
-    "desc": "కమ్మ — Kamma (Brides). Sub-castes: Kamma • Chowdary • Choudary. Profiles are member-submitted; details are not independently verified.",
+    "desc": "కమ్మ — Kamma (Brides). Sub-castes: Kamma • Chowdary • Choudary.",
     "hashtags": [
       "#Kamma",
       "#Bride",
@@ -272,7 +272,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+Y9O_Y8323JA5YjY1",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029Vb8r6ZJFXUueNw3SQU3r",
-    "desc": "కమ్మ — Kamma (Grooms). Sub-castes: Kamma • Chowdary • Choudary. Profiles are member-submitted; details are not independently verified.",
+    "desc": "కమ్మ — Kamma (Grooms). Sub-castes: Kamma • Chowdary • Choudary.",
     "hashtags": [
       "#Kamma",
       "#Groom",
@@ -291,7 +291,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+2ZrBXtORoOo5NTU9",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbDyehn30LKVqYhOfn0L",
-    "desc": "కాపు • బలిజ • తెలగ — Kapu • Balija • Telaga (Brides). Sub-castes: Kapu • Ontari • Turupu Kapu • Palli Kapu • Balija. Profiles are member-submitted; details are not independently verified.",
+    "desc": "కాపు • బలిజ • తెలగ — Kapu • Balija • Telaga (Brides). Sub-castes: Kapu • Ontari • Turupu Kapu • Palli Kapu • Balija.",
     "hashtags": [
       "#Kapu",
       "#Bride",
@@ -310,7 +310,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+S6KxwVibmQU0YmZl",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029Vb8le7LLCoX4ClqFvi1J",
-    "desc": "కాపు • బలిజ • తెలగ — Kapu • Balija • Telaga (Grooms). Sub-castes: Kapu • Ontari • Turupu Kapu • Palli Kapu • Balija. Profiles are member-submitted; details are not independently verified.",
+    "desc": "కాపు • బలిజ • తెలగ — Kapu • Balija • Telaga (Grooms). Sub-castes: Kapu • Ontari • Turupu Kapu • Palli Kapu • Balija.",
     "hashtags": [
       "#Kapu",
       "#Groom",
@@ -329,7 +329,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+zKQU94Dcl8E2YWY1",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029Vb98bMQBFLgUhEG7cq37",
-    "desc": "వెలమ — Velama (Brides). Sub-castes: Velama • Padma Velama • Koppula Velama. Profiles are member-submitted; details are not independently verified.",
+    "desc": "వెలమ — Velama (Brides). Sub-castes: Velama • Padma Velama • Koppula Velama.",
     "hashtags": [
       "#Velama",
       "#Bride",
@@ -348,7 +348,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+NnMufdM31dc0ZTE1",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029Vb9KeAeD38CUvyswkO3O",
-    "desc": "వెలమ — Velama (Grooms). Sub-castes: Velama • Padma Velama • Koppula Velama. Profiles are member-submitted; details are not independently verified.",
+    "desc": "వెలమ — Velama (Grooms). Sub-castes: Velama • Padma Velama • Koppula Velama.",
     "hashtags": [
       "#Velama",
       "#Groom",
@@ -367,7 +367,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+tWfcyC7StAw1ZTU1",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbDba8OLSmbk24oJaf3O",
-    "desc": "బ్రాహ్మణ — Brahmin (Brides). Sub-castes: Vaidiki Brahmin • Niyogi Brahmin • Sistla • Dravida Brahmin • Iyer. Profiles are member-submitted; details are not independently verified.",
+    "desc": "బ్రాహ్మణ — Brahmin (Brides). Sub-castes: Vaidiki Brahmin • Niyogi Brahmin • Sistla • Dravida Brahmin • Iyer.",
     "hashtags": [
       "#Brahmin",
       "#Bride",
@@ -386,7 +386,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+9LByJC4Y-5VmM2Q9",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbEKbbYEgGfQi0Y1ao1g",
-    "desc": "బ్రాహ్మణ — Brahmin (Grooms). Sub-castes: Vaidiki Brahmin • Niyogi Brahmin • Sistla • Dravida Brahmin • Iyer. Profiles are member-submitted; details are not independently verified.",
+    "desc": "బ్రాహ్మణ — Brahmin (Grooms). Sub-castes: Vaidiki Brahmin • Niyogi Brahmin • Sistla • Dravida Brahmin • Iyer.",
     "hashtags": [
       "#Brahmin",
       "#Groom",
@@ -405,7 +405,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+ZEoszjmdKmYzMjI1",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029Vb90m6u42DcfPpwvg33K",
-    "desc": "ఆర్య వైశ్య • కోమటి — Arya Vysya • Komati (Brides). Sub-castes: Arya Vysya • Komati • Komti • Vaishya • Sadhu Chetty. Profiles are member-submitted; details are not independently verified.",
+    "desc": "ఆర్య వైశ్య • కోమటి — Arya Vysya • Komati (Brides). Sub-castes: Arya Vysya • Komati • Komti • Vaishya • Sadhu Chetty.",
     "hashtags": [
       "#Vysya",
       "#Bride",
@@ -424,7 +424,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+mhviMJhWFTNhZjBl",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbDl75K7dmeeZMZA2926",
-    "desc": "ఆర్య వైశ్య • కోమటి — Arya Vysya • Komati (Grooms). Sub-castes: Arya Vysya • Komati • Komti • Vaishya • Sadhu Chetty. Profiles are member-submitted; details are not independently verified.",
+    "desc": "ఆర్య వైశ్య • కోమటి — Arya Vysya • Komati (Grooms). Sub-castes: Arya Vysya • Komati • Komti • Vaishya • Sadhu Chetty.",
     "hashtags": [
       "#Vysya",
       "#Groom",
@@ -443,7 +443,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+kFpsLfat96Y0OWI1",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029Vb8fFvdHVvTcadiqkp2D",
-    "desc": "యాదవ • గొల్ల — Yadava • Golla (Brides). Sub-castes: Yadav • Yadava • Golla • Golla (Yadava). Profiles are member-submitted; details are not independently verified.",
+    "desc": "యాదవ • గొల్ల — Yadava • Golla (Brides). Sub-castes: Yadav • Yadava • Golla • Golla (Yadava).",
     "hashtags": [
       "#YadavaGoud",
       "#Bride",
@@ -462,7 +462,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+P4MPYpsRG1Y0Y2U9",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbDn2nT7j6g3fdTXgq3A",
-    "desc": "యాదవ • గొల్ల — Yadava • Golla (Grooms). Sub-castes: Yadav • Yadava • Golla • Golla (Yadava). Profiles are member-submitted; details are not independently verified.",
+    "desc": "యాదవ • గొల్ల — Yadava • Golla (Grooms). Sub-castes: Yadav • Yadava • Golla • Golla (Yadava).",
     "hashtags": [
       "#YadavaGoud",
       "#Groom",
@@ -481,7 +481,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+CCxqPaDSGxUwZjY1",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbDtETF65yD6fNeGlf2A",
-    "desc": "మాల — Mala (Brides). Sub-castes: Mala • Mala Ayawaru • Mala Dasari. Profiles are member-submitted; details are not independently verified.",
+    "desc": "మాల — Mala (Brides). Sub-castes: Mala • Mala Ayawaru • Mala Dasari.",
     "hashtags": [
       "#Mala",
       "#Bride",
@@ -500,7 +500,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+NLoRFKT5yJE5N2Fl",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029Vb8uW65EwEjvgTserz3x",
-    "desc": "మాల — Mala (Grooms). Sub-castes: Mala • Mala Ayawaru • Mala Dasari. Profiles are member-submitted; details are not independently verified.",
+    "desc": "మాల — Mala (Grooms). Sub-castes: Mala • Mala Ayawaru • Mala Dasari.",
     "hashtags": [
       "#Mala",
       "#Groom",
@@ -519,7 +519,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+32QEp-PKOBVhODY1",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029Vb94k5RKAwEkRYeW7m1C",
-    "desc": "మాదిగ — Madiga (Brides). Sub-castes: Madiga • Madiga Dasu • Mashteen • Madiga Dasari. Profiles are member-submitted; details are not independently verified.",
+    "desc": "మాదిగ — Madiga (Brides). Sub-castes: Madiga • Madiga Dasu • Mashteen • Madiga Dasari.",
     "hashtags": [
       "#Madiga",
       "#Bride",
@@ -538,7 +538,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+_oenYepHzlQzYjdl",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbDwFWs60eBX0hvdW93T",
-    "desc": "మాదిగ — Madiga (Grooms). Sub-castes: Madiga • Madiga Dasu • Mashteen • Madiga Dasari. Profiles are member-submitted; details are not independently verified.",
+    "desc": "మాదిగ — Madiga (Grooms). Sub-castes: Madiga • Madiga Dasu • Mashteen • Madiga Dasari.",
     "hashtags": [
       "#Madiga",
       "#Groom",
@@ -557,7 +557,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+lkhMUXqcHdI4M2M1",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029Vb8MKAKBA1f7VLuIaX2Y",
-    "desc": "విశ్వబ్రాహ్మణ — Viswabrahmana (Viswakarma) (Brides). Sub-castes: Viswakarma • Viswabrahmin • Viswabrahmana • Kamsali • Kammari. Profiles are member-submitted; details are not independently verified.",
+    "desc": "విశ్వబ్రాహ్మణ — Viswabrahmana (Viswakarma) (Brides). Sub-castes: Viswakarma • Viswabrahmin • Viswabrahmana • Kamsali • Kammari.",
     "hashtags": [
       "#Viswabrahmana",
       "#Bride",
@@ -576,7 +576,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+qBJlaAISvXM4YWU9",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbDdWlb8aKvK4Rddz32k",
-    "desc": "విశ్వబ్రాహ్మణ — Viswabrahmana (Viswakarma) (Grooms). Sub-castes: Viswakarma • Viswabrahmin • Viswabrahmana • Kamsali • Kammari. Profiles are member-submitted; details are not independently verified.",
+    "desc": "విశ్వబ్రాహ్మణ — Viswabrahmana (Viswakarma) (Grooms). Sub-castes: Viswakarma • Viswabrahmin • Viswabrahmana • Kamsali • Kammari.",
     "hashtags": [
       "#Viswabrahmana",
       "#Groom",
@@ -595,7 +595,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+G9i5zZ1AXfJkNzE1",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbECYss60eBcdKqXag3D",
-    "desc": "మున్నూరు కాపు — Munnuru Kapu (Brides). Sub-castes: Munnuru Kapu • Munnuru. Profiles are member-submitted; details are not independently verified.",
+    "desc": "మున్నూరు కాపు — Munnuru Kapu (Brides). Sub-castes: Munnuru Kapu • Munnuru.",
     "hashtags": [
       "#MunnuruKapu",
       "#Bride",
@@ -614,7 +614,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+8aF99CIpwwo5M2Fl",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbD3XJa4CrfknKw76i0e",
-    "desc": "మున్నూరు కాపు — Munnuru Kapu (Grooms). Sub-castes: Munnuru Kapu • Munnuru. Profiles are member-submitted; details are not independently verified.",
+    "desc": "మున్నూరు కాపు — Munnuru Kapu (Grooms). Sub-castes: Munnuru Kapu • Munnuru.",
     "hashtags": [
       "#MunnuruKapu",
       "#Groom",
@@ -633,7 +633,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+m5LPLPhkIpw4ZGI9",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbEEoWhJJhzenO8voU1e",
-    "desc": "రాజు • క్షత్రియ — Raju • Kshatriya (Brides). Sub-castes: Raju • Rajulu • Kshatriya • Vanniyar. Profiles are member-submitted; details are not independently verified.",
+    "desc": "రాజు • క్షత్రియ — Raju • Kshatriya (Brides). Sub-castes: Raju • Rajulu • Kshatriya • Vanniyar.",
     "hashtags": [
       "#RajuKshatriya",
       "#Bride",
@@ -652,7 +652,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+szuO6inGJ3MyZTFl",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbDnKz45q08XGV69LJ0f",
-    "desc": "రాజు • క్షత్రియ — Raju • Kshatriya (Grooms). Sub-castes: Raju • Rajulu • Kshatriya • Vanniyar. Profiles are member-submitted; details are not independently verified.",
+    "desc": "రాజు • క్షత్రియ — Raju • Kshatriya (Grooms). Sub-castes: Raju • Rajulu • Kshatriya • Vanniyar.",
     "hashtags": [
       "#RajuKshatriya",
       "#Groom",
@@ -671,7 +671,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+WHy86f07cdFiMDY1",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029Vb8tDgi8Pgs8bBhmwK3H",
-    "desc": "పద్మశాలి • దేవాంగ — Padmashali • Devanga (Weavers) (Brides). Sub-castes: Padmashali • Padmasali • Sali • Pattusali • Thogata. Profiles are member-submitted; details are not independently verified.",
+    "desc": "పద్మశాలి • దేవాంగ — Padmashali • Devanga (Weavers) (Brides). Sub-castes: Padmashali • Padmasali • Sali • Pattusali • Thogata.",
     "hashtags": [
       "#PadmashaliWeavers",
       "#Bride",
@@ -690,7 +690,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+pxZfSVa1rOEzN2Fl",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029Vb9ASfp2phHTNpBVIn1U",
-    "desc": "పద్మశాలి • దేవాంగ — Padmashali • Devanga (Weavers) (Grooms). Sub-castes: Padmashali • Padmasali • Sali • Pattusali • Thogata. Profiles are member-submitted; details are not independently verified.",
+    "desc": "పద్మశాలి • దేవాంగ — Padmashali • Devanga (Weavers) (Grooms). Sub-castes: Padmashali • Padmasali • Sali • Pattusali • Thogata.",
     "hashtags": [
       "#PadmashaliWeavers",
       "#Groom",
@@ -709,7 +709,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+XebU3qM_WR84YTdl",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbD5Jy27Noa6foFiXS40",
-    "desc": "ముదిరాజ్ • తెనుగొల్లు — Mudiraj • Tenugollu (Brides). Sub-castes: Mudiraj • Mudiraju • Mutrasi • Tenugollu. Profiles are member-submitted; details are not independently verified.",
+    "desc": "ముదిరాజ్ • తెనుగొల్లు — Mudiraj • Tenugollu (Brides). Sub-castes: Mudiraj • Mudiraju • Mutrasi • Tenugollu.",
     "hashtags": [
       "#Mudiraj",
       "#Bride",
@@ -728,7 +728,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+BMpylXf9XxcyZDBl",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbDrXXxATRSsOCpkZD2J",
-    "desc": "ముదిరాజ్ • తెనుగొల్లు — Mudiraj • Tenugollu (Grooms). Sub-castes: Mudiraj • Mudiraju • Mutrasi • Tenugollu. Profiles are member-submitted; details are not independently verified.",
+    "desc": "ముదిరాజ్ • తెనుగొల్లు — Mudiraj • Tenugollu (Grooms). Sub-castes: Mudiraj • Mudiraju • Mutrasi • Tenugollu.",
     "hashtags": [
       "#Mudiraj",
       "#Groom",
@@ -747,7 +747,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+oF8K9j6BCzE2YjVl",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbE4EXK42DciVXYopI2h",
-    "desc": "గౌడ్ — Goud (Brides). Sub-castes: Goud • Gouda • Ediga • Gamalla • Idiga. Profiles are member-submitted; details are not independently verified.",
+    "desc": "గౌడ్ — Goud (Brides). Sub-castes: Goud • Gouda • Ediga • Gamalla • Idiga.",
     "hashtags": [
       "#Goud",
       "#Bride",
@@ -766,7 +766,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+HmRI0uILZ-NkY2Y9",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029Vb8opZw6hENsqAzGtY3R",
-    "desc": "గౌడ్ — Goud (Grooms). Sub-castes: Goud • Gouda • Ediga • Gamalla • Idiga. Profiles are member-submitted; details are not independently verified.",
+    "desc": "గౌడ్ — Goud (Grooms). Sub-castes: Goud • Gouda • Ediga • Gamalla • Idiga.",
     "hashtags": [
       "#Goud",
       "#Groom",
@@ -785,7 +785,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+W_8aTJ-3B-hhOGFl",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029Vb939bo5q08lIoSzFk0B",
-    "desc": "కురుమ — Kuruma (Brides). Sub-castes: Kuruma • Kuruba • Kuruba (Golla) • Kuruva • Gorrela. Profiles are member-submitted; details are not independently verified.",
+    "desc": "కురుమ — Kuruma (Brides). Sub-castes: Kuruma • Kuruba • Kuruba (Golla) • Kuruva • Gorrela.",
     "hashtags": [
       "#Kuruma",
       "#Bride",
@@ -804,7 +804,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+YOoCmdgS_3thY2Jl",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029Vb8fDPRGU3BFVKlVOU3X",
-    "desc": "కురుమ — Kuruma (Grooms). Sub-castes: Kuruma • Kuruba • Kuruba (Golla) • Kuruva • Gorrela. Profiles are member-submitted; details are not independently verified.",
+    "desc": "కురుమ — Kuruma (Grooms). Sub-castes: Kuruma • Kuruba • Kuruba (Golla) • Kuruva • Gorrela.",
     "hashtags": [
       "#Kuruma",
       "#Groom",
@@ -823,7 +823,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+uHfkj71Js_c1ZWJl",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029Vb9UvFM1SWszlk3KXM2U",
-    "desc": "రజక — Rajaka (Brides). Sub-castes: Rajaka • Chakali • Vannar. Profiles are member-submitted; details are not independently verified.",
+    "desc": "రజక — Rajaka (Brides). Sub-castes: Rajaka • Chakali • Vannar.",
     "hashtags": [
       "#Rajaka",
       "#Bride",
@@ -842,7 +842,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+4BStez9IoSAyNmQ1",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "రజక — Rajaka (Grooms). Sub-castes: Rajaka • Chakali • Vannar. Profiles are member-submitted; details are not independently verified.",
+    "desc": "రజక — Rajaka (Grooms). Sub-castes: Rajaka • Chakali • Vannar.",
     "hashtags": [
       "#Rajaka",
       "#Groom",
@@ -861,7 +861,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+IilG4JDaWm9iMmE1",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbDhazI0wajxHXSCDh1t",
-    "desc": "కుమ్మరి — Kummari (Brides). Sub-castes: Kummari • Kummara • Kulala • Kumbhara. Profiles are member-submitted; details are not independently verified.",
+    "desc": "కుమ్మరి — Kummari (Brides). Sub-castes: Kummari • Kummara • Kulala • Kumbhara.",
     "hashtags": [
       "#Kummari",
       "#Bride",
@@ -880,7 +880,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+Z9UFsOSSY2szMjFl",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbDizeQG8l55W64bVj2V",
-    "desc": "కుమ్మరి — Kummari (Grooms). Sub-castes: Kummari • Kummara • Kulala • Kumbhara. Profiles are member-submitted; details are not independently verified.",
+    "desc": "కుమ్మరి — Kummari (Grooms). Sub-castes: Kummari • Kummara • Kulala • Kumbhara.",
     "hashtags": [
       "#Kummari",
       "#Groom",
@@ -899,7 +899,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+7BHlq1k9R7NhYWQ1",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbDV28JIyPtYs0DDQ92f",
-    "desc": "పెరిక — Perika (Brides). Sub-castes: Perika. Profiles are member-submitted; details are not independently verified.",
+    "desc": "పెరిక — Perika (Brides). Sub-castes: Perika.",
     "hashtags": [
       "#Perika",
       "#Bride",
@@ -918,7 +918,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+MXvizI45UNFmOTE1",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029Vb8ceI13gvWdFcRSYW3y",
-    "desc": "పెరిక — Perika (Grooms). Sub-castes: Perika. Profiles are member-submitted; details are not independently verified.",
+    "desc": "పెరిక — Perika (Grooms). Sub-castes: Perika.",
     "hashtags": [
       "#Perika",
       "#Groom",
@@ -937,7 +937,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+T7ybZrw8VYQ5NTRl",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbD3CW6HVvTbgyWWvX3r",
-    "desc": "లంబాడి • బంజారా — Lambada • Banjara (ST) (Brides). Sub-castes: Lambada • Lambadi • Banjara • Lambani • Sugali. Profiles are member-submitted; details are not independently verified.",
+    "desc": "లంబాడి • బంజారా — Lambada • Banjara (ST) (Brides). Sub-castes: Lambada • Lambadi • Banjara • Lambani • Sugali.",
     "hashtags": [
       "#LambadaBanjara",
       "#Bride",
@@ -956,7 +956,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+jOPvVBAKURgyY2Fl",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029Vb902btGE56gSl4iV10H",
-    "desc": "లంబాడి • బంజారా — Lambada • Banjara (ST) (Grooms). Sub-castes: Lambada • Lambadi • Banjara • Lambani • Sugali. Profiles are member-submitted; details are not independently verified.",
+    "desc": "లంబాడి • బంజారా — Lambada • Banjara (ST) (Grooms). Sub-castes: Lambada • Lambadi • Banjara • Lambani • Sugali.",
     "hashtags": [
       "#LambadaBanjara",
       "#Groom",
@@ -975,7 +975,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+Y4lpZRyN2ZxiNmI1",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbDz6odI7Be7YAuc1e3w",
-    "desc": "ఇతర BC సమాజాలు — Other BC Communities (Brides). Sub-castes: Salivahana • Gandla • Telikula • Uppara • Sagara. Profiles are member-submitted; details are not independently verified.",
+    "desc": "ఇతర BC సమాజాలు — Other BC Communities (Brides). Sub-castes: Salivahana • Gandla • Telikula • Uppara • Sagara.",
     "hashtags": [
       "#OthersBc",
       "#Bride",
@@ -994,7 +994,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+iyf8LbsJyCo3ZGFl",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbE9dOxDDmFZvsPGd31I",
-    "desc": "ఇతర BC సమాజాలు — Other BC Communities (Grooms). Sub-castes: Salivahana • Gandla • Telikula • Uppara • Sagara. Profiles are member-submitted; details are not independently verified.",
+    "desc": "ఇతర BC సమాజాలు — Other BC Communities (Grooms). Sub-castes: Salivahana • Gandla • Telikula • Uppara • Sagara.",
     "hashtags": [
       "#OthersBc",
       "#Groom",
@@ -1013,7 +1013,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+UfRB95ZYdSBhZmQ1",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029Vb8oMp4J93we9t58Sr0m",
-    "desc": "ఇతర SC సమాజాలు — Other SC Communities (Brides). Sub-castes: Adi Andhra • Adi Dravida • Arundhatiya • Relli • Arwa Mala. Profiles are member-submitted; details are not independently verified.",
+    "desc": "ఇతర SC సమాజాలు — Other SC Communities (Brides). Sub-castes: Adi Andhra • Adi Dravida • Arundhatiya • Relli • Arwa Mala.",
     "hashtags": [
       "#OthersSc",
       "#Bride",
@@ -1032,7 +1032,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "https://t.me/+3w08vTaC3O42N2U9",
     "deepLink": "",
     "whatsappLink": "https://whatsapp.com/channel/0029VbDNWfI002TDBUfbFp2A",
-    "desc": "ఇతర SC సమాజాలు — Other SC Communities (Grooms). Sub-castes: Adi Andhra • Adi Dravida • Arundhatiya • Relli • Arwa Mala. Profiles are member-submitted; details are not independently verified.",
+    "desc": "ఇతర SC సమాజాలు — Other SC Communities (Grooms). Sub-castes: Adi Andhra • Adi Dravida • Arundhatiya • Relli • Arwa Mala.",
     "hashtags": [
       "#OthersSc",
       "#Groom",
@@ -1051,7 +1051,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "ఇతర ST తెగలు — Other ST Communities (Brides). Sub-castes: Koya • Koitur • Gond • Rajgond • Naikpod. Profiles are member-submitted; details are not independently verified.",
+    "desc": "ఇతర ST తెగలు — Other ST Communities (Brides). Sub-castes: Koya • Koitur • Gond • Rajgond • Naikpod.",
     "hashtags": [
       "#OthersSt",
       "#Bride",
@@ -1070,7 +1070,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "ఇతర ST తెగలు — Other ST Communities (Grooms). Sub-castes: Koya • Koitur • Gond • Rajgond • Naikpod. Profiles are member-submitted; details are not independently verified.",
+    "desc": "ఇతర ST తెగలు — Other ST Communities (Grooms). Sub-castes: Koya • Koitur • Gond • Rajgond • Naikpod.",
     "hashtags": [
       "#OthersSt",
       "#Groom",
@@ -1089,7 +1089,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "బోయ • వాల్మీకి — Boya • Valmiki (Brides). Sub-castes: Boya • Boyar • Bedar • Valmiki • Nishadhi. Profiles are member-submitted; details are not independently verified.",
+    "desc": "బోయ • వాల్మీకి — Boya • Valmiki (Brides). Sub-castes: Boya • Boyar • Bedar • Valmiki • Nishadhi.",
     "hashtags": [
       "#BoyaValmiki",
       "#Bride",
@@ -1108,7 +1108,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "బోయ • వాల్మీకి — Boya • Valmiki (Grooms). Sub-castes: Boya • Boyar • Bedar • Valmiki • Nishadhi. Profiles are member-submitted; details are not independently verified.",
+    "desc": "బోయ • వాల్మీకి — Boya • Valmiki (Grooms). Sub-castes: Boya • Boyar • Bedar • Valmiki • Nishadhi.",
     "hashtags": [
       "#BoyaValmiki",
       "#Groom",
@@ -1127,7 +1127,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "వడ్డెర • ఒడ్డె — Vaddera • Odde (Brides). Sub-castes: Vaddera • Vaddi • Odde • Oddilu • Vadde. Profiles are member-submitted; details are not independently verified.",
+    "desc": "వడ్డెర • ఒడ్డె — Vaddera • Odde (Brides). Sub-castes: Vaddera • Vaddi • Odde • Oddilu • Vadde.",
     "hashtags": [
       "#Vaddera",
       "#Bride",
@@ -1146,7 +1146,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "వడ్డెర • ఒడ్డె — Vaddera • Odde (Grooms). Sub-castes: Vaddera • Vaddi • Odde • Oddilu • Vadde. Profiles are member-submitted; details are not independently verified.",
+    "desc": "వడ్డెర • ఒడ్డె — Vaddera • Odde (Grooms). Sub-castes: Vaddera • Vaddi • Odde • Oddilu • Vadde.",
     "hashtags": [
       "#Vaddera",
       "#Groom",
@@ -1165,7 +1165,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "నాయీ బ్రాహ్మణ • మంగలి — Nayee Brahmin • Mangali (Brides). Sub-castes: Nayee Brahmin • Nayi-Brahmin • Mangali • Mangala • Nhavi. Profiles are member-submitted; details are not independently verified.",
+    "desc": "నాయీ బ్రాహ్మణ • మంగలి — Nayee Brahmin • Mangali (Brides). Sub-castes: Nayee Brahmin • Nayi-Brahmin • Mangali • Mangala • Nhavi.",
     "hashtags": [
       "#NayeeBrahmin",
       "#Bride",
@@ -1184,7 +1184,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "నాయీ బ్రాహ్మణ • మంగలి — Nayee Brahmin • Mangali (Grooms). Sub-castes: Nayee Brahmin • Nayi-Brahmin • Mangali • Mangala • Nhavi. Profiles are member-submitted; details are not independently verified.",
+    "desc": "నాయీ బ్రాహ్మణ • మంగలి — Nayee Brahmin • Mangali (Grooms). Sub-castes: Nayee Brahmin • Nayi-Brahmin • Mangali • Mangala • Nhavi.",
     "hashtags": [
       "#NayeeBrahmin",
       "#Groom",
@@ -1203,7 +1203,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "గాండ్ల • తెలికుల — Gandla • Telikula (Brides). Sub-castes: Gandla • Ganika • Telikula • Telaga (Gandla). Profiles are member-submitted; details are not independently verified.",
+    "desc": "గాండ్ల • తెలికుల — Gandla • Telikula (Brides). Sub-castes: Gandla • Ganika • Telikula • Telaga (Gandla).",
     "hashtags": [
       "#GandlaTelikula",
       "#Bride",
@@ -1222,7 +1222,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "గాండ్ల • తెలికుల — Gandla • Telikula (Grooms). Sub-castes: Gandla • Ganika • Telikula • Telaga (Gandla). Profiles are member-submitted; details are not independently verified.",
+    "desc": "గాండ్ల • తెలికుల — Gandla • Telikula (Grooms). Sub-castes: Gandla • Ganika • Telikula • Telaga (Gandla).",
     "hashtags": [
       "#GandlaTelikula",
       "#Groom",
@@ -1241,7 +1241,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "ఉప్పర • సాగర — Uppara • Sagara (Brides). Sub-castes: Uppara • Sagara • Chetti Uppara • Uppara (Sagara). Profiles are member-submitted; details are not independently verified.",
+    "desc": "ఉప్పర • సాగర — Uppara • Sagara (Brides). Sub-castes: Uppara • Sagara • Chetti Uppara • Uppara (Sagara).",
     "hashtags": [
       "#UpparaSagara",
       "#Bride",
@@ -1260,7 +1260,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "ఉప్పర • సాగర — Uppara • Sagara (Grooms). Sub-castes: Uppara • Sagara • Chetti Uppara • Uppara (Sagara). Profiles are member-submitted; details are not independently verified.",
+    "desc": "ఉప్పర • సాగర — Uppara • Sagara (Grooms). Sub-castes: Uppara • Sagara • Chetti Uppara • Uppara (Sagara).",
     "hashtags": [
       "#UpparaSagara",
       "#Groom",
@@ -1279,7 +1279,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "బెస్త • గంగపుత్ర — Bestha • Gangaputra (Brides). Sub-castes: Bestha • Bestalu • Gangaputra • Gangavar • Gundla • Jalari (Bestha). Profiles are member-submitted; details are not independently verified.",
+    "desc": "బెస్త • గంగపుత్ర — Bestha • Gangaputra (Brides). Sub-castes: Bestha • Bestalu • Gangaputra • Gangavar • Gundla • Jalari (Bestha).",
     "hashtags": [
       "#BesthaGangaputra",
       "#Bride",
@@ -1298,7 +1298,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "బెస్త • గంగపుత్ర — Bestha • Gangaputra (Grooms). Sub-castes: Bestha • Bestalu • Gangaputra • Gangavar • Gundla • Jalari (Bestha). Profiles are member-submitted; details are not independently verified.",
+    "desc": "బెస్త • గంగపుత్ర — Bestha • Gangaputra (Grooms). Sub-castes: Bestha • Bestalu • Gangaputra • Gangavar • Gundla • Jalari (Bestha).",
     "hashtags": [
       "#BesthaGangaputra",
       "#Groom",
@@ -1317,7 +1317,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "గవర — Gavara (Brides). Sub-castes: Gavara • Gavara (Balija) • Gavara Komati. Profiles are member-submitted; details are not independently verified.",
+    "desc": "గవర — Gavara (Brides). Sub-castes: Gavara • Gavara (Balija) • Gavara Komati.",
     "hashtags": [
       "#Gavara",
       "#Bride",
@@ -1336,7 +1336,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "గవర — Gavara (Grooms). Sub-castes: Gavara • Gavara (Balija) • Gavara Komati. Profiles are member-submitted; details are not independently verified.",
+    "desc": "గవర — Gavara (Grooms). Sub-castes: Gavara • Gavara (Balija) • Gavara Komati.",
     "hashtags": [
       "#Gavara",
       "#Groom",
@@ -1355,7 +1355,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "జంగం • లింగాయత — Jangam • Lingayat (Brides). Sub-castes: Jangam • Jangama • Lingayat • Lingayath • Veerashaiva. Profiles are member-submitted; details are not independently verified.",
+    "desc": "జంగం • లింగాయత — Jangam • Lingayat (Brides). Sub-castes: Jangam • Jangama • Lingayat • Lingayath • Veerashaiva.",
     "hashtags": [
       "#JangamLingayat",
       "#Bride",
@@ -1374,7 +1374,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "జంగం • లింగాయత — Jangam • Lingayat (Grooms). Sub-castes: Jangam • Jangama • Lingayat • Lingayath • Veerashaiva. Profiles are member-submitted; details are not independently verified.",
+    "desc": "జంగం • లింగాయత — Jangam • Lingayat (Grooms). Sub-castes: Jangam • Jangama • Lingayat • Lingayath • Veerashaiva.",
     "hashtags": [
       "#JangamLingayat",
       "#Groom",
@@ -1393,7 +1393,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "మేదరి • మేదర — Medari • Medara (Brides). Sub-castes: Medari • Medara • Medarlu. Profiles are member-submitted; details are not independently verified.",
+    "desc": "మేదరి • మేదర — Medari • Medara (Brides). Sub-castes: Medari • Medara • Medarlu.",
     "hashtags": [
       "#Medari",
       "#Bride",
@@ -1412,7 +1412,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "మేదరి • మేదర — Medari • Medara (Grooms). Sub-castes: Medari • Medara • Medarlu. Profiles are member-submitted; details are not independently verified.",
+    "desc": "మేదరి • మేదర — Medari • Medara (Grooms). Sub-castes: Medari • Medara • Medarlu.",
     "hashtags": [
       "#Medari",
       "#Groom",
@@ -1431,7 +1431,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "దాసరి — Dasari (Brides). Sub-castes: Dasari • Dasari (Mala) • Dasari (Madiga). Profiles are member-submitted; details are not independently verified.",
+    "desc": "దాసరి — Dasari (Brides). Sub-castes: Dasari • Dasari (Mala) • Dasari (Madiga).",
     "hashtags": [
       "#Dasari",
       "#Bride",
@@ -1450,7 +1450,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "దాసరి — Dasari (Grooms). Sub-castes: Dasari • Dasari (Mala) • Dasari (Madiga). Profiles are member-submitted; details are not independently verified.",
+    "desc": "దాసరి — Dasari (Grooms). Sub-castes: Dasari • Dasari (Mala) • Dasari (Madiga).",
     "hashtags": [
       "#Dasari",
       "#Groom",
@@ -1469,7 +1469,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "కోయ • గోండ — Koya • Gond (Brides). Sub-castes: Koya • Koitur • Gond • Rajgond • Dorla. Profiles are member-submitted; details are not independently verified.",
+    "desc": "కోయ • గోండ — Koya • Gond (Brides). Sub-castes: Koya • Koitur • Gond • Rajgond • Dorla.",
     "hashtags": [
       "#KoyaGond",
       "#Bride",
@@ -1488,7 +1488,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "కోయ • గోండ — Koya • Gond (Grooms). Sub-castes: Koya • Koitur • Gond • Rajgond • Dorla. Profiles are member-submitted; details are not independently verified.",
+    "desc": "కోయ • గోండ — Koya • Gond (Grooms). Sub-castes: Koya • Koitur • Gond • Rajgond • Dorla.",
     "hashtags": [
       "#KoyaGond",
       "#Groom",
@@ -1507,7 +1507,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "ఆది ఆంధ్ర — Adi Andhra (Brides). Sub-castes: Adi Andhra • Adi Dravida • Adi Karnataka. Profiles are member-submitted; details are not independently verified.",
+    "desc": "ఆది ఆంధ్ర — Adi Andhra (Brides). Sub-castes: Adi Andhra • Adi Dravida • Adi Karnataka.",
     "hashtags": [
       "#AdiAndhra",
       "#Bride",
@@ -1526,7 +1526,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "ఆది ఆంధ్ర — Adi Andhra (Grooms). Sub-castes: Adi Andhra • Adi Dravida • Adi Karnataka. Profiles are member-submitted; details are not independently verified.",
+    "desc": "ఆది ఆంధ్ర — Adi Andhra (Grooms). Sub-castes: Adi Andhra • Adi Dravida • Adi Karnataka.",
     "hashtags": [
       "#AdiAndhra",
       "#Groom",
@@ -1545,7 +1545,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "మార్వాడీ • గుజరాతీ • పంజాబీ — Marwari • Gujarati • Punjabi (Brides). Sub-castes: Marwari • Marwadi • Gujarati • Gujjar • Punjabi. Profiles are member-submitted; details are not independently verified.",
+    "desc": "మార్వాడీ • గుజరాతీ • పంజాబీ — Marwari • Gujarati • Punjabi (Brides). Sub-castes: Marwari • Marwadi • Gujarati • Gujjar • Punjabi.",
     "hashtags": [
       "#NorthIndian",
       "#Bride",
@@ -1564,7 +1564,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "మార్వాడీ • గుజరాతీ • పంజాబీ — Marwari • Gujarati • Punjabi (Grooms). Sub-castes: Marwari • Marwadi • Gujarati • Gujjar • Punjabi. Profiles are member-submitted; details are not independently verified.",
+    "desc": "మార్వాడీ • గుజరాతీ • పంజాబీ — Marwari • Gujarati • Punjabi (Grooms). Sub-castes: Marwari • Marwadi • Gujarati • Gujjar • Punjabi.",
     "hashtags": [
       "#NorthIndian",
       "#Groom",
@@ -1583,7 +1583,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "మరాఠీ • ఒడియా • బెంగాలీ — Marathi • Odia • Bengali (Brides). Sub-castes: Marathi • Maharashtrian • Odia • Oriya • Bengali. Profiles are member-submitted; details are not independently verified.",
+    "desc": "మరాఠీ • ఒడియా • బెంగాలీ — Marathi • Odia • Bengali (Brides). Sub-castes: Marathi • Maharashtrian • Odia • Oriya • Bengali.",
     "hashtags": [
       "#OtherStates",
       "#Bride",
@@ -1602,7 +1602,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "మరాఠీ • ఒడియా • బెంగాలీ — Marathi • Odia • Bengali (Grooms). Sub-castes: Marathi • Maharashtrian • Odia • Oriya • Bengali. Profiles are member-submitted; details are not independently verified.",
+    "desc": "మరాఠీ • ఒడియా • బెంగాలీ — Marathi • Odia • Bengali (Grooms). Sub-castes: Marathi • Maharashtrian • Odia • Oriya • Bengali.",
     "hashtags": [
       "#OtherStates",
       "#Groom",
@@ -1621,7 +1621,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "వొక్కలిగ • నాయర్ • నాదార్ — Vokkaliga • Nair • Nadar (Brides). Sub-castes: Vokkaliga • Gowda (Vokkaliga) • Nair • Nadar • Nadar (Tamil). Profiles are member-submitted; details are not independently verified.",
+    "desc": "వొక్కలిగ • నాయర్ • నాదార్ — Vokkaliga • Nair • Nadar (Brides). Sub-castes: Vokkaliga • Gowda (Vokkaliga) • Nair • Nadar • Nadar (Tamil).",
     "hashtags": [
       "#NeighbourSouth",
       "#Bride",
@@ -1640,7 +1640,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "వొక్కలిగ • నాయర్ • నాదార్ — Vokkaliga • Nair • Nadar (Grooms). Sub-castes: Vokkaliga • Gowda (Vokkaliga) • Nair • Nadar • Nadar (Tamil). Profiles are member-submitted; details are not independently verified.",
+    "desc": "వొక్కలిగ • నాయర్ • నాదార్ — Vokkaliga • Nair • Nadar (Grooms). Sub-castes: Vokkaliga • Gowda (Vokkaliga) • Nair • Nadar • Nadar (Tamil).",
     "hashtags": [
       "#NeighbourSouth",
       "#Groom",
