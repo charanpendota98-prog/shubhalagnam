@@ -32,6 +32,7 @@ const profile = {
   contact_person: 'Uncle Rama Rao',
   address: 'Door 4-12, Gandhipuram',
   house_name: 'Pendota',
+  diet: 'Vegetarian',
   islamic_sect: 'Sunni',
   islamic_jamath: 'Jamaat-e-Islami',
   namaz_status: 'Five times daily',
@@ -82,4 +83,8 @@ test('the religion-specific answers reach the document instead of being dropped'
   assert.equal(mapped.namazStatus, 'Five times daily');
   assert.equal(mapped.christianDenomination, 'Lutheran');
   assert.equal(mapped.churchName, 'St. Pauls Lutheran Church');
+});
+
+test('diet reaches the document instead of being collected and dropped', () => {
+  assert.equal(mapped.diet, 'Vegetarian');
 });
