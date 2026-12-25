@@ -92,7 +92,13 @@ function check(files, table, wired, label) {
       problems.push(`${file}: the exception needs a reason someone can act on`);
     }
     if (!fs.existsSync(path.join(ROOT, file))) {
-      problems.push(`${file}: listed as not gating, but the file does not exist; delete the entry`);
+      // Same wrong-repair shape as the specs block below: "the file does not exist" reads as an
+      // instruction to delete a declaration whose only fault is a missing prefix. Name the form.
+      problems.push(
+        `${file}: no file exists at ${file} under frontend/, so this declaration proves nothing. ` +
+          "A declaration is the file's path relative to frontend/, scripts/<name>.test.mjs; " +
+          "delete the entry only if the file itself is gone",
+      );
     }
   }
   for (const file of files) {
@@ -131,7 +137,14 @@ const browserSpecs = listing("tests", (name) => name.endsWith(".spec.ts"));
       problems.push(`${file}: the exception needs a reason someone can act on`);
     }
     if (!fs.existsSync(path.join(ROOT, file))) {
-      problems.push(`${file}: listed as not gating, but the file does not exist; delete the entry`);
+      // The form is the spec's path relative to frontend/, because the path is what proves the file
+      // exists; a bare name cannot, without a search. Saying only "the file does not exist" sends the
+      // author to delete a declaration whose only fault is a missing prefix, so name the form here.
+      problems.push(
+        `${file}: no file exists at ${file} under frontend/, so this declaration proves nothing. ` +
+          "A declaration is the spec's path relative to frontend/, tests/<name>.spec.ts; " +
+          "delete the entry only if the spec itself is gone",
+      );
     }
   }
   if (browserSpecs.length === 0) problems.push("browser specs: found no files at all, which means this check is blind");
@@ -346,7 +359,14 @@ while (grew) {
       problems.push(`${file}: the guards entry needs a reason someone can act on`);
     }
     if (!fs.existsSync(path.join(REPO, file))) {
-      problems.push(`${file}: listed as not executed, but the file does not exist; delete the entry`);
+      // This table is repository-relative, not frontend-relative like the two above, so the form it
+      // expects is a different prefix. Saying only "the file does not exist" invites deleting a
+      // declaration whose only fault is the wrong root, so name the form.
+      problems.push(
+        `${file}: no file exists at ${file} in the repository, so this declaration proves nothing. ` +
+          "A guards entry is the guard's path from the repository root, such as frontend/scripts/<name>.mjs " +
+          "or deploy/<name>.sh; delete the entry only if the guard itself is gone",
+      );
     }
   }
   for (const file of guardFiles) {
