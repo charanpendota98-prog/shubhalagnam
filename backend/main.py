@@ -17421,6 +17421,31 @@ def api_admin_pay_confirm(order_id: str, payload: dict, request: Request):
     return res
 
 
+def _refund_confirmation_status(order_id: str, refund: dict) -> str:
+    """Tell the member their refund went through, and tell the OPERATOR if that mail failed.
+
+    The money has already moved by the time this runs, so a mail failure must not change the
+    refund result the member sees: the status goes into this admin response and the audit log,
+    and the member simply does not get mail. See backend/refund_confirmation.py for why the
+    amount is deliberately not in the message.
+    """
+    if refund.get("duplicate"):
+        return "not_sent:duplicate"
+    try:
+        import refund_confirmation
+        order = PP.get_pay_order(order_id) or {}
+        member = _find_user(str(order.get("tsap_id") or "")) or {}
+        result = refund_confirmation.send_refund_confirmation(
+            order, member, refund_id=str(refund.get("refund_id") or ""))
+        status = str(result.get("status") or "not_sent:unknown")
+    except Exception as exc:  # a broken lookup is a failed send, never a failed refund
+        status = "not_sent:exception:" + type(exc).__name__
+    if not status.startswith("sent"):
+        MAUD.audit("refund_email_failed", "admin", {"order_id": order_id, "status": status})
+        print("[refund] confirmation for %s: %s" % (order_id, status))
+    return status
+
+
 @app.post("/api/admin/payments/{order_id}/refund")
 def api_admin_pay_refund(order_id: str, payload: dict, request: Request):
     """WAVE 34 PREMIUM - REAL refund: Razorpay API (auto) leda manual-UPI (note+proof).
@@ -17434,6 +17459,7 @@ def api_admin_pay_refund(order_id: str, payload: dict, request: Request):
         MAUD.audit("pay_refunded", "admin", {"order_id": order_id, "refund_id": res.get("refund_id", ""),
                                              "via": res.get("via", ""), "reversed": res.get("reversed", [])})
         _persist_core_state()
+    res["confirmation_email"] = _refund_confirmation_status(order_id, res)
     return res
 
 
