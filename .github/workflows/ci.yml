@@ -93,6 +93,12 @@ jobs:
         run: bash deploy/host/test-loopback-guard.sh
       - name: The Caddy installer reads the daemon that manages the apps
         run: bash deploy/host/test-caddy-install-pm2home.sh
+      # The fourth guard on the release path, and the only one that was ever deleted without
+      # anything noticing: it lived only in the box's patched launcher, so installing the merged
+      # launcher over it removed a check that had been refusing hand-built artefacts. It runs the
+      # real build-release.sh against a local server standing in for api.github.com.
+      - name: An artefact with no release run behind it is refused
+        run: bash deploy/build/test-provenance-guard.sh
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
