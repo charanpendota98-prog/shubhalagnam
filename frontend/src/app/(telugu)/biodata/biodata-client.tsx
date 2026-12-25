@@ -31,6 +31,10 @@ type Religion = "Hindu" | "Muslim" | "Christian" | "Other";
 type ReligionChoice = Religion | "";
 type LanguageCopy = { te: string[]; en: string[] };
 
+/** Telugu script. The English document has no Telugu face, so this is the one thing
+ *  the page has to know about a member's own value before it can set it. */
+const TELUGU_SCRIPT = /[\u0c00-\u0c7f]/;
+
 const religionFromProfile = (value: unknown): ReligionChoice => {
   if (typeof value !== "string") return "";
   return (["Hindu", "Muslim", "Christian", "Other"] as const).find(
@@ -228,10 +232,17 @@ export default function BiodataPage() {
     };
   }, []);
 
+  // A member's own words are printed as the member wrote them. This page used to ask
+  // apiDisplayMessage() to decide, which is the sanitizer for API responses: it drops
+  // a value it cannot read as prose, so a member's community or gothram could reach
+  // the card, the WhatsApp text and the JPG as "Not available in English". The page's
+  // own rule is narrower and deliberate - the English document cannot set Telugu
+  // script, so that is the only case that gets the note.
   const biodataField = (value: unknown, fallback = "") => {
     const text = String(value ?? "").trim();
     if (!text) return "";
-    return te ? text : apiDisplayMessage({ message_en: text }, false, fallback);
+    if (te) return text;
+    return TELUGU_SCRIPT.test(text) ? fallback : text;
   };
   const displayBiodataField = (value: unknown) => biodataField(value, te ? "" : "Not available in English");
   const joinedBiodataFields = (...values: string[]) => values.map(value => value.trim()).filter(Boolean).join(" · ") || "-";
