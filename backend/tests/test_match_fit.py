@@ -22,9 +22,14 @@ def cand(**kw):
     return base
 
 
+# states_explicit is part of the fixture, not decoration: partner_preferences
+# stores ["TS", "AP"] for every member as a form default, and the flag is what
+# says this member answered the question. Without it the states choice is the
+# site's default and must not compare, which is the behaviour the engine path
+# now shares with the older one.
 PREFS = {"age_min": 24, "age_max": 30, "castes": ["Kamma"], "marital_statuses": ["Never Married"],
          "districts": ["Hyderabad"], "educations": ["B.Tech"], "jobs": ["Software / IT Professional"],
-         "diet": "Vegetarian", "states": ["TS"]}
+         "diet": "Vegetarian", "states": ["TS"], "states_explicit": True}
 ALL = ["districts", "educations", "jobs", "diet", "states"]
 
 
@@ -259,8 +264,11 @@ class TestNewFields(unittest.TestCase):
         # purpose. The payload is pinned here instead: a check carries exactly
         # these keys, so a field nobody meant to add fails this test rather than
         # riding along inside a dict the assertion never looked at.
+        # "blank" rides along on a row whose candidate value is empty, because
+        # that is the fact the wording needs to tell an unanswered field from an
+        # answered one it could not compare. A stated row does not carry it.
         self.assertEqual([set(c) for c in r["checks"]],
-                         [{"key", "status", "chose", "listed"}])
+                         [{"key", "status", "chose", "listed", "blank"}])
 
     def test_unconfirmed_never_counts_and_never_gates(self):
         r = self.ev(cand(mother_tongue="Tamil"), [])

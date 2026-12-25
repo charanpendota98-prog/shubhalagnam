@@ -270,9 +270,31 @@ def _engine_preference_rows(user: Dict[str, Any], match: Dict[str, Any]) -> List
         chose = ", ".join(str(v) for v in check.get("chose") or [] if str(v).strip())
         listed = str(check.get("listed") or "")
         status = {"met": "met", "differs": "not_met"}.get(check["status"], "unknown")
+        if check.get("range"):
+            bounds = [str(v) for v in check.get("chose") or [] if str(v).strip()]
+            band = "–".join(bounds) if bounds else chose
+        if status == "unknown" and check.get("blank"):
+            # The candidate did not answer. That is the absence of a fact, not a
+            # comparison, so it earns no sentence: a member is told about the
+            # choices that were compared, not about the ones that could not be.
+            # The engine still returns the row, because "not listed" is what it
+            # compared; dropping it here is the one place the rule is applied.
+            continue
         if status == "unknown":
-            note = f"Candidate has not listed {label.lower()}; it cannot be compared with your choice ({chose})."
-            note_te = f"అభ్యర్థి {label_te} వివరం ఇవ్వలేదు; మీ ఎంపిక ({chose}) తో పోల్చలేము."
+            if key == "min_salary":
+                note = (f"Candidate lists {listed}; the listed range crosses your minimum "
+                        f"income ({chose}), so it cannot be determined from the range.")
+                note_te = (f"అభ్యర్థి ఆదాయ వివరం {listed}; జాబితా పరిధి మీ కనిష్ఠ ఆదాయం ({chose}) "
+                           f"వద్ద దాటుతుంది, కాబట్టి పరిధి నుండి నిర్ణయించలేము.")
+            else:
+                note = f"Candidate lists {listed}, which cannot be compared with your choice ({chose})."
+                note_te = f"అభ్యర్థి {label_te} వివరం {listed}; మీ ఎంపిక ({chose}) తో పోల్చలేము."
+        elif check.get("range"):
+            within = status == "met"
+            note = (f"Candidate lists {listed}, which is {'within' if within else 'outside'} "
+                    f"your {label.lower()} range ({band}).")
+            note_te = (f"అభ్యర్థి {label_te} వివరం {listed}; ఇది మీ పరిధి ({band}) "
+                       f"{'లోపల' if within else 'వెలుపల'} ఉంది.")
         elif status == "met":
             note = f"Candidate lists {listed}, which is one of your {label.lower()} choices ({chose})."
             note_te = f"అభ్యర్థి {label_te} వివరం {listed}; ఇది మీ ఎంపికల్లో ({chose}) ఒకటి."
