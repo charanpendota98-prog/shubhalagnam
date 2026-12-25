@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Ship one release to this box FROM A PUBLISHED CI ARTEFACT.
 #   build-release.sh <sha> [--artifact PATH]
+#   build-release.sh <sha> --resolve-prev     print the release it would carry the env from, and stop
 #
 # It does not build. A build on this box needs ~750MB that does not fit beside the live site:
 # the build that ran from 14:09Z on 2026-12-19 took load to 13.05 and swap to 2,412MB, and
@@ -26,14 +27,16 @@
 set -u
 SHA=${1:-}
 ARTIFACT=""
+RESOLVE_ONLY=0
 shift || true
 while [ $# -gt 0 ]; do
   case "$1" in
     --artifact) ARTIFACT=${2:-}; shift 2 ;;
-    *) echo "usage: build-release.sh <sha> [--artifact PATH]" >&2; exit 2 ;;
+    --resolve-prev) RESOLVE_ONLY=1; shift ;;
+    *) echo "usage: build-release.sh <sha> [--artifact PATH] [--resolve-prev]" >&2; exit 2 ;;
   esac
 done
-[ -n "$SHA" ] || { echo "usage: build-release.sh <sha> [--artifact PATH]" >&2; exit 2; }
+[ -n "$SHA" ] || { echo "usage: build-release.sh <sha> [--artifact PATH] [--resolve-prev]" >&2; exit 2; }
 case "$SHA" in
   [0-9a-f]*) [ ${#SHA} -eq 40 ] || { echo "sha must be the full 40 characters: $SHA" >&2; exit 2; } ;;
   *) echo "sha must be the full 40-character commit sha: $SHA" >&2; exit 2 ;;
@@ -47,6 +50,129 @@ REPO_SLUG=${REPO_SLUG:-charanpendota98-prog/shubhalagnam}
 FRONT_DIR=${FRONT_DIR:-$DEPLOY_ROOT/manavivaha-front-$S8}
 BACK_DIR=${BACK_DIR:-$DEPLOY_ROOT/manavivaha-back-$S8}
 STAGE=${STAGE:-$DEPLOY_ROOT/artifacts}
+
+# >>> previous-release identity: the release that is RUNNING, not the one whose name sorts last
+#
+# WHY THIS EXISTS. Until 2026-12-25 this script picked the previous release with
+#   ls -d manavivaha-back-* | grep -v .new/.prev | sort | tail -1
+# which is a lexicographic sort of directory names. On 2026-12-24 it chose
+# manavivaha-back-dd05420d - a Dec 22 hand-built tree - because "d" sorts after "8", while the
+# tree actually running was manavivaha-back-8332ab92. The launcher it wrote therefore carried
+# that tree's run-api.env, and only the 0600 on run-api.env stopped a pre-rotation env reaching a
+# new release. A name is not evidence about what is running.
+#
+# The running release is now identified from pm2's own app list - the backend app's exec path is
+# <release>/run-api.sh, which is the launcher this script writes - or from an explicit
+# PREV_BACK_DIR. When neither yields exactly one answer the script stops and says what it could
+# not determine. There is no fallback and no best guess: a wrong answer here carries the wrong
+# environment into a release, and an empty one writes a launcher that cannot start.
+PM2_HOME_DIR=${PM2_HOME_DIR:-/home/manavivaha/.pm2}
+
+pm2_jlist(){
+  # The reason goes to stderr, not to a variable: this runs inside a command substitution, so a
+  # variable it set would be lost in the subshell and the caller would report an empty reason.
+  local out
+  if [ -n "${PM2_USER:-}" ]; then
+    out=$(sudo -n -u "$PM2_USER" env PM2_HOME="$PM2_HOME_DIR" pm2 jlist 2>&1) \
+      || { echo "pm2 jlist failed as ${PM2_USER} with PM2_HOME=${PM2_HOME_DIR}: $(printf '%s' "$out" | head -1)" >&2; return 1; }
+  else
+    out=$(env PM2_HOME="$PM2_HOME_DIR" pm2 jlist 2>&1) \
+      || { echo "pm2 jlist failed with PM2_HOME=${PM2_HOME_DIR}: $(printf '%s' "$out" | head -1)" >&2; return 1; }
+  fi
+  printf '%s' "$out"
+}
+
+# prints the release directory, or a named reason and exit 2/3
+parse_jlist(){
+  python3 -c '
+import json, os, sys
+raw = sys.stdin.read()
+start = raw.find("[")
+if start < 0:
+    print("pm2 jlist returned no JSON array (first 120 characters: %r)" % raw[:120], file=sys.stderr)
+    sys.exit(2)
+try:
+    apps = json.loads(raw[start:])
+except Exception as exc:
+    print("pm2 jlist is not valid JSON: %s" % exc, file=sys.stderr)
+    sys.exit(2)
+online, seen = [], []
+for a in apps:
+    env = a.get("pm2_env") or {}
+    name = a.get("name") or env.get("name") or "?"
+    if env.get("status") != "online":
+        continue
+    exec_path = env.get("pm_exec_path") or ""
+    args = env.get("args") or []
+    if isinstance(args, str):
+        args = [args]
+    release = None
+    if exec_path.endswith("/run-api.sh"):
+        release = os.path.dirname(exec_path)
+    elif "uvicorn" in exec_path or any("backend.main:app" in str(x) for x in args):
+        argv = [exec_path] + [str(x) for x in args]
+        for i, tok in enumerate(argv):
+            if tok == "--app-dir" and i + 1 < len(argv):
+                release = os.path.dirname(argv[i + 1])
+    if release and os.path.basename(release).startswith("manavivaha-back-"):
+        online.append((name, release))
+    else:
+        seen.append(name)
+if len(online) == 1:
+    print(online[0][1])
+    sys.exit(0)
+if not online:
+    print("no online pm2 app is a manavivaha backend (online apps seen: %s)" %
+          (", ".join(seen) if seen else "none"), file=sys.stderr)
+    sys.exit(2)
+print("more than one online backend: %s" % ", ".join("%s -> %s" % p for p in online), file=sys.stderr)
+sys.exit(3)
+'
+}
+
+resolve_prev_back(){
+  # 1. an explicit answer wins, but it has to be a release directory that can be carried from
+  if [ -n "${PREV_BACK_DIR:-}" ]; then
+    if [ -d "$PREV_BACK_DIR" ] && [ -f "$PREV_BACK_DIR/run-api.env" ]; then
+      printf '%s\n' "$PREV_BACK_DIR"
+      return 0
+    fi
+    echo "PREV_BACK_DIR=${PREV_BACK_DIR} is not a release directory containing run-api.env" >&2
+    return 4
+  fi
+  # 2. otherwise ask what is actually running
+  local jlist why
+  if ! jlist=$(pm2_jlist); then
+    return 5   # pm2_jlist already said why, on stderr
+  fi
+  why=$(printf '%s' "$jlist" | parse_jlist 2>&1 >/tmp/.mv-prev.$$)
+  local rc=$?
+  local ans
+  ans=$(cat /tmp/.mv-prev.$$ 2>/dev/null)
+  rm -f /tmp/.mv-prev.$$
+  if [ "$rc" -ne 0 ] || [ -z "$ans" ]; then
+    [ -n "$why" ] && echo "$why" >&2
+    [ -z "$why" ] && echo "pm2 jlist produced no release directory" >&2
+    return "$([ "$rc" -ne 0 ] && echo "$rc" || echo 6)"
+  fi
+  if [ ! -f "$ans/run-api.env" ]; then
+    echo "the running release $ans has no run-api.env to carry over" >&2
+    return 7
+  fi
+  printf '%s\n' "$ans"
+  return 0
+}
+# <<< previous-release identity
+
+if [ "$RESOLVE_ONLY" = "1" ]; then
+  if resolved=$(resolve_prev_back); then
+    printf '%s\n' "$resolved"
+    exit 0
+  fi
+  echo "STOP: cannot determine which release is running, so there is no environment to carry over." >&2
+  echo "      Pass PREV_BACK_DIR=<release dir> explicitly, read from the live backend's cwd." >&2
+  exit 1
+fi
 
 LOG=$DEPLOY_ROOT/build-$SHA.log
 exec >>"$LOG" 2>&1
@@ -152,13 +278,14 @@ fi
 #     wrote down is a release that stops at 2am. The environment is carried over from the previous
 #     release with the release-specific values substituted: it holds the store's configuration and
 #     secrets, and this script is not the place to invent them.
-PREV_BACK=${PREV_BACK_DIR:-}
-if [ -z "$PREV_BACK" ]; then
-  PREV_BACK=$(ls -d "$DEPLOY_ROOT"/manavivaha-back-* 2>/dev/null \
-    | grep -vE '\.(new|prev)$' | grep -v -- "-$S8$" | sort | tail -1)
+if ! PREV_BACK=$(resolve_prev_back); then
+  say "STOP: cannot determine which release is running, so there is no environment to carry over"
+  { echo "STOP: cannot determine which release is running, so there is no environment to carry over." >/dev/tty; } 2>/dev/null \
+    || echo "STOP: cannot determine which release is running, so there is no environment to carry over." >&2
+  { echo "      Pass PREV_BACK_DIR=<release dir>, read from the live backend's cwd: ls -l /proc/<pid>/cwd" >/dev/tty; } 2>/dev/null || true
+  exit 1
 fi
-[ -n "$PREV_BACK" ] && [ -f "$PREV_BACK/run-api.env" ] \
-  || die "no previous run-api.env to carry the backend environment over from; set PREV_BACK_DIR"
+[ -f "$PREV_BACK/run-api.env" ] || die "the release $PREV_BACK has no run-api.env to carry over"
 BACK_PORT=${BACK_PORT:-8027}
 PREV_S8=$(basename "$PREV_BACK" | sed 's/.*-//')
 VENV_PY=$(grep -o '/[^ ]*venv[^ ]*/bin/python' "$PREV_BACK/run-api.sh" 2>/dev/null | head -1)
