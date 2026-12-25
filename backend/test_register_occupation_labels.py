@@ -283,6 +283,14 @@ class TheRestOfTheEnglishSurfacesOnThisPage(unittest.TestCase):
 # label. That one is fixed by construction now - the sentence and the option read
 # HOMEMAKER_LABEL, so they cannot drift - and a rule that looked for quoted
 # English would fail on the brand names the page is allowed to keep.
+#
+# WHAT A GREEN RUN MEANS, so nobody reads it as more: no pair on these pages
+# duplicates its own English half. It does not mean the Telugu copy is easy to
+# read. Which English words the Telugu copy keeps, and whether a kept word is
+# written in Latin letters or in Telugu script, is a different rule with a
+# different home - docs/telugu-vocabulary.json, enforced by
+# scripts/telugu-vocabulary.test.mjs. A page can pass this guard and still be too
+# deep, and it can fail this guard while every word in it is the settled one.
 # ---------------------------------------------------------------------------
 
 T_CALL = re.compile(r"(?<![A-Za-z0-9_$.])T\(")
