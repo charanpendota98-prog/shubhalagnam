@@ -1235,6 +1235,10 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
   useEffect(() => {
     if (!formReady) return;
     const snapshot = (window as any).__mvPreHydrationInputs as Record<string, { v: string; c: boolean }> | undefined;
+    // Stop the server-side recorder before the snapshot goes away, so it cannot fire again
+    // and assign into a deleted object.
+    const stopRecorder = (window as any).__mvPreHydrationStop;
+    if (typeof stopRecorder === "function") stopRecorder();
     delete (window as any).__mvPreHydrationInputs;
     const formEl = document.querySelector<HTMLFormElement>('form[aria-labelledby="register-heading"]');
     if (!snapshot || !formEl) return;

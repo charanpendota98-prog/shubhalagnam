@@ -55,10 +55,21 @@ function record(e){
   if(el.tagName==="BUTTON"||el.type==="file")return;
   var key=el.getAttribute("name")||el.id;
   if(!key)return;
+  // The client deletes the snapshot once it has restored it. Without this guard the
+  // recorder below keeps firing on every keystroke afterwards and assigns into undefined,
+  // which throws a TypeError in the page on every field of every registration.
+  if(!window.__mvPreHydrationInputs)return;
   window.__mvPreHydrationInputs[key]={v:el.value,c:!!el.checked};
 }
 document.addEventListener("input",record,true);
 document.addEventListener("change",record,true);
+// Detach the recorder when the client has consumed the snapshot: after that it can never
+// do anything again, and a document-level capture listener on every input and change is a
+// liability rather than a no-op.
+window.__mvPreHydrationStop=function(){
+  document.removeEventListener("input",record,true);
+  document.removeEventListener("change",record,true);
+};
 function hint(state){
   var host=document.getElementById("mv-register-not-ready");
   if(!host)return;
