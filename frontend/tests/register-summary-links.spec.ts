@@ -32,6 +32,32 @@ async function invalidCount(page: import('@playwright/test').Page) {
   return page.evaluate(() => document.querySelectorAll('[aria-invalid="true"]').length);
 }
 
+/**
+ * The fields an empty submit must name, by the key each summary line carries. A COUNT is not
+ * an assertion: "more than zero, and links equal invalid" passes on a form that marks one
+ * field invalid, because one equals one. This list fails with the name of the field that
+ * went missing - "the summary no longer mentions the photo" is a red someone can act on -
+ * and it survives the form gaining a seventeenth field, which a hard-coded count never does.
+ */
+const EXPECTED_FIELDS = [
+  "gender",         // bride / groom
+  "full_name",
+  "dob",
+  "religion",
+  "caste",          // community, named per religion on the page
+  "height",
+  "marital_status",
+  "family_type",
+  "about_myself",
+  "expectations",
+  "state",
+  "district",
+  "phone",
+  "password",
+  "photo",
+  "consent",        // the quick path's consent confirmation
+];
+
 async function submitEmpty(page: import('@playwright/test').Page, path: string) {
   await page.route('**/api/**', (route) => route.fulfill({json: {success: true, items: [], plans: [], banners: [], offers: []}}));
   await page.goto(path, {waitUntil: 'load'});
@@ -42,16 +68,29 @@ async function submitEmpty(page: import('@playwright/test').Page, path: string) 
 }
 
 for (const [path, locale] of [['/register', 'te'], ['/en/register', 'en']] as const) {
-  test(`${locale}: every invalid field has a summary link, and the counts are the same`, async ({page}) => {
+  test(`${locale}: the summary names every field an empty submit invalidates, and links each one`, async ({page}) => {
     const alert = await submitEmpty(page, path);
 
     const counts = await page.evaluate(() => ({
       invalid: document.querySelectorAll('[aria-invalid="true"]').length,
       links: Array.from(document.querySelectorAll('[role="alert"] a[data-summary-field]')).length,
     }));
-    // The relation is the assertion: one line per invalid field, and no line dropped. The
-    // absolute count is read from the page so a form change does not fail a correct summary.
-    expect(counts.invalid).toBeGreaterThan(0);
+    // Two assertions, and they answer different questions.
+    // 1. THE NAMED SET: every field an empty submit invalidates is named in the summary, and
+    //    nothing else is. This is what fails with a field's name when one stops being reported.
+    const named = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('[role="alert"] a[data-summary-field]')).map((a) =>
+        a.getAttribute('data-summary-field'),
+      ),
+    );
+    const missing = EXPECTED_FIELDS.filter((f) => !named.includes(f));
+    const unexpected = named.filter((f) => !EXPECTED_FIELDS.includes(f));
+    expect({missing, unexpected}, 'the summary must name every field an empty submit invalidates, and nothing else').toEqual({
+      missing: [],
+      unexpected: [],
+    });
+    // 2. THE RELATION: one line per invalid field, so a line that is rendered but not linked,
+    //    or a field marked invalid with no line, still fails. The count itself is the page's.
     expect(counts.links).toBe(counts.invalid);
     await expect(alert.locator('a[data-summary-field]')).toHaveCount(counts.invalid);
   });
