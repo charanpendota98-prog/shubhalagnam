@@ -18,7 +18,11 @@ die(){ echo "REFUSED: $*" >&2; exit 1; }
 ports=$(grep -oE "reverse_proxy[[:space:]]+localhost:[0-9]+" "$CAND" | grep -oE "[0-9]+$" | sort -u)
 [ -n "$ports" ] || die "candidate has no reverse_proxy targets"
 
-live=$(PM2_HOME=/home/ubuntu/.pm2 pm2 jlist | python3 -c "
+# THE PM2_HOME MUST BE THE ONE THAT MANAGES THE APPS. This box runs two God Daemons: the real one
+# under /home/manavivaha/.pm2, which parents both live apps, and an empty one under
+# /home/ubuntu/.pm2 that manages nothing. Reading the empty one made this script see no live app,
+# which is the same defect that has already cost this box twice.
+live=$(PM2_HOME="${PM2_HOME:-/home/manavivaha/.pm2}" pm2 jlist | python3 -c "
 import json,sys
 for a in json.load(sys.stdin):
     e=a.get(\"pm2_env\",{})

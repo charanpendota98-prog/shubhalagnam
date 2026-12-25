@@ -86,6 +86,13 @@ jobs:
         run: bash deploy/build/test-launcher-env-guard.sh
       - name: The backend port is carried forward, never defaulted
         run: bash deploy/build/test-release-port-guard.sh
+      # The loopback rule was the only guard on this list that lived ONLY on the box: the 2026-12-25
+      # install of the tree's preflight over the box's deleted it. A new colour bound to anything but
+      # loopback is reachable without Caddy - it happened on 2026-12-20.
+      - name: A new colour bound to anything but loopback is refused
+        run: bash deploy/host/test-loopback-guard.sh
+      - name: The Caddy installer reads the daemon that manages the apps
+        run: bash deploy/host/test-caddy-install-pm2home.sh
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
