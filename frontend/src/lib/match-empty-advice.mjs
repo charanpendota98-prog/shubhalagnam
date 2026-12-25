@@ -41,3 +41,49 @@ export function emptyAdvice(prefs, te = false) {
   if (!copy) return "";
   return te ? copy.te : copy.en;
 }
+
+/**
+ * The criteria the member's own saved choices had in effect when the list came back
+ * empty, named so the empty page can say which ones produced it. Every one of them is
+ * named rather than a guessed culprit: with several gates set, any of them could be the
+ * one excluding everybody, and picking one would be a confident wrong answer about the
+ * member's own request.
+ * @param {object|null|undefined} prefs
+ * @param {boolean} te
+ * @returns {Array<{key: string, label: string, action: string}>}
+ */
+export function emptiedByChoices(prefs, te = false) {
+  const block = prefs && typeof prefs === "object" ? prefs : {};
+  if (String(block.reason || "") !== "no_profile_inside_saved_preferences") return [];
+  const rows = Array.isArray(block.emptied_by) ? block.emptied_by : [];
+  return rows
+    .filter((row) => row && typeof row === "object" && String(row.key || "").trim())
+    .map((row) => {
+      const label = String((te ? row.label_te : row.label) || "").trim();
+      return {
+        key: String(row.key),
+        label,
+        action: te ? `${label} సడలించండి` : `Widen ${label}`,
+      };
+    })
+    .filter((row) => row.label);
+}
+
+/**
+ * The sentence above those buttons, or "" when there is nothing to name.
+ * @param {object|null|undefined} prefs
+ * @param {boolean} te
+ */
+export function emptiedByText(prefs, te = false) {
+  const choices = emptiedByChoices(prefs, te);
+  if (!choices.length) return "";
+  const names = choices.map((choice) => choice.label);
+  const joined = names.length === 1
+    ? names[0]
+    : te
+      ? `${names.slice(0, -1).join(", ")} మరియు ${names[names.length - 1]}`
+      : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return te
+    ? `ఈ జాబితాను ఖాళీ చేసింది మీ ఎంపికలే: ${joined}. వాటిలో ఒకటి సడలిస్తే ఎవరు ఉన్నారో కనిపిస్తారు.`
+    : `Your own choices are what emptied this list: ${joined}. Widen one of them to see who is there.`;
+}
