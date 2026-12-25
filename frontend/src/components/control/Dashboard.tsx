@@ -50,7 +50,6 @@ import {
   PersonalizedDigestPanel,
 } from "@/components/AdminOps";
 import {
-  CASTES,
   CASTE_SUBCASTES,
   CASTE_TELUGU,
   COMMUNITIES_BY_RELIGION,
@@ -63,7 +62,9 @@ import {
   NAKSHATRAS,
   RASIS,
   sortUniqueOptions,
+  REGISTRATION_COMMUNITIES,
 } from "@/lib/telugu-data";
+import { casteChoices } from "@/lib/match-caste-choices.mjs";
 
 type Me = { role: string; username: string; csrf: string };
 
@@ -243,6 +244,10 @@ function ageText(hours: number | null | undefined, te: boolean): string {
   if (days === 0) return te ? `${rest} గం` : `${rest}h`;
   return te ? `${days} రో ${rest} గం` : `${days}d ${rest}h`;
 }
+
+/** Every community a member can register as, not the Hindu catalogue alone: the
+ *  matchmaker filter offered 61 of the 88 registration communities. */
+const COMMUNITY_OPTIONS = casteChoices(REGISTRATION_COMMUNITIES, "");
 
 export default function Dashboard() {
   const router = useLocaleRouter();
@@ -1751,7 +1756,7 @@ export default function Dashboard() {
                   className="px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 font-medium"
                 >
                   <option value="">💍 {tr("అన్ని సమాజాలు", "All communities")}</option>
-                  {CASTES.map((c) => (
+                  {COMMUNITY_OPTIONS.map((c) => (
                     <option key={c} value={c}>{te ? `${CASTE_TELUGU[c] || c} (${c})` : c}</option>
                   ))}
                 </select>

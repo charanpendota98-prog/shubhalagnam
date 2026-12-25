@@ -21,7 +21,6 @@ import { Baby, Bell, Bookmark, Briefcase, Building2, Cake, Camera, ChevronRight,
 import { WhatsAppIcon } from "@/components/BrandIcons";
 import { subcommunityLabel } from "@/lib/subcommunity-labels";
 import {
-  CASTES,
   CASTE_SUBCASTES,
   CASTE_TELUGU,
   DISTRICTS_BY_STATE,
@@ -34,6 +33,7 @@ import {
   isNeverMarriedStatus,
   NAKSHATRAS,
   RASIS,
+  REGISTRATION_COMMUNITIES,
   RELIGIONS,
   SALARIES_DETAILED,
   TS_DISTRICTS,
@@ -50,6 +50,10 @@ import {
 } from "@/lib/telugu-data";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { DEFAULT_MATCH_FILTERS, parseMatchFilters } from "@/lib/match-filter-query.mjs";
+import { casteChoices } from "@/lib/match-caste-choices.mjs";
+import { widenedNotice } from "@/lib/match-widened-notice.mjs";
+import { inactiveNotice } from "@/lib/match-inactive-notice.mjs";
+import { emptiedByChoices, emptiedByText, emptyAdvice } from "@/lib/match-empty-advice.mjs";
 import { REASON_DISCLAIMER, matchReasons, relaxSuggestions, widenedAgeLabel } from "@/lib/match-reasons.mjs";
 import { dietSummary, summarizeSavedSearch } from "@/lib/saved-search-summary.mjs";
 import ProfileRail from "@/components/ProfileRail";
@@ -326,6 +330,23 @@ export default function MatchesPage() {
 
   const [prefLoading, setPrefLoading] = useState(false);
   const [prefApplied, setPrefApplied] = useState(false);
+  // Set from the API's own preferences block: the list is ordered by the member's
+  // saved preferences, not filtered by them. The page has to say so, because a member
+  // who set a district preference and sees another district further down would
+  // otherwise read the order as the preference being ignored.
+  const [prefsRanked, setPrefsRanked] = useState(false);
+  // The API widens the list when the member's own gate choices leave it empty, and it
+  // names each step it took. A widened list the member is not told about is a quiet
+  // overrule: they would be shown people outside what they asked for with no reason.
+  const [prefsRelaxed, setPrefsRelaxed] = useState<Row[]>([]);
+  // The choices the member set that remove nobody: the route measures them over the
+  // page it is returning, so the sentence the member reads describes the list in front
+  // of them rather than a pool they cannot see.
+  const [prefsInactive, setPrefsInactive] = useState<Row[]>([]);
+  // The whole preferences block, because the empty page has to say WHY it is empty: a
+  // list emptied by the member's own choices and a list with nobody in it yet need
+  // different sentences, and only the route knows which one happened.
+  const [prefsBlock, setPrefsBlock] = useState<Row | null>(null);
 
   const applySavedPreferences = async () => {
     try {
@@ -483,12 +504,21 @@ export default function MatchesPage() {
     return sortUniqueOptions([...availableSubcastes, ...selected]);
   }, [availableSubcastes, filters.sub_caste]);
 
+  // The checklist offers every community a member can register as, not the Hindu
+  // catalogue alone: 21 registration names (Sheikh, Pathan, Converted Christian...)
+  // were selectable at registration and absent here. All 88 by default, narrowed only
+  // once the member has chosen a religion.
+  const casteChoicesList = useMemo(
+    () => casteChoices(REGISTRATION_COMMUNITIES, filters.religion),
+    [filters.religion]
+  );
+
   // Filtered Castes & Districts in Search List
   const filteredCastesList = useMemo(() => {
-    if (!casteSearch) return CASTES;
+    if (!casteSearch) return casteChoicesList;
     const q = casteSearch.trim().toLowerCase();
-    return CASTES.filter((c) => c.toLowerCase().includes(q) || (CASTE_TELUGU[c] || "").toLowerCase().includes(q));
-  }, [casteSearch]);
+    return casteChoicesList.filter((c) => c.toLowerCase().includes(q) || (CASTE_TELUGU[c] || "").toLowerCase().includes(q));
+  }, [casteSearch, casteChoicesList]);
 
   const filteredDistrictsList = useMemo(() => {
     const base = filters.state ? DISTRICTS_BY_STATE[filters.state] || ALL_DISTRICTS_COMBINED : ALL_DISTRICTS_COMBINED;
@@ -516,13 +546,15 @@ export default function MatchesPage() {
   };
 
   // Active filter tags for chip bar
+  const inactiveText = inactiveNotice(prefsInactive, te);
+
   const activeChips = (() => {
     const chips: { key: string; label: string; clear: () => void }[] = [];
-    if (filters.gender) {
+    if (filters.gender && filters.gender !== "any") {
       chips.push({
         key: "gender",
         label: filters.gender === "Bride" ? (te ? "వధువులు" : "Brides") : (te ? "వరులు" : "Grooms"),
-        clear: () => setF("gender", ""),
+        clear: () => setF("gender", "any"),
       });
     }
     if (filters.q) {
@@ -786,6 +818,13 @@ export default function MatchesPage() {
       }
       setSigninRequired(false);
       setTeaser({ count: 0, cards: [] });
+      if (curId === reqId.current) {
+        const prefsBlock = (raw as Row)?.preferences as Row | undefined;
+        setPrefsRanked(prefsBlock?.applied === true);
+        setPrefsRelaxed(prefsBlock?.widened === true ? ((prefsBlock.relaxed as Row[]) || []) : []);
+        setPrefsInactive(Array.isArray(prefsBlock?.inactive) ? ((prefsBlock?.inactive as Row[]) || []) : []);
+        setPrefsBlock(prefsBlock || null);
+      }
       const data = readMatchPage(raw, offset, MATCH_PAGE_SIZE);
       if (curId === reqId.current) {
         if (!append) setPersonalFilterNote(data.personalFilterNote);
@@ -1774,9 +1813,20 @@ export default function MatchesPage() {
                 <p className="text-xs text-slate-500">
                   {filters.verified_only
                     ? (te ? "ఫోన్ OTP, ఫోటో రివ్యూ లేదా గవర్నమెంట్ ID రివ్యూలో మినిమమ్ ఒకటి నమోదు అయింది" : "At least one phone OTP, photo review or government-ID review is recorded")
-                    : (te ? "మీ ప్రాధాన్యతలకు సరిపోయే ప్రొఫైల్స్" : "Profiles matching your preferences")}
+                    : prefsRelaxed.length > 0
+                      ? (te ? "మీ ప్రాధాన్యతలను కొంచెం సడలించి, వాటి ప్రకారం క్రమబద్ధీకరించాం" : "We widened your preferences a little, and ordered the list by them.")
+                      : prefsRanked
+                      ? (te ? "మీరు కోరిన ప్రాధాన్యతల ప్రకారం క్రమబద్ధీకరించాం — మిగతా ప్రొఫైల్స్ కింద ఉన్నాయి" : "Ordered by what you asked for. Everyone else is still below.")
+                      : (te ? "మీ ప్రాధాన్యతలకు సరిపోయే ప్రొఫైల్స్" : "Profiles matching your preferences")}
                 </p>
               </div>
+
+              {(prefsRelaxed.length > 0 || inactiveText) && (
+                <div role="status" className="match-results-controls w-full rounded-xl border border-gold/50 bg-amber-50 px-3.5 py-2 text-xs text-amber-900">
+                  {prefsRelaxed.length > 0 && <strong>{widenedNotice(prefsRelaxed, te)}</strong>}
+                  {inactiveText && <p className={prefsRelaxed.length > 0 ? "mt-1" : ""}>{inactiveText}</p>}
+                </div>
+              )}
 
               <div className="match-results-controls flex items-center gap-2">
                 {/* Mobile Filter Trigger Button */}
@@ -1970,8 +2020,20 @@ export default function MatchesPage() {
                 <div className="text-4xl"><Search aria-hidden="true" className="mx-auto h-10 w-10" /></div>
                 <h3 className="text-base font-black text-slate-900">{te ? "మీ ఫిల్టర్లకు సరిపోయే ప్రొఫైల్స్ ఇప్పుడు లేవు" : "No profiles match your filters yet"}</h3>
                 <p className="text-xs text-slate-600">
-                  {te ? "కింది వాటిలో ఒక ఫిల్టర్‌ను సడలించి మళ్లీ ప్రయత్నించండి." : "Relax one filter below and try again."}
+                  {emptiedByText(prefsBlock, te)
+                    || emptyAdvice(prefsBlock, te)
+                    || (te ? "కింది వాటిలో ఒక ఫిల్టర్‌ను సడలించి మళ్లీ ప్రయత్నించండి." : "Relax one filter below and try again.")}
                 </p>
+                {emptiedByChoices(prefsBlock, te).length > 0 && (
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <a
+                      href="/me#preferences"
+                      className="inline-flex min-h-11 items-center rounded-full border border-gold/50 bg-amber-50 px-3.5 py-2 text-xs font-bold text-maroon transition hover:bg-amber-100"
+                    >
+                      {te ? "నా ప్రాధాన్యతలు మార్చండి" : "Change my choices"}
+                    </a>
+                  </div>
+                )}
                 {(() => {
                   const suggestions = relaxSuggestions(filters, { limit: 3 });
                   if (suggestions.length === 0) return null;
@@ -2069,7 +2131,7 @@ export default function MatchesPage() {
             </button>
 
             <button type="button"
-              onClick={() => setF("gender", filters.gender === "Bride" ? "" : "Bride")}
+              onClick={() => setF("gender", filters.gender === "Bride" ? "any" : "Bride")}
               className={`pill min-h-11 whitespace-nowrap px-3.5 text-xs font-bold transition flex items-center gap-1.5 border ${
                 filters.gender === "Bride" ? "bg-rose-700 text-white border-rose-700 shadow-xs" : "bg-white text-slate-700 border-slate-200 hover:border-rose-700"
               }`}
@@ -2079,7 +2141,7 @@ export default function MatchesPage() {
             </button>
 
             <button type="button"
-              onClick={() => setF("gender", filters.gender === "Groom" ? "" : "Groom")}
+              onClick={() => setF("gender", filters.gender === "Groom" ? "any" : "Groom")}
               className={`pill min-h-11 whitespace-nowrap px-3.5 text-xs font-bold transition flex items-center gap-1.5 border ${
                 filters.gender === "Groom" ? "bg-indigo-700 text-white border-indigo-700 shadow-xs" : "bg-white text-slate-700 border-slate-200 hover:border-indigo-700"
               }`}
