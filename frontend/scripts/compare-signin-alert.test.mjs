@@ -13,6 +13,12 @@
  * "sign in again", and which arrived in English inside the Telugu page because the server
  * answered in English). The 500 case is the control: a non-auth failure must still show
  * the server's message, so a blanket rewrite that replaces every error cannot satisfy it.
+ *
+ * Does NOT do: it asserts no wording of its own beyond the const the page already shows, so a
+ * copy edit to SIGN_IN_TO_COMPARE passes; it does not render the component, so it holds the
+ * decision that picks the sentence rather than the painted alert; and it says nothing about the
+ * API client's own 401 fallback in src/lib/api.ts, which is a separate change on
+ * fix/telugu-error-payloads-f1a84cf7.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
