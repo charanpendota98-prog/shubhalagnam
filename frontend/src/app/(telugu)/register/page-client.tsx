@@ -3113,6 +3113,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                   required
                   disabled={!f.religion}
                   teMap={CASTE_TELUGU}
+                  aliases={RETIRED_COMMUNITY_SPELLINGS}
                   placeholder={community.placeholder}
                   hint={casteLoading ? "సమాజాల జాబితా లోడ్ అవుతోంది…" : casteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; జాబితా పూర్తి కాకపోతే ‘ఇతర / మీరే రాసుకున్నది’ ఎంచుకోండి." : "మతాన్ని బట్టి జాబితా మారుతుంది. జాబితాలో లేకపోతే ‘ఇతర / మీరే రాసుకున్నది’ ఎంచుకోండి."}
                 />
