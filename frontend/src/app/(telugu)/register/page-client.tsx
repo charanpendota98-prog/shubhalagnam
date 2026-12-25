@@ -3734,7 +3734,6 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                           onChange={setSubcaste}
                           teMap={String(f.religion || "") === "Christian" ? DENOMINATION_TELUGU : undefined}
                           placeholder={community.subPlaceholder}
-                          aliases={RETIRED_COMMUNITY_SPELLINGS}
                           hint={subcasteLoading ? "ఉపకులాల జాబితా లోడ్ అవుతోంది…" : subcasteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే ఇతర / మీరే రాసుకున్నది ఎంచుకోండి." : "జాబితాలో సరైన పేరు లేకపోతే ఇతర / మీరే రాసుకున్నది ఎంచుకోండి."}
                         />
                       ) : (
