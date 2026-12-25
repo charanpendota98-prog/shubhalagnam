@@ -133,6 +133,10 @@ jobs:
         working-directory: backend
         shell: bash
         run: bash ../scripts/run-backend-scripts.sh
+      # The reporter itself, because its summary is what a lane reads when it cannot read the
+      # log: a file with two failing tests must produce an annotation that names both.
+      - name: The backend matrix names the failing tests, not only the file
+        run: bash scripts/test-run-backend-scripts.sh
       # Every tests/test_*.py runs here, one process each, so this loop is the gate
       # for the member-endpoint guard suite (tests/test_member_endpoint_guards.py):
       # it fails the PR if any member-scoped route answers a stranger, or if a

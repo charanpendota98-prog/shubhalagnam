@@ -38,7 +38,22 @@ if [ -f gate-helper-modules.txt ]; then
   helpers=$(grep -vE '^[[:space:]]*(#|$)' gate-helper-modules.txt | awk '{print $1}')
 fi
 
+# THE TEST NAMES, FROM THE OUTPUT THIS SCRIPT ALREADY HAS. They were being printed and then
+# deleted, so the summary named a file and nothing else: on 2026-12-25 one filename carried an
+# AssertionError in one test and a KeyError in another, two lines apart, and the annotation said
+# only "test_profile_for_diet_repair.py: exited 1". Two lanes nearly wrote one story for two
+# breaks. Both formats are read, because both are in use here.
+failing_tests(){ # $1 = the file's captured output
+  {
+    grep -E '^(FAIL|ERROR): [A-Za-z0-9_]' "$1" 2>/dev/null | sed -E 's/^(FAIL|ERROR): ([A-Za-z0-9_.]+).*/\1: \2/'
+    # pytest's short summary: the target has to look like a node id, so unittest's own
+    # "FAILED (failures=1, errors=1)" line is not mistaken for a test name.
+    grep -E '^(FAILED|ERROR) [^ ]+::[^ ]+' "$1" 2>/dev/null | sed -E 's/^(FAILED|ERROR) ([^ ]+).*/\1: \2/'
+  } | awk '!seen[$0]++'
+}
+
 failures=()
+annotations=()
 ran=0
 for test_file in test_*.py; do
   [ -e "$test_file" ] || continue
@@ -51,16 +66,22 @@ for test_file in test_*.py; do
   if [ "${status}" -eq 124 ]; then
     # Timed out: name it and keep going, because a timeout that also ends the run
     # hides every file behind it, which is the defect this loop exists to avoid.
-    failures+=("${test_file}: timed out after ${PER_FILE_TIMEOUT:-300}s")
+    named=$(failing_tests "${output}" | paste -sd'; ' -)
+    failures+=("${test_file}: timed out after ${PER_FILE_TIMEOUT:-300}s${named:+ - ${named}}")
+    annotations+=("${test_file}|timed out after ${PER_FILE_TIMEOUT:-300}s|${named}")
   elif [ "${status}" -ne 0 ]; then
-    failures+=("${test_file}: exited ${status}")
+    named=$(failing_tests "${output}" | paste -sd'; ' -)
+    failures+=("${test_file}: exited ${status}${named:+ - ${named}}")
+    annotations+=("${test_file}|exited ${status}|${named}")
   elif grep -Eq '^[[:space:]_=]*(Ran 0 tests?([[:space:]]|$)|no tests ran([[:space:]]|$)|collected 0 items?([[:space:]]|$))' "${output}"; then
     failures+=("${test_file}: reported zero tests")
+    annotations+=("${test_file}|reported zero tests|")
   elif [ ! -s "${output}" ]; then
     if printf '%s\n' "${helpers}" | grep -qx "${test_file}"; then
       echo "declared helper module, no output expected: ${test_file}"
     else
       failures+=("${test_file}: produced no output on stdout or stderr; this script did not report its result")
+      annotations+=("${test_file}|produced no output|")
     fi
   fi
   rm -f "${output}"
@@ -70,8 +91,23 @@ done
 echo "--- ${ran} backend test script(s) ran"
 if [ "${#failures[@]}" -gt 0 ]; then
   echo "::error title=Backend scripts::${#failures[@]} backend test script(s) failed"
+  # ONE ANNOTATION PER FAILING FILE, NAMING THE TESTS. The step log is not readable to every
+  # lane (the jobs logs API answers 403 without an authenticated browser session), so the
+  # annotation is the only thing some readers get, and a filename alone cannot tell two breaks
+  # in one file apart.
+  for a in "${annotations[@]}"; do
+    f="${a%%|*}"; rest="${a#*|}"; why="${rest%%|*}"; named="${rest#*|}"
+    echo "::error file=backend/${f}::${f} ${why}: ${named:-no test name in its output - read the block for that file in the log}"
+  done
   echo "=== ${#failures[@]} FAILED"
   printf '  %s\n' "${failures[@]}"
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    {
+      echo "### Backend scripts: ${#failures[@]} failed"
+      echo
+      printf -- '- %s\n' "${failures[@]}"
+    } >> "${GITHUB_STEP_SUMMARY}"
+  fi
   exit 1
 fi
 echo "${ran} backend test scripts ran and reported"
