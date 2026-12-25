@@ -342,3 +342,11 @@ may have no eco yet: write the eco with `mv-eco.py`, or pass `MV_ECO_BACK=<path>
 It is deliberately not taken from the previous release's `run-api.env`: that file holds the port of
 the colour that is SERVING, and a flip puts the new colour on the other port, so carrying it
 forward would build a launcher for the port the old backend still holds.
+
+**The same eco names the app, and the build writes the name too.** `build-release.sh` writes
+`export name=manavivaha-backend-<sha8>` into `run-api.env`; `mv-flip.sh` reads the name it starts
+from the eco's `apps[0].name`. If those disagree the build stops. That case is worse than the port
+one, because an app pm2 has and the flip is not managing is healthy, serving, and invisible to
+every check the flip makes - the health probe goes to a port, the buildId comes from the release,
+and the store compare reads whatever answers on that port. With no eco on disk the written name is
+accepted and the log records that it was not corroborated.
