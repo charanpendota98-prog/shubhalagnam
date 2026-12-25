@@ -908,13 +908,13 @@ export const MUSLIM_COMMUNITIES_DETAILED: CasteInfo[] = [
     glossTe: "తెలుగు మాట్లాడే పత్తి దూదేకుల వర్గం; నూర్‌బాషా, లద్దాఫ్, పింజారి అని కూడా అంటారు."
   },
   { en: "Labbai", te: "లబ్బాయి", display: "లబ్బాయి (Labbai)", subcastes: ["Labbai (Any)", "Labbi"] , gloss: "Tamil-origin Muslim trading families settled in Andhra and Telangana.", glossTe: "ఆంధ్ర, తెలంగాణలో స్థిరపడిన తమిళ మూలాల వర్తక కుటుంబాలు." },
-  { en: "Mughal", te: "మొఘల్", display: "మొఘల్ (Mughal)", subcastes: ["Mughal (Any)", "Moghal"] , gloss: "Families who claim Mughal descent.", glossTe: "మొఘల్ వంశానికి చెందినమని చెప్పుకునే కుటుంబాలు." },
+  { en: "Mughal", te: "మొఘల్", display: "మొఘల్ (Mughal)", subcastes: ["Mughal (Any)"] , gloss: "Families who claim Mughal descent.", glossTe: "మొఘల్ వంశానికి చెందినమని చెప్పుకునే కుటుంబాలు." },
   { en: "Other Muslim", te: "ఇతర ముస్లిం", display: "ఇతర ముస్లిం (Other Muslim)", subcastes: [] },
-  { en: "Pathan", te: "పఠాన్", display: "పఠాన్ (Pathan)", subcastes: ["Pathan (Any)", "Khan"] , gloss: "Families who claim Pashtun descent; also called Khan.", glossTe: "పఠాన్ (పష్తూన్) వంశీయుల కుటుంబాలు; ఖాన్ అని కూడా అంటారు." },
+  { en: "Pathan", te: "పఠాన్", display: "పఠాన్ (Pathan)", subcastes: ["Pathan (Any)"] , gloss: "Families who claim Pashtun descent; also called Khan.", glossTe: "పఠాన్ (పష్తూన్) వంశీయుల కుటుంబాలు; ఖాన్ అని కూడా అంటారు." },
   { en: "Qureshi", te: "ఖురేషి", display: "ఖురేషి (Qureshi)", subcastes: ["Qureshi (Any)", "Khasab"] , gloss: "Butcher families; also called Khasab.", glossTe: "కసాయి వృత్తి కుటుంబాలు; ఖసబ్ అని కూడా అంటారు." },
-  { en: "Sheikh", te: "షేక్", display: "షేక్ (Sheikh)", subcastes: ["Sheikh (Any)", "Shaik"] , gloss: "The broadest Muslim community label in Telangana, used by many local convert and trader families.", glossTe: "తెలంగాణలో అత్యధిక మంది ఉపయోగించే ముస్లిం సమాజ పేరు." },
+  { en: "Sheikh", te: "షేక్", display: "షేక్ (Sheikh)", subcastes: ["Sheikh (Any)"] , gloss: "The broadest Muslim community label in Telangana, used by many local convert and trader families.", glossTe: "తెలంగాణలో అత్యధిక మంది ఉపయోగించే ముస్లిం సమాజ పేరు." },
   { en: "Siddi", te: "సిద్ధి", display: "సిద్ధి (Siddi)", subcastes: ["Siddi (Any)", "Yaba", "Habshi"] , gloss: "African-descent families; also called Habshi or Yaba.", glossTe: "ఆఫ్రికా మూలాల కుటుంబాలు; హబ్షి, యాబ అని కూడా అంటారు." },
-  { en: "Syed", te: "సయ్యద్", display: "సయ్యద్ (Syed)", subcastes: ["Syed (Any)", "Sayyad"] , gloss: "Families who claim descent from the Prophet; the strictest marriage line among Telugu Muslims.", glossTe: "ప్రవక్త వంశీయులమని చెప్పుకునే కుటుంబాలు; వివాహంలో కఠినమైన సరిహద్దు." },
+  { en: "Syed", te: "సయ్యద్", display: "సయ్యద్ (Syed)", subcastes: ["Syed (Any)"] , gloss: "Families who claim descent from the Prophet; the strictest marriage line among Telugu Muslims.", glossTe: "ప్రవక్త వంశీయులమని చెప్పుకునే కుటుంబాలు; వివాహంలో కఠినమైన సరిహద్దు." },
 ].map((community) => ({
   ...community,
   subcastes: sortUniqueOptions(community.subcastes),
@@ -990,13 +990,25 @@ export const CASTES: string[] = sortUniqueOptions(CASTES_DETAILED.map((c) => c.e
  * as a native speaker; they are marked so "settled" and "waiting on his check" are
  * distinguishable where the names are defined, not only in a report. */
 export const CASTE_NAMES = {
+  /* The note that used to sit inside each value lives here, beside it. A Telugu value
+     holds only Telugu: an English annotation inside a value is one spread away from
+     rendering to a member as their community's name, in Telugu script, which is the
+     worst possible version of the defect this file already fixed once. */
+  "provisional_notes": {
+    "Agnikula Kshatriya": "transliteration, unconfirmed by the native check",
+    "Kshatriya": "transliteration, unconfirmed by the native check",
+    "Valmiki": "transliteration, unconfirmed by the native check",
+    "Mangali": "transliteration, unconfirmed by the native check; was నాయీ బ్రాహ్మణ, a different community",
+    "Vysya": "transliteration, unconfirmed by the native check; was ఆర్య వైశ్య, a community inside Vysya",
+    "Viswakarma": "transliteration, unconfirmed by the native check; was విశ్వబ్రాహ్మణ, a community inside Viswakarma"
+  },
   "provisional": {
-    "Agnikula Kshatriya": "అగ్నికుల క్షత్రియ - transliteration, unconfirmed by the native check",
-    "Kshatriya": "క్షత్రియ - transliteration, unconfirmed by the native check",
-    "Valmiki": "వాల్మీకి - transliteration, unconfirmed by the native check",
-    "Mangali": "మంగలి - transliteration, unconfirmed by the native check; was నాయీ బ్రాహ్మణ, a different community",
-    "Vysya": "వైశ్య - transliteration, unconfirmed by the native check; was ఆర్య వైశ్య, a community inside Vysya",
-    "Viswakarma": "విశ్వకర్మ - transliteration, unconfirmed by the native check; was విశ్వబ్రాహ్మణ, a community inside Viswakarma"
+    "Agnikula Kshatriya": "అగ్నికుల క్షత్రియ",
+    "Kshatriya": "క్షత్రియ",
+    "Valmiki": "వాల్మీకి",
+    "Mangali": "మంగలి",
+    "Vysya": "వైశ్య",
+    "Viswakarma": "విశ్వకర్మ"
   },
   "preference_labels": [
     "Intercaste"
@@ -1088,6 +1100,7 @@ export const CASTE_NAMES = {
 
 export const CASTE_TELUGU: Record<string, string> = { ...CASTE_NAMES.communities };
 export const CASTE_NAMES_PROVISIONAL: Record<string, string> = { ...CASTE_NAMES.provisional };
+export const CASTE_NAMES_PROVISIONAL_NOTES: Record<string, string> = { ...CASTE_NAMES.provisional_notes };
 
 export const CASTE_SUBCASTES: Record<string, string[]> = (() => {
   const map: Record<string, string[]> = {};
