@@ -29,10 +29,10 @@ const CONFIG_ON = JSON.stringify({
 
 const CONFIG_OFF = JSON.stringify({ success: true, enabled: false, support_email: "", chips: [] });
 
-/** The launcher, as the served HTML must carry it: a real button inside the site header.
+/** The launcher, as the served HTML must carry it: a real anchor inside the site header.
  *  It used to be read out of the reserved slot below the footer, which the fix empties; a
  *  locator aimed there matched nothing and made the "off" test pass vacuously. */
-const LAUNCHER = 'header button[aria-label="హెల్ప్ chat తెరవండి"], header button[aria-label="Open help chat"]';
+const LAUNCHER = 'header a[aria-label="హెల్ప్ chat తెరవండి"], header a[aria-label="Open help chat"]';
 
 /** Its label in either locale. The site serves Telugu at / and English at /en. */
 const LAUNCHER_LABEL = /(Open help chat|హెల్ప్ chat తెరవండి)/;
@@ -56,7 +56,7 @@ test.describe("the launcher is in the served HTML", () => {
       const headerEnd = headerAt === -1 ? -1 : html.indexOf("</header>", headerAt);
       const headerHtml = headerAt !== -1 && headerEnd > headerAt ? html.slice(headerAt, headerEnd) : "";
       expect(headerHtml, `${path} served no <header> element`).not.toBe("");
-      const inHeader = (headerHtml.match(/<button[^>]*aria-label="[^"]*"[^>]*>/g) ?? []).filter((tag) =>
+      const inHeader = (headerHtml.match(/<a[^>]*aria-label="[^"]*"[^>]*>/g) ?? []).filter((tag) =>
         LAUNCHER_LABEL.test(tag),
       );
       expect(
