@@ -418,6 +418,29 @@ jobs:
           python3 "$R/envguard.py" "$BACK/run-api.env" "/proc/$BACKPID/environ"
           echo "restored to the quoted env, guard green again"
 
+      - name: STEP H - the owner can actually log in, not only that the process started
+        run: |
+          set -euo pipefail
+          JAR=/tmp/ctl.jar; rm -f "$JAR"
+          code=$(curl -s -c "$JAR" -o /tmp/login.json -w '%{http_code}' --max-time 20 \
+            -X POST http://127.0.0.1:8401/api/control/login \
+            -H 'Content-Type: application/json' \
+            -d '{"username":"replay-owner","password":"replay-owner-password"}')
+          echo "control login: HTTP $code"; cat /tmp/login.json; echo
+          test "$code" -eq 200
+          python3 -c 'import json;d=json.load(open("/tmp/login.json"));assert d.get("role")=="owner",d;print("login OK: role",d["role"])'
+          code2=$(curl -s -b "$JAR" -o /tmp/me.json -w '%{http_code}' --max-time 20 http://127.0.0.1:8401/api/control/me)
+          echo "control me: HTTP $code2"; cat /tmp/me.json; echo
+          test "$code2" -eq 200
+          python3 -c 'import json;d=json.load(open("/tmp/me.json"));assert d.get("username")=="replay-owner",d;print("session OK: the cookie from the login is accepted, username",d["username"])'
+          code3=$(curl -s -o /tmp/summary.json -w '%{http_code}' -b "$JAR" --max-time 20 http://127.0.0.1:8401/api/control/summary)
+          echo "control summary with the session: HTTP $code3"
+          test "$code3" -eq 200
+          echo "OWNER LOGIN PASS: authenticated call answered with a session, not a refusal"
+          echo "On a real rebuild this step is Pass only if you hold the owner password (the archive"
+          echo "carries the hash, never the plaintext); without it the honest status is Blocked, named"
+          echo "as such - not skipped, and not replaced by the hash round-trip check above."
+
       - name: STEP G - prove it, and say what is not proved
         run: |
           set -euo pipefail
@@ -445,12 +468,24 @@ jobs:
           echo "    the file is only durable when the process flushes on shutdown. Reading the file with"
           echo "    the app still running reports the store as it was BEFORE the replay."
           pm2 stop mv-back >/dev/null; sleep 4; pm2 list
+          echo "=== does the code being restored replay the ledger at all?"
+          REPLAYS=$(grep -c 'ERASURE_LEDGER.replay' "$BACK/backend/main.py" || true); export REPLAYS
+          echo "ERASURE_LEDGER.replay occurrences in the artefact's main.py: $REPLAYS"
           python3 - <<'PY'
           import json, os
           R = os.environ['R']
           d = json.load(open(R + '/restored/data/state/data_db.json'))
           ids = sorted(u.get('tsap_id') for u in d['users'])
           print("users now:", len(d['users']), ids)
+          replays = int(os.environ.get('REPLAYS') or 0)
+          if replays == 0:
+              print("FAIL, AND IT IS A FINDING ABOUT THE RELEASE, NOT ABOUT THIS RUNBOOK:")
+              print("  this artefact predates the erasure ledger entirely - main.py has no")
+              print("  ERASURE_LEDGER.replay at all - so a restore of it brings every erased member")
+              print("  back, and the site comes up green with them in it. The ledger file is carried")
+              print("  by hand at STEP C and nothing reads it. Measured: artefact dd05420d has 0")
+              print("  occurrences, live 7c789abd has 3.")
+              raise SystemExit("the erased member is present because the release has no replay")
           assert 'TSAP90002' not in ids, "the erasure ledger was not replayed"
           assert 'TSAP90001' in ids, "the living member was removed"
           print("LEDGER REPLAY OK: the erased member is gone and the living one remains")
@@ -460,26 +495,3 @@ jobs:
           echo "  - systemd as PID 1 (pm2 started directly; no init)"
           echo "  - a real certificate (no public name or address)"
           echo "  - a reboot (no kernel boot of ours)"
-
-      - name: STEP H - the owner can actually log in, not only that the process started
-        run: |
-          set -euo pipefail
-          JAR=/tmp/ctl.jar; rm -f "$JAR"
-          code=$(curl -s -c "$JAR" -o /tmp/login.json -w '%{http_code}' --max-time 20 \
-            -X POST http://127.0.0.1:8401/api/control/login \
-            -H 'Content-Type: application/json' \
-            -d '{"username":"replay-owner","password":"replay-owner-password"}')
-          echo "control login: HTTP $code"; cat /tmp/login.json; echo
-          test "$code" -eq 200
-          python3 -c 'import json;d=json.load(open("/tmp/login.json"));assert d.get("role")=="owner",d;print("login OK: role",d["role"])'
-          code2=$(curl -s -b "$JAR" -o /tmp/me.json -w '%{http_code}' --max-time 20 http://127.0.0.1:8401/api/control/me)
-          echo "control me: HTTP $code2"; cat /tmp/me.json; echo
-          test "$code2" -eq 200
-          python3 -c 'import json;d=json.load(open("/tmp/me.json"));assert d.get("username")=="replay-owner",d;print("session OK: the cookie from the login is accepted, username",d["username"])'
-          code3=$(curl -s -o /tmp/summary.json -w '%{http_code}' -b "$JAR" --max-time 20 http://127.0.0.1:8401/api/control/summary)
-          echo "control summary with the session: HTTP $code3"
-          test "$code3" -eq 200
-          echo "OWNER LOGIN PASS: authenticated call answered with a session, not a refusal"
-          echo "On a real rebuild this step is Pass only if you hold the owner password (the archive"
-          echo "carries the hash, never the plaintext); without it the honest status is Blocked, named"
-          echo "as such - not skipped, and not replaced by the hash round-trip check above."

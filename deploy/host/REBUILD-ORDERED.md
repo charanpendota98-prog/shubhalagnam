@@ -892,6 +892,31 @@ Write the answers into the handover, and write down what you did not run.
 
 ---
 
+## The erasure ledger is only replayed by code that knows about it
+
+Measured on 2026-12-25, and it is the finding with the worst consequence in this document:
+
+- artefact `dd05420d`'s `backend/main.py` has **0** occurrences of `ERASURE_LEDGER.replay` - that
+  release predates the ledger entirely;
+- live release `7c789abd` has **3**.
+
+So carrying the ledger by hand after a restore is necessary and **not sufficient**. Whether an erased
+member comes back depends on the code in the artefact you restored, not on the ledger file being
+present. A rebuild from an older archive serves the site green with every erased member back in it,
+and nothing on any screen says so.
+
+Check it before you claim erasure survived the restore:
+
+```sh
+grep -c 'ERASURE_LEDGER.replay' "$BACK/backend/main.py"
+```
+
+- **0** means this artefact has no replay. Do not describe the rebuild as preserving erasures; write
+  down that it does not, and upgrade the release before the box serves members again if that matters.
+- **3** (or any non-zero) means the replay runs at boot, and the `[ERASURE-LEDGER] ... (entries=N
+  replayed=N absent=N conflicts=N failed=N)` line in the boot log is its record. Read that line, not
+  the store file, and see the section above for why.
+
 ## Reading the store after a boot: stop the process first
 
 A boot-time erasure replay changes the store **in memory**; the file is only durable when the process
