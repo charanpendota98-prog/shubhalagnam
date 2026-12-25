@@ -144,7 +144,13 @@ export default function EcosystemAdminQueues() {
       const d = await readApiJson(r);
       setParity(validParity(d.reconcile) ? d.reconcile : null);
       setParityUnavailable(!validParity(d.reconcile));
-      setFlash(`✅ SQL Identity Sync complete (${d.sync?.synced ?? 0} synced)`);
+      // `synced` counts members whose row changed, and the sync now reports the ones it
+      // verified without writing as `unchanged`. Showing only the first number made a store
+      // that was already in step read as "0 synced", which is the moment the button looks
+      // broken. Both numbers, one line.
+      const changed = d.sync?.synced ?? 0;
+      const unchanged = d.sync?.unchanged ?? 0;
+      setFlash(`✅ SQL Identity Sync complete (${changed} synced, ${unchanged} unchanged)`);
     }
   };
 
