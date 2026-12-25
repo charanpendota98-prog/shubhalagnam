@@ -281,3 +281,72 @@ sha256sum -c "release-$SHA.tar.gz.sha256" && sha256sum "release-$SHA.tar.gz"
 The numbers in this section are the values to *verify against*, not a history of what ran: if the
 release you are flipping to is not `9d622e88`, take its own digest from the asset you downloaded and
 record it in the same log line.
+
+**6e. A build on this box refuses rather than shipping if passwordless sudo is missing.** Since
+`f1a84cf` `build-release.sh` proves the app user can read the new tree by reading its
+`run-api.env` AS that user (`sudo -n -u "$PM2_USER" test -r`). On a box where the deploy user has no
+passwordless sudo that proof cannot be made, and the build stops with
+
+    STOP: ownership and modes look right, but this build cannot become '<user>' to prove the read
+    (no matching uid and sudo -n is unavailable); refusing to assume a permission nobody checked.
+
+That is the guard doing its job, not a regression: the build used to ship such a tree silently, and
+the backend then started with whatever environment the caller happened to hold - which is the
+mechanism behind the fifteen `run-api.env: Permission denied` lines in the live log. **A NEW BOX IS
+WHERE THIS BITES FIRST**, because its sudoers file is written by hand during the rebuild and the
+passwordless rule the old box has is not carried over by anything. Add the rule, then build; do not
+weaken the guard. If the first build after the move refuses for this reason, read the message as the
+new box telling you its sudoers is incomplete.
+
+**6f. A release that refuses to start with exit 78 means the environment, not the code.** The
+launcher `build-release.sh` writes now checks its own `run-api.env` before starting anything and
+exits 78 when the file is missing, empty, or cannot be sourced - permissions, or a syntax error
+inside it. 78 is the configuration-error convention, chosen so a person looking at a pm2 restart
+loop sees a number that sends them to the environment rather than to the application.
+
+This is a change of behaviour and it is deliberate. Until it, a failed source printed
+`Permission denied`, carried on, and started uvicorn with whatever the parent environment held -
+which is why the live log carries fifteen of those lines next to nine `Application startup
+complete`. A backend that starts without its environment does not crash, it degrades: without
+`MANA_VIVAHA_STATE_DIR` the photo gate falls back to a uid-keyed lock in `/tmp`
+(`backend/photo_gate.py:43`, which is the shape of the 2026-12-01 outage where every photo upload
+failed) and without `TSAP_DB_FILE` the store falls back to a file inside the release directory
+(`backend/backup39.py:60`), which the next flip moves to `.prev`. Member data written there is one
+release away from being moved out from under the service.
+
+**So a box that starts refusing with 78 after this lands is not a regression.** It is a box whose
+environment is genuinely unreadable, and the previous behaviour was to serve from the wrong store
+without saying so. Fix the permissions or the file, do not bypass the check.
+
+**6g. The backend port comes from the new colour's eco, never from a default in the build.**
+`build-release.sh` used to assign `BACK_PORT=${BACK_PORT:-8027}`. The backends on this box run on
+8036 and 8038, so an unset variable wrote a launcher for a port nothing watches: on 2026-12-24 at
+14:05 the deploy lane ran the script without `BACK_PORT`, the backend booted and logged
+`Application startup complete` and `Uvicorn running on http://127.0.0.1:8027`, and the flip then
+waited sixty seconds for a 200 on 8036 and refused. No outage, because the refusal path worked, but
+the release did not ship and it cost a cycle. Every health signal said it had worked.
+
+There is now no default. The port is read from the new colour's eco,
+`/home/ubuntu/eco-back-<new_sha8>.json`, `apps[0].env.PORT` - the same place the flip reads it -
+and the build stops when it cannot:
+
+    STOP: port: BACK_PORT is unset and the new colour's port could not be read from the eco
+    (...). The port belongs to the eco, so this build will not default it: an unset BACK_PORT is
+    exactly what wrote 8027 on 24 Dec and cost a cycle. ... Nothing was moved into place.
+
+An explicit `BACK_PORT` that disagrees with the eco is refused, naming both numbers, and is never
+quietly overridden. **A NEW BOX IS WHERE THE UNSET REFUSAL BITES FIRST**, because its first build
+may have no eco yet: write the eco with `mv-eco.py`, or pass `MV_ECO_BACK=<path>` (or
+`BACK_PORT=<port>` from the eco). Do not add a default back to make a first build go through.
+
+It is deliberately not taken from the previous release's `run-api.env`: that file holds the port of
+the colour that is SERVING, and a flip puts the new colour on the other port, so carrying it
+forward would build a launcher for the port the old backend still holds.
+
+**The same eco names the app, and the build writes the name too.** `build-release.sh` writes
+`export name=manavivaha-backend-<sha8>` into `run-api.env`; `mv-flip.sh` reads the name it starts
+from the eco's `apps[0].name`. If those disagree the build stops. That case is worse than the port
+one, because an app pm2 has and the flip is not managing is healthy, serving, and invisible to
+every check the flip makes - the health probe goes to a port, the buildId comes from the release,
+and the store compare reads whatever answers on that port. With no eco on disk the written name is
+accepted and the log records that it was not corroborated.

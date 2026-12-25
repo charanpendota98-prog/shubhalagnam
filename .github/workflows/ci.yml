@@ -99,6 +99,8 @@ jobs:
       # real build-release.sh against a local server standing in for api.github.com.
       - name: An artefact with no release run behind it is refused
         run: bash deploy/build/test-provenance-guard.sh
+      - name: The app pm2 starts is the app the release wrote
+        run: bash deploy/build/test-release-identity-guard.sh
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"

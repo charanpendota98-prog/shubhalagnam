@@ -91,6 +91,12 @@ before anything moves into place:
   the environment said Y. The eco wins or the build stops; it is never quietly overridden.
 * **the eco's PORT missing, zero, or not a number** - stops.
 
+The same eco also names the app pm2 will start (`apps[0].name`), and the build writes `name=` into
+`run-api.env`. A disagreement stops the build too: pm2 starts the eco's name while the flip stops
+and rolls back by it, so the release would run under a name the flip is not managing - healthy,
+serving, and invisible to the flip's checks. With no eco on disk the written name is accepted and
+the log says it was not corroborated.
+
 It is deliberately NOT read from the previous release's `run-api.env`: that file holds the port of
 the colour that is **serving**, and a flip puts the new colour on the other port. Carrying the
 serving port forward builds a launcher for the port the old backend still holds, which is the same
