@@ -892,30 +892,84 @@ Write the answers into the handover, and write down what you did not run.
 
 ---
 
-## The erasure ledger is only replayed by code that knows about it
+## The erasure ledger is only replayed by code that knows about it, and a rebuild that cannot replay it is not a completed rebuild
 
-Measured on 2026-12-25, and it is the finding with the worst consequence in this document:
+Measured on 2026-12-25 across every published artefact, by fetching `backend/main.py` at each tag and
+counting `ERASURE_LEDGER.replay`:
 
-- artefact `dd05420d`'s `backend/main.py` has **0** occurrences of `ERASURE_LEDGER.replay` - that
-  release predates the ledger entirely;
-- live release `7c789abd` has **3**.
+| occurrences | artefacts |
+| --- | --- |
+| **0 - no replay at all** | `15c0b7c2`, `5ad8e574`, `5fdf42c7`, `7c06d466`, `82941c61`, `9355d2bc`, `ba9a4b5e`, `d4b71a15`, **`dd05420d`** |
+| 2 | `09574161`, `3c93e118`, `7059c995`, `8332ab92` |
+| 3 | `5d9cb96f`, **`7c789abd`** (live), `9d622e88`, `f1a84cf7` (newest) |
 
-So carrying the ledger by hand after a restore is necessary and **not sufficient**. Whether an erased
-member comes back depends on the code in the artefact you restored, not on the ledger file being
-present. A rebuild from an older archive serves the site green with every erased member back in it,
-and nothing on any screen says so.
+**So: everything from `09574161` forward replays the ledger; everything up to and including
+`dd05420d` does not.** Choose an artefact from the replaying set, and say in the handover which one
+you restored from and what the count was.
 
-Check it before you claim erasure survived the restore:
+**A rebuild from an artefact whose `main.py` does not replay the ledger is not a completed rebuild.**
+Not "does not preserve erasures" as a caveat - not completed. The site may serve, every check above
+may pass, and the restore did not happen: every member who asked to be erased is back in the store,
+and nothing on any screen says so. Cherry's top priority is that an erased member does not come back;
+this is the one scenario where nobody is watching.
 
 ```sh
 grep -c 'ERASURE_LEDGER.replay' "$BACK/backend/main.py"
 ```
 
-- **0** means this artefact has no replay. Do not describe the rebuild as preserving erasures; write
-  down that it does not, and upgrade the release before the box serves members again if that matters.
-- **3** (or any non-zero) means the replay runs at boot, and the `[ERASURE-LEDGER] ... (entries=N
-  replayed=N absent=N conflicts=N failed=N)` line in the boot log is its record. Read that line, not
-  the store file, and see the section above for why.
+Zero means stop and do the fallback below, or rebuild from an artefact that has it. Do not describe
+the box as recovered in the meantime.
+
+### The fallback, when a pre-ledger artefact is the only one you have
+
+This is a stopgap, not an equivalence, and the handover must say so. It can only remove what the
+ledger can identify, which is the **account id**: a structure keyed by phone or email rather than by
+`tsap_id` may keep a trace, and that goes in the handover as a known gap.
+
+```sh
+pm2 stop "$BACK_APP" || true          # the store is only durable with the process stopped
+cp -a "$R/restored/data/state/data_db.json" "$R/restored/data/state/data_db.json.before-erasure"
+python3 - "$R/restored/data/state/data_db.json" "$R/restored/data/state/erasure/ledger.jsonl" <<'BYHAND'
+import json, sys
+store_path, ledger_path = sys.argv[1], sys.argv[2]
+store = json.load(open(store_path))
+ids = set()
+for line in open(ledger_path):
+    line = line.strip()
+    if not line:
+        continue
+    row = json.loads(line)
+    if row.get("aborted"):
+        continue
+    tid = str(row.get("tsap_id") or "").strip().upper()
+    if tid:
+        ids.add(tid)
+print("erased ids in the ledger:", sorted(ids))
+removed = {}
+for key, value in list(store.items()):
+    if isinstance(value, list):
+        keep = [r for r in value if not (isinstance(r, dict) and str(r.get("tsap_id") or "").strip().upper() in ids)]
+        if len(keep) != len(value):
+            removed[key] = len(value) - len(keep)
+            store[key] = keep
+    elif isinstance(value, dict):
+        drop = [k for k in value if str(k).strip().upper() in ids]
+        for k in drop:
+            del value[k]
+        if drop:
+            removed[key] = len(drop)
+json.dump(store, open(store_path, "w"), ensure_ascii=False, indent=1)
+print("rows removed by collection:", removed)
+BYHAND
+for id in $(python3 -c "import json,sys;[print(json.loads(l)['tsap_id']) for l in open('$R/restored/data/state/erasure/ledger.jsonl') if l.strip() and not json.loads(l).get('aborted')]"); do
+  printf '%s: %s occurrences left in the store\n' "$id" "$(grep -c "$id" "$R/restored/data/state/data_db.json")"
+done
+```
+
+**Prove it by counting, with the process stopped:** every id prints `0`. Then start the backend and
+read the store again after stopping it, because a running app reports the store as it was before its
+own boot - see the section above. A non-zero count is a rebuild that brought an erased member back,
+and the only honest answer at that point is to say so and stop.
 
 ## Reading the store after a boot: stop the process first
 
@@ -1096,6 +1150,8 @@ and `BUILD_ID` in the tree you extracted, and from the release id in `MANIFEST.t
 ## The three things that decide whether this run succeeded
 
 1. The archive's age at step 4. That number is the data the owner lost, and it is said out loud
-   before anything is rebuilt, not after.
+   before anything is rebuilt, not after. **And whether the artefact you restored from replays the
+   erasure ledger** - a rebuild from one that does not is not a completed rebuild, whatever the site
+   is doing.
 2. `0 path(s) outside` at step 7. Everything after it assumes the env points at this box.
 3. `MainPID` equal to `pm2 pid` at step 12. Everything systemd says about the site depends on it.
