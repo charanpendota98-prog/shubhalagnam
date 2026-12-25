@@ -119,6 +119,31 @@ export default function PillScroller({
     }
   };
 
+  /**
+   * A focused pill must be WHOLE, not merely partly on the rail.
+   *
+   * Chrome brings a focused control into view only when it is entirely outside the scrollport. A
+   * pill that is half past the rail's right edge keeps its clipped end while it holds focus, and
+   * the rail has `scroll-snap-type: x`, so neither assigning `scrollLeft` nor `inline: "nearest"`
+   * moves it - both snap back to 0. Measured on /matches at 1024 (live b1f0d578): the Apply-saved
+   * pill is 250px wide with 189px on the rail and 145px of its 192px label visible, and focus
+   * leaves scrollLeft at 0. `inline: "center"` is the one form that moves it: scrollLeft 271 and
+   * the pill whole.
+   *
+   * Centring is only asked for when the pill is actually cut, so a pill that already fits is not
+   * moved at all - checked at 390 on the first pill: action "already-whole", scrollLeft unchanged.
+   */
+  const onFocus = (event: React.FocusEvent<HTMLDivElement>) => {
+    const node = trackRef.current;
+    if (!node || event.target === node) return;
+    const target = event.target as HTMLElement;
+    if (!target.matches?.("button, a[href]")) return;
+    const rail = node.getBoundingClientRect();
+    const box = target.getBoundingClientRect();
+    if (box.right <= rail.right + 0.5 && box.left >= rail.left - 0.5) return;
+    target.scrollIntoView({ block: "nearest", inline: "center" });
+  };
+
   const Tag = as as "div" | "nav";
 
   return (
@@ -126,6 +151,7 @@ export default function PillScroller({
       <div
         ref={trackRef}
         onKeyDown={onKeyDown}
+        onFocus={onFocus}
         className={`pill-track ${trackClassName}`.trim()}
         // The rail is a single tab stop; inside it, arrow keys move between pills.
         tabIndex={0}
