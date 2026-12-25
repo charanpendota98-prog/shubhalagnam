@@ -82,6 +82,24 @@ test("an edit to a path that already exists on the base is not a collision", () 
   assert.equal(r.code, 0, "both branches editing one file is normal and resolvable, not a created-path collision");
 });
 
+test("a branch that shares no history with the base is compared, not refused", () => {
+  // The regression this covers: a two-dot comparison needs no merge base, so an unrelated
+  // branch is readable. With three dots this exact case exited 2 and, because the step reads
+  // every open pull request's branch, it failed every pull request in the repository.
+  const dir = makeRepo();
+  branchWith(dir, "one", { "docs/a.json": "{}\n" });
+  sh(dir, "git", ["checkout", "-q", "--orphan", "orphan"]);
+  sh(dir, "git", ["rm", "-rq", "--cached", "."]);
+  fs.rmSync(path.join(dir, "README.md"), { force: true });
+  fs.writeFileSync(path.join(dir, "orphan-only.json"), "{}\n");
+  sh(dir, "git", ["add", "-A"]);
+  sh(dir, "git", ["commit", "-qm", "orphan"]);
+  sh(dir, "git", ["checkout", "-q", "main"]);
+  const r = run(dir, ["--base", "main", "--head", "one", "--other", "orphan"]);
+  assert.equal(r.code, 0, "a branch with no merge base must still be compared rather than refused");
+  assert.match(r.stdout, /orphan/);
+});
+
 test("a base that does not resolve exits 2, never 0", () => {
   const dir = makeRepo();
   branchWith(dir, "one", { "docs/a.json": "{}\n" });

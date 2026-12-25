@@ -11,10 +11,20 @@
  * "Convention (not CI-enforced)", which means neither catches itself.
  *
  * WHAT IT CHECKS
- * The paths this branch ADDS (status A) against the base, intersected with the paths every
- * other open branch ADDS against the same base. A path both branches create cannot be
- * merged twice: the second merge overwrites the first file rather than conflicting, so git
- * reports success and the gate has nothing to complain about.
+ * The paths this branch has that the base does NOT have today (status A in a two-dot
+ * comparison), intersected with the same question asked of every other open branch. A path
+ * both branches create cannot be merged twice: the second merge overwrites the first file
+ * rather than conflicting, so git reports success and the gate has nothing to complain about.
+ *
+ * WHY TWO DOTS AND NOT THREE
+ * Three dots asks what was added since the merge base, which is a fact about history: it
+ * needs the merge base to exist in the clone, and it calls a path "added by the branch" even
+ * when main has since added it independently, which is a collision that is not one. Two dots
+ * asks what the branch has that the base lacks today, which is the question this gate is
+ * actually asking. It also needs no history beyond the two commits, so a shallow clone and a
+ * branch whose merge base predates the clone depth are both fine - which matters because
+ * this step reads every open pull request's branch and one stale pull request took the whole
+ * queue down on 2026-12-25 with "no merge base".
  *
  * IT IS DELIBERATELY NOT A DIFF. A diff would flag every ordinary edit two branches make to
  * the same file, which is normal and resolvable. This is about CREATION only: a file that
@@ -45,7 +55,9 @@ function git(args) {
 }
 
 function createdPaths(base, ref) {
-  const out = git(["diff", "--name-status", "--diff-filter=A", `${base}...${ref}`]);
+  // Two dots, deliberately: the question is what this ref has that the base lacks today,
+  // not what was added since a merge base that a shallow clone may not even contain.
+  const out = git(["diff", "--name-status", "--diff-filter=A", base, ref]);
   return out
     .split("\n")
     .map((line) => line.trim())
@@ -64,7 +76,7 @@ function main() {
   try {
     mine = createdPaths(base, head);
   } catch (err) {
-    console.error(`created-path-collision: cannot diff ${base}...${head}: ${err.message}`);
+    console.error(`created-path-collision: cannot diff ${base}..${head}: ${err.message}`);
     process.exit(2);
   }
 
@@ -90,8 +102,10 @@ function main() {
     }
   }
 
+  const examined = Object.keys(others);
+  const shown = examined.length <= 20 ? examined.join(", ") : `${examined.slice(0, 20).join(", ")} and ${examined.length - 20} more`;
   console.log(
-    `created-path-collision: this branch creates ${mine.length} path(s); compared against ${Object.keys(others).length} other branch(es)`,
+    `created-path-collision: this branch creates ${mine.length} path(s); compared against ${examined.length} other branch(es): ${shown || "(none)"}`,
   );
   if (collisions.length === 0) {
     console.log("no path is created by two branches");
