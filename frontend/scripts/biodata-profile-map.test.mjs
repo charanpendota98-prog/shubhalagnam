@@ -28,6 +28,15 @@ const profile = {
   brothers: '2',
   sisters: '1',
   native_place: 'Rajahmundry',
+  properties: '3 acres wet land',
+  contact_person: 'Uncle Rama Rao',
+  address: 'Door 4-12, Gandhipuram',
+  house_name: 'Pendota',
+  islamic_sect: 'Sunni',
+  islamic_jamath: 'Jamaat-e-Islami',
+  namaz_status: 'Five times daily',
+  christian_denomination: 'Lutheran',
+  church_name: 'St. Pauls Lutheran Church',
   district: 'East Godavari',
   state: 'AP',
 };
@@ -58,4 +67,19 @@ test('district and state are the fallback only when native place is empty', () =
 test('a profile with no siblings prints nothing rather than a stray separator', () => {
   const none = biodataProfileFields({ ...profile, brothers: '', sisters: '' }, 'Andhra Pradesh');
   assert.equal(none.siblings, '');
+});
+
+test('the four biodata fields the store could not hold reach the document', () => {
+  assert.equal(mapped.properties, '3 acres wet land');
+  assert.equal(mapped.contactPerson, 'Uncle Rama Rao');
+  assert.equal(mapped.address, 'Door 4-12, Gandhipuram');
+  assert.equal(mapped.houseName, 'Pendota');
+});
+
+test('the religion-specific answers reach the document instead of being dropped', () => {
+  assert.equal(mapped.islamicSect, 'Sunni');
+  assert.equal(mapped.islamicJamath, 'Jamaat-e-Islami');
+  assert.equal(mapped.namazStatus, 'Five times daily');
+  assert.equal(mapped.christianDenomination, 'Lutheran');
+  assert.equal(mapped.churchName, 'St. Pauls Lutheran Church');
 });
