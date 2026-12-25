@@ -10,6 +10,7 @@ from fastapi import HTTPException
 
 import quality as QUALITY
 from models import marital_status_matches
+from community_catalog import canonical_community
 
 SRC = Path(__file__).resolve().parents[1] / "main.py"
 NEEDED = {"get_partner_preferred_matches", "_match_fit_enabled"}
@@ -281,6 +282,11 @@ def _build_real(users, monkeypatch):
         # The eligibility function compares marital status by meaning, so the
         # harness scope carries that helper as well as the module names.
         "marital_status_matches": marital_status_matches,
+        # _has_overlap resolves a retired spelling to the label that survives before it
+        # compares, so this scope needs the catalogue's lookup. The real function, not a
+        # stub: stubbing it would make the reachability test pass while the retired-spelling
+        # behaviour it exists to exercise was never run.
+        "canonical_community": canonical_community,
     }
     exec(compile(ast.Module(body=nodes, type_ignores=[]), str(SRC), "exec"), scope)
     return scope["get_partner_preferred_matches"]
