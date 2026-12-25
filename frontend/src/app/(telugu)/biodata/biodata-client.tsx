@@ -80,6 +80,7 @@ const createEmptyBiodata = () => ({
   siblings: "",
   nativePlace: "",
   houseName: "",
+  diet: "",
   properties: "",
   familyValues: "",
   // Contact
@@ -611,6 +612,43 @@ export default function BiodataPage() {
             <h2 className="text-base font-black text-maroon border-b border-slate-100 pb-2">
               <FileText aria-hidden="true" className="mr-1 inline-block h-3.5 w-3.5 align-text-bottom" /> {te ? "బయోడేటా వివరాలను ఎడిట్ చేయండి" : "Edit biodata details"}
             </h2>
+            {/* This panel edits the document in front of you and saves nothing. It used
+                to look like a form, so a member could type twenty fields, print, and
+                lose every one. It now says what it is and points at the page that
+                does save, with a link per field that is still empty. */}
+            <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-xs space-y-1.5">
+              <p className="font-bold text-amber-900">
+                {te
+                  ? "ఇక్కడ మార్చినవి ఈ డాక్యుమెంట్‌కు మాత్రమే — సేవ్ అవ్వవు. శాశ్వతంగా ఉండాలంటే మీ ఖాతా పేజీలో నింపండి."
+                  : "Changes here are for this document only and are not saved. To keep them, fill them on your account page."}
+              </p>
+              {(() => {
+                const links = [
+                  { key: "full_name", dataKey: "fullName", te: "పూర్తి పేరు", en: "Full name" },
+                  { key: "dob", dataKey: "dob", te: "పుట్టిన తేదీ", en: "Date of birth" },
+                  { key: "height", dataKey: "height", te: "ఎత్తు", en: "Height" },
+                  { key: "education", dataKey: "education", te: "విద్య", en: "Education" },
+                  { key: "job", dataKey: "job", te: "ఉద్యోగం", en: "Occupation" },
+                  { key: "salary", dataKey: "salary", te: "వార్షిక ఆదాయం", en: "Annual income" },
+                  { key: "gothram", dataKey: "gothram", te: "గోత్రం", en: "Gothram" },
+                  { key: "star", dataKey: "star", te: "నక్షత్రం", en: "Nakshatram" },
+                  { key: "rasi", dataKey: "rasi", te: "రాశి", en: "Rasi" },
+                  { key: "native_place", dataKey: "nativePlace", te: "సొంత ఊరు", en: "Native place" },
+                  { key: "properties", dataKey: "properties", te: "స్థిరాస్తులు / భూములు", en: "Property / land" },
+                  { key: "address", dataKey: "address", te: "చిరునామా", en: "Address" },
+                ].filter((link) => !String((data as Record<string, unknown>)[link.dataKey] || "").trim());
+                if (!links.length) return null;
+                return <p className="text-amber-900">
+                  <span className="font-bold">{te ? "ఇంకా ఖాళీగా ఉన్నవి: " : "Still empty: "}</span>
+                  {links.map((link, index) => (
+                    <span key={link.key}>
+                      {index ? " · " : ""}
+                      <a className="underline font-bold text-maroon" href={`/me#me-${link.key}`}>{te ? link.te : link.en}</a>
+                    </span>
+                  ))}
+                </p>;
+              })()}
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs">
               <div>
                 <label className="font-bold text-slate-700 block mb-1">{te ? "పూర్తి పేరు" : "Full name"}</label>
@@ -911,8 +949,14 @@ export default function BiodataPage() {
                   {(data.dob || displayBiodataField(data.height)) && <span className={`px-3 py-1 rounded-full text-xs font-bold ${selectedTheme.pill}`}>
                     <CalendarDays aria-hidden="true" className="mr-1 inline-block h-3 w-3" /> {joinedBiodataFields(data.dob, displayBiodataField(data.height))}
                   </span>}
-                  {displayBiodataField(data.education) && <span className={`px-3 py-1 rounded-full text-xs font-bold ${selectedTheme.pill}`}>
-                    <GraduationCap aria-hidden="true" className="mr-1 inline-block h-3 w-3" /> {displayBiodataField(data.education)}
+                  {biodataMaritalStatus && <span className={`px-3 py-1 rounded-full text-xs font-bold ${selectedTheme.pill}`}>
+                    {te ? "వైవాహిక స్థితి" : "Marital status"}: {biodataMaritalStatus}
+                  </span>}
+                  {(displayBiodataField(data.education) || displayBiodataField(data.educationDetail)) && <span className={`px-3 py-1 rounded-full text-xs font-bold ${selectedTheme.pill}`}>
+                    <GraduationCap aria-hidden="true" className="mr-1 inline-block h-3 w-3" /> {joinedBiodataFields(displayBiodataField(data.education), displayBiodataField(data.educationDetail))}
+                  </span>}
+                  {displayBiodataField(data.diet) && <span className={`px-3 py-1 rounded-full text-xs font-bold ${selectedTheme.pill}`}>
+                    {te ? "ఆహార అలవాటు" : "Diet"}: {displayBiodataField(data.diet)}
                   </span>}
                   {displayBiodataField(data.job) && <span className={`px-3 py-1 rounded-full text-xs font-bold ${selectedTheme.pill}`}>
                     <BriefcaseBusiness aria-hidden="true" className="mr-1 inline-block h-3 w-3" /> {displayBiodataField(data.job)}

@@ -40,6 +40,7 @@ export function biodataProfileFields(profile, stateLabel) {
     contactPerson: p.contact_person || "",
     address: p.address || "",
     houseName: p.house_name || "",
+    diet: p.diet || "",
     // Asked for by the document panel and stored nowhere: a Muslim member's firqa and
     // jamat and a Christian member's church were typed, printed and lost.
     islamicSect: p.islamic_sect || "",
