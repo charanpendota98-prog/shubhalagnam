@@ -15,8 +15,20 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import profile_grants as G
-import topmatch as TM
+
+# The grants store resolves to the state directory, and without this line the state
+# directory is the backend directory: the first run of this file wrote
+# profile_grants.json, its log and its lock into the repository and they were
+# committed. Isolation has to happen before the modules are imported, which is why it
+# sits here rather than in setUp - profile_grants reads its path per call but
+# topmatch binds the wrapper at import. Same call, same suite naming as
+# tests/test_profile_insights_birth_rows.py, so there is one way to isolate this store.
+from test_storage import isolate_test_stores  # noqa: E402
+
+isolate_test_stores('birth-hidden-fails-closed')
+
+import profile_grants as G  # noqa: E402
+import topmatch as TM  # noqa: E402
 
 
 def birth_keys():
@@ -62,6 +74,29 @@ class TheFixturePathIsExplicit(unittest.TestCase):
             result = TM.score_match_v2({"star": "Ashwini"}, {"star": "Bharani"})
         text = " ".join(result.get("observations", []) + result.get("differences", []))
         self.assertIn("Ashwini", text)
+
+
+class TheWrapperAloneIsSufficient(unittest.TestCase):
+    """api_compare_profiles used to strip birth keys itself before calling the wrapper.
+
+    That strip is gone. These assertions are the reason it was safe to remove: the
+    wrapper's own strip produces the same result, so the local copy added nothing.
+    """
+
+    def test_prestripping_the_record_changes_nothing(self):
+        viewer = {"tsap_id": "MV-STRIP-VIEWER", "star": "Rohini", "district": "Hyderabad"}
+        target = {"tsap_id": "MV-STRIP-TARGET", "star": "Ashwini", "district": "Hyderabad"}
+        G.set_setting("MV-STRIP-TARGET", G.FIELD_BIRTH, G.MODE_PER_VIEWER)
+
+        through_wrapper = TM.score_match_v2(viewer, target)
+        prestripped = {k: v for k, v in target.items()
+                       if k not in ("star", "rasi", "gothram", "dosham")}
+        through_prestrip = TM.score_match_v2(viewer, prestripped)
+
+        self.assertEqual(through_wrapper, through_prestrip)
+        text = " ".join(through_wrapper.get("observations", [])
+                        + through_wrapper.get("differences", []))
+        self.assertNotIn("Ashwini", text)
 
 
 class RealRecordsAreUnaffected(unittest.TestCase):

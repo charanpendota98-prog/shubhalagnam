@@ -19867,16 +19867,16 @@ def api_compare_profiles(payload: dict, request: Request = None):
             pid = str(raw.get("tsap_id", "")).strip().upper()
             if not pid or pid == str(viewer.get("tsap_id", "")).strip().upper():
                 continue
-            # Scored against the record this viewer may see. Scoring the raw record put a
-            # withheld star back into the note ("Profiles list different birth star values:
-            # X and Y") while the profile payload withheld the same value - the 19:45
-            # finding. Same rule as the matches list above, for the same reason.
-            scored = raw
-            if not PROFILE_GRANTS.birth_public_visible(
-                    pid, str(viewer.get("tsap_id", "")).strip().upper()):
-                scored = {key: value for key, value in raw.items()
-                          if key not in ("star", "rasi", "gothram", "dosham")}
-            result = topmatch.score_match_v2(viewer, scored)
+            # The wrapper decides what this viewer may see of the other record, and it
+            # decides it for BOTH sides before the raw scorer composes anything: it hides
+            # every birth key unless each member's birth details are visible to the other.
+            # This loop used to strip star/rasi/gothram/dosham itself first, from the 19:45
+            # finding that a withheld star came back in the note. That strip is gone
+            # because it cannot add anything the wrapper does not do: it fires only when
+            # the wrapper is already hiding, and it fires with an uncaught grant lookup
+            # where the wrapper fails closed. A local copy of a rule that lives in one
+            # place is what teaches the next reader to doubt the one place.
+            result = topmatch.score_match_v2(viewer, raw)
             comparisons[pid] = {
                 "preference_checks": result.get("preferences", []),
                 "field_checks": result.get("breakdown", []),
