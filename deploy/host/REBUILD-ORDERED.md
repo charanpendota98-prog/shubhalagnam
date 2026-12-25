@@ -386,16 +386,31 @@ if not files:
 d = json.load(open(files[-1]))
 print("newest capture:", os.path.basename(files[-1]), "taken", d.get("captured_at"), "app", d.get("app"))
 print("keys:", ",".join(sorted(d.get("env") or {})))
+print("pm2/process keys recorded separately:", len(d.get("process_env_noise") or {}))
 CAP
 ```
+
+The capture has TWO maps, not one: `env` is the configuration the launcher decided, and
+`process_env_noise` is what pm2 and sudo stamped on the process (`pm_id`, `vizion`,
+`pm_exec_path`, `SUDO_USER` and so on). Read `env` for this step. The reader above iterates
+whatever is in the map and assumes no fixed key set, so it does not care that a pre-2026-12-25
+capture put all 102 keys in `env` while a later one puts 64 there and 38 in the noise map. A
+script that counts keys instead of iterating them would care, and would be wrong.
 
 **Run the capture while the old box is still up**, and treat "no capture and no live box" as values
 lost rather than values defaulted:
 
 ```sh
-# on the box that is still serving, as root or the app user; it never prints a value
-/home/ubuntu/bin/mv-capture-process-env.sh
+# on the box that is still serving, AS THE APP USER - root is refused, see below; it never prints a value
+sudo -u manavivaha env PM2_HOME=/home/manavivaha/.pm2 MANA_VIVAHA_STATE_DIR=/home/ubuntu/manavivaha-data/state \
+  /home/ubuntu/bin/mv-capture-process-env.sh
 ```
+
+**Run it as the app user, not as root.** The script resolves `PM2_HOME` or refuses: a bare `pm2`
+uses `$HOME/.pm2` and starts a SECOND GOD DAEMON, and root driving a daemon it does not own can
+reach neither the socket nor a clean refusal. Both roads end in two daemons over one set of apps,
+so the script exits 64 with the `sudo -u` line above rather than trying. If it prints
+`STOP: running as root against PM2_HOME=...`, that is the guard working, not a broken script.
 
 **Otherwise, read them off the old box before it is gone, or off the running process now:**
 
