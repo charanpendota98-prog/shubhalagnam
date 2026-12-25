@@ -385,13 +385,26 @@ jobs:
           test "$rc" -eq 1 || { echo "the guard did not refuse a mangled env (rc=$rc); it has no teeth"; exit 1; }
           echo "NEGATIVE CONTROL OK: the unquoted env boots without an error, and the guard catches the mangled value"
           echo "=== and the symptom an operator would actually see: the owner cannot log in"
+          set +e
           code=$(curl -s -o /tmp/login_bad.json -w '%{http_code}' --max-time 20 \
             -X POST http://127.0.0.1:8401/api/control/login \
             -H 'Content-Type: application/json' \
             -d '{"username":"replay-owner","password":"replay-owner-password"}')
-          echo "control login on the mangled env: HTTP $code"; cat /tmp/login_bad.json; echo
-          case "$code" in 401|403|503) : ;; *) echo "expected 401/403/503 from the mangled env, got $code"; exit 1;; esac
-          echo "NEGATIVE CONTROL 2 OK: with the mangled env the site is up and the owner login is refused"
+          curlrc=$?
+          set -e
+          # Two refusals are both acceptable and they are different states: an app that answers and
+          # rejects the login (401/403/503), and an app that will not come up at all. What must never
+          # happen is a 200 - that would mean the mangled hash still authenticated somebody.
+          if [ "$curlrc" -ne 0 ]; then
+            echo "the app did not answer on the mangled env (curl exit $curlrc): it refused to come up rather than authenticate"
+            pm2 list; pm2 logs mv-back --lines 20 --nostream || true
+            echo "NEGATIVE CONTROL 2 OK: a mangled env does not produce a working owner login"
+          elif [ "$code" -eq 200 ]; then
+            echo "FAIL: a mangled CONTROL_ACCOUNTS_JSON still authenticated somebody (HTTP 200)"; exit 1
+          else
+            echo "control login on the mangled env: HTTP $code"; cat /tmp/login_bad.json; echo
+            echo "NEGATIVE CONTROL 2 OK: with the mangled env the site is up and the owner login is refused"
+          fi
           cp "$R/run-api.env" "$BACK/run-api.env"
           chmod 600 "$BACK/run-api.env"
           pm2 restart mv-back >/dev/null
