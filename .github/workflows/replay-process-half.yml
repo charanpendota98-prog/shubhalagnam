@@ -148,7 +148,16 @@ jobs:
                 len([v for k, v in rows if k.endswith('CONTROL_ACCOUNTS_JSON')][0]))
           PY
           chmod 600 "$R/run-api.env" "$R/run-api.env.unquoted"
-          grep -c "^RELEASE_ID=$ART_SHA$" "$R/run-api.env"
+          python3 - "$R/run-api.env" <<'PY'
+          import os, re, sys
+          v = None
+          for line in open(sys.argv[1]):
+              m = re.match(r"^(?:export\s+)?RELEASE_ID='(.*)'$", line.rstrip("\n"))
+              if m:
+                  v = m.group(1)
+          assert v == os.environ['ART_SHA'], (v, os.environ['ART_SHA'])
+          print('RELEASE_ID in the quoted env equals the artefact sha')
+          PY
 
       - name: STEP E - the venv from the artefact's own requirements
         run: |
