@@ -769,6 +769,42 @@ you are installing and say so in the handover, because the next deploy will hit 
   and cannot be deployed to. Four pre-flight numbers are in `MOVING-TO-A-NEW-BOX.md` section 6:
   the two flip-script digests the box must match, `MV_MIN_AVAILABLE_MB=400` (the default is 300),
   the memory readings to log because there is no absolute SwapFree floor, and the artefact digest.
+
+**Before a flip: the release must carry `route-captures/expectations-<build>.txt`.** From the
+release that carries #846, the flip runs the route comparison itself, and it reads a per-release
+expectations file. Two consequences that stop a flip if nobody knows them:
+
+- **The file is a release artefact, not a note.** Its name is
+  `route-captures/expectations-<build>.txt`, where `<build>` is the build id of the release being
+  flipped to. If it is absent, `mv-capture-routes.sh` prints that it does not exist and treats every
+  change as undeclared, and because `/pricing` always churns - 130,567 bytes at capture and 130,390
+  ten minutes later on the **same** colour on 2026-12-21 - the flip aborts at `/pricing` on a page
+  nobody changed on purpose. That is fail-closed and it is correct; it is also a flip that stops for
+  a reason that has nothing to do with the release.
+- **A line is route, TAB, reason. A route with no reason is not honoured.** The comparison treats a
+  route listed without a reason as undeclared and refuses the exclusion, so a line carrying only a
+  path looks like it declares something and declares nothing. Write the tab, and write the reason.
+
+So every release creates that file with at least these two lines, tab separated:
+
+```
+/pricing	Always churns: 130,567 bytes at capture and 130,390 ten minutes later on the same colour (2026-12-21). Covered by its own render-and-price check instead.
+/en/pricing	Same as /pricing, for the English route.
+```
+
+**Why the flip runs this itself.** On 21 Dec the comparison that caught a changed sentence on
+`/terms` was run **by hand**, by a person, over their own SSH session, between the Caddy move and
+the finish. A guard that lives in a person works exactly as long as that person remembers. It is now
+the flip's own step, it fails closed, and a changed route without a reason restores the Caddyfile
+and aborts before the stop.
+
+**What the price check does and does not prove.** `/pricing` is checked separately, in prices mode,
+as its own step that aborts before the stop. It proves the page still renders a plan block with
+visible text - it requires at least 40 characters of visible text and a marker from a small set that
+includes a currency token. It does **not** prove the plan block survived in every case: the marker
+set also contains the bare word `Free`, so a page that lost its plans but still shows "Free to join"
+in marketing copy would pass. Treat it as "the pricing page is not empty and still reads like a
+pricing page", not as "the prices are correct". The narrower marker lands in a later batch.
 - **The certificate's renewal.** Caddy obtains it at step 12; renewal is a 30-day question.
 
 Write the answers into the handover, and write down what you did not run.
