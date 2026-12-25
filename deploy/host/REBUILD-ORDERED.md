@@ -781,9 +781,19 @@ expectations file. Two consequences that stop a flip if nobody knows them:
   ten minutes later on the **same** colour on 2026-12-21 - the flip aborts at `/pricing` on a page
   nobody changed on purpose. That is fail-closed and it is correct; it is also a flip that stops for
   a reason that has nothing to do with the release.
-- **A line is route, TAB, reason. A route with no reason is not honoured.** The comparison treats a
-  route listed without a reason as undeclared and refuses the exclusion, so a line carrying only a
-  path looks like it declares something and declares nothing. Write the tab, and write the reason.
+- **A line is route, TAB, reason. A route with no reason is not honoured.** `mv-capture-routes.sh`
+  treats a route listed without a reason as undeclared and refuses the exclusion, so a line carrying
+  only a path looks like it declares something and declares nothing. Write the tab, and write the
+  reason. The format is confirmed against the tree that carries #846: `expectations-EXAMPLE.txt`
+  line 13 is `/pricing` with its reason, line 14 the same for `/en/pricing`.
+- **The default route set already carries `/pricing` and `/en/pricing`** (`mv-capture-routes.sh`
+  `DEFAULT_ROUTES`, and the flip's own `ROUTE_SET`). So this file is not how `/pricing` gets into the
+  comparison - it is how the comparison is told that a change there is *expected*. Those are
+  different jobs, and a reader who conflates them will think the file is optional.
+- **The price check is its own step with its own abort, before the point of no return.** The flip
+  runs the script in prices mode as a separate step (`PRICE_ROUTES`), and on failure it aborts
+  *before the stop*, while the old colour is still fully serving. That is what makes it worth having:
+  a pricing page that lost its plans stops the flip at a moment you can still walk away from.
 
 So every release creates that file with at least these two lines, tab separated:
 
