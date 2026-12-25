@@ -1,0 +1,621 @@
+{
+ "note": "Absolute byte floor per prerendered route. Changed only by a reviewed diff.",
+ "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+ "ratified_at": "2026-12-23",
+ "routes": {
+  "/": {
+   "bytes": 200447,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/about": {
+   "bytes": 94782,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/biodata": {
+   "bytes": 115957,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/blog": {
+   "bytes": 97939,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/blog/jathakam-antey-emiti": {
+   "bytes": 107538,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/blog/kutumba-aachaaralu-ela-nirdharinchukovali": {
+   "bytes": 108908,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/blog/online-matrimony-safety-telugu": {
+   "bytes": 103041,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/blog/telugu-marriage-biodata-ela-rayali": {
+   "bytes": 112977,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/blog/telugu-matrimony-profile-ela-create-cheyali": {
+   "bytes": 102588,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/blog/telugu-pelli-sambandham-checklist": {
+   "bytes": 110981,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/bureau": {
+   "bytes": 95025,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/castes": {
+   "bytes": 142311,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/castes/p/2": {
+   "bytes": 143590,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/castes/p/3": {
+   "bytes": 143492,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/castes/p/4": {
+   "bytes": 131621,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/channels": {
+   "bytes": 135436,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/channels/p/2": {
+   "bytes": 131179,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/channels/p/3": {
+   "bytes": 139729,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/channels/p/4": {
+   "bytes": 136737,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/channels/p/5": {
+   "bytes": 141430,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/channels/p/6": {
+   "bytes": 108678,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/compare": {
+   "bytes": 90524,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/contact": {
+   "bytes": 88574,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/contact/resolve": {
+   "bytes": 86123,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/control/login": {
+   "bytes": 90012,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/data-deletion": {
+   "bytes": 94074,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/data-rights": {
+   "bytes": 91088,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/districts": {
+   "bytes": 174506,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/districts/p/2": {
+   "bytes": 160680,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/districts/p/3": {
+   "bytes": 160849,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/districts/p/4": {
+   "bytes": 160882,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/districts/p/5": {
+   "bytes": 161121,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/districts/p/6": {
+   "bytes": 147556,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en": {
+   "bytes": 186118,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/about": {
+   "bytes": 87464,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/biodata": {
+   "bytes": 108520,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/blog": {
+   "bytes": 92469,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/blog/jathakam-antey-emiti": {
+   "bytes": 99498,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/blog/kutumba-aachaaralu-ela-nirdharinchukovali": {
+   "bytes": 100426,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/blog/online-matrimony-safety-telugu": {
+   "bytes": 95486,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/blog/telugu-marriage-biodata-ela-rayali": {
+   "bytes": 103485,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/blog/telugu-matrimony-profile-ela-create-cheyali": {
+   "bytes": 95905,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/blog/telugu-pelli-sambandham-checklist": {
+   "bytes": 99083,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/bureau": {
+   "bytes": 88723,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/castes": {
+   "bytes": 134144,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/castes/p/2": {
+   "bytes": 135699,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/castes/p/3": {
+   "bytes": 135715,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/castes/p/4": {
+   "bytes": 124512,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/channels": {
+   "bytes": 123260,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/channels/p/2": {
+   "bytes": 119796,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/channels/p/3": {
+   "bytes": 127730,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/channels/p/4": {
+   "bytes": 124046,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/channels/p/5": {
+   "bytes": 129419,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/channels/p/6": {
+   "bytes": 101623,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/compare": {
+   "bytes": 85823,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/contact": {
+   "bytes": 84343,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/contact/resolve": {
+   "bytes": 82762,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/control/login": {
+   "bytes": 86335,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/data-deletion": {
+   "bytes": 87369,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/data-rights": {
+   "bytes": 85865,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/districts": {
+   "bytes": 163567,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/districts/p/2": {
+   "bytes": 152034,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/districts/p/3": {
+   "bytes": 152115,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/districts/p/4": {
+   "bytes": 152100,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/districts/p/5": {
+   "bytes": 152267,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/districts/p/6": {
+   "bytes": 139828,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/events": {
+   "bytes": 86631,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/help": {
+   "bytes": 85144,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/lagna-patrika": {
+   "bytes": 108094,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/login": {
+   "bytes": 83658,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/matches": {
+   "bytes": 178457,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/muhurtham": {
+   "bytes": 206278,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/offline": {
+   "bytes": 85219,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/pelli-choopulu": {
+   "bytes": 102087,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/porutham": {
+   "bytes": 103747,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/privacy": {
+   "bytes": 97072,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/public-preview": {
+   "bytes": 83244,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/referral": {
+   "bytes": 91532,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/referral/register": {
+   "bytes": 87205,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/refund": {
+   "bytes": 91680,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/register": {
+   "bytes": 120703,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/safety": {
+   "bytes": 108669,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/saved-searches": {
+   "bytes": 85212,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/search": {
+   "bytes": 85457,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/second-marriage": {
+   "bytes": 129944,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/shortlist": {
+   "bytes": 84691,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/spotlight": {
+   "bytes": 102037,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/status": {
+   "bytes": 85722,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/stories": {
+   "bytes": 98196,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/terms": {
+   "bytes": 99503,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/vendors/campaign": {
+   "bytes": 88062,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/vendors/kit": {
+   "bytes": 84022,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/vendors/register": {
+   "bytes": 90199,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/en/verify": {
+   "bytes": 93460,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/events": {
+   "bytes": 91300,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/help": {
+   "bytes": 89790,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/lagna-patrika": {
+   "bytes": 116239,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/login": {
+   "bytes": 88246,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/matches": {
+   "bytes": 201789,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/muhurtham": {
+   "bytes": 217946,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/offline": {
+   "bytes": 88871,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/pelli-choopulu": {
+   "bytes": 110823,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/porutham": {
+   "bytes": 111691,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/privacy": {
+   "bytes": 108060,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/public-preview": {
+   "bytes": 85906,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/referral": {
+   "bytes": 96927,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/referral/register": {
+   "bytes": 91459,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/refund": {
+   "bytes": 100545,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/register": {
+   "bytes": 132506,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/safety": {
+   "bytes": 119502,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/saved-searches": {
+   "bytes": 89271,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/search": {
+   "bytes": 89508,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/second-marriage": {
+   "bytes": 144848,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/shortlist": {
+   "bytes": 87989,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/spotlight": {
+   "bytes": 109854,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/status": {
+   "bytes": 90386,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/stories": {
+   "bytes": 103947,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/terms": {
+   "bytes": 110523,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/vendors/campaign": {
+   "bytes": 92157,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/vendors/kit": {
+   "bytes": 87320,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/vendors/register": {
+   "bytes": 95448,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  },
+  "/verify": {
+   "bytes": 100335,
+   "build": "3c93e118e6c8520a626c08ff548873e1af2e8423",
+   "ratified_at": "2026-12-23"
+  }
+ },
+ "not_prerendered": {
+  "/safety": "dynamic page in build 3c93e118 - served 200 at 119,502 bytes but not enumerated from .next/server/app; measured through --extra-routes",
+  "/en/safety": "dynamic page in build 3c93e118 - served 200 at 108,669 bytes but not enumerated from .next/server/app; measured through --extra-routes"
+ }
+}
