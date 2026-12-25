@@ -84,7 +84,7 @@ from channels_config import (
     build_hashtags, live_channels, pending_channels, all_channels, resolve_caste_key,
     setup_plan as channels_config_setup_plan, caste_split_report, channel_health_report,
     channel_links, BOT_USERNAME, _routing_is_explicit, is_public_channel,
-    public_channels, public_channel_stats,
+    public_channels, public_channel_stats, caste_matches,
 )
 try:
     from card_pro import create_pro_card, has_telugu_font  # full-detail neat card
@@ -125,7 +125,7 @@ from hardening import (
     ADMIN_KEY as TSAP_ADMIN_KEY, NAME_RE, PHONE_RE, dev_mode,
     TOKEN_VERSIONS_PATH, TOKEN_TTL_SECONDS, MEMBER_COOKIE_SESSIONS, MEMBER_SESSION_COOKIE, PRODUCTION,
     MEMBER_CSRF_COOKIE, member_cookie_is_used, member_csrf_valid, CLOSED_SCOPE,
-    SEARCH_READ_LIMITS,
+    SEARCH_READ_LIMITS, network_limit_messages,
 )
 import production_gates as PRODUCTION_GATES
 import auth_policy as AUTH_POLICY
@@ -282,6 +282,7 @@ def _production_storage_paths() -> list:
         ("referral partners", RP19.JSON_FILE, False),
         ("referral partner export", RP19.CSV_FILE, False),
         ("erasure ledger", ERASURE_LEDGER.ledger_path(), False),
+        ("erasure audit log", ERASURE.audit_log_path(), False),
         ("retention log", RETENTION.LOG_FILE, False),
         ("retention archives", RETENTION.BACKUP_DIR, True),
         ("smart reveal state", S12.PERSIST_FILE, False),
@@ -414,6 +415,118 @@ def is_banned_member(user: Dict[str, Any]) -> bool:
     if bool(user.get("is_banned")):
         return True
     return str(user.get("status") or "").strip().lower() in BANNED_STATUSES
+
+
+# --- 🚪 A closed record is not work, and it is not a live member either ---
+DEPARTED_STATUSES = frozenset({"deleted", "departed", "inactive"})
+
+
+def is_departed_member(user: Dict[str, Any]) -> bool:
+    """Whether this record's account is closed: deleted, departed, or deactivated.
+
+    Narrower than ``_is_approved_profile`` on purpose, and not that predicate reused:
+    candidate selection also rejects banned, pending, rejected, married_fixed and
+    hidden, and three of those are records this work must keep. A banned member is
+    kept because a ban can be appealed and lifted. A married_fixed member is a live
+    member whose status is a real state. A pending member is work the queue exists
+    for.
+
+    Erasure is read first because "Delete my account" sets the status to "deleted"
+    and then keeps the record through the grace window: a record inside that window,
+    or one already erased, has left. ``account_closed`` and the erasure states are
+    checked as well, so a record whose status a later action overwrote is still
+    closed rather than live.
+    """
+    if not isinstance(user, dict):
+        return False
+    if ERASURE.is_pending(user) or ERASURE.is_erased(user):
+        return True
+    if user.get("account_closed") is True:
+        return True
+    if str(user.get("account_status") or "").strip().lower() in {"erasure_pending", "erasure_erased"}:
+        return True
+    return str(user.get("status") or "").strip().lower() in DEPARTED_STATUSES
+
+
+def member_state(user: Dict[str, Any]) -> str:
+    """One derived word for a record's state: active, pending, banned or departed.
+
+    A staff row used to carry only ``is_approved`` and ``is_banned``, and those two
+    fields answer the same way about a departed member, a banned member and a member
+    awaiting review: false, false. Three states, one payload. The raw status string
+    is not a substitute either - it carries eight values, and "deleted" does not say
+    whether the erasure is pending or done, which is the distinction a data request
+    turns on.
+
+    Order matters. A record that was closed and then banned is still closed, so
+    departed wins over banned: it must not appear on a call sheet, and "departed" is
+    the word a support lookup needs. ``married_fixed`` is active - that member is
+    live and the status is a real state.
+    """
+    if not isinstance(user, dict):
+        return "pending"
+    if is_departed_member(user):
+        return "departed"
+    if is_banned_member(user):
+        return "banned"
+    if str(user.get("status") or "").strip().lower() in {"approved", "married_fixed"}:
+        return "active"
+    flag = user.get("is_approved")
+    if flag is True or str(flag).strip().lower() in {"1", "true", "yes", "approved"}:
+        return "active"
+    return "pending"
+
+
+def is_call_sheet_member(user: Dict[str, Any]) -> bool:
+    """Whether this record belongs on a list somebody will telephone.
+
+    A call sheet is not a record view, so it does not answer the way ``member_state`` does.
+    Two states that are live on a record are still not people to ring:
+
+    * ``married_fixed`` - the member is live, and their record is real, so an export keeps
+      them and the directory shows them. But calling someone who has just married to sell
+      them matrimony is the worst call this product can make, and worse than calling a
+      departed member because the person is still there to be embarrassed by it.
+    * ``banned`` - the site team removed them. Nobody rings a banned member to sell them a
+      membership, whatever can be appealed later.
+
+    Departed covers the rest: they left. The three answers differ because the questions do,
+    and keeping them in one function is what stops a second list appearing beside this one.
+    """
+    if not isinstance(user, dict):
+        return False
+    if member_state(user) in {"departed", "banned"}:
+        return False
+    return str(user.get("status") or "").strip().lower() != "married_fixed"
+
+
+def is_marketplace_demand(user: Dict[str, Any]) -> bool:
+    """Whether this record counts as demand in the marketplace aggregate.
+
+    The demand matrix answers "who is looking", and three kinds of record are not, for three
+    different reasons that happen to share an answer:
+
+    * departed - they have left. There is nobody to be looking.
+    * married_fixed - they are live and their record is real, but a member who has just
+      married is not looking for a match. Counting them makes a community look supplied by
+      people who are no longer in the market.
+    * banned - they cannot send an interest request, answer one, or appear to anyone, so they
+      are neither looking nor available to be looked at. Counting them inflates the number in
+      the one direction a reader would never check.
+
+    The numbers here decide where effort is spent and are the kind a client reads as evidence
+    the site is working, so a wrong figure is a decision made on a wrong number rather than a
+    cosmetic one. The call sheet excludes the same three for a different question - who to
+    telephone - and the two predicates are kept apart on purpose so neither reason has to be
+    bent to fit the other.
+    """
+    if not isinstance(user, dict):
+        return False
+    if is_departed_member(user):
+        return False
+    if is_banned_member(user):
+        return False
+    return str(user.get("status") or "").strip().lower() != "married_fixed"
 
 
 def _write_ban_fields(user: Dict[str, Any], banned: bool) -> None:
@@ -563,9 +676,14 @@ async def _app_lifespan(_application):
     # "erased" survive a restore rather than a hope.
     try:
         _replay = ERASURE_LEDGER.replay(DB_USERS, _erase_account_now, source="boot")
+        # stderr and flushed on purpose: this is the only line that says the replay ran, and
+        # stdout on a redirected or piped descriptor is block-buffered, so an operator grepping
+        # the boot log can see nothing at all and read that silence as "nothing to replay".
+        # entries=0 is printed like any other count: a zero is a fact, an absence is not.
         print("[ERASURE-LEDGER] %s (entries=%d replayed=%d absent=%d conflicts=%d failed=%d)"
               % (ERASURE_LEDGER.describe()["path"], _replay["ledger_entries"], len(_replay["replayed"]),
-                 len(_replay["skipped_absent"]), len(_replay["conflicts"]), len(_replay["failed"])))
+                 len(_replay["skipped_absent"]), len(_replay["conflicts"]), len(_replay["failed"])),
+              file=sys.stderr, flush=True)
     except Exception as _exc:
         print("[ERASURE-LEDGER] boot replay skipped: %r" % (_exc,), file=sys.stderr)
     _application.state.ready = True
@@ -658,6 +776,12 @@ def control_profile_queue(request: Request, status: str = "pending", limit: int 
         current = str(user.get("status", "pending"))
         if status != "all" and current != status:
             continue
+        if status == "all" and is_departed_member(user):
+            # The queue is work: approve, reject, and the duplicate hint that rides the
+            # approval row. A member who has left is not work, and this endpoint carries
+            # no phone or email to begin with, so there is nothing here to label instead.
+            # A banned member is kept, the same way the admin review queue keeps one.
+            continue
         if query and not any(query in str(user.get(k, "")).casefold() for k in ("tsap_id", "full_name", "district")):
             continue
         # A possible duplicate belongs on the approval row: a human approves every
@@ -677,6 +801,7 @@ def control_profile_queue(request: Request, status: str = "pending", limit: int 
                      "age": user.get("age"),
                      "district": str(user.get("district", ""))[:80],
                      "status": current,
+                     "member_state": member_state(user),
                      "photo_status": str(user.get("photo_status", "none")),
                      "duplicate_of": _dup_of,
                      "duplicate_matched": _dup_fields,
@@ -1341,7 +1466,7 @@ def control_reports(request: Request, limit: int = 50):
     item = CONTROL_AUTH.require(request)
     limit = max(1, min(int(limit), 100))
     try:
-        result = safety.moderation_queue(DB_REPORTS, DB_USERS, limit)
+        result = safety.moderation_queue(DB_REPORTS, DB_USERS, limit, member_state=member_state)
         if item["role"] != "owner":
             for report in result.get("items", []):
                 report.pop("reporter_id", None)
@@ -2185,10 +2310,11 @@ def control_directory(
     if gender:
         items = [u for u in items if str(u.get("gender", "")).lower() == gender.lower()]
 
-    # 8. Caste filter
+    # 8. Caste filter — matched by cluster, not by substring; see caste_matches.
     if caste:
         c_low = [x.strip().lower() for x in caste.split(",") if x.strip()]
-        items = [u for u in items if any(c in str(u.get("caste", "")).lower() or c in str(u.get("sub_caste", "")).lower() for c in c_low)]
+        if c_low:
+            items = [u for u in items if caste_matches((u.get("caste", ""), u.get("sub_caste", "")), c_low)]
 
     # 9. District filter
     if district:
@@ -2239,6 +2365,11 @@ def control_directory(
             "phone_masked": mask_phone(u.get("phone", "")),
             "contact_revealed": bool(include_contact),
             "status": str(u.get("status", "pending")),
+            # The directory deliberately shows every record, and showing them all
+            # indistinguishably was the defect: a departed member, a banned member and a
+            # member awaiting review read the same in the row. This is the word the badge
+            # and the exported sheet read, so the row can be acted on without guessing.
+            "member_state": member_state(u),
             "plan": str(u.get("plan", "FREE") or "FREE"),
             "plan_name": {"S_99": "స్వాగతం (Silver)", "S_199": "శుభారంభం (Gold)", "S_299": "కళ్యాణం (Platinum)", "S_499": "కళ్యాణ వైభోగం (Diamond)", "S_999": "మంగళసూత్రం (VIP)"}.get(str(u.get("plan", "FREE")), str(u.get("plan", "FREE"))),
             "is_premium": bool(u.get("is_premium") or str(u.get("plan", "FREE")).upper() not in ("FREE", "", "NONE")),
@@ -2326,6 +2457,11 @@ def control_demand_matrix(request: Request):
     item = CONTROL_AUTH.require(request)
     caste_map = defaultdict(lambda: {"brides": 0, "grooms": 0, "recorded_checks": 0})
     for u in DB_USERS:
+        if not is_marketplace_demand(u):
+            # A departed member and a member who has just married are both live records and
+            # neither is demand. Counting them makes a community look better supplied - or
+            # more short of grooms - than it is, which is a decision made on a wrong number.
+            continue
         c = str(u.get("caste", "Other")).strip() or "Other"
         g = str(u.get("gender", "Bride")).capitalize()
         if g in ("Groom", "Male"):
@@ -2368,7 +2504,12 @@ def control_demand_matrix(request: Request):
 def control_high_intent_leads(request: Request, limit: int = 50):
     """Owner-only access to unpaid-member contact details; does not imply purchase intent."""
     item = CONTROL_AUTH.require(request, roles=_CONTROL_OWNER_ROLES)
-    unpaid = [u for u in DB_USERS if not (u.get("is_premium") or str(u.get("plan", "FREE")).upper() not in ("FREE", "", "NONE"))]
+    # A call sheet is work on a person, and every row carries their phone number. A member
+    # who has left, one the team removed, and one who has just married are all not work for
+    # a caller: the record is out of this list entirely rather than shown with a label,
+    # because a label on a phone number still hands the number to whoever opens the sheet.
+    unpaid = [u for u in DB_USERS if is_call_sheet_member(u)
+              and not (u.get("is_premium") or str(u.get("plan", "FREE")).upper() not in ("FREE", "", "NONE"))]
     unpaid.sort(key=lambda u: str(u.get("created_at", "")), reverse=True)
 
     rows = []
@@ -3685,9 +3826,31 @@ def _request_id(request: Request) -> str:
     return "req_" + secrets.token_urlsafe(12).replace("-", "_").replace("~", "_")
 
 
+# ---------------------------------------------------------------------------------------------
+# THE STORE-RELOAD ROUTE AND THE ONE PIECE OF STATE IT NEEDS.
+#
+# A deploy has to make the new colour re-read the member store after the old colour's shutdown
+# flush, without restarting it. mv-flip.sh has called POST /api/admin/store/reload since
+# 2026-12-22 and nothing has ever served it, so every flip paid a full cold restart instead -
+# 13,091 ms on 2026-12-24, against Caddy's 15 s lb_try_duration, a 1.9 s margin.
+#
+# This flag is that route's guard, not analytics. A reload throws away in-memory state, so it is
+# only safe for a process that has not yet answered a member. It is set on the first request that
+# carries a member credential, and never cleared.
+_MEMBER_TRAFFIC = {"served": False}
+_FLIP_PROBE_HEADER = "x-mv-flip-probe"
+
+
 @app.middleware("http")
 async def _track_visits_middleware(request: Request, call_next):
     try:
+        # Guard state for POST /api/admin/store/reload (see _MEMBER_TRAFFIC above). A request
+        # carrying a member credential counts as a member having been answered, valid or not. A
+        # probe-tagged request never counts: the flip's preflight deliberately exercises routes
+        # that read the store, and it must not disqualify the reload it is about to ask for.
+        if not _MEMBER_TRAFFIC["served"] and not request.headers.get(_FLIP_PROBE_HEADER):
+            if member_credential_presented(request):
+                _MEMBER_TRAFFIC["served"] = True
         path = request.url.path
         is_trackable = (request.method == "GET" and path not in ("", "/")
                         and not any(path.startswith(x) for x in _SKIP_TRACK))
@@ -5621,9 +5784,7 @@ def _search_rate_limit(request: Optional[Request], signed_in: bool) -> Optional[
                 "limit": cap,
                 "window_seconds": int(window),
                 "retry_after": retry,
-                "message_telugu": (
-                    f"చాలా fast గా search చేస్తున్నారు — {retry} sec తర్వాత మళ్లీ try చెయ్యండి"
-                ),
+                **network_limit_messages(retry),
             }
         bucket.append(now)
         _SEARCH_RL[ip] = bucket
@@ -8962,7 +9123,8 @@ def admin_export_users(request: Request):
     require_admin(request)
     hdr = ["profile_id", "name", "gender", "age", "phone", "caste", "religion", "district", "state",
            "education", "job", "salary", "marital_status", "height", "star", "raasi", "created_at",
-           "credits", "plan", "wallet", "lifetime_earned", "phone_verified", "has_photo", "boost_until", "banned"]
+           "credits", "plan", "wallet", "lifetime_earned", "phone_verified", "has_photo", "boost_until", "banned",
+           "status", "member_state"]
     rows = []
     for u in DB_USERS:
         # A member who deleted their account is not an export row. The erased
@@ -8973,19 +9135,25 @@ def admin_export_users(request: Request):
         # Inside the stated grace window the data is deliberately still there, but
         # the member has already asked to be removed: the export shows the record
         # without the person.
+        # This export keeps every row, including a member who has left: history that is
+        # dropped from a file cannot be recovered, and a support lookup or a client
+        # handover is answered from this file. What it could not do was say which rows
+        # those were - the banned boolean was the only state column - so a departed row
+        # and a member awaiting review looked identical. `member_state` is that column.
         if ERASURE.is_pending(u):
             rows.append([u.get("tsap_id"), ERASURE.REMOVED_MEMBER, "", "", "",
                          "", "", "", "", "", "", "", "", "", "", "",
                          u.get("created_at"), u.get("credits"), u.get("plan"),
                          u.get("wallet", 0), u.get("lifetime_earned", 0), False, False,
-                         "", bool(u.get("is_banned"))])
+                         "", bool(u.get("is_banned")), str(u.get("status") or ""), member_state(u)])
             continue
         rows.append([u.get("tsap_id"), u.get("full_name"), u.get("gender"), u.get("age"), u.get("phone"),
                      u.get("caste"), u.get("religion"), u.get("district"), u.get("state"),
                      u.get("education"), u.get("job"), u.get("salary"), u.get("marital_status"), u.get("height"),
                      u.get("star"), u.get("raasi"), u.get("created_at"), u.get("credits"), u.get("plan"),
                      u.get("wallet", 0), u.get("lifetime_earned", 0), bool(u.get("phone_verified")),
-                     bool(u.get("photo_url") or u.get("photo_path")), u.get("boost_until", ""), bool(u.get("is_banned"))])
+                     bool(u.get("photo_url") or u.get("photo_path")), u.get("boost_until", ""), bool(u.get("is_banned")),
+                     str(u.get("status") or ""), member_state(u)])
     return _csv_response(hdr, rows, "manavivaha_profiles.csv")
 
 
@@ -9907,6 +10075,13 @@ def _trust_queue(limit: int = 100) -> dict:
                      "reasons": [{"code": c} for c in repeat.get("reasons", [])]},
             detail="to %s: %s" % (rec.get("to_id", ""),
                                    ", ".join(str(h.get("phrase")) for h in text.get("hits", [])[:4]))))
+    # Label, never exclude. A signal about a member who has left is still a signal a
+    # reviewer has to close, and the row is evidence, so dropping it to tidy the list would
+    # drop a safety signal. The reviewer gets the state instead of having to infer it from
+    # fields that say the same thing about three different states.
+    for item in items:
+        owner_record = _find_user(str(item.get("tsap_id") or ""))
+        item["member_state"] = member_state(owner_record) if owner_record else ""
     items.sort(key=lambda r: (-int(r.get("score") or 0), str(r.get("tsap_id"))))
     cap = max(1, min(int(limit or 100), 500))
     return {"count": len(items), "items": items[:cap],
@@ -10384,7 +10559,11 @@ def _interest_respond_locked(payload: dict, request: Request = None):
 def interest_status(request_id: str, request: Request):
     rec = next((i for i in DB_INTERESTS if i["request_id"] == request_id), None)
     if not rec:
-        raise HTTPException(404, "Request not found")
+        raise HTTPException(404, {
+            "detail_en": "Request not found",
+            "detail_te": "రిక్వెస్ట్ కనిపించలేదు.",
+            "en": "Request not found",
+        })
     # 🛡️ WAVE 25: full names + private note — sender/receiver (leda admin) matrame
     try:
         require_owner(request, rec.get("from_id", ""))
@@ -12147,18 +12326,37 @@ _ADD_EMAIL_LOCK = threading.Lock()     # add-email: check, send and bind are one
 _EMAIL_VERIFY_LOCK = threading.Lock()  # code consume is atomic (single-use under concurrency)
 
 
-def _email_ip_allow(ip: str, limit: int = 10) -> bool:
-    """Per-IP bound: max `limit` email-auth calls per hour (in-memory, single process)."""
+def _email_ip_limit(ip: str, limit: int = 10, window_seconds: int = 3600) -> Optional[Dict[str, Any]]:
+    """Per-IP bound: max `limit` email-auth calls per window (in-memory, single process).
+
+    Returns the 429 envelope when the address has spent its budget and None when the
+    call is allowed (and counts it). The bucket is keyed on the client address, which
+    in India is usually shared, so the envelope carries the shared-network sentence
+    and the numbers behind it: the limit, the window, and how long to wait. It used to
+    return a bare bool and the caller answered with one Telugu line, so the member was
+    given no wait and no window, and an English member was given nothing at all.
+    """
     now = datetime.utcnow()
-    cutoff = (now - timedelta(hours=1)).isoformat()
+    cutoff = (now - timedelta(seconds=window_seconds)).isoformat()
     with _EMAIL_IP_LOCK:
         hits = [t for t in _EMAIL_IP_HITS.get(ip, []) if t > cutoff]
         if len(hits) >= limit:
             _EMAIL_IP_HITS[ip] = hits
-            return False
+            retry = max(1, int(window_seconds - (now - datetime.fromisoformat(hits[0])).total_seconds()) + 1)
+            return {"limit": limit, "window_seconds": window_seconds, "retry_after": retry,
+                    "reason": "EMAIL_IP_LIMIT",
+                    **network_limit_messages(retry, "email code requests", "ఈమెయిల్ కోడ్ కోసం రిక్వెస్ట్‌లు")}
         hits.append(now.isoformat())
         _EMAIL_IP_HITS[ip] = hits
-        return True
+        return None
+
+
+def _email_ip_guard(ip: str) -> None:
+    """Raise the address-keyed 429 with the same numbers and headers as the rest."""
+    limited = _email_ip_limit(ip)
+    if limited:
+        raise HTTPException(429, detail=limited,
+                            headers={"Retry-After": str(limited["retry_after"])})
 
 
 def _email_daily_allow() -> None:
@@ -12300,8 +12498,7 @@ def send_verify_email(payload: dict, request: Request):
     """(Re)send the email verification code. Fresh password re-auth REQUIRED —
     email binding must never ride on a session alone (session-forgery guard)."""
     ip = client_ip(request)  # F2: honor TRUSTED_PROXY_CIDRS; bare client.host buckets all users behind Caddy
-    if not _email_ip_allow(ip):
-        raise HTTPException(429, "చాలా సార్లు ప్రయత్నించారు — 1 గంట ఆగి మళ్లీ ప్రయత్నించండి")
+    _email_ip_guard(ip)
     d = payload or {}
     tsap_id = str(d.get("tsap_id", "")).strip().upper()
     password = str(d.get("password", ""))
@@ -12332,8 +12529,7 @@ def add_email(payload: dict, request: Request):
     action. Until the code is verified the email is stored unverified, so it never grants
     email login or password recovery (_email_user needs email_verified)."""
     ip = client_ip(request)
-    if not _email_ip_allow(ip):
-        raise HTTPException(429, "చాలా సార్లు ప్రయత్నించారు — 1 గంట ఆగి మళ్లీ ప్రయత్నించండి")
+    _email_ip_guard(ip)
     d = payload or {}
     tsap_id = str(d.get("tsap_id", "")).strip().upper()
     password = str(d.get("password", ""))
@@ -12389,8 +12585,7 @@ def add_email(payload: dict, request: Request):
 def verify_email(payload: dict, request: Request):
     """Mark the account email verified with the emailed 8-digit code."""
     ip = client_ip(request)  # F2: honor TRUSTED_PROXY_CIDRS; bare client.host buckets all users behind Caddy
-    if not _email_ip_allow(ip):
-        raise HTTPException(429, "చాలా సార్లు ప్రయత్నించారు — 1 గంట ఆగి మళ్లీ ప్రయత్నించండి")
+    _email_ip_guard(ip)
     d = payload or {}
     tsap_id = str(d.get("tsap_id", "")).strip().upper()
     code = str(d.get("code", "")).strip()
@@ -12428,8 +12623,7 @@ def forgot_email(payload: dict, request: Request):
     """Start password recovery via a VERIFIED email. Always a generic response —
     never reveals whether the email belongs to an account."""
     ip = client_ip(request)  # F2: honor TRUSTED_PROXY_CIDRS; bare client.host buckets all users behind Caddy
-    if not _email_ip_allow(ip):
-        raise HTTPException(429, "చాలా సార్లు ప్రయత్నించారు — 1 గంట ఆగి మళ్లీ ప్రయత్నించండి")
+    _email_ip_guard(ip)
     d = payload or {}
     addr = str(d.get("email", "")).strip().lower()
     if not addr or not _EMAIL_RE.fullmatch(addr):
@@ -12447,8 +12641,7 @@ def reset_email(payload: dict, response: Response, request: Request):
     """Complete password recovery via verified email. Mirrors the phone OTP reset:
     fresh hash, every prior token revoked, new session issued."""
     ip = client_ip(request)  # F2: honor TRUSTED_PROXY_CIDRS; bare client.host buckets all users behind Caddy
-    if not _email_ip_allow(ip):
-        raise HTTPException(429, "చాలా సార్లు ప్రయత్నించారు — 1 గంట ఆగి మళ్లీ ప్రయత్నించండి")
+    _email_ip_guard(ip)
     d = payload or {}
     addr = str(d.get("email", "")).strip().lower()
     code = str(d.get("code", "")).strip()
@@ -12491,7 +12684,14 @@ def _otp_digest(code: str) -> str:
 @app.post("/api/otp/send")
 def otp_send(payload: dict):
     if _is_production_environment() and not AUTH_POLICY.capabilities(os.environ)["phone_otp"]:
-        raise HTTPException(503, "Phone OTP is unavailable. Use your phone number and password, or recover with a previously verified email.")
+        raise HTTPException(503, {
+            "detail_en": "Phone OTP is unavailable. Use your phone number and password, or recover with a previously verified email.",
+            # Reused from the /login lead (frontend RouteFrame.tsx leadTe), second clause only: the
+            # full sentence opens with a noun fragment meant to sit under a form, and "ఈ deployment లో"
+            # is developer vocabulary the English error does not use.
+            "detail_te": "phone OTP ప్రస్తుతం అందుబాటులో లేదు; password recovery నిర్ధారించిన email ద్వారా జరుగుతుంది.",
+            "en": "Phone OTP is unavailable. Use your phone number and password, or recover with a previously verified email.",
+        })
     # Serialize the cooldown/history reservation and delivery result per phone;
     # two concurrent resends must not both pass the same 60-second check.
     with _OTP_SEND_LOCK:
@@ -12976,7 +13176,9 @@ def advanced_search(
     if caste:
         c_list = [c.strip().lower() for c in str(caste).split(",") if c.strip()]
         if c_list:
-            items = [u for u in items if any(c in str(u.get("caste", "")).lower() or c in str(u.get("sub_caste", "")).lower() for c in c_list)]
+            # Cluster match, not substring: a hub asks for its display label, and
+            # "Brahmin" must not count "Viswabrahmin". See caste_matches.
+            items = [u for u in items if caste_matches((u.get("caste", ""), u.get("sub_caste", "")), c_list)]
     if sub_caste:
         sc_list = [sc.strip().lower() for sc in str(sub_caste).split(",") if sc.strip()]
         if sc_list:
@@ -14102,7 +14304,8 @@ def api_moderation_queue(limit: int = 50, request: Request = None):
         _signals = _trust_queue(limit).get("items") or []
     except Exception:
         _signals = []
-    return safety.moderation_queue(DB_REPORTS, DB_USERS, limit, signals=_signals)
+    return safety.moderation_queue(DB_REPORTS, DB_USERS, limit, signals=_signals,
+                                   member_state=member_state)
 
 
 @app.post("/api/moderation/resolve/{report_id}")
@@ -17256,6 +17459,12 @@ def api_admin_profiles(
         items = [u for u in items if _queue_status(u) == "approved" and not is_banned_member(u)]
     elif status == "banned":
         items = [u for u in items if is_banned_member(u)]
+    elif status == "all":
+        # Every record staff can act on. A member who has left is not one of them: the
+        # approve and reject buttons on this row act on an account that no longer exists,
+        # and one click brings a deleted member back. A banned member stays here, because
+        # a ban can be appealed and lifted, and that is a decision staff make in this view.
+        items = [u for u in items if not is_departed_member(u)]
 
     # Paid vs Unpaid filter
     paid_status = (paid_status or "all").strip().lower()
@@ -17313,7 +17522,8 @@ def api_admin_profiles(
                      "is_verified": safety.has_verification_evidence(u), "id_verified": bool(u.get("id_verified")),
                      "id_verification_method": u.get("id_verification_method", ""),
                      "id_verified_at": u.get("id_verified_at", ""), "is_approved": bool(u.get("is_approved")),
-                     "is_banned": bool(u.get("is_banned")), "warnings": int(u.get("warnings", 0) or 0),
+                     "is_banned": bool(u.get("is_banned")), "member_state": member_state(u),
+                     "warnings": int(u.get("warnings", 0) or 0),
                      "credits": u.get("credits", 0), "plan": plan_name, "is_paid_member": is_paid,
                      "has_photo": bool(u.get("photo_urls")), "photo_status": u.get("photo_status", "none"),
                      "created_at": u.get("created_at", ""), "card_url": u.get("card_url", ""),
@@ -17678,6 +17888,101 @@ def _rebind_core_from_store() -> bool:
     return True
 
 
+@app.get("/api/admin/store/reload")
+async def api_admin_store_reload_status(request: Request):
+    """Answer whether the POST on this path would be allowed. Changes nothing.
+
+    A flip kills the old colour before it asks the POST, so a refusal there arrives after the
+    point of no return. This answers the same question at the preflight stage, while the old
+    colour is still serving. It is sufficient rather than advisory: nothing can set the flag
+    between this answer and the POST, because Caddy does not point at the new colour until the
+    reload has happened and the new colour's port is loopback-only.
+    """
+    require_admin(request)
+    served = bool(_MEMBER_TRAFFIC["served"])
+    return {"success": True, "would_reload": not served, "member_requests_served": served}
+
+
+@app.post("/api/admin/store/reload")
+async def api_admin_store_reload(request: Request):
+    """Re-read the member store into this process. Called by a deploy, not by a person.
+
+    WHY THIS EXISTS. A flip boots the new colour before the old one stops, because the boot peak
+    has to be paid off-traffic. The old colour's shutdown flush is then the last write to the
+    store, so the new colour's memory predates it and has to be re-read. Doing that by restarting
+    costs the whole cold start - 13,091 ms measured on 2026-12-24 - inside Caddy's 15 s
+    lb_try_duration, leaving 1.9 s of margin. This route costs one store read instead (median
+    4.9 ms on the same box) and no restart.
+
+    IT IS NOT A SECOND RELOAD PATH. It calls _rebind_core_from_store(), the function the restore
+    route already uses, so it takes the same _REGISTER_LOCK and a registration cannot land
+    between the read and the rebind.
+
+    THE GUARD. A reload discards in-memory state, which is only safe for a process that has not
+    answered a member. It refuses with 409 once one has. During a flip the new colour is
+    off-traffic and has answered only anonymous renders and probe-tagged requests, so the guard
+    passes exactly when the route is wanted - the guard is per-process, not a statement about
+    site traffic. A 409 is meant to be FATAL for the flip rather than a fallback: it means a
+    member-authenticated request reached a colour the flip believed was idle, so the flip's own
+    assumption is broken and the deploy should stop rather than pay the cold start quietly. Only
+    503 (reload_failed) is a fall-back-to-restart case.
+
+    THE RESPONSES, because the caller branches on the status and a refusal must be readable in a
+    log rather than looking like a failure:
+      200  {"reloaded": true, "file_mtime": <float>, "counts": {...}, "erasure_replay": {...}}
+      409  {"code": "reload_refused_member_served", ...}
+      503  {"code": "reload_failed", "error": ...}
+    A test for this route must assert the refusal's CODE, not merely that it refused: 409 and 503
+    both stop the flip from using the route, and only one of them means the guard worked.
+    """
+    require_admin(request)
+    if _MEMBER_TRAFFIC["served"]:
+        raise HTTPException(409, {
+            "code": "reload_refused_member_served",
+            "message_en": ("This process has already answered a member, so its memory may be newer "
+                           "than the store and a reload would discard that. Restart the backend "
+                           "instead, or call this before the colour serves traffic."),
+            "message_te": ("ఈ ప్రాసెస్ ఇప్పటికే సభ్యుడికి సమాధానం ఇచ్చింది — మెమరీ స్టోర్ కంటే కొత్తదిగా ఉండవచ్చు. రీలోడ్ దాన్ని పోగొడుతుంది. బ్యాకెండ్ రీస్టార్ట్ చేయండి."),
+        })
+    try:
+        reloaded = await asyncio.to_thread(_rebind_core_from_store)
+    except Exception as exc:  # the read or the rebind failed: say so, do not pretend
+        raise HTTPException(503, {"code": "reload_failed", "error": type(exc).__name__}) from exc
+    if not reloaded:
+        raise HTTPException(503, {"code": "reload_failed", "error": "store_unreadable"})
+    # The ledger is replayed for the same reason the boot path and the restore route replay it: a
+    # store written before an erasure would otherwise bring that member back as a live profile. The
+    # flip's ordering makes that impossible today - the row is blanked in memory before the ledger
+    # line is written, and the old colour's shutdown flush writes that memory - but that is an
+    # argument about the erasure routine's current order, and this call returns immediately when
+    # the ledger is empty. Outside _REGISTER_LOCK, matching the restore route: _rebind_core_from_store
+    # has already taken and released that lock.
+    try:
+        replay = await asyncio.to_thread(
+            ERASURE_LEDGER.replay, DB_USERS, _erase_account_now, source="reload")
+    except Exception as exc:
+        raise HTTPException(503, {"code": "reload_failed",
+                                  "error": "erasure_replay_" + type(exc).__name__}) from exc
+    try:
+        file_mtime = os.stat(DBSTORE.DB_FILE).st_mtime
+    except OSError:
+        file_mtime = None
+    return {
+        "success": True,
+        "reloaded": True,
+        "file_mtime": file_mtime,
+        "counts": {
+            "users": len(DB_USERS), "interests": len(DB_INTERESTS), "payments": len(DB_PAYMENTS),
+            "views": len(DB_VIEWS), "otps": len(DB_OTPS), "saves": len(DB_SAVES),
+            "blocks": len(DB_BLOCKS),
+        },
+        "erasure_replay": {"ledger_entries": replay.get("ledger_entries"),
+                           "replayed": len(replay.get("replayed") or [])},
+        "note": ("reload is not a restart: the wa/push satellites keep the state they booted with, "
+                 "and only the core store collections are rebuilt"),
+    }
+
+
 @app.post("/api/admin/backup/import")
 async def api_admin_backup_import(request: Request):
     """💾 WAVE 39 — admin ZIP restore; any reduction in core records needs a second confirmation."""
@@ -17739,7 +18044,8 @@ async def api_admin_backup_import(request: Request):
     # and away from the index rebuild above, so the two changes stay independent.
     try:
         _replay = ERASURE_LEDGER.replay(DB_USERS, _erase_account_now, source="restore")
-        res["erasure_replay"] = {"replayed": len(_replay["replayed"]),
+        res["erasure_replay"] = {"ledger_entries": _replay["ledger_entries"],
+                                 "replayed": len(_replay["replayed"]),
                                  "conflicts": len(_replay["conflicts"]),
                                  "failed": len(_replay["failed"])}
     except Exception as _exc:
@@ -18459,7 +18765,14 @@ def api_astro_chart_default(tsap_id: str = "", request: Request = None):
 def api_top_matches_default(tsap_id: str = "", limit: int = 10, min_score: int = 60,
                            request: Request = None):
     if not tsap_id.strip():
-        raise HTTPException(400, "A signed-in profile ID is required for personalized matches")
+        raise HTTPException(400, {
+            "detail_en": "A signed-in profile ID is required for personalized matches",
+            # Reused from frontend PayBox.tsx:96: it already tells the member to sign in or register
+            # and that a profile ID is needed. It does not name "personalised matches"; the visitor is
+            # on the matches surface, so the context supplies that, and adding it would be new copy.
+            "detail_te": "ముందుగా ఖాతాలోకి ప్రవేశించండి లేదా రిజిస్టర్ చేసుకోండి. మీ ప్రొఫైల్ ఐడీ అవసరం.",
+            "en": "A signed-in profile ID is required for personalized matches",
+        })
     return api_top_matches(tsap_id, limit, min_score, request=request)
 
 
@@ -18504,7 +18817,16 @@ def api_compare_profiles(payload: dict, request: Request = None):
             pid = str(raw.get("tsap_id", "")).strip().upper()
             if not pid or pid == str(viewer.get("tsap_id", "")).strip().upper():
                 continue
-            result = topmatch.score_match_v2(viewer, raw)
+            # Scored against the record this viewer may see. Scoring the raw record put a
+            # withheld star back into the note ("Profiles list different birth star values:
+            # X and Y") while the profile payload withheld the same value - the 19:45
+            # finding. Same rule as the matches list above, for the same reason.
+            scored = raw
+            if not PROFILE_GRANTS.birth_public_visible(
+                    pid, str(viewer.get("tsap_id", "")).strip().upper()):
+                scored = {key: value for key, value in raw.items()
+                          if key not in ("star", "rasi", "gothram", "dosham")}
+            result = topmatch.score_match_v2(viewer, scored)
             comparisons[pid] = {
                 "preference_checks": result.get("preferences", []),
                 "field_checks": result.get("breakdown", []),

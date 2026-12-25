@@ -173,7 +173,7 @@ export default function StatusPageClient() {
           </div>
           <p className="text-xs text-stone-600 mt-2">
             {te ? "డేటా సమన్వయ చెక్:" : "Data consistency check:"}{" "}
-            <strong>{stateLabel(data?.components?.transactional_sql_plane, te)}</strong>
+            <strong>{loading && !data ? "…" : stateLabel(data?.components?.transactional_sql_plane, te)}</strong>
           </p>
         </div>
 
@@ -193,7 +193,9 @@ export default function StatusPageClient() {
                   : unavailable}
           </div>
           <p className="text-xs text-stone-600 mt-2">
-            {measuredAvailability
+            {loading && !data
+              ? "…"
+              : measuredAvailability
               ? te
                 ? `ఈ సర్వర్ చూసిన చివరి ${slo.sample_size} రిక్వెస్ట్లలో • p95 ${typeof slo.p95_latency_ms === "number" ? `${slo.p95_latency_ms} ms` : "—"}`
                 : `Across the last ${slo.sample_size} requests this server has handled • p95 ${typeof slo.p95_latency_ms === "number" ? `${slo.p95_latency_ms} ms` : "—"}`

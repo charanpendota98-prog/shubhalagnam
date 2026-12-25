@@ -234,8 +234,8 @@ export default function HomeMatchSearch() {
       </div></fieldset>
 
       <fieldset className="home-search-card__range home-search-card__range--height"><legend>{te ? "ఎత్తు" : "Height"} <span>{te ? "ఐచ్ఛికం" : "Optional"}</span></legend><div>
-        <label>{te ? "కనిష్ఠ ఎత్తు" : "Min Height"}<select aria-label={te ? "కనిష్ఠ ఎత్తు" : "Min Height"} value={minHeight} onChange={(event) => height("min", event.target.value)}><option value="">{anyOption}</option>{HEIGHTS.map((value) => <option key={value} value={value}>{heightLabel(value)}</option>)}</select></label>
-        <label>{te ? "గరిష్ఠ ఎత్తు" : "Max Height"}<select aria-label={te ? "గరిష్ఠ ఎత్తు" : "Max Height"} value={maxHeight} onChange={(event) => height("max", event.target.value)}><option value="">{anyOption}</option>{HEIGHTS.map((value) => <option key={value} value={value}>{heightLabel(value)}</option>)}</select></label>
+        <label>{te ? "కనిష్ఠ ఎత్తు" : "Min Height"}<select aria-label={te ? "కనిష్ఠ ఎత్తు" : "Min Height"} value={minHeight} onChange={(event) => height("min", event.target.value)}><option value="">{anyOption}</option>{HEIGHTS.map((value) => <option key={value} value={value}>{heightLabel(value, te)}</option>)}</select></label>
+        <label>{te ? "గరిష్ఠ ఎత్తు" : "Max Height"}<select aria-label={te ? "గరిష్ఠ ఎత్తు" : "Max Height"} value={maxHeight} onChange={(event) => height("max", event.target.value)}><option value="">{anyOption}</option>{HEIGHTS.map((value) => <option key={value} value={value}>{heightLabel(value, te)}</option>)}</select></label>
       </div></fieldset>
 
       <div className="home-search-card__place">

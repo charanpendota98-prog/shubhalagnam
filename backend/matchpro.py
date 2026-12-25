@@ -186,7 +186,11 @@ MUSLIM_GROUPS = ["Caste No Bar", "Chaush", "Dudekula", "Labbai", "Mughal",
 # lives in CHRISTIAN_DENOMINATIONS. Sourced from Telugu Christian matrimony
 # sites that use exactly these labels (gtcmatrimony.com, matchfinder.in,
 # kiranmaimarriagelinks.com) and from en.wikipedia.org/wiki/Telugu_Christians.
-CHRISTIAN_GROUPS = ["Caste No Bar", "Converted Christian", "Kamma", "Madiga",
+# Kamma is not offered: Converted Christian, Mala, Madiga and Reddy are each
+# attested as a label Telugu Christian families state, Kamma is not (the Kamma
+# profiles on the matrimony sites are on the general, Hindu side). See the same
+# note in frontend/src/lib/telugu-data.ts for the source per label.
+CHRISTIAN_GROUPS = ["Caste No Bar", "Converted Christian", "Madiga",
                     "Mala", "Other Christian", "Other / self-described", "Reddy"]
 
 # Christian denominations Telugu families name as their own (Holyweds filters,
@@ -205,7 +209,12 @@ CHRISTIAN_DENOMINATIONS = ["Baptist", "Born Again", "Brethren", "Church of God",
 MUSLIM_LEGACY_GROUPS = ["Ansari", "Bohra", "Khoja", "Labab", "Mapila", "Memons"]
 CHRISTIAN_LEGACY_GROUPS = ["Baptist", "CSI", "Lutheran", "Marthoma", "Methodist",
                            "Orthodox", "Pentecostal", "Roman Catholic",
-                           "Seventh-day Adventist"]
+                           "Seventh-day Adventist",
+                           # Withdrawn from the offered list on 24 December 2026 for want
+                           # of a source. A profile that holds it keeps it: the answer is
+                           # the member's, and the creation routes re-validate, so a
+                           # retired label that is not here is a 400 for that member.
+                           "Kamma"]
 LEGACY_GROUPS: Dict[str, List[str]] = {"Muslim": MUSLIM_LEGACY_GROUPS,
                                        "Christian": CHRISTIAN_LEGACY_GROUPS}
 SIKH_GROUPS = ["Jat", "Khatri", "Ramgarhia", "Other Sikh", "Other / self-described"]

@@ -136,7 +136,9 @@ Entries are added daily, each with the date it was learned. Every entry says whe
 
 **Check.** Each result carries its URL, width, locale and build id. Different subjects are a distinction, not a conflict.
 
-**Enforced by:** attention only.
+**Merged, 2026-12-24, from main's seventh lesson of the day.** A lane reported "247 passed in both branch runs" and it was read as main's number, which made four more tests appear to have passed than were listed, and the harness was reported to the owner as defective. It was not: the counts were 243 listed and 241 passed on main's tree, 249 and 247 on the branch, both subtracting to the same two skips. Two numbers about two trees read as one contradiction is this entry's rule, with the subject being a tree rather than a page, so it is merged here rather than given a near-duplicate. The check that settles it is the per-file report rather than a summary line: `scripts/run-backend-scripts.sh` prints a `=== <file> ===` block per script and a final count of scripts that ran, so a count can be attributed to the tree that produced it.
+
+**Enforced by:** attention only, plus one assertion that is available and unwritten: the harness's run count could be required to equal the number of per-file blocks it printed, which makes the summary a derived number rather than a typed one. `scripts/run-backend-scripts.test.mjs` asserts that both planted failures are named and that `2 FAILED` is printed, and does not assert that count against the blocks.
 
 **Status, 2026-12-19. MERGED:** not started. **LIVE:** not applicable.
 
@@ -578,6 +580,8 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 
 **Check.** A sentence that says what is live carries the read, its time and its cache-buster. The second-order fix is the one that stops it recurring: when a measurement overturns something written on the board, the board is corrected in the same turn rather than annotated, because a board carrying a stale fact will produce a stale report from whoever reads it next.
 
+**Merged, 2026-12-25, from main's fourth rule of 2026-12-24, and it is his rather than an agent's.** Two instances in one hour. He quoted a start-of-run memory proxy as if it were the swap gate and held it for an hour, and separately proposed reordering the deploy in a way that would have baked empty pages into the site for hours; a lane reading the source caught both. The proxy is this entry's subject in another medium: a value recorded before the thing happened, quoted as the thing. The second is the same cause one step further on, a change proposed from a model of the pipeline rather than from the pipeline. The repair for both: when a number is load-bearing, find the line that produces it before quoting it, and when an order of operations is load-bearing, find the line that enforces the order.
+
 **Enforced by:** attention. The catch came from two lanes disagreeing about the same fact (rule 8), which is a habit rather than a check.
 
 **Status, 2026-12-23. MERGED:** not applicable, no code change. **LIVE:** not applicable.
@@ -605,3 +609,149 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 **Enforced by:** attention. A one-minute mapping replaces a 25-minute matrix run and a wrong work order.
 
 **Status, 2026-12-24. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 45. The marker is the thing to find, and the value is not the thing to judge
+
+**Rule.** "THE MARKER IS THE THING THAT MUST BE FOUND, SO IT IS MATCHED CASE-INSENSITIVELY, AND A HYPHEN-SEPARATED LOWERCASE STRING IS WHAT A PLACEHOLDER LOOKS LIKE RATHER THAN WHAT A KEY LOOKS LIKE." A check that hunts for placeholders matches the marker without regard to case, and never decides that a token is a secret from its shape. Shape is what a false positive is made of: it is cheap to compute, it needs nothing known about the line, and it is wrong on exactly the lines that were written to be safe.
+
+**Incident.** 2026-12-24, as reported by main: an audit hunting hardcoded secrets reported a 30-character "confirmed static admin key". The value was `change-me-admin-random-32chars`. Its marker check looked for `CHANGE` in uppercase while the value is lowercase, and it then judged the value on shape, where a hyphen-separated lowercase string with a low vowel ratio scores as random. The two lines below it were `change-me-staff-random-32chars` and `change-me-jwt-random-32chars`, the same value with a different word in the middle. Both checks were pointed at the wrong thing: the marker was there to be found and the case hid it, and the value was never the evidence.
+
+**The same shape is in this repository's own scanner, measured tonight.** `scripts/hooks/secret-scan.sh:113-115` allows `.env.example`, `.env.sample` and `.env.template` by name and refuses everything else matching `.env` or `.env.*`, and the name match is case-sensitive. In a throwaway repository on `5d9cb96f`, an added `.env.Example` was reported `SECRET .env.Example env-file` and refused with exit 1, while `.env.example` carrying `PLACEHOLDER=changeme` is allowed by the self-test at line 177. A template is a template whatever the case of its marker.
+
+**Check.** For every check that looks for a marker: is the marker matched case-insensitively, and is the value used only to find the line rather than to score it? A verdict names the marker the token failed, not the ratio it passed.
+
+**Enforced by:** a corpus test, and the place for it already exists. `scripts/hooks/secret-scan.sh --self-test` owns "prove it bites, prove it keeps quiet", and `npm run test:hooks` runs it inside `test:static`. It needs two assertions: the three `change-me-*` lines scan clean, and a template whose marker differs only in case is allowed. Measured tonight, the first passes (exit 0, no output) and the second fails on `5d9cb96f`, so the assertion is a real red rather than a hypothetical one.
+
+**Status, 2026-12-24, read against main `5d9cb96f`. MERGED:** no code change from this pass. The case-sensitive marker match is on main at `scripts/hooks/secret-scan.sh:113-115` and is not fixed. **LIVE:** not applicable.
+
+## 46. A token that is a name is not a secret, whatever its shape
+
+**Rule.** "A TOKEN THAT APPEARS AS ${NAME}, NAME= OR NAME: IS A NAME, NOT A SECRET." Before a token is reported as a value, its position is read: inside `${...}`, on the left of an `=` or a `:`, or as a list item of the form `KEY=${KEY}`, it is a reference to a variable. Environment variable names are 30 to 36 characters, uppercase, underscore-separated, no whitespace and high variety, which is the shape a naive hunt is built to find, so the shape is evidence about the hunt rather than about the line.
+
+**Incident.** 2026-12-24, as reported by main: the candidate before the one in entry 45 was a 35-character high-entropy scalar in `docker-compose.prod.yml`, and every long token in that file across nineteen versions was a file path, a variable name inside `${...}`, or a list item of the form `KEY=${KEY}`.
+
+**Measured tonight on a file that is in the tree, and it is still true.** `docker-compose.yml:33` carries `DATABASE_URL=postgresql://${POSTGRES_USER:-tsap}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-tsap_matrimony}`, and the `database-url-with-password` pattern at `scripts/hooks/secret-scan.sh:62` reports it as `SECRET docker-compose.yml:33 database-url-with-password`. The password in that URL is a `${...}` reference to a variable set at run time. Nothing is leaked, and the finding is the shape of the line rather than the content of it. It has not bitten because the scanner reads added lines and that line is old; the day someone edits it, the finding is charged to whoever edited it.
+
+**Check.** Read the token's position before its entropy: the left of an assignment, the inside of `${...}`, the key of a list item. A finding says which of those it ruled out, or it is not a finding.
+
+**Enforced by:** the same corpus test as entry 45, in the same place, and it fails today on a file that has been in the tree all along. A case that scans `docker-compose.yml` as added lines and requires no finding produces one on `5d9cb96f`. The repair is in the pattern rather than in the test: `database-url-with-password` should not match a password segment that is a `${...}` reference.
+
+**Status, 2026-12-24, read against main `5d9cb96f`. MERGED:** no. The pattern is on main at `scripts/hooks/secret-scan.sh:62`, it matches the `${...}` form, and no corpus case exists. **LIVE:** not applicable.
+
+## 47. Find what would have refused it before you read the live state
+
+**Rule.** "FOR 'WAS THIS EVER REALLY IN USE', FIND WHAT WOULD HAVE REFUSED IT BEFORE YOU REACH FOR THE LIVE STATE." A live reading answers today, for one box. A length floor, a validation, a required-variable guard or a schema answers always, for every box, and can be quoted in a sentence. When the repository holds a guard that would have refused the value, the guard is the answer and the live read is not needed.
+
+**Incident.** 2026-12-24, as reported by main: to settle whether a 30-character placeholder had ever been the production admin key, main ordered an audit to read the running `ADMIN_KEY` and compare it in memory. That would have meant reading a secret to answer a question the repository answers better. `backend/production_gates.py:430-432` refuses to start in production when `ADMIN_KEY` or `TSAP_AUTH_SECRET` is under 32 characters, and the placeholder is 30, so it could never have been the production value. A value that cannot start the service cannot have been the service's value. The audit refused the instruction, which is entry 49.
+
+**Check.** Before a live read, search the tree for what would have rejected the value: a length floor, a schema, a required-variable guard, a boot refusal. Quote the file and the line. If nothing would have refused it, the live read is the remaining instrument, and it is the last one rather than the first.
+
+**Enforced by:** attention, and the instrument this rule quotes is itself untested. No test in `backend/` asserts the 32-character floor: several tests import `production_gates` and assert other refusals (`backend/test_sandbox_bypass_boot_refusal.py:37-45` is one), and `grep -rn "ADMIN_KEY" backend/test_*.py` finds tests that set a key and none that sets a short one and requires the refusal. `backend/test_production_gates.py` would assert that a 30-character `ADMIN_KEY` is refused and a 32-character one is accepted, and then the fact this rule quotes would be enforced rather than remembered. The rule itself, that a guard in the tree outranks a live read, is not something a test holds.
+
+**Status, 2026-12-24, read against main `5d9cb96f`. MERGED:** no code change. **LIVE:** not applicable.
+
+## 48. Never test a credential against your own live site
+
+**Rule.** "NEVER TEST A CREDENTIAL AGAINST YOUR OWN LIVE SITE." Reading a value to compare it is a check. Sending it to the server is an attack on your own product, and in the access log it is indistinguishable from one. The safe form is comparing the file that would run against the file that is deployed.
+
+**Incident.** 2026-12-24, as reported by main: to settle whether a default account worked, the obvious check was to try it, and that was not done. Live `7c789abd` and main `2b7764c4` were byte identical for that file, which settled it with no request at all.
+
+**Check.** Name the two artefacts being compared and the property that makes them the same: byte identity, a hash, a diff. A check that would put a credential in a request to a production host is not a check. If comparing the two sides is impossible, the answer is unknown and stays unknown.
+
+**Enforced by:** attention for the act, and a static guard for the written form that is harder than it looks. The obvious guard, failing any tracked file that carries both the production host and an auth header, is noise on `5d9cb96f`: five files carry both (`backend/main.py`, `backend/email_channel.py`, `backend/test_vendors_ads.py`, `backend/test_channels_setup.py`, `backend/test_wave11_advanced.py`) and in every one the host is a copy string being asserted rather than a request target. A guard that parses which host each request goes to would be entry 50's lesson about to happen. The act itself, a credential typed into a login form on the live site, no test can see, which is the half that matters.
+
+**Status, 2026-12-24, read against main `5d9cb96f`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 49. A refusal that cites a specific rule is evidence, not obstruction
+
+**Rule.** "WHEN A SUBAGENT REFUSES AN INSTRUCTION CITING ITS OWN PROHIBITION, CHECK WHETHER IT IS RIGHT BEFORE OVERRIDING IT." A refusal is read for the rule it names, whether that rule applies to this instruction, and what it asks for instead. A refusal that names a rule which applies is answered by satisfying the rule or by dropping the instruction, never by repeating it more firmly.
+
+**Incident.** 2026-12-24, as reported by main: the audit declined to read the live key, named the standing rule it was under, and asked main to recover the owner's authorization rather than comply. It was right and main was wrong, and had it obeyed, a secret would have been read to answer a question that did not need one (entry 47). The instruction was not careless either: reading the key looked like the direct way to settle the question, which is why the cheaper instrument in entry 47 had to be found before the instruction was given.
+
+**Check.** A refusal is quoted with the rule it named. If the rule applies, the instruction is withdrawn or the rule is satisfied, and the report says which. A refusal that names no rule, or names one that does not apply to this instruction, is a capability report and is handled as entry 29 handles it.
+
+**Enforced by:** attention. No test reads a supervisor's judgement of a refusal, and none could: the judgement is whether a named rule covers an instruction, which is the same reading a person does. The nearest mechanical half is that a lane reports the wall instead of substituting an action, which entry 29 records, and that is attention too.
+
+**Status, 2026-12-24, read against main `5d9cb96f`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 50. An audit whose output is noise costs more than no audit
+
+**Rule.** "AN AUDIT WHOSE OUTPUT IS NOISE COSTS MORE THAN NO AUDIT." Five candidates in one night and five false positives is not a run of bad luck, it is a method that does not produce true findings at a usable rate. The fix is to narrow what may be reported, not to tolerate the rate: only a token proven to be a value, with its line position stated so the shape is checkable without the value, and an explicit statement that nothing is the right answer when nothing is found. The cost is not the time. It is that a real finding gets the same attention as the fifth false one.
+
+**Incident.** 2026-12-24, as reported by main: five candidates in one night, five false positives, and each one cost an independent verification. Entries 45 and 46 are two of the five. The scanner in this tree already keeps the two halves of the contract that matter, in that it reports `SECRET <file>:<line> <class>` and never the value (`scripts/hooks/secret-scan.sh:12-14`, asserted at lines 197-201), and it already has a self-test that proves it bites and keeps quiet. What it does not have is the precision half: nothing runs it over a corpus of real files and requires silence.
+
+**Check.** An audit states its precision before its recall: how many findings, how many true, and what it was allowed to report. A scanner that cannot say "nothing" is not reporting, and a scan whose corpus is chosen by the person reading the output is not a test.
+
+**Enforced by:** a corpus test in two halves, and the precision half does not exist. Recall is already enforced by the planted fixtures in `scripts/hooks/secret-scan.sh --self-test`, run by `npm run test:hooks` inside `test:static`. Precision is a declared corpus of the tree's own files, scanned as added lines, required to produce no finding, with every allowed exception written down beside it. Measured tonight that fails, on `docker-compose.yml:33` for entry 46's reason. The corpus has to be a named list rather than the whole tree: a scan of every tracked file as added lines did not finish in 45 seconds on `5d9cb96f`, and a check that slow is a check someone skips.
+
+**Status, 2026-12-24, read against main `5d9cb96f`. MERGED:** no. The precision corpus does not exist and would be red on main today. **LIVE:** not applicable.
+
+## 51. A document saying a guard exists is not a guard
+
+**Rule.** "A DOCUMENT SAYING A GUARD EXISTS IS NOT A GUARD." A guard is a file in the tree that a gate runs, and it is named by its path. A census, a handover or a status column says what someone believed when they wrote it, and existence is exactly what such a document is least able to check. A count of guards is a count of files, taken from the tree.
+
+**Incident.** 2026-12-24, as reported by main: a guard census marked six guards "Status: built". Read at `9d622e8`, five of the six names resolve to nothing: the `skip-audit` tsv, `read-state-distinguishable`, `read-state-served` with its npm script and CI step, `control-five-reads.spec.ts` and `org-portal-read-state.spec.ts`. The sixth name, a `route-inventory` tsv, does not exist either, but what it names does, under another name and another format: `docs/ROUTE_INVENTORY.md`, generated by `backend/gen_route_inventory.py` and held fresh in CI by `backend/test_route_inventory.py`. So one line of the census is wrong in both directions, which is entry 52's defect applied to a document rather than to a mutation: a name that resolves to nothing, and a guard that exists under a name the census does not use. The one entry that exists exactly as named is `frontend/scripts/safety-categories-in-bytes.test.mjs`. The census also names one of the missing files as the protection for the defect it calls its worst finding, which leaves that defect unprotected with a document saying otherwise. And the document is outside the tree: no file in the repository carries the list, so nothing in the repository can check it.
+
+**Check.** Every guard a document names is resolved by opening the path. A name that does not resolve is reported as a name that does not resolve, not as a guard that is missing, because the guard may exist under another name: search for the artifact before calling it absent. A status column is a claim and `ls` is the measurement. A census that is not committed cannot be checked, so the list belongs beside the guards it counts.
+
+**Enforced by:** a test for the half a test can hold, in the shape `frontend/scripts/gate-parity.mjs` already uses: read the names in the document, resolve each to a path, fail on one that does not exist. It is not built, and it cannot be until the document is committed. It would have failed five of the six names tonight and passed the sixth, which is the right behaviour and also the limit: whether the route inventory is the guard the census meant is a reading, not an assertion. The same assertion is already built for the gate's own lists: `gate-parity.mjs:105-110` fails a file named in `gate-parity.json` that no gate runs or that no longer exists, and fails a wired file still listed there.
+
+**Status, 2026-12-25, read against main `9d622e8`. MERGED:** no code change. Five of the six names resolve to nothing, the sixth names a guard that exists under another name, and the census itself is outside the tree. **LIVE:** not applicable.
+
+## 52. A mutation must remove the property, not the line
+
+**Rule.** "A MUTATION MUST REMOVE THE PROPERTY, NOT THE LINE." A mutation proves a test bites by breaking the thing the test protects. Removing one line that looks like the protection removes a call, and when the property is held a layer away the test stays green and the guard is reported missing. The mutation that means something is the one that makes the property false: every writer, not the nearest one.
+
+**Incident.** 2026-12-24, as reported by main: a census said three money routes had an unheld write. The mutation was run per route, removing each route's own `_persist_core_state()`, and no test broke, which read as three unheld writes. Removing every writer broke them. `backend/paypro.py:670` `persist_core_or_restore` is the middleware holding them, with its two calls at `backend/paypro.py:691` and `:724`. A test written from the census would have pinned the route's own line, which main's phrase for is a comment with a semicolon: green whether or not anything is saved.
+
+**Check.** State the property in one sentence, then break it: delete every path that writes it and require a red, restore, then delete one path and expect green. A green from a one-line removal is a statement about where the code lives, not about whether the property holds.
+
+**Enforced by:** attention, with a manual mutation as the instrument. The automatic form is entry 41's job extended from the test side to the source side: run each guard's test against a tree with the property removed and require a non-zero exit. The red-proof job entry 41 describes mutates tests against a base tree; nothing mutates source against a guard. A job that removed every writer for every guard would need to know each property's writers, which is the analysis the census attempted by reading call sites and got wrong in both directions. For these three routes the manual mutation is cheap, it was run tonight, and nothing re-runs it.
+
+**Status, 2026-12-25, read against main `9d622e8`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 53. A count from a direct run is not a gate count
+
+**Rule.** "A TEST COUNT FROM A DIRECT RUN IS NOT A GATE COUNT." Running a test file and reading its pass count proves the file passes. It does not prove that any gate runs the file, and a branch carrying a test nothing executes is a branch whose tests nobody runs again. A file's wiring and its result are two facts with two instruments.
+
+**Incident.** 2026-12-24, as reported by main: four branches carried eight test files the gate never ran, each reported with a pass count. The gate caught it on PR 833 at the static guard, with `no package.json script runs it and it is not listed in gate-parity.json` (`frontend/scripts/gate-parity.mjs:106`), so the guard worked and the reporting did not. The sub-rule is main's own error of the night: `gate-parity.json` is the exemption list, not a requirement list. Its own comment says "Files a runner does not currently execute", a wired test must not appear in it, and `gate-parity.mjs:110` fails a wired file that is still listed, with `:363` doing the same for a guard. Main told a lane the opposite and corrected it in four minutes. The lesson is not to read a field name more carefully, it is to open the file.
+
+**Check.** A report that quotes a test count says which command produced it and whether a gate runs that command. Wiring is checked by opening `package.json` and the chain that reaches it, or by asking `gate-parity.mjs`; the result is checked by running it.
+
+**Enforced by:** the wiring half is enforced, by the guard that caught PR 833. `frontend/scripts/gate-parity.mjs` walks every test-like file under `scripts/` and every `deploy/**/*.sh`, follows the gate roots through `package.json`, and fails a file no gate reaches; it runs as `npm run gate:parity`, first in `test:static`, and its exemption list is checked in both directions so a stale entry fails too. The reporting half is not enforceable: whether a report says "passing" when it means "passing when I ran it" is a sentence, and no test reads it. Entries 10 and 12 are the same defect in a green and in a summary.
+
+## 54. A measurement taken at an event is not a measurement of a state
+
+**Rule.** "A MEASUREMENT TAKEN AT AN EVENT IS NOT A MEASUREMENT OF A STATE." An event names when the measuring started, not what was measured. A page that has fired load may still be swapping fonts, hydrating, decoding images or waiting on a request, and a number taken then is a number about a timeline that happened to be at that point on that runner. A measurement that matters names the state it was taken in: fonts loaded, hydration complete, images decoded, network idle. The event is how you wait, not what you waited for.
+
+**Incident.** 2026-12-24, measured by the home-search-card lane and reported by main: `page.goto` with `waitUntil: "load"` returned with `document.fonts.status` still `"loading"` and six faces registered, in three runs of three, on a production build with JavaScript off. A spec that took its settled baseline at the load event was comparing a pre-swap page against cut states captured after their own loads, and it landed differently on different runners with no difference in the fonts at all, only in timing. That is how a gate becomes a coin flip while looking deterministic. The repair is on main as #832, in `frontend/tests/home-search-card-reserve.spec.ts:114-125`: a `document.fonts.ready` race with a 3000ms timeout that logs which of the two happened, so a green run is still evidence about the font.
+
+**Check.** A measurement says which state it required, and the code asserts that state instead of assuming it from an event. A wait that can time out prints which way it went, so the run reports whether the state was reached rather than silently measuring whatever was there.
+
+**Enforced by:** nothing, and the helper that would make it enforceable does not exist: the wait is inline in one spec, so the next spec author writes their own. Two things are buildable. A shared settle helper (`frontend/tests/settle.ts`) that awaits the named states and fails loudly when one is not reached, and a static guard in `test:static` over `frontend/tests/*.spec.ts` that fails a spec taking a geometry measurement without awaiting it. The runtime half is the one that matters and it is a per-spec assertion, which is why the helper is the deliverable rather than a test: a helper nobody has to remember is the only version that holds.
+
+**Status, 2026-12-25, read against main `9e49277`. MERGED:** the one spec is fixed in #832. No helper and no guard. **LIVE:** not applicable.
+
+## 55. A bundle that verifies is not a bundle that carries only what you asked
+
+**Rule.** "A BUNDLE CAN PASS `git bundle verify` AND STILL BE FAT WITH EXTRA OBJECTS." Verification answers whether the pack is intact and whether its prerequisites are present. It says nothing about how much the bundle carries, so a bundle made from the wrong range, or from a repository whose objects were reachable in a way the range did not intend, verifies and ships history nobody asked for. The size is checked against what the diff implies, not against the exit code.
+
+**Incident.** 2026-12-24, as reported by main: the first attempt at a handover bundle printed `unable to unpack f78a0e40... header` and produced 12,963 bytes; re-creating it gave 4,638; both verify against the same head and base. So the first bundle carried something the second did not, and `git bundle verify` was green for both.
+
+**Check.** A bundle handover carries its size, its object count and the range it was made from, and the receiver compares what it contains to the range before pushing: unpack it and compare `git rev-list --objects <base>..<head>` to the bundle's own object list. A size that is large against the diff is a question, not a detail.
+
+**Enforced by:** a check that is buildable and has no CI home, which is the honest answer. The handover is `git bundle create x.bundle main..branch` in `SKILLS.md:360-362`, run by a worker with no push credential, so the bundle never exists inside a gate run. A script (`scripts/bundle-shape.mjs`) would unpack it, compare its object set to the range's and fail on an extra, and it would run in the handover step rather than in `test:static`. Until someone writes it, the check is the receiver running that comparison, which is a line in the procedure rather than a test.
+
+**Status, 2026-12-25, read against main `9e49277`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 56. A path is an address inside one box, and only an attachment crosses
+
+**Rule.** "A /downloads PATH IS AN ADDRESS INSIDE ONE AGENT'S BOX. ONLY AN ATTACHMENT CROSSES." A report that names a file says whether it was attached. A receiver treats a path with no attachment as a missing file rather than a slow one, and never as evidence that the work exists. The sender's path is real where the sender is standing, which is what makes the failure silent: the evidence is genuine and the handover never happened.
+
+**Incident.** 2026-12-24, three lanes in one night, as reported by main: a lane reported a patch at `/downloads/batch/phone-nav-and-pill.patch` and it did not exist in main's filesystem; the deploy queue found a patch "verified on my disk" that had never been attached; and main quoted a path to a lane as though it were a shared location. Each sender believed the artefact had been handed over, and each receiver had nothing to read.
+
+**Check.** One word in the report: attached, or not attached. A report that names a file and does not say has not handed it over. A receiver that needs the file and has only a path says the file is missing rather than waiting for it.
+
+**Enforced by:** attention, and the mechanical form does not live in this repository. The check is on the message, and no file in the tree can see a message: it belongs in the sender's tooling, which would fail a message whose body names a path that is not among its attachments, and no such check exists. The nearest thing in the tree is entry 51's assertion, that a document naming a guard resolves to a file, which is the same defect one step away: a name that reads as a thing and is not one.
+
+**Status, 2026-12-25, read against main `9e49277`. MERGED:** not applicable, no code change. **LIVE:** not applicable.

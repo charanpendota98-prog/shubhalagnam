@@ -83,10 +83,25 @@ def deadline_from(now: datetime | None = None) -> str:
 
 
 def audit_log_path() -> str:
+    """Where the erasure audit line is appended.
+
+    The fallback used to be next to this module, which is inside the release tree: the
+    first member who completed an erasure wrote their line into the directory the next
+    flip replaces, so the record of the erasure was deleted by the deploy that followed
+    it. The ledger already had this right for the same reason (see erasure_ledger: a
+    subdirectory of the state root is invisible to backup and restore, so it is neither
+    restorable nor deletable by them). The audit line now lives beside the ledger, and
+    main.py names it in the production storage list so a boot that resolves it inside
+    the code directory is refused rather than silently writing there.
+    """
     explicit = os.getenv("MANA_VIVAHA_ERASURE_LOG_FILE", "").strip()
     if explicit:
         return os.path.abspath(explicit)
-    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "erasure_log.jsonl")
+    # Imported here, not at module scope: erasure_ledger is the module that owns the
+    # state-root resolution, and a top-level import would make the two modules' load
+    # order matter for no gain.
+    import erasure_ledger
+    return os.path.join(erasure_ledger.ledger_dir(), "audit.jsonl")
 
 
 def write_audit(record: dict) -> None:

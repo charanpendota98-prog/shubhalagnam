@@ -17,12 +17,15 @@ the ones nobody has run yet are in [`REBUILD-A-DEAD-BOX.md`](REBUILD-A-DEAD-BOX.
 /home/ubuntu/manavivaha-back-<sha8>/       backend source, plus run-api.sh and run-api.env per release
 /home/ubuntu/manavivaha-data/              the live store: state/, media/, backups/, retention-backups/
 /home/ubuntu/backups/                      encrypted archives written by mv-backup.sh
-/home/ubuntu/releases/manavivaha-venv-py311-*/   the shared virtualenv every backend runs from
+/home/ubuntu/venvs/mv-py311-<date>/      the shared virtualenv every backend runs from
 /home/ubuntu/bin/                          where these scripts are installed
 ```
 
-Ports: the front and the API each listen on loopback only. At the time of writing the live pair is
-`127.0.0.1:3026` (front) and `127.0.0.1:8027` (API). Caddy is the only thing on a public interface.
+Ports: the front and the API each listen on loopback only, and the pair changes per release, so no
+number here is worth keeping: this file has carried 3026/8027, 3007/8010 and 3039/8029 on three
+different days. Read the live pair from the box instead, `ss -ltnH | grep -E ':(3[0-9]{3}|8[0-9]{3}) '`,
+or from the `reverse_proxy` targets in `/etc/caddy/Caddyfile`. Caddy is the only thing on a public
+interface.
 
 ## Scripts
 

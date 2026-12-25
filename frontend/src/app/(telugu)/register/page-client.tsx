@@ -1,5 +1,6 @@
 "use client";
 import { registrationNameError, registrationFailureMessage } from "@/lib/registration-validation";
+import { MOTHER_TONGUE_OPTIONS } from "@/lib/mother-tongue";
 
 /**
  * MANA VIVAHA — MATRIMONY REGISTRATION & PROFILE ONBOARDING
@@ -844,7 +845,7 @@ function DobFields({ value, onChange, minAge, error }: { value: string; onChange
 const PHOTO_REJECTION_REASONS = new Set([
   "PHOTO_REQUIRED", "PHOTO_CONSENT_REQUIRED", "PHOTO_REUSED",
   "BAD_FORMAT", "TOO_BIG", "TOO_SMALL_FILE", "LOW_RES", "IMAGE_DIMENSIONS", "ANIMATED",
-  "TOO_DARK", "TOO_BRIGHT", "FLAT", "BLURRY", "GLARE", "PHOTO_OF_PHOTO",
+  "TOO_DARK", "TOO_BRIGHT", "FLAT", "BLURRY", "COMPRESSED", "GLARE", "PHOTO_OF_PHOTO",
   "TEXT_WATERMARK", "NO_FACE", "MULTIPLE_FACES", "FACE_CHECK_UNAVAILABLE",
   // PHOTO_QUALITY_V2 and PHOTO_DUP_GATE are off today, so FACE_BLURRY,
   // FACE_TOO_SMALL and PHOTO_REUSED cannot fire yet. They are listed anyway: a gate
@@ -1113,6 +1114,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
   const [regMode, setRegMode] = useState<"quick" | "full">("quick");
   const [step, setStep] = useState(1);
   const [f, setF] = useState<Record<string, any>>(DEFAULT_FORM);
+  const [mtOther, setMtOther] = useState(false);
   const [errs, setErrs] = useState<{ field: string; message: string }[]>([]);
   const errSummaryRef = useRef<HTMLDivElement | null>(null);
   const errFor = (field: string) => errs.find((entry) => entry.field === field)?.message;
@@ -2792,7 +2794,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
                   >
                     <option value="">{T("ఎత్తు ఎంచుకోండి", "Select your height")}</option>
-                    {HEIGHTS.map((h) => <option key={h} value={h}>{heightLabel(h)}</option>)}
+                    {HEIGHTS.map((h) => <option key={h} value={h}>{heightLabel(h, te)}</option>)}
                   </select>
                   {errFor("height") && <p id="reg-error-height" className="text-[11px] font-bold text-rose-700">{errFor("height")}</p>}
                 </div>
@@ -2815,6 +2817,43 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                   </select>
                   {errFor("marital_status") && <p id="reg-error-marital" className="text-[11px] font-bold text-rose-700">{errFor("marital_status")}</p>}
                 </div>
+              </div>
+
+              {/* Optional on purpose: a required select of seven languages plus Other is the
+                  one field on this form that could stop a real member registering, and a blank
+                  is not a wrong answer while a guessed Telugu is. Not gated on religion either -
+                  language is not a rite, so every member is asked, Hindu, Muslim or Christian. */}
+              <div className="space-y-1.5">
+                <label htmlFor="quick-mother-tongue" className="text-xs font-bold text-slate-800">{T("మాతృభాష", "Mother tongue")}</label>
+                <select
+                  name="quick-mother-tongue"
+                  id="quick-mother-tongue"
+                  value={mtOther ? "Other" : String(f.mother_tongue || "")}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (value === "Other") { setMtOther(true); set("mother_tongue", ""); return; }
+                    setMtOther(false); set("mother_tongue", value);
+                  }}
+                  className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
+                >
+                  <option value="">{T("మాతృభాష ఎంచుకోండి (తప్పనిసరి కాదు)", "Select mother tongue (optional)")}</option>
+                  {MOTHER_TONGUE_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>{te ? `${option.te} (${option.value})` : option.value}</option>
+                  ))}
+                  <option value="Other">{T("ఇతర", "Other")}</option>
+                </select>
+                {mtOther && (
+                  <input
+                    name="quick-mother-tongue-other"
+                    aria-label={T("మాతృభాష పేరు రాయండి", "Type your mother tongue")}
+                    value={String(f.mother_tongue || "")}
+                    onChange={(e) => set("mother_tongue", e.target.value.slice(0, 60))}
+                    maxLength={60}
+                    placeholder={T("ఉదా: లంబాడీ, కొంకణి", "e.g. Lambadi, Konkani")}
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
+                  />
+                )}
+                <p className="text-[11px] text-slate-500">{T("తప్పనిసరి కాదు — తర్వాత మీ ప్రొఫైల్‌లో మార్చుకోవచ్చు.", "Optional - you can change it later on your profile.")}</p>
               </div>
 
               <div className="space-y-1.5">
@@ -2895,7 +2934,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                   onChange={(v) => set("caste_custom", v)}
                   required
                   maxLength={100}
-                  placeholder="మీరు ఉపయోగించే పేరు నమోదు చేయండి"
+                  placeholder={T("మీరు ఉపయోగించే పేరు నమోదు చేయండి", "Enter the name you use")}
                 />
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2914,7 +2953,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     value={f.sub_caste}
                     onChange={(v) => set("sub_caste", v)}
                     maxLength={100}
-                    placeholder="వర్తిస్తే మీ స్వంత వివరణ నమోదు చేయండి"
+                    placeholder={T("వర్తిస్తే మీ స్వంత వివరణ నమోదు చేయండి", "Enter your own description if it applies")}
                     hint="ఈ వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు."
                   />
                 )}
@@ -2926,7 +2965,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     onChange={(v) => set("sub_caste_custom", v)}
                     required
                     maxLength={100}
-                    placeholder="మీరు ఉపయోగించే పేరు నమోదు చేయండి"
+                    placeholder={T("మీరు ఉపయోగించే పేరు నమోదు చేయండి", "Enter the name you use")}
                   />
                 )}
               </div>
@@ -2950,7 +2989,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     <option value="">{T("విద్యార్హత ఎంచుకోండి", "Select education")}</option>
                     {EDUCATIONS.map((e) => (
                       <option key={e} value={e}>
-                        {e}
+                        {te ? (EDUCATION_TELUGU[e] || e) : e}
                       </option>
                     ))}
                   </select>
@@ -2972,15 +3011,15 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     {!isGroomGender(f.gender) && (
                       <option value="Housewife / Homemaker (గృహిణి)">{te ? "గృహిణి" : "Housewife / homemaker"}</option>
                     )}
-                    <option value="Software Engineer">Software Engineer / IT</option>
-                    <option value="Govt Employee (Central / State)">Govt Employee / PSU</option>
-                    <option value="Bank Officer / PO / Manager">Bank Officer / Finance</option>
-                    <option value="Doctor / Physician">Doctor / Healthcare</option>
-                    <option value="Teacher / School Faculty">Teacher / Professor</option>
-                    <option value="Business Owner / Entrepreneur">Business / Self Employed</option>
-                    <option value="Farmer / Farm Owner">Farmer / Agriculture</option>
-                    <option value="Private Sector">Private Sector Professional</option>
-                    <option value="Not Working / Student">Student / Looking for Job</option>
+                    <option value="Software Engineer">{T("సాఫ్ట్వేర్ ఇంజనీర్", "Software Engineer / IT")}</option>
+                    <option value="Govt Employee (Central / State)">{T("ప్రభుత్వ ఉద్యోగం", "Govt Employee / PSU")}</option>
+                    <option value="Bank Officer / PO / Manager">{T("బ్యాంక్ ఉద్యోగం", "Bank Officer / Finance")}</option>
+                    <option value="Doctor / Physician">{T("డాక్టర్", "Doctor / Healthcare")}</option>
+                    <option value="Teacher / School Faculty">{T("టీచర్", "Teacher / Professor")}</option>
+                    <option value="Business Owner / Entrepreneur">{T("వ్యాపారం / సొంత ఉద్యోగం", "Business / Self Employed")}</option>
+                    <option value="Farmer / Farm Owner">{T("రైతు", "Farmer / Agriculture")}</option>
+                    <option value="Private Sector">{T("ప్రైవేట్ ఉద్యోగం", "Private Sector Professional")}</option>
+                    <option value="Not Working / Student">{T("విద్యార్థి / ఉద్యోగం వెతుకుతున్నారు", "Student / Looking for Job")}</option>
                   </select>
                   {errFor("job") && <p id="reg-error-job" className="text-[11px] font-bold text-rose-700">{errFor("job")}</p>}
                 </div>
@@ -3019,7 +3058,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                   required
                   disabled={!f.state}
                   teMap={DISTRICT_TELUGU}
-                  placeholder="జిల్లా ఎంచుకోండి…"
+                  placeholder={T("జిల్లా ఎంచుకోండి…", "Select a district…")}
                 />
               </div>
 
@@ -3089,7 +3128,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 </div>
                 <input
                   name="referral-code"
-                  aria-label="Referral code"
+                  aria-label={te ? "రెఫరల్ కోడ్" : "Referral code"}
                   type="text"
                   value={f.referral_code || ""}
                   onChange={(e) => {
@@ -3360,7 +3399,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                           <option value="">{T("ఎత్తు ఎంచుకోండి", "Select height")}</option>
                           {HEIGHTS.map((h) => (
                             <option key={h} value={h}>
-                              {heightLabel(h)}
+                              {heightLabel(h, te)}
                             </option>
                           ))}
                         </select>
@@ -3482,7 +3521,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                         onChange={(v) => set("caste_custom", v)}
                         required
                         maxLength={100}
-                        placeholder="మీరు ఉపయోగించే పేరు నమోదు చేయండి"
+                        placeholder={T("మీరు ఉపయోగించే పేరు నమోదు చేయండి", "Enter the name you use")}
                       />
                     )}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -3501,7 +3540,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                           value={f.sub_caste}
                           onChange={(v) => set("sub_caste", v)}
                           maxLength={100}
-                          placeholder="వర్తిస్తే మీ స్వంత వివరణ నమోదు చేయండి"
+                          placeholder={T("వర్తిస్తే మీ స్వంత వివరణ నమోదు చేయండి", "Enter your own description if it applies")}
                           hint="ఈ వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు."
                         />
                       )}
@@ -3513,7 +3552,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                           onChange={(v) => set("sub_caste_custom", v)}
                           required
                           maxLength={100}
-                          placeholder="మీరు ఉపయోగించే పేరు నమోదు చేయండి"
+                          placeholder={T("మీరు ఉపయోగించే పేరు నమోదు చేయండి", "Enter the name you use")}
                         />
                       )}
                       {f.religion === "Hindu" && (<TextField
@@ -3599,7 +3638,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                         <option value="">{T("విద్యార్హత ఎంచుకోండి", "Select education")}</option>
                         {EDUCATIONS.map((e) => (
                           <option key={e} value={e}>
-                            {e}
+                            {te ? (EDUCATION_TELUGU[e] || e) : e}
                           </option>
                         ))}
                       </select>
@@ -3614,13 +3653,13 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                           ...(isGroomGender(f.gender)
                             ? []
                             : [{ l: te ? "గృహిణి" : "Housewife / homemaker", v: "Housewife / Homemaker (గృహిణి)" }]),
-                          { l: "Software Engineer", v: "Software Engineer" },
-                          { l: "Govt Employee", v: "Govt Employee (Central / State)" },
-                          { l: "Doctor", v: "Doctor / Physician" },
-                          { l: "Teacher / Faculty", v: "Teacher / School Faculty" },
-                          { l: "Business Owner", v: "Business Owner / Entrepreneur" },
-                          { l: "Farmer / Agri", v: "Farmer / Farm Owner" },
-                          { l: "Private Job", v: "Private Sector Professional" },
+                          { l: te ? "సాఫ్ట్వేర్ ఇంజనీర్" : "Software Engineer", v: "Software Engineer" },
+                          { l: te ? "ప్రభుత్వ ఉద్యోగం" : "Govt Employee", v: "Govt Employee (Central / State)" },
+                          { l: te ? "డాక్టర్" : "Doctor", v: "Doctor / Physician" },
+                          { l: te ? "టీచర్" : "Teacher / Faculty", v: "Teacher / School Faculty" },
+                          { l: te ? "వ్యాపారం" : "Business Owner", v: "Business Owner / Entrepreneur" },
+                          { l: te ? "రైతు" : "Farmer / Agri", v: "Farmer / Farm Owner" },
+                          { l: te ? "ప్రైవేట్ ఉద్యోగం" : "Private Job", v: "Private Sector Professional" },
                         ].map((qj) => (
                           <button
                             key={qj.v}
@@ -3667,7 +3706,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                         <option value="None / Not Applicable">{T("వర్తించదు", "Not applicable")}</option>
                         {SALARIES.map((s) => (
                           <option key={s} value={s}>
-                            {s}
+                            {te ? (SALARY_TELUGU[s] || s) : s}
                           </option>
                         ))}
                       </select>
@@ -3707,7 +3746,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                         required
                         disabled={!f.state}
                         teMap={DISTRICT_TELUGU}
-                        placeholder="జిల్లా ఎంచుకోండి…"
+                        placeholder={T("జిల్లా ఎంచుకోండి…", "Select a district…")}
                       />
                     </div>
 
