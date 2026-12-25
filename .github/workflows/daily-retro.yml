@@ -55,6 +55,18 @@ jobs:
       - name: Install the backend test dependencies the eval needs
         run: python -m pip install -r backend/requirements-test.txt
 
+      # THE ONE CHECK THAT RUNS AFTER THE FACT. release-artifact.yml's publish step now
+      # refuses to skip, but a release can still be deleted later or lose an asset, and neither
+      # shows up in the run that published it. This compares every release-* tag against the
+      # release the box downloads (artifact-<first 12 of the commit>) and fails the scheduled
+      # run when one is missing. deploy/ci/release-audit.sh carries the reasoning and the
+      # baseline's rules; the baseline may only shrink.
+      - name: Every release tag must have the release the box downloads
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: bash deploy/ci/release-audit.sh
+
       - name: Score the support bot
         run: python3 chatbot/evals/run_evals.py --json | tee metrics-chatbot-eval.json
 

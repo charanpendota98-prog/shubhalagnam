@@ -1,0 +1,19 @@
+# Tags that were already missing a release before this check existed, recorded as
+#   <tag> <commit sha>
+# THE SHA IS RECORDED BESIDE THE TAG ON PURPOSE: a tag can be re-pointed, and a baseline keyed
+# by name alone would keep excusing whatever it was re-pointed to.
+#
+# THIS LIST MAY ONLY SHRINK. A row is a debt, not a permission. A row whose tag no longer
+# exists, whose tag now points at a different commit, or whose tag now HAS the release, fails
+# the check and names the row. ADDING A ROW IS A FAILURE OF THE RELEASE PROCESS, not a fix to
+# the check: if a new tag lands without a release, the release is what is missing.
+#
+# All seven predate 2026-12-25. None is backfilled - the forward fix publishes, and this list
+# is the honest record of what was lost before it.
+release-02437132e2e55dc5865dbc67cb5de47c637f2400 02437132e2e55dc5865dbc67cb5de47c637f2400
+release-5ad8e5745551342c91bdb63ca385a75b972e489d 5ad8e5745551342c91bdb63ca385a75b972e489d
+release-7ae5462a 7ae5462a42748896eabe3c6be35ba2df70df48a2
+release-8c5b59786e5a 8c5b59786e5a87641a75d0c8ed1b8cc636e44622
+release-d4b71a158959c9e1415bd152767461b06e39f56e d4b71a158959c9e1415bd152767461b06e39f56e
+release-e5397d7774f1b3743d0519158e2592552596e75d e5397d7774f1b3743d0519158e2592552596e75d
+release-v0.1.0-rc1 8b8d559feb523e0e80fd21634ad2d274188643fa
