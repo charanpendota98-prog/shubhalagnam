@@ -480,9 +480,11 @@ jobs:
           python3 - <<'PY'
           import json, os
           R = os.environ['R']
-          d = json.load(open(R + '/restored/data/state/data_db.json'))
-          ids = sorted(u.get('tsap_id') for u in d['users'])
-          print("users now:", len(d['users']), ids)
+          path = R + '/restored/data/state/data_db.json'
+          raw = open(path, 'rb').read()
+          d = json.loads(raw)
+          rows = {str(u.get('tsap_id')): u for u in d['users']}
+          print("users now:", len(d['users']), sorted(rows))
           replays = int(os.environ.get('REPLAYS') or 0)
           if replays == 0:
               print("FAIL, AND IT IS A FINDING ABOUT THE RELEASE, NOT ABOUT THIS RUNBOOK:")
@@ -492,9 +494,32 @@ jobs:
               print("  by hand at STEP C and nothing reads it. Measured: dd05420d has 0 occurrences,")
               print("  7c789abd and f1a84cf7 have 3 each.")
               raise SystemExit("the erased member is present because the release has no replay")
-          assert 'TSAP90002' not in ids, "the erasure ledger was not replayed"
-          assert 'TSAP90001' in ids, "the living member was removed"
-          print("LEDGER REPLAY OK: the erased member is gone and the living one remains")
+          # An erasure does NOT delete the row: blank_profile keeps the identity and the lifecycle
+          # fields and removes the person, so a check that counts tsap_ids measures nothing. The
+          # row must still be there, and it must carry no person.
+          erased = rows.get('TSAP90002')
+          assert erased is not None, ("the erased member's row was DELETED, which the routine never "
+                                      "does: a by-hand replay that deletes rows is not the routine")
+          print("erased row keys:", sorted(erased))
+          assert erased.get('account_status') == 'erased', erased.get('account_status')
+          assert erased.get('erasure_state') == 'erased', erased.get('erasure_state')
+          assert erased.get('status') == 'deleted', erased.get('status')
+          assert erased.get('erased_at'), "no erased_at: this row was never put through the routine"
+          for gone in ('full_name', 'phone', 'email', 'password_hash'):
+              assert gone not in erased, ("the erased row still carries %s=%r"
+                                          % (gone, erased.get(gone)))
+          for literal in (b'Replay Erased', b'9000000102'):
+              assert literal not in raw, ("the store file still contains %r" % literal)
+          living = rows.get('TSAP90001')
+          assert living is not None, "the living member was removed"
+          assert living.get('full_name') == 'Replay Living', living.get('full_name')
+          assert str(living.get('phone')) == '9000000101', living.get('phone')
+          assert not living.get('erasure_state'), "the living member was erased"
+          print("erased row: account_status=erased status=deleted erased_at=%s, no name/phone/email"
+                % erased.get('erased_at'))
+          print("living row: name and phone intact, no erasure_state")
+          print("LEDGER REPLAY OK: the erased member is a row with no person in it, the living one "
+                "is untouched, and neither the name nor the phone survives in the store file")
           PY
           echo "=== NOT TESTED on this runner, and not claimed:"
           echo "  - cloud-init (no first-boot on a runner)"
