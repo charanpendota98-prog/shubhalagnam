@@ -752,6 +752,19 @@ async def _app_lifespan(_application):
         pass
     _application.state.ready = False
     OBS.set_ready(False)
+    # The lookup index is derived from the member list, so a store that came back with
+    # a duplicate id or a row the index cannot serve is worth saying out loud. It is
+    # said here as a warning and nothing else: a readiness assertion that can refuse
+    # the boot turns a slow deploy into a dead box, and the index rebuilds itself on
+    # the next lookup anyway. The suites assert the same function, where a failure is
+    # a red test rather than a site that never comes up.
+    try:
+        _index_problems = user_index_problems()
+        if _index_problems:
+            print("[USERS] lookup index disagrees with the member list: %s"
+                  % "; ".join(_index_problems[:3]), file=sys.stderr)
+    except Exception as _exc:  # a diagnostic must never be the reason a box stays down
+        print("[USERS] index check skipped: %r" % (_exc,), file=sys.stderr)
     await _startup_publisher()
     # Rows a mutation recorded while the primary log was failing survive in the gap
     # file; folding them here is the only moment they land without somebody opening a
@@ -4156,7 +4169,64 @@ app.add_middleware(
 )
 
 # In-memory DB (real lo Postgres)
-DB_USERS = []
+class _TrackedUsers(list):
+    """DB_USERS, but it reports its own changes.
+
+    _USERS_ID_MAP is a derived index over this list. It was rebuilt by hand at
+    fourteen call sites, so every path that changed the list without one of them left
+    the index pointing at a record that no longer existed: a member erased or replaced
+    kept resolving through _find_user, and a suite that rebuilds the list between cases
+    read the previous case's member. A mutation the list cannot see is a mutation the
+    index cannot follow, so the list reports its own and the index rebuilds on the next
+    lookup. Nothing else about it changes: it is still a plain list of dicts.
+    """
+
+    __slots__ = ()
+
+    def _bump(self):
+        global _USERS_VERSION
+        _USERS_VERSION += 1
+
+    def append(self, item):
+        super().append(item); self._bump()
+
+    def extend(self, items):
+        super().extend(items); self._bump()
+
+    def insert(self, index, item):
+        super().insert(index, item); self._bump()
+
+    def remove(self, item):
+        super().remove(item); self._bump()
+
+    def pop(self, *args):
+        out = super().pop(*args); self._bump(); return out
+
+    def clear(self):
+        super().clear(); self._bump()
+
+    def sort(self, *args, **kwargs):
+        super().sort(*args, **kwargs); self._bump()
+
+    def reverse(self):
+        super().reverse(); self._bump()
+
+    def __setitem__(self, key, value):
+        super().__setitem__(key, value); self._bump()
+
+    def __delitem__(self, key):
+        super().__delitem__(key); self._bump()
+
+    def __iadd__(self, other):
+        out = super().__iadd__(other); self._bump(); return out
+
+    def __imul__(self, other):
+        out = super().__imul__(other); self._bump(); return out
+
+
+_USERS_VERSION = 0          # bumped by every change to DB_USERS
+_USERS_INDEX_VERSION = -1   # the version _USERS_ID_MAP was built from; -1 = never built
+DB_USERS = _TrackedUsers()
 DB_INTERESTS = []
 DB_VIEWS = []          # {"tsap_id": who got viewed, "viewer_id": who viewed, "at": iso}
 DB_SAVES = []          # shortlist: {"tsap_id": owner, "saved_id": saved profile, "at": iso}
@@ -10237,10 +10307,63 @@ def _trust_queue(limit: int = 100) -> dict:
 
 
 def _reindex_users():
-    global _USERS_ID_MAP, _USERS_PHONE_MAP
+    global _USERS_ID_MAP, _USERS_PHONE_MAP, _USERS_INDEX_VERSION
     real_users = [u for u in DB_USERS if isinstance(u, dict) and not _is_synthetic_profile(u)]
-    _USERS_ID_MAP = {str(u.get("tsap_id", "")).upper(): u for u in real_users if u.get("tsap_id")}
-    _USERS_PHONE_MAP = {str(u.get("phone", "")).strip(): u for u in real_users if u.get("phone")}
+    # First occurrence wins, not last. A store can hold two rows for one profile ID - a
+    # restore, an import, a suite that appends between cases - and then the index has to
+    # answer the same record the rest of the file does: _find_user's own linear fallback
+    # and every other reader here take the first match. A dict comprehension's last-wins
+    # answer instead sent a save into the second row while the member's record, the one
+    # anything else reads, kept its old value. The duplicate is still a problem and
+    # user_index_problems still reports it; it must not be a problem that moves where a
+    # write lands.
+    _USERS_ID_MAP = {}
+    for u in real_users:
+        _tid = str(u.get("tsap_id", "")).upper()
+        if _tid:
+            _USERS_ID_MAP.setdefault(_tid, u)
+    _USERS_PHONE_MAP = {}
+    for u in real_users:
+        _phone = str(u.get("phone", "")).strip()
+        if _phone:
+            _USERS_PHONE_MAP.setdefault(_phone, u)
+    _USERS_INDEX_VERSION = _USERS_VERSION
+
+
+def user_index_problems() -> List[str]:
+    """What the lookup index would get wrong if it were trusted right now.
+
+    Returns a list of problems rather than raising, because this is called at boot and
+    must never be the reason a box does not come up. A store can legitimately hold rows
+    this index does not serve - synthetic rows are excluded by design - so the check
+    compares the index against a fresh build of the same rule, not against the raw list.
+    """
+    problems: List[str] = []
+    fresh: Dict[str, Any] = {}
+    seen: Dict[str, int] = {}
+    for u in DB_USERS:
+        if not isinstance(u, dict) or _is_synthetic_profile(u):
+            continue
+        tid = str(u.get("tsap_id", "")).strip().upper()
+        if not tid:
+            continue
+        seen[tid] = seen.get(tid, 0) + 1
+        # The same rule _reindex_users builds with, so a duplicate is compared like for
+        # like and the duplicate check above is what reports it.
+        fresh.setdefault(tid, u)
+    for tid, count in seen.items():
+        if count > 1:
+            problems.append("%s appears %d times in the member list" % (tid, count))
+    if set(_USERS_ID_MAP) != set(fresh):
+        missing = sorted(set(fresh) - set(_USERS_ID_MAP))[:5]
+        extra = sorted(set(_USERS_ID_MAP) - set(fresh))[:5]
+        problems.append("the index and the member list disagree: missing=%s stale=%s" % (missing, extra))
+    for tid, cached in list(_USERS_ID_MAP.items()):
+        live = fresh.get(tid)
+        if live is not None and cached is not live:
+            problems.append("%s resolves to a record that is not the one in the member list" % tid)
+            break
+    return problems
 
 def _find_user(tsap_id: str):
     """Exact profile-ID lookup (case-insensitive). Nothing else.
@@ -10255,6 +10378,11 @@ def _find_user(tsap_id: str):
     raw = str(tsap_id).strip().upper()
     if not raw:
         return None
+    if _USERS_INDEX_VERSION != _USERS_VERSION:
+        # The list changed since the index was built (a registration, an erasure, a
+        # restore, a suite rebuilding it between cases). Rebuild rather than serve a
+        # record that may no longer be the live one.
+        _reindex_users()
     if raw in _USERS_ID_MAP:
         return _USERS_ID_MAP[raw]
     found = next((u for u in DB_USERS if not _is_synthetic_profile(u) and str(u.get("tsap_id", "")).upper() == raw), None)
