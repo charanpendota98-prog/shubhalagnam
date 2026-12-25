@@ -21,7 +21,6 @@ const isAuthRoute = (p: string) =>
 // to come back; over a list a member is reading it is an uninvited fixed layer
 // on top of their content. It covered text on every route until this gate, and
 // the page underneath had no way to reserve the strip it paints over.
-const isHomeRoute = (p: string) => p === "/" || p === "";
 
 // "Later" is a cooldown, not a permanent no. The legacy boolean key
 // (tsap_pwa_dismissed) hid the bar forever; it is migrated to a timestamp so
@@ -81,10 +80,12 @@ export default function PWA() {
     pathRef.current = pathname;
   }, [pathname]);
 
-  // Auth screen ki navigate ayite visible bar ni kuda hide cheyi — and anywhere
-  // that is not home, because the bar is a home-page prompt now.
+  // Auth screen ki navigate ayite visible bar ni kuda hide cheyi.
+  // The bar is an in-flow block at the end of the page now, so it can sit on any
+  // route without covering anything; the auth screens stay excluded because a
+  // member is mid-signup there and the prompt is noise, not because of geometry.
   useEffect(() => {
-    if (!isHomeRoute(pathname || "") || isAuthRoute(pathname || "")) setShow(false);
+    if (isAuthRoute(pathname || "")) setShow(false);
   }, [pathname]);
 
   useEffect(() => {
@@ -107,34 +108,25 @@ export default function PWA() {
       // everywhere).
     };
     const armBar = () => {
-      if (!isHomeRoute(pathRef.current)) return false;
       if (pwaInCooldown()) return false;
       if (isAuthRoute(pathRef.current)) return false;
       setShow(true);
       return true;
     };
-    const onScroll = () => {
-      // Past the hero, not merely nudged: a restored scroll position or a deep
-      // anchor counts too, so this also fires without a fresh gesture.
-      if (window.scrollY <= Math.max(560, window.innerHeight * 0.8)) return;
-      if (armBar()) window.removeEventListener("scroll", onScroll);
-    };
-    // An explicit install control is still only honoured on home: the bar has
-    // no reserved strip on any other route, so opening it there would cover
-    // content with nothing underneath it holding space.
-    const onManual = () => { if (isHomeRoute(pathRef.current)) setShow(true); };
+    // No scroll gate: the block sits at the end of the page, so the reader meets
+    // it by reading to the end rather than by being ambushed one screen down.
+    // An explicit install control opens it on any route for the same reason.
+    const onManual = () => setShow(true);
     const onInstalled = () => { rememberInstalled(); setInstalled(true); setShow(false); };
     // Another tab dismissed the bar: hide it here too.
     const onStorage = (e: StorageEvent) => { if (e.key === DISMISSED_AT_KEY && e.newValue) setShow(false); };
     window.addEventListener("storage", onStorage);
     window.addEventListener("beforeinstallprompt", onPrompt);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
+    armBar();
     window.addEventListener("tsap:install-show", onManual);
     window.addEventListener("appinstalled", onInstalled);
     return () => {
       window.removeEventListener("beforeinstallprompt", onPrompt);
-      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("tsap:install-show", onManual);
       window.removeEventListener("appinstalled", onInstalled);
       window.removeEventListener("storage", onStorage);
@@ -159,42 +151,6 @@ export default function PWA() {
     rememberDismissal();
   };
 
-  // 🛡️ R10 — StickyCTA tho bottom overlap vaddhu: ee bar visible ayite CTA bar hide
-  useEffect(() => {
-    window.dispatchEvent(new Event(show ? "tsap:pwa-bar-on" : "tsap:pwa-bar-off"));
-  }, [show]);
-
-  /* The bar is fixed, so the page has to reserve the strip it paints over —
-     the same contract the tab bar keeps with --bottom-nav-h: the element
-     publishes what it covers and the page reserves that, so a later change to
-     the bar's own height cannot silently reopen the gap. The measurement is
-     the distance from the viewport bottom to the bar's top edge, because the
-     bar sits above the tab bar rather than on the floor. Released when the bar
-     is dismissed, installed or unmounted: nothing stays reserved for a bar
-     that is no longer on screen. */
-  useEffect(() => {
-    const el = barRef.current;
-    const root = document.documentElement;
-    if (!show || !el) {
-      root.style.removeProperty("--pwa-bar-reserve");
-      return;
-    }
-    const apply = () => {
-      const reserve = Math.ceil(window.innerHeight - el.getBoundingClientRect().top);
-      if (reserve > 0) root.style.setProperty("--pwa-bar-reserve", `${reserve}px`);
-      else root.style.removeProperty("--pwa-bar-reserve");
-    };
-    apply();
-    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(apply) : null;
-    observer?.observe(el);
-    window.addEventListener("resize", apply);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("resize", apply);
-      root.style.removeProperty("--pwa-bar-reserve");
-    };
-  }, [show]);
-
   // Escape closes the bar like "Later".
   useEffect(() => {
     if (!show) return;
@@ -208,17 +164,17 @@ export default function PWA() {
   const iosMode = isIOS && !promptEvent;
 
   return (
-    <div ref={barRef} data-testid="pwa-install-bar" role="dialog" aria-label={te ? "యాప్ ఇన్‌స్టాల్" : "Install app"} className="fixed bottom-36 left-3 right-3 md:bottom-[calc(var(--bottom-nav-h,0px)+1rem)] md:left-auto md:right-4 md:w-[360px] z-40 no-print">
-      <div className="bg-white rounded-2xl border border-gold/40 shadow-brand p-3 flex items-center gap-3 step-slide">
+    <div ref={barRef} data-testid="pwa-install-bar" role="region" aria-labelledby="pwa-install-heading" className="no-print mx-auto mt-6 mb-4 w-full max-w-3xl px-3">
+      <div className="bg-white rounded-2xl border border-gold/40 shadow-brand p-3 flex items-center gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/icons/icon-192.png" alt={te ? "మన వివాహ" : "Mana Vivaha"} className="w-11 h-11 rounded-xl border border-gold/30" />
         <div className="flex-1 min-w-0">
-          <div className="text-[12px] font-bold text-maroon">
+          <h2 id="pwa-install-heading" className="text-[12px] font-bold text-maroon">
             {/* The object of "add" is the app. Without it the Telugu line read as
                 putting our marriage on the phone rather than the app. "యాడ్" is
                 the owner's word for add and stays. */}
             {te ? "మన వివాహ యాప్‌ను హోమ్ స్క్రీన్‌కు యాడ్ చేయండి" : "Add the Mana Vivaha app to your home screen"}
-          </div>
+          </h2>
           {iosMode ? (
             <div className="text-[11px] text-gray-600 telugu">
               {te
