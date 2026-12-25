@@ -2229,7 +2229,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
             </ul>
             <p className="text-[10px] leading-relaxed text-slate-500">
               {T(
-                "ఇవి ఐచ్ఛికం. నొక్కితే ఆ ఫీల్డ్ దగ్గరికి వెళ్తుంది; మీరు save చేసే వరకు ఏమీ మారదు, ఎవరితోనూ పంచుకోదు.",
+                "ఇవి ఐచ్ఛికం. నొక్కితే ఆ ఫీల్డ్ దగ్గరికి వెళ్తుంది; మీరు సేవ్ చేసే వరకు ఏమీ మారదు, ఎవరితోనూ పంచుకోదు.",
                 "These are optional. Tapping jumps to that field — nothing changes and nothing is shared until you save.",
               )}
             </p>
@@ -2244,7 +2244,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
             {T("నా షార్ట్‌లిస్ట్", "My shortlist")}
           </Link>
           <Link href="/saved-searches" className="inline-flex min-h-11 items-center rounded-full border border-maroon/30 px-4 py-2 text-xs font-bold text-maroon">
-            {T("నా saved searches", "My saved searches")}
+            {T("నా సేవ్ చేసిన వెతుకుడులు", "My saved searches")}
           </Link>
           <Link href="/public-preview" className="inline-flex min-h-11 items-center rounded-full border border-maroon/30 px-4 py-2 text-xs font-bold text-maroon">
             {T("పబ్లిక్ ప్రివ్యూ", "Public preview")}
@@ -2412,7 +2412,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
               </select>
             </div>
             <div>
-              <label htmlFor="me-dosham" className="font-bold text-slate-800 block mb-1">{T("కుజ దోషం (సభ్యుడు నమోదు చేసిన reference)", "Manglik / dosham (member-entered reference)")}:</label>
+              <label htmlFor="me-dosham" className="font-bold text-slate-800 block mb-1">{T("కుజ దోషం (సభ్యుడు నమోదు చేసినది)", "Manglik / dosham (member-entered reference)")}:</label>
               <select id={`me-dosham`}
                 value={profile.dosham || ""}
                 onChange={(e) => setField("dosham", e.target.value)}
