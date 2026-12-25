@@ -209,11 +209,28 @@ jobs:
                   v = v[1:-1]
               have.add(k)
               rows.append((lead, k, v))
+          # The live box's env names 28 store keys, 26 of them paths. This list is the cross-check
+          # the code walk cannot give on its own: names like MANA_VIVAHA_CMS carry no DIR or FILE
+          # token, and the gate refuses the boot on the first store it cannot see. SALT, EMAIL_FROM
+          # and SUPPORT_BOT_ENABLED are deliberately absent: they are not paths.
+          FAMILY = ['STATE_DIR', 'APP_STATE_DIR', 'PERSISTENT_ROOT', 'MEDIA_DIR', 'BACKUP_DIR',
+                    'RETENTION_BACKUP_DIR', 'ADS', 'ASTRO', 'CHANMAP', 'CMS', 'DAILY_MATCHES',
+                    'MONEY_AUDIT', 'PAYPRO', 'PUBLISH_LOG', 'REFERRAL_FILE', 'REF_PARTNERS_CSV',
+                    'REF_PARTNERS_FILE', 'RETENTION_LOG', 'SMART12', 'SPOTLIGHT', 'VENDOR_STATE',
+                    'WA_STATE', 'WEEKLY_SHOWCASE']
+          RELEASE_SIDE = {'STANDALONE_DIR': '', 'RELEASE_DIR': '/release-dd05420d',
+                          'PREVIEW_DIR': '/release-dd05420d'}
+          for tail in FAMILY:
+              names.add('MANA_VIVAHA_' + tail)
           added = []
           for n in sorted(names):
               if n in have:
                   continue
-              val = R + '/restored/data/' + n.lower().replace('mana_vivaha_', '').replace('_', '-')
+              tail = n.replace('MANA_VIVAHA_', '')
+              if tail in RELEASE_SIDE:
+                  val = R + RELEASE_SIDE[tail]
+              else:
+                  val = R + '/restored/data/' + tail.lower().replace('_', '-')
               rows.append(('', n, val)); added.append(n)
           def quote(v):
               return "'" + v.replace("'", "'\\''") + "'"
