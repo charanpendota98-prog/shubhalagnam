@@ -7,7 +7,7 @@
   "files_measured": 217,
   "total_seconds": 4171,
   "overhead_seconds_per_shard": 150,
-  "note": "declared_seconds below is the sum of its bucket's file seconds. The browser-qa balance check reads those numbers and fails if one shard's declared total is more than 2x another's - deterministic, and a rebalanced manifest passes by construction rather than by whatever the runners did that night. One entry is an estimate rather than a measurement: api-code-vs-name.spec.ts is set to 0.0 from api-localized-errors.spec.ts, its neighbour in bucket 8 and the same shape (pure apiDisplayMessage calls, no page), which measured 0.0 in run 51602447277; replace it at the next run that measures every file."
+  "note": "declared_seconds below is the sum of its bucket's file seconds. The browser-qa balance check reads those numbers and fails if one shard's declared total is more than 2x another's - deterministic, and a rebalanced manifest passes by construction rather than by whatever the runners did that night. One entry is an estimate rather than a measurement: api-code-vs-name.spec.ts is set to 0.0 from api-localized-errors.spec.ts, its neighbour in bucket 8 and the same shape (pure apiDisplayMessage calls, no page), which measured 0.0 in run 51602447277; replace it at the next run that measures every file. A second entry is also derived: biodata-member-text.spec.ts is set to 6.0 from biodata-long-name.spec.ts, its neighbour in bucket 3 and the same shape, which measured 8.0 over four tests at 2.0 each, times three tests - stated as an upper bound because only one of the three exports. It has never run under Playwright; this manifest entry is what makes a shard run it at all."
  },
  "file_seconds": {
   "a11y.spec.ts": 16.3,
@@ -31,6 +31,7 @@
   "biodata-export-origin.spec.ts": 3.4,
   "biodata-first-paint.spec.ts": 3.1,
   "biodata-long-name.spec.ts": 8.0,
+  "biodata-member-text.spec.ts": 6.0,
   "biodata-religion-contract.spec.ts": 14.1,
   "biodata-religion-output.spec.ts": 53.9,
   "block-checkpoint-feedback.spec.ts": 14.1,
@@ -233,7 +234,7 @@
  "declared_seconds": {
   "1": 522,
   "2": 541.0,
-  "3": 521,
+  "3": 527,
   "4": 521,
   "5": 521,
   "6": 521,
@@ -305,6 +306,7 @@
    "account-icon-portability.spec.ts",
    "announce-loaded-matches.spec.ts",
    "biodata-long-name.spec.ts",
+   "biodata-member-text.spec.ts",
    "fresh-user-bugs.spec.ts",
    "hero-wedding-motion.spec.ts",
    "home-search-card-reserve.spec.ts",
