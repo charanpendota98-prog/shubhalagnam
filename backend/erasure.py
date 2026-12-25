@@ -104,6 +104,30 @@ def audit_log_path() -> str:
     return os.path.join(erasure_ledger.ledger_dir(), "audit.jsonl")
 
 
+def escalations_path() -> str:
+    """Where an erasure that has been outstanding too long is recorded.
+
+    Beside the audit log, which is beside the ledger, so it is neither archived by a backup
+    nor written back by a restore. The escalation is a fact about an erasure that did not
+    finish; a restore must not be able to erase the record of it.
+    """
+    return os.path.join(os.path.dirname(audit_log_path()) or ".", "escalations.jsonl")
+
+
+def write_escalation(record: dict) -> None:
+    """Append one escalation line. Never raises into the sweep that found it."""
+    try:
+        path = escalations_path()
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        line = json.dumps(record, ensure_ascii=True, default=str)
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write(line + "\n")
+            fh.flush()
+            os.fsync(fh.fileno())
+    except Exception as exc:  # pragma: no cover - an alert must not break the retry
+        print("[ERASURE] escalation write failed:", str(exc)[:120])
+
+
 def write_audit(record: dict) -> None:
     """Append one line to the erasure audit log. Never raises into a request."""
     try:

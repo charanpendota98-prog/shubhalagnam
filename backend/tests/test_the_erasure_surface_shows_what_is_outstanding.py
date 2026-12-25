@@ -128,15 +128,19 @@ class TheErasureSurface(unittest.TestCase):
         self.assertEqual(client.get("/api/admin/erasures").status_code, 403)
         self.assertEqual(client.get("/api/admin/erasures/%s" % OTHER).status_code, 403)
 
-    def test_6_it_does_not_claim_to_know_how_long_something_has_been_failing(self):
+    def test_6_it_says_how_long_something_has_been_failing(self):
+        # Slice 1 answered this with attempts.known false and a reason. Slice 2 made it
+        # knowable, so the same assertion now requires the count rather than the admission.
         self._add(PARTIAL, "9100108007", "Synthetic Partial")
         self._erase_with_a_broken_store(PARTIAL)
 
         body = client.get("/api/admin/erasures/%s" % PARTIAL, headers=ADMIN).json()
-        self.assertIn("attempts", body)
-        self.assertFalse(body["attempts"]["known"],
-                         "the surface claims to know how many attempts there have been: %s" % body["attempts"])
-        self.assertNotIn("attempts_made", body)
+        self.assertTrue(body["attempts"]["known"], body["attempts"])
+        names = [entry["name"] for entry in body["attempts"]["entries"]]
+        self.assertIn("enterprise_sql", names, body["attempts"])
+        entry = next(e for e in body["attempts"]["entries"] if e["name"] == "enterprise_sql")
+        self.assertTrue(entry["first_failed_at"], entry)
+        self.assertIn("store down", entry["last_error"], entry)
 
 
 if __name__ == "__main__":

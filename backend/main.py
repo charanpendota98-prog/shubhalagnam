@@ -283,6 +283,7 @@ def _production_storage_paths() -> list:
         ("referral partner export", RP19.CSV_FILE, False),
         ("erasure ledger", ERASURE_LEDGER.ledger_path(), False),
         ("erasure audit log", ERASURE.audit_log_path(), False),
+        ("erasure escalations", ERASURE.escalations_path(), False),
         ("retention log", RETENTION.LOG_FILE, False),
         ("retention archives", RETENTION.BACKUP_DIR, True),
         ("smart reveal state", S12.PERSIST_FILE, False),
@@ -4382,6 +4383,113 @@ def _erasure_store_step(name: str, tid: str, phone: str = "") -> Any:
     raise KeyError("unknown erasure store: %s" % (name,))
 
 
+_ERASURE_ESCALATION_ATTEMPTS = 3
+_ERASURE_ESCALATION_HOURS = 24
+
+
+def _erasure_note_attempt(user: dict, name: str, error: str = "", count: bool = True) -> dict:
+    """Record one failed attempt against a name, in ONE place for both lists.
+
+    The media queue and the failed-store list are retried by two functions but they are the
+    same question - has this been outstanding long enough to stop being a retry - so they
+    count in the same dict. A second counter would drift from this one.
+    """
+    stats = user.get("erasure_retry_stats")
+    if not isinstance(stats, dict):
+        stats = {}
+    entry = stats.get(name)
+    if not isinstance(entry, dict):
+        entry = {}
+    now = datetime.utcnow().replace(microsecond=0).isoformat()
+    if count:
+        entry["attempts"] = int(entry.get("attempts") or 0) + 1
+    else:
+        # The erase itself is attempt zero: it has not been retried yet, but what it saw is
+        # the first evidence, so the error is recorded even though nothing is counted.
+        entry.setdefault("attempts", 0)
+    entry.setdefault("first_failed_at", now)
+    entry["last_failed_at"] = now
+    if error:
+        entry["last_error"] = str(error)[:160]
+    stats[name] = entry
+    user["erasure_retry_stats"] = stats
+    return entry
+
+
+def _erasure_sync_retry_stats(user: dict) -> dict:
+    """Keep the counter in step with the two lists: seed what is outstanding, drop what cleared.
+
+    A name that is no longer outstanding loses its history, because the history is about an
+    erasure that is not finished. Keeping it would make a recovered store look like residue.
+    """
+    stats = user.get("erasure_retry_stats")
+    stats = stats if isinstance(stats, dict) else {}
+    names = [str(n) for n in (user.get("erasure_failed_stores") or []) if str(n).strip()]
+    names += [str(n) for n in (user.get("erasure_media_cleanup") or []) if str(n).strip()]
+    now = datetime.utcnow().replace(microsecond=0).isoformat()
+    for name in names:
+        entry = stats.get(name)
+        if not isinstance(entry, dict):
+            entry = {}
+        entry.setdefault("first_failed_at", now)
+        entry.setdefault("attempts", 0)
+        stats[name] = entry
+    for name in list(stats):
+        if name not in names:
+            stats.pop(name, None)
+    if stats:
+        user["erasure_retry_stats"] = stats
+    else:
+        user.pop("erasure_retry_stats", None)
+        user.pop("erasure_escalated_at", None)
+    return stats
+
+
+def _erasure_escalations(user: dict) -> list:
+    """Names that have failed enough times, or for long enough, to be residue rather than a retry."""
+    stats = user.get("erasure_retry_stats")
+    if not isinstance(stats, dict):
+        return []
+    now = datetime.utcnow()
+    out = []
+    for name, entry in stats.items():
+        if not isinstance(entry, dict):
+            continue
+        attempts = int(entry.get("attempts") or 0)
+        first = str(entry.get("first_failed_at") or "")
+        try:
+            hours = (now - datetime.fromisoformat(first)).total_seconds() / 3600.0
+        except (TypeError, ValueError):
+            hours = 0.0
+        if attempts >= _ERASURE_ESCALATION_ATTEMPTS or hours >= _ERASURE_ESCALATION_HOURS:
+            out.append({"name": name, "attempts": attempts, "first_failed_at": first,
+                        "last_error": str(entry.get("last_error") or "")})
+    out.sort(key=lambda row: (-row["attempts"], row["name"]))
+    return out
+
+
+def _erasure_escalate_if_due(user: dict, tid: str) -> dict:
+    """One alert per erasure, written once, when a name has been outstanding too long.
+
+    Written once rather than every hour: the escalation log is a record that somebody should
+    have looked, and repeating it every cycle turns it into noise nobody reads. The row keeps
+    erasure_escalated_at so the queue can show it, and the count keeps climbing on the row.
+    """
+    escalations = _erasure_escalations(user)
+    if not escalations:
+        return {"raised": False, "names": []}
+    names = [row["name"] for row in escalations]
+    already = str(user.get("erasure_escalated_at") or "")
+    if already:
+        return {"raised": False, "names": names, "raised_at": already}
+    at = datetime.utcnow().replace(microsecond=0).isoformat()
+    user["erasure_escalated_at"] = at
+    ERASURE.write_escalation({"tsap_id": tid, "at": at, "outstanding": escalations})
+    print("[ERASURE] ESCALATION %s: %d step(s) outstanding past the threshold: %s"
+          % (tid, len(escalations), ", ".join(names)))
+    return {"raised": True, "names": names, "raised_at": at}
+
+
 def _retry_erasure_failed_stores() -> list:
     """Retry the cross-store steps an erasure could not finish, without the member.
 
@@ -4405,25 +4513,31 @@ def _retry_erasure_failed_stores() -> list:
             continue
         phone = str(user.get("phone") or "")
         old_names = list(names)
-        done, remaining = [], []
+        done, remaining, last_errors = [], [], {}
         for name in names:
             try:
                 _erasure_store_step(str(name), tid, phone)
                 done.append(str(name))
             except Exception as exc:
                 remaining.append(str(name))
+                last_errors[str(name)] = "%s: %s" % (type(exc).__name__, str(exc)[:120])
                 print("[ERASURE] retry %s for %s: %s" % (name, tid, str(exc)[:120]))
         if remaining:
             user["erasure_failed_stores"] = sorted(set(remaining))
+            for name in sorted(set(remaining)):
+                _erasure_note_attempt(user, str(name), last_errors.get(name, ""))
         else:
             user.pop("erasure_failed_stores", None)
+        _erasure_sync_retry_stats(user)
+        raised = _erasure_escalate_if_due(user, tid)
         if not _persist_core_state():
             user["erasure_failed_stores"] = old_names
             results.append({"tsap_id": tid, "state": "list_save_failed", "retried": done})
             continue
         results.append({"tsap_id": tid,
                         "state": "stores_pending" if remaining else "stores_complete",
-                        "retried": done, "remaining": sorted(set(remaining))})
+                        "retried": done, "remaining": sorted(set(remaining)),
+                        "escalated": bool(raised.get("raised"))})
     return results
 
 
@@ -4476,8 +4590,12 @@ def _retry_erasure_media_cleanup() -> list:
                 remaining.add(os.path.basename(path))
         if remaining:
             user["erasure_media_cleanup"] = sorted(remaining)
+            for name in sorted(remaining):
+                _erasure_note_attempt(user, str(name), "still on disk")
         else:
             user.pop("erasure_media_cleanup", None)
+        _erasure_sync_retry_stats(user)
+        raised = _erasure_escalate_if_due(user, tid)
         if not _persist_core_state():
             user["erasure_media_cleanup"] = old_names
             results.append({"tsap_id": tid, "state": "queue_save_failed", "removed": removed})
@@ -4485,7 +4603,8 @@ def _retry_erasure_media_cleanup() -> list:
         results.append({"tsap_id": tid,
                         "state": "cleanup_pending" if remaining else "cleanup_complete",
                         "removed": removed, "remaining": len(remaining),
-                        "unexaminable": len(unexaminable)})
+                        "unexaminable": len(unexaminable),
+                        "escalated": bool(raised.get("raised"))})
     return results
 
 
@@ -4707,6 +4826,14 @@ def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
     # member is told about either: the row is blanked and the person is gone from
     # everything this process holds. It is work still outstanding, named on the row
     # and retried without them, and the state says so rather than claiming "erased".
+    # Start the clock on anything this erase left outstanding, so the first retry is measured
+    # from the moment the erasure did not finish rather than from whenever it happened to run.
+    for name in failed_stores:
+        _erasure_note_attempt(user, str(name), str((stores.get(name) or {}).get("error") or ""),
+                              count=False)
+    _erasure_sync_retry_stats(user)
+    _erasure_escalate_if_due(user, tid)
+
     cleanup_state = "core_save_failed" if not core_saved else (
         "erased_partial" if failed_stores else ("media_cleanup_pending" if failed else "erased")
     )
@@ -4812,7 +4939,30 @@ def _erasure_queue_row(user: dict) -> dict:
             # Complete means all three at once: the row is blanked, nothing is outstanding, and
             # the ledger line that makes it survive a restore exists.
             "complete": bool(state == "erased" and line and not outstanding["total"]),
+            "escalated": bool(user.get("erasure_escalated_at")),
             "token_version": token_version(tid)}
+
+
+def _erasure_attempt_entries(user: dict) -> list:
+    """One row per outstanding name: how many attempts, when it started, what it last said.
+
+    This is the field that turns "pending" into "pending for eleven hours over four attempts",
+    which is the difference between a slow retry and a residue somebody has to clear.
+    """
+    stats = user.get("erasure_retry_stats")
+    if not isinstance(stats, dict):
+        return []
+    entries = []
+    for name, entry in stats.items():
+        if not isinstance(entry, dict):
+            continue
+        entries.append({"name": name,
+                        "attempts": int(entry.get("attempts") or 0),
+                        "first_failed_at": str(entry.get("first_failed_at") or ""),
+                        "last_failed_at": str(entry.get("last_failed_at") or ""),
+                        "last_error": str(entry.get("last_error") or "")})
+    entries.sort(key=lambda row: (-row["attempts"], row["name"]))
+    return entries
 
 
 @app.get("/api/admin/erasures")
@@ -4900,9 +5050,11 @@ def admin_erasure_detail(tsap_id: str, request: Request):
                        "failed_stores": audit.get("failed_stores") or [],
                        "stores": audit.get("stores") or {},
                        "outstanding_payouts_owner_erased": audit.get("outstanding_payouts_owner_erased", 0)},
-        "attempts": {"known": False,
-                     "why": ("no attempt count or first-failed time is recorded for a retried "
-                             "step, so an outstanding row cannot be told from a slow retry")},
+        "attempts": {"known": True,
+                     "entries": _erasure_attempt_entries(user or {}),
+                     "escalated_at": str((user or {}).get("erasure_escalated_at") or ""),
+                     "thresholds": {"attempts": _ERASURE_ESCALATION_ATTEMPTS,
+                                    "hours": _ERASURE_ESCALATION_HOURS}},
         "token_version": token_version(tid),
     }
 

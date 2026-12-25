@@ -33,13 +33,13 @@ class SupportedAuthTests(unittest.TestCase):
         return G.validate_core_database(self.path)
 
     def test_manifest_matches_actual_module_paths(self):
-        # 42 since the erasure audit log joined the ledger in the durable stores: the count
-        # is asserted against the manifest, not hard-coded against a number the product
+        # 43 since the erasure escalation log joined the audit log beside the ledger: the
+        # count is asserted against the manifest, not hard-coded against a number the product
         # outgrew. The guard is what caught the audit log being added to main.py's list and
         # not to configured_paths - see the two variable cases below.
         actual = {label: (os.path.realpath(v), d) for label,v,d in M._production_storage_paths()}
         resolved = {label: (os.path.realpath(v), d) for label,v,d in G.configured_paths(os.environ)}
-        self.assertEqual(len(actual), 42)
+        self.assertEqual(len(actual), 43)
         self.assertEqual(actual, resolved)
 
     def _assert_erasure_store_parity(self):

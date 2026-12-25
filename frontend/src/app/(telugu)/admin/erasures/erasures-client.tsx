@@ -28,6 +28,7 @@ type Row = {
   outstanding: Outstanding;
   ledger_line: boolean;
   complete: boolean;
+  escalated: boolean;
   token_version: number;
 };
 
@@ -41,7 +42,12 @@ type Detail = {
     found: boolean; at: string; source: string; failed_stores: string[];
     stores: Record<string, unknown>; outstanding_payouts_owner_erased: number;
   };
-  attempts: { known: boolean; why?: string };
+  attempts: {
+    known: boolean;
+    why?: string;
+    entries?: { name: string; attempts: number; first_failed_at: string; last_failed_at: string; last_error: string }[];
+    escalated_at?: string;
+  };
   token_version: number;
 };
 
@@ -142,7 +148,7 @@ export default function AdminErasuresClient() {
               <tr key={row.tsap_id} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50"
                 onClick={() => { void open(row.tsap_id); }}>
                 <td className="py-2 font-mono">{row.tsap_id}</td>
-                <td className="py-2">{row.state}</td>
+                <td className="py-2">{row.state}{row.escalated ? " · escalated" : ""}</td>
                 <td className="py-2">{stamp(row.due_at)}</td>
                 <td className="py-2">{row.outstanding.total === 0 ? "none" : row.outstanding.total}</td>
                 <td className="py-2">{row.ledger_line ? "line present" : "NO LINE"}</td>
@@ -216,7 +222,23 @@ export default function AdminErasuresClient() {
 
               <div>
                 <p className="font-bold text-slate-800">How long has this been failing?</p>
-                <p>{detail.attempts.known ? "Recorded." : "Not known. " + (detail.attempts.why || "")}</p>
+                {detail.attempts.known ? (
+                  (detail.attempts.entries || []).length === 0 ? (
+                    <p>Nothing is outstanding.</p>
+                  ) : (
+                    (detail.attempts.entries || []).map((entry: { name: string; attempts: number; first_failed_at: string; last_failed_at: string; last_error: string }) => (
+                      <p key={entry.name} className={entry.attempts >= 3 ? "text-rose-800" : "text-slate-600"}>
+                        {entry.name}: {entry.attempts} attempt(s) since {stamp(entry.first_failed_at)}
+                        {entry.last_error ? " — " + entry.last_error : ""}
+                      </p>
+                    ))
+                  )
+                ) : (
+                  <p>Not known. {detail.attempts.why || ""}</p>
+                )}
+                {detail.attempts.escalated_at ? (
+                  <p className="text-rose-800">Escalated at {stamp(detail.attempts.escalated_at)}.</p>
+                ) : null}
               </div>
             </div>
           )}
