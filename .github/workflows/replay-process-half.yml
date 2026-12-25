@@ -185,6 +185,12 @@ jobs:
           R = os.environ['R']
           rel = R + '/release-dd05420d/backend'
           names = set()
+          # Read the resolvers, not a naming convention: a store is named on the line that assigns
+          # a FILE/DIR/PATH/LOG/STATE/CSV constant, through getenv() or os.environ.get(). cms.py uses
+          # MANA_VIVAHA_CMS_FILE and wa_pool.py uses WA_INSTANCE_STATE, so neither a MANA_VIVAHA_
+          # prefix nor a DIR/FILE suffix on the variable's own name finds them all.
+          ASSIGN = re.compile(r'^\s*([A-Z0-9_]*(?:FILE|DIR|PATH|LOG|STATE|CSV|PERSIST)[A-Z0-9_]*)\s*=')
+          ENVREF = re.compile(r'(?:getenv|environ\.get)\(\s*["\']([A-Z0-9_]+)["\']')
           for root, _dirs, files in os.walk(rel):
               for f in files:
                   if not f.endswith('.py'):
@@ -193,9 +199,13 @@ jobs:
                       src = open(os.path.join(root, f), encoding='utf-8', errors='replace').read()
                   except OSError:
                       continue
-                  for m in re.finditer(r'getenv\(\s*["\']([A-Z0-9_]+)["\']', src):
-                      n = m.group(1)
-                      if n.startswith('MANA_VIVAHA_') and any(t in n for t in ('DIR', 'FILE', 'PATH', 'ROOT')):
+                  for line in src.splitlines():
+                      if not ASSIGN.match(line):
+                          continue
+                      for m in ENVREF.finditer(line):
+                          n = m.group(1)
+                          if 'SALT' in n or 'SECRET' in n or 'KEY' in n or 'FROM' in n:
+                              continue
                           names.add(n)
           envp = R + '/run-api.env'
           rows, have = [], set()
