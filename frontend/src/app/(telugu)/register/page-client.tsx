@@ -1235,8 +1235,12 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
   useEffect(() => {
     if (!formReady) return;
     const snapshot = (window as any).__mvPreHydrationInputs as Record<string, { v: string; c: boolean }> | undefined;
-    // Stop the server-side recorder before the snapshot goes away, so it cannot fire again
-    // and assign into a deleted object.
+    // Order matters, and reversing these two lines reintroduces the bug this fixes: the
+    // recorder listens on input and change at document level, so if the global is deleted
+    // first, any keystroke landing in between calls record(), which assigns into undefined
+    // and throws "Cannot set properties of undefined (setting 'quick-religion')" - once per
+    // field name, on every field, in both languages, at every width. Stop the listeners
+    // first, then delete the snapshot.
     const stopRecorder = (window as any).__mvPreHydrationStop;
     if (typeof stopRecorder === "function") stopRecorder();
     delete (window as any).__mvPreHydrationInputs;
