@@ -1,0 +1,52 @@
+#cloud-config
+# Step 1 of the replay: what first boot must bring up before anything else.
+# Target: Ubuntu 22.04, x86_64, OCI. Attach as user-data at instance creation.
+# Deliberately does NOT install the stack: that is step 2 of the runbook and it is proved
+# as its own step, not hidden inside first boot. Nothing here needs a secret.
+users:
+  - default
+  - name: manavivaha
+    shell: /bin/bash
+    lock_passwd: true
+    # no SSH key: the app user is never logged into, pm2 is driven through sudo -iu
+package_update: true
+package_upgrade: false
+packages:
+  - curl
+  - ca-certificates
+  - openssl
+  - python3
+  - git
+  - sudo
+  - ufw
+write_files:
+  - path: /etc/manavivaha-replay/step1.txt
+    permissions: '0644'
+    content: |
+      Step 1 of the replay, done by cloud-init:
+        - user manavivaha created, password locked, no ssh key
+        - /home/manavivaha/.pm2 owned by manavivaha, mode 0700
+        - /var/lib/manavivaha/reports owned by root, mode 0700
+        - /home/ubuntu/manavivaha-data created, owned by manavivaha
+        - 2 GB swap at /swapfile, because the Always Free x86 shape is 1 GB and step 6's
+          pip install is the step most likely to be killed for memory
+      Everything else (node, caddy, pm2, the release, the env, the store) is a runbook step
+      with its own check, not first-boot magic.
+runcmd:
+  - install -d -o manavivaha -g manavivaha -m 0700 /home/manavivaha/.pm2
+  - install -d -o root -g root -m 0700 /var/lib/manavivaha/reports
+  - install -d -o manavivaha -g manavivaha -m 0750 /home/ubuntu/manavivaha-data
+  # Swap is recorded, not hidden: if step 6 only succeeds because of it, the handover says so.
+  - fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+  - grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  # ufw: 22 stays open for the operator, 80/443 for ACME and the site. The cloud-side
+  # security list is a separate step and no command here can do it.
+  - ufw --force default deny incoming
+  - ufw --force default allow outgoing
+  - ufw allow 22/tcp
+  - ufw allow 80/tcp
+  - ufw allow 443/tcp
+  - ufw --force enable
+  - sh -c 'id manavivaha; ls -ld /home/manavivaha/.pm2 /var/lib/manavivaha/reports /home/ubuntu/manavivaha-data; free -m; swapon --show; ufw status | head -6' > /var/log/mv-step1.log 2>&1
+  - touch /var/lib/manavivaha/step1-done
+final_message: "manavivaha step 1 complete: $UPTIME seconds"
