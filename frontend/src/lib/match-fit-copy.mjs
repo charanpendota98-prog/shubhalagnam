@@ -48,9 +48,15 @@ const copyFor = (lang) => (typeof lang === "string" && hasOwn(FIT_COPY, lang) ? 
 export function fitCardLine(fit, lang = "te") {
   if (!fit || fit.show_count !== true) return "";
   const c = copyFor(lang);
-  const checked = int(fit.checked);
+  // "checked" here is the count of choices that produced a sentence, not the
+  // count the engine looked at: a candidate's blank field is looked at and then
+  // said nothing about, and the line must not claim a comparison the sheet does
+  // not show. `shown` is absent on payloads built before it existed, and those
+  // keep reading `checked`.
+  const checked = isCount(fit.shown) ? int(fit.shown) : int(fit.checked);
   if (checked <= 0) return "";
-  return c.cardLine(Math.min(int(fit.matched), checked), checked, Math.min(int(fit.unknown), checked));
+  const notListed = Math.min(int(fit.unknown), int(fit.checked));
+  return c.cardLine(Math.min(int(fit.matched), checked), checked, notListed);
 }
 
 /** "Why this match" sheet model: percentage lives here only. */
