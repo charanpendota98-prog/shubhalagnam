@@ -126,6 +126,11 @@ jobs:
         run: python3 deploy/ci/placeholder-scan.py --self-test
       - name: Backend wait fails when nothing answers
         run: bash deploy/ci/wait-backend.sh --self-test
+      # The build gives the release tree to the app user and proves that user can read its
+      # run-api.env. A guard nobody has seen fail is not known to be a guard, so its cases run
+      # here on every dispatch: a good tree, and the same tree with one permission changed.
+      - name: The app-user guard refuses a tree the app user cannot read
+        run: bash deploy/build/test-env-permission-guard.sh
 
   build:
     name: Build, prove reproducible, and package the artifact

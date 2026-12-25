@@ -17,7 +17,9 @@
 #   3. verifies the tarball's sha256 against its published sidecar;
 #   4. unpacks it and verifies EVERY FILE against the MANIFEST.sha256 inside it;
 #   5. asserts BUILD_SHA is <sha> and BUILD_ID matches it;
-#   6. prints the three facts a flip report needs: the sha verified, the BUILD_ID matched,
+#   6. gives the tree to the app user and PROVES that user can read its run-api.env and execute
+#      its launcher, refusing the build when it cannot (deploy/build/env-permission-guard.sh);
+#   7. prints the three facts a flip report needs: the sha verified, the BUILD_ID matched,
 #      and the tree it left on disk.
 #
 # THE HAND PATH, FOR A BAD DAY, IS DOCUMENTED HERE AND IS NOT THE ROUTE: download the tarball
@@ -25,6 +27,11 @@
 # tree with the artefact's own BUILD_ID file. That is what was done by hand for ba9a4b5e on
 # 2026-12-20, and it works - it just lives in a person rather than in this file.
 set -u
+# The app-user readability guard. Its own file because it is tested on its own, the way
+# mv-flip-refusals.sh is: one implementation, called by this script and by
+# deploy/build/test-env-permission-guard.sh.
+# shellcheck source=/dev/null
+. "$(dirname "$0")/env-permission-guard.sh"
 SHA=${1:-}
 ARTIFACT=""
 RESOLVE_ONLY=0
@@ -311,7 +318,35 @@ exec $VENV_PY -m uvicorn backend.main:app \\
 LAUNCHER
 chmod 755 "$BACK_DIR.new/run-api.sh"
 chmod 600 "$BACK_DIR.new/run-api.env"
-[ -n "${PM2_USER:-}" ] && chown -R "$PM2_USER:$PM2_USER" "$BACK_DIR.new" 2>/dev/null
+
+# 6c. THE TREE THE APP USER MUST BE ABLE TO READ, PROVED RATHER THAN ATTEMPTED.
+# WHY THIS EXISTS. This used to be one line:
+#   [ -n "${PM2_USER:-}" ] && chown -R "$PM2_USER:$PM2_USER" "$BACK_DIR.new" 2>/dev/null
+# Three ways for that to be wrong and say nothing: PM2_USER unset skipped the chown entirely;
+# the chown's failure was discarded by 2>/dev/null; and nothing then asked whether the app user
+# could read a mode-600 run-api.env, so a check that only asserted "600" would have passed on the
+# broken tree. The live backend log carries fifteen "run-api.sh: line 7: run-api.env: Permission
+# denied" lines against nine "Application startup complete": the launcher has no set -e, so a
+# failed source prints, continues with whatever the caller's environment held, and starts
+# uvicorn with that PORT, those secrets and that state dir. A process that can start
+# half-configured is worse than one that refuses to start, because nothing announces it.
+# So this refuses the build, for the reason it found. There is no escape hatch: an opt-out here
+# would be used on exactly the night it should not be, which is how the stderr got discarded.
+if [ -z "${PM2_USER:-}" ]; then
+  die "PM2_USER is not set. The tree would stay owned by $(id -un) and the app user could not read its mode-600 run-api.env, so the launcher would start with whatever environment the caller held. Set PM2_USER (e.g. PM2_USER=manavivaha) and re-run. Nothing was moved into place."
+fi
+# The chown is attempted as this user and then through sudo -n, because a deploy build may run as
+# a user that cannot chown but can sudo. Both failing is the refusal, not a warning.
+chown -R "$PM2_USER:$PM2_USER" "$BACK_DIR.new" 2>/dev/null \
+  || sudo -n chown -R "$PM2_USER:$PM2_USER" "$BACK_DIR.new" 2>/dev/null \
+  || die "could not give $BACK_DIR.new to $PM2_USER (chown refused directly and through sudo -n). Refusing to ship a tree whose backend cannot read its own environment. Nothing was moved into place."
+if ! assert_prev_release_owned_by "$PREV_BACK" "$PM2_USER"; then
+  die "$guard_reason Nothing was moved into place."
+fi
+if ! assert_app_user_can_read "$BACK_DIR.new" "$PM2_USER"; then
+  die "$guard_reason Nothing was moved into place."
+fi
+say "app-user guard: $PM2_USER can read run-api.env (owner $(stat -c '%U:%G' "$BACK_DIR.new/run-api.env"), mode $(stat -c '%a' "$BACK_DIR.new/run-api.env")) and execute run-api.sh"
 say "launcher written for $S8 on port $BACK_PORT (env carried over from $(basename "$PREV_BACK"))"
 
 # 7. swap the trees into place, keeping the previous ones until the flip is done
