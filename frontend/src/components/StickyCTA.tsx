@@ -42,7 +42,17 @@ export default function StickyCTA() {
      the reader's text size, and the label ended up the smallest thing in the
      bar it is supposed to name. overflow-wrap:anywhere rather than break-words,
      because a Telugu label is one long word: break-words has nowhere to break it
-     and the five labels ran into each other at doubled text. */
+     and the five labels ran into each other at doubled text.
+
+     Wrapping is legible, and it breaks words — "Matc/hes", "Paym/ents" — which
+     reads as broken on the first page a member lands on. So each label carries
+     two strings and the stylesheet picks one: the full label, and the compact
+     one from bottom-nav.ts. The switch is a container query on the bar's own
+     width in em (see globals.css, ".mobile-bottom-nav__row"), so it follows the
+     reader's text size without a JavaScript breakpoint, a flash of the wrapped
+     frame, or a hardcoded 200%. The full label stays in the accessibility tree
+     at both sizes: shortening what a screen reader says would be the same defect
+     as truncating what a sighted reader sees. */
 
   /* The tab bar's real height is 65px plus the iOS home-indicator inset, and the
      inset is only non-zero when the browser reports one. Publish the measured
@@ -76,21 +86,30 @@ export default function StickyCTA() {
 
   return (
     <nav ref={navRef} className="mobile-bottom-nav no-print lg:hidden border-t border-gold/30 bg-white/95 backdrop-blur-md shadow-lg" aria-label={lang === "te" ? "ఫోన్ నావిగేషన్" : "Mobile navigation"}>
-      <div className="mx-auto flex min-h-[64px] max-w-lg items-stretch justify-around px-1.5">
+      <div data-nav-rows={lang === "te" ? "wrap" : "one"} className="mobile-bottom-nav__row mx-auto flex min-h-[64px] max-w-lg items-stretch justify-around px-1.5">
         {BOTTOM_NAV.map((item) => {
           const active = item.href === "/"
             ? pathname === "/"
             : pathname?.startsWith(item.href);
           const Icon = ICONS[item.icon];
+          const full = lang === "te" ? item.te : item.en;
+          const short = lang === "te" ? item.teCompact : item.enCompact;
+          /* Whether the painted word is a prefix of the full label or a
+             replacement for it decides which of the two the accessible name
+             comes from (see bottom-nav.ts). Both cases end with the name
+             containing the painted word; only one of them ends with the full
+             label. */
+          const rename = !full.includes(short);
           return (
             <Link
               key={item.href}
               href={item.href}
-              className="group flex flex-col items-center justify-center flex-1 gap-0.5"
+              data-rename={rename ? "true" : "false"}
+              className="mv-bnav-item group flex flex-col items-center justify-center gap-0.5"
               aria-current={active ? "page" : undefined}
             >
               <span
-                className={`flex items-center justify-center w-9 h-7 max-w-full shrink-0 rounded-full transition-all duration-200 ${
+                className={`mv-bnav-pill flex items-center justify-center max-w-full shrink-0 rounded-full transition-all duration-200 ${
                   active ? "bg-maroon-soft scale-110" : "group-active:bg-gray-100"
                 }`}
               >
@@ -102,8 +121,15 @@ export default function StickyCTA() {
                   aria-hidden="true"
                 />
               </span>
-              <span className={`block w-full px-0.5 text-[0.625rem] tracking-tight text-center leading-tight [overflow-wrap:anywhere] transition-colors ${active ? "font-extrabold text-maroon" : "font-bold text-gray-600 group-hover:text-maroon/70"}`}>
-                {lang === "te" ? item.te : item.en}
+              <span
+                className={`mv-bnav-label block w-full text-[0.625rem] tracking-tight text-center leading-tight [overflow-wrap:anywhere] transition-colors ${
+                  active ? "font-extrabold text-maroon" : "font-bold text-gray-600 group-hover:text-maroon/70"
+                }`}
+              >
+                <span className="mv-bnav-label__full">{full}</span>
+                {/* aria-hidden only when the full label above already contains
+                    this word: for a rename the painted word IS the name. */}
+                <span className="mv-bnav-label__short" aria-hidden={rename ? undefined : "true"}>{short}</span>
               </span>
             </Link>
           );
