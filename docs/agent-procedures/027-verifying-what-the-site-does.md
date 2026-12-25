@@ -4,7 +4,7 @@ Twenty-two entries from 2026-12-19: twenty rules, one measurement protocol and o
 
 ## The practice
 
-Entries are added daily, each with the date it was learned. Every entry says whether a test makes it fail automatically or whether it rests on attention. A rule nobody runs is a wish, and this file says which is which, so the next reader knows where it is doing work and where it is only hoping. The daily cycle also states, in one line, which of the enforced rules ran and which did not: a rule that is tested on the days someone remembered is not a rule that is tested. The count is not the point; the practice is. And the outcome, from the night this file started: the changes that survive measurement are the ones that were right for their own reasons, and the ones that leave are the ones that were only right in a story.
+Entries are added daily, each with the date it was learned. Every entry says whether a test makes it fail automatically or whether it rests on attention. A rule nobody runs is a wish, and this file says which is which, so the next reader knows where it is doing work and where it is only hoping. The daily cycle also states, in one line, which of the enforced rules ran and which did not: a rule that is tested on the days someone remembered is not a rule that is tested. The count is not the point; the practice is. And the outcome, from the night this file started: the changes that survive measurement are the ones that were right for their own reasons, and the ones that leave are the ones that were only right in a story. And every status line is dated and names the sha it was read against, so it is the state at that date and not a claim about today: entry 54's first status said one spec was fixed in #832 when the fix had settled one end of a comparison, and the other end failed a gate the next morning. A status is corrected in the same turn it stops being true, with the date of the correction beside it.
 
 ## 1. What a page says is settled by two instruments only
 
@@ -726,11 +726,13 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 
 **Incident.** 2026-12-24, measured by the home-search-card lane and reported by main: `page.goto` with `waitUntil: "load"` returned with `document.fonts.status` still `"loading"` and six faces registered, in three runs of three, on a production build with JavaScript off. A spec that took its settled baseline at the load event was comparing a pre-swap page against cut states captured after their own loads, and it landed differently on different runners with no difference in the fonts at all, only in timing. That is how a gate becomes a coin flip while looking deterministic. The repair is on main as #832, in `frontend/tests/home-search-card-reserve.spec.ts:114-125`: a `document.fonts.ready` race with a 3000ms timeout that logs which of the two happened, so a green run is still evidence about the font.
 
+**Half applied, 2026-12-25.** The settled baseline waits for `document.fonts.ready` at `frontend/tests/home-search-card-reserve.spec.ts:120-125`, and the thirteen cut states are measured at their own load event: `loadCut` navigates with `waitUntil: "load"` at `:104` and `boxes(p)` reads the layout immediately at `:145`. So the comparison is still taken across a font swap, and a shift on font load reads as the card moving. The rule was written and half applied, and the half left out is the half that failed: shard 3 of the responsive gate went red on this spec on 2026-12-25, five boxes 19px below the settled card, and the identical head went green on a re-run of the failed jobs with no new commit, so timing was the only difference between the two. The repair is specified in `todo-01MANCFJK8B5A8GPA59D6FQXGT`, and this entry is not satisfied until both ends of the comparison are settled.
+
 **Check.** A measurement says which state it required, and the code asserts that state instead of assuming it from an event. A wait that can time out prints which way it went, so the run reports whether the state was reached rather than silently measuring whatever was there.
 
 **Enforced by:** nothing, and the helper that would make it enforceable does not exist: the wait is inline in one spec, so the next spec author writes their own. Two things are buildable. A shared settle helper (`frontend/tests/settle.ts`) that awaits the named states and fails loudly when one is not reached, and a static guard in `test:static` over `frontend/tests/*.spec.ts` that fails a spec taking a geometry measurement without awaiting it. The runtime half is the one that matters and it is a per-spec assertion, which is why the helper is the deliverable rather than a test: a helper nobody has to remember is the only version that holds.
 
-**Status, 2026-12-25, read against main `9e49277`. MERGED:** the one spec is fixed in #832. No helper and no guard. **LIVE:** not applicable.
+**Status, 2026-12-25, read against main `f1a84cf`. MERGED:** #832 settled the baseline end of one spec and left its cut states measuring at load, so the rule is half applied. No helper and no guard. **LIVE:** not applicable.
 
 ## 55. A bundle that verifies is not a bundle that carries only what you asked
 
@@ -755,3 +757,63 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 **Enforced by:** attention, and the mechanical form does not live in this repository. The check is on the message, and no file in the tree can see a message: it belongs in the sender's tooling, which would fail a message whose body names a path that is not among its attachments, and no such check exists. The nearest thing in the tree is entry 51's assertion, that a document naming a guard resolves to a file, which is the same defect one step away: a name that reads as a thing and is not one.
 
 **Status, 2026-12-25, read against main `9e49277`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 57. A test can assert the wrong product and force the code to lie to pass
+
+**Rule.** "A TEST CAN ASSERT THE WRONG PRODUCT AND FORCE THE CODE TO LIE TO PASS." A green says the code satisfies the assertion and nothing about whether the assertion is what the product should do. When a test goes red, the question is whether it describes the product or the fixture's convenience. When it goes green, the question is what the code had to do to satisfy it, and a fixture that describes a mixed case while claiming a pure one makes the answer "something wrong".
+
+**Incident.** 2026-12-24, as reported by main: the matching lane built a "preference excludes nobody" case whose data passed one candidate who had stated the field and one who had not. That is a mixed set, where the correct behaviour is silence, so the case could not show that the preference excludes nobody, and had it been kept the notice would have had to be wrong for the suite to go green. The fixture was removed rather than satisfied, which is the only repair that leaves the assertion describing the product.
+
+**Check.** Every fixture says which case it is, the pure one or a mixed one, and what the product does in each. A test whose name claims a pure case while its data is mixed is rewritten before it is made to pass. A green is read with the question "what would the code have to do to fail this", and if the answer is nothing a user would want, the assertion is the defect.
+
+**Enforced by:** attention, with one narrow half a test can hold. The fixture's data can be required to be what its name says: a case asserting "nobody is excluded" can require that every candidate in it states the field, so a mixed set fails before it reaches the notice. That is an assertion in the same file and it exists only if someone writes it. Nothing in `test:static` reads a fixture's name against its data, and nothing can: the claim lives in a string.
+
+**Status, 2026-12-25, read against main `f1a84cf`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 58. A patch file's hash is not an identity for a change, the tree is
+
+**Rule.** "A PATCH FILE'S HASH IS NOT AN IDENTITY FOR A CHANGE. THE TREE IS." A patch embeds its commit header: author, date, parent, subject. The same change produced by two lanes is two files with two hashes, which is how one change becomes three hashes and an hour. Hand over the tree sha and the diff shape; treat a file hash as a delivery check, which answers whether the bytes arrived and not whether the change is the same one.
+
+**Incident.** 2026-12-24, as reported by main: an hour spent chasing three hashes for one change. Measured tonight on this box, on two commits with the same base and the same one-line change: both trees are `196228cfdfdd814964f14972b3cdac82c2628dc7`, both patches are 316 bytes, and the sha256s differ from their first byte (`f0b8f507...` against `dfb92ccf...`) because the author, the date and the subject differ. The diff shape, the added lines per file, is identical.
+
+**Check.** A handover carries the tree sha, the base sha and the added lines per file. A file hash is quoted only to say the bytes arrived intact, and two hashes that differ are not evidence of two changes until the trees or the diff shapes are compared.
+
+**Enforced by:** the comparison instrument exists and does not need a hash: `scripts/patch-superset.mjs` parses both patches, ignores the commit header, and compares added lines per file as a multiset, with `scripts/patch-superset.test.mjs` proving it red on a re-cut that drops a hunk while being longer. That is entry 30's instrument, and it answers this rule's question as a side effect. `scripts/gate-record.mjs` answers the tree question for a gate run. Nothing stops a report from quoting a file hash as an identity; that sentence is what the rule is about, and no test reads it.
+
+**Status, 2026-12-25, read against main `f1a84cf`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 59. An observer with no entries has not measured zero
+
+**Rule.** "AN OBSERVER WITH NO ENTRIES HAS NOT MEASURED ZERO." An empty instrument is a fact about the instrument: an observer registered after first paint sees nothing, and a comparison of two empty sets passes without comparing anything. Before an empty result is read as a zero, the instrument says it was armed and the set that should have filled it is shown capable of filling. For anything intermittent, the report is counts over many runs, not one green.
+
+**Incident.** 2026-12-24, as reported by main: a layout-shift observer registered after first paint returned no entries, which was read as a page that did not shift. The same defect was later found, and it is intermittent at 2 runs in 10, so a two-run observation would have missed it with the observer armed. Both halves arrived in one night: an instrument seeing nothing, and a rate of twenty per cent read from a sample of two.
+
+**Check.** An empty result names when the instrument started and what it was watching, and a comparison of two empty sets says that both were empty. An intermittent behaviour is reported as a count over a stated number of runs, "2 of 10" rather than "passes".
+
+**Enforced by:** a protocol that exists and is not a test, plus one assertion that is buildable. The protocol is "Measuring a change on a shared box" above, which is where the repeat-the-measurement discipline lives, and it is attention by its own entry. The assertion belongs inside the instrument: a helper that reads a performance observer's buffer and fails when it is empty, printing when it was registered, so an unarmed observer is a red rather than a zero. Nothing in the tree does that. No test can make someone run a case ten times, and Playwright's `--repeat-each` can, which nothing in this repository passes today.
+
+**Status, 2026-12-25, read against main `f1a84cf`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 60. An interruption's cost depends on whether the work had started
+
+**Rule.** "CANCELLING A CI RUN IS ONLY SAFE WHILE IT IS STILL QUEUED." A queued run has no shards to tear down and leaves nothing behind. A running one loses the jobs it had in flight, and every consumer of its output then has to be taught to read the interruption as deliberate: a guard that refuses to call a cancelled shard a success turns the cancellation into a failure, and the failures downstream of it are indistinguishable from real ones. The general form is the rule. Stopping a thing before it begins costs nothing and leaves nothing; stopping it after it begins costs a repair in everything that reads it.
+
+**Incident.** 2026-12-25, as reported by main: a stale run was cancelled at six of eight jobs and finished 10 success, 3 CANCELLED, 3 FAILURE, the three failures seconds apart and all downstream of the three cancellations. The QA aggregate refuses to call a cancelled shard a success, so it went red; the gate-completeness guard and the tree-identity record then failed because the aggregate was red. The same instruction a minute earlier, while the run sat queued behind the concurrency group, ends clean with nothing to tear down.
+
+**Check.** Before cancelling, read the run's state rather than its age: queued is free and in progress is a repair. If a running run has to be stopped, the record says in the same place that the red it produced is the interruption, and names the jobs it had started, so the next reader is not asked to tell a torn-down shard from a broken one.
+
+**Enforced by:** attention, because the act happens in the interface rather than in the workflow, and nothing in the tree can assert when a cancellation was issued. The half that could be built is in the aggregate, and it is half built already: a cancelled shard is reported as CANCELLED rather than folded into a pass, which is what makes the resulting red legible as an interruption instead of as a defect. Entry 17 is the neighbour, a failure signal that does not mean failure, which is exactly what a torn-down run produces.
+
+**Status, 2026-12-25, read against main `1373470`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 61. A lane that finds the artefact contradicts its instruction leads with the contradiction
+
+**Rule.** "WHEN AN INSTRUCTION IS CONTRADICTED BY WHAT THE ARTEFACT SAYS, THE LANE LEADS WITH THE CONTRADICTION." An instruction is a claim about the world made by someone who is not looking at the thing. When the file, the log or the run disagrees, the artefact is the authority and the report opens with the disagreement, before the work the instruction asked for. A lane that complies quietly with a wrong instruction is worse than one that argues, because the wrong instruction then carries a second signature.
+
+**Incident.** 2026-12-25, as reported by main: two lanes in one night. One found that the carry log was a plain membership test rather than what main had described; the other found that cancelling a running run manufactures reds (entry 60). Both times the artefact was right and the instruction was wrong. Entry 49 is the same duty at the point of refusal, where the lane stops; this is the duty when the lane does the work and the premise turns out to be false.
+
+**Check.** A report that contradicts its instruction says so in its first line, names the file, line or run that contradicts it, and says what it did instead or in addition. The instruction-giver reads the contradiction before the delivery, and a delivery carrying no contradiction is not evidence that there was none.
+
+**Enforced by:** attention. Nothing reads the order of a report's sentences, and entry 49's mechanical half does not exist either. The nearest thing to enforcement is that main asked for it by name on 2026-12-25, which is how a lane learns that arguing is the job rather than the risk.
+
+**Status, 2026-12-25, read against main `1373470`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
