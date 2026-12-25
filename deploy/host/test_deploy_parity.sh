@@ -23,10 +23,13 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 BOX_ROOT="/home/ubuntu/bin"
 
 # repo path | box file name. Add a line here when another script is brought over from the box.
+# A box name beginning with / is an absolute path on the box, for scripts that do not live in bin:
+# build-release.sh is one, and it is the script that decides which tree a flip gets.
 PAIRS="
 deploy/oci/mv-backup.sh|mv-backup.sh
 deploy/host/mv-flip.sh|mv-flip.sh
 deploy/host/mv-flip-refusals.sh|mv-flip-refusals.sh
+deploy/host/mv-capture-routes.sh|mv-capture-routes.sh
 deploy/host/mv-pm2.sh|mv-pm2.sh
 deploy/host/mv-postflip-checks.sh|mv-postflip-checks.sh
 deploy/host/mv-postflip-pages.py|mv-postflip-pages.py
@@ -38,6 +41,7 @@ deploy/host/mv-flip-finish.sh|mv-flip-finish.sh
 deploy/host/mv-migrate-apply.py|mv-migrate-apply.py
 deploy/host/mv-migration-gate.py|mv-migration-gate.py
 deploy/host/migrations.manifest.json|migrations.manifest.json
+deploy/build/build-release.sh|/home/ubuntu/build-release.sh
 "
 
 while [ $# -gt 0 ]; do
@@ -99,9 +103,15 @@ if [ "${SELFTEST:-0}" = "1" ]; then selftest; exit $?; fi
 
 rc=0
 while IFS='|' read -r repo_rel box_name; do
-  [ -n "$repo_rel" ] || continue
+  case "$repo_rel" in ''|'#'*) continue ;; esac
   echo "--- $repo_rel"
-  report_and_compare "$REPO_ROOT/$repo_rel" "$BOX_ROOT/$box_name"
+  # A box name that begins with / is an absolute path on the box, for scripts that do not live in
+  # bin - build-release.sh is one. Anything else is a file name under BOX_ROOT.
+  case "$box_name" in
+    /*) box_path="$box_name" ;;
+    *)  box_path="$BOX_ROOT/$box_name" ;;
+  esac
+  report_and_compare "$REPO_ROOT/$repo_rel" "$box_path"
   r=$?
   [ "$r" -gt "$rc" ] && rc=$r
 done <<EOF

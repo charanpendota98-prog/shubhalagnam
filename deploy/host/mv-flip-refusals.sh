@@ -132,3 +132,21 @@ refuse_page_gate_red_prestop(){ # $1 = buildId seen
   result "did_not_flip" "postflip page gate found an empty-state bake on the new colour; aborted BEFORE the old backend was stopped, Caddy untouched; ${OLD_RESTORED}" "$seen"
   exit 1
 }
+
+refuse_route_capture_prestop(){ # $1 = buildId seen
+  local seen="${1:-}"
+  say "route capture: the OLD colour's visible text could not be captured -> ABORTING BEFORE anything is stopped, so the old colour is still fully serving and Caddy is untouched"
+  OLD_RESTORED="not attempted"
+  restore_not_needed
+  result "did_not_flip" "the route capture against the old colour failed, so a comparison would have had nothing to compare against; aborted BEFORE anything was stopped, Caddy untouched; ${OLD_RESTORED}" "$seen"
+  exit 1
+}
+
+refuse_route_compare_prestop(){ # $1 = buildId seen
+  local seen="${1:-}"
+  say "route comparison: an undeclared visible-text change, or a price page that no longer renders prices -> ABORTING BEFORE the old backend is stopped, so the old colour is still fully serving"
+  OLD_RESTORED="not attempted"
+  restore_not_needed
+  result "did_not_flip" "route comparison found an undeclared visible-text change or a price page without prices on the new colour; aborted BEFORE the old backend was stopped, Caddy untouched; ${OLD_RESTORED}" "$seen"
+  exit 1
+}
