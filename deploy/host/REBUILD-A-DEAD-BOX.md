@@ -1017,9 +1017,9 @@ Two measurements from 2026-12-25, on a runner, of the `set -a; . run-api.env; se
 document used to prescribe:
 
 - under `set -u` it aborts before pm2 is reached: `run-api.env: line 13: $6: unbound variable`,
-  because `CONTROL_ACCOUNTS_JSON` carries a `pbkdf2_sha256$600000$<salt>$<hex>` hash;
+  because `CONTROL_ACCOUNTS_JSON` carries a hash of the shape `pbkdf2_sha256`, then a dollar sign, the iteration count, a dollar sign, the salt, a dollar sign, the digest;
 - without `set -u` it does not abort, and that is worse. `$600000` expands as `$6` plus `00000`,
-  so the hash becomes `pbkdf2_sha25600000...`, and a JSON value containing spaces collapses to its
+  so the iteration count collapses to zeros and the digest is destroyed, and a JSON value containing spaces collapses to its
   first word: `[{username:`. Measured on the same file, the value arrives in the process as 138
   bytes where the file holds 174. `control_auth._accounts()` then gets unparseable JSON, returns
   `{}`, and **fails closed**: the site is up, `/healthz` is green, and no owner can log in.
