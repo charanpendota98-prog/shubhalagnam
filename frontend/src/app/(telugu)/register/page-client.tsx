@@ -158,6 +158,13 @@ const RELIGION_LABELS: Record<string, string> = {
   Christian: "క్రైస్తవ (Christian)",
 };
 
+// The homemaker option is the one label a validation message quotes back to the
+// member. The select and the sentence both read this pair, so the warning can
+// never describe an option that reads differently from the one on screen. The
+// stored value below the select is untouched: it is the canonical English string
+// the backend matches on.
+const HOMEMAKER_LABEL = { te: "గృహిణి", en: "Housewife / homemaker" } as const;
+
 const STEPS = [
   { n: 1, label: "Basic Details", labelTe: "ప్రాథమిక వివరాలు", icon: UserRound, hint: "వధువు/వరుడు, పేరు, వయస్సు & ఎత్తు", hintEn: "Bride/Groom, name, age & height" },
   { n: 2, label: "Caste & Astrology", labelTe: "కులం & జ్యోతిషం", icon: Heart, hint: "కులం, నక్షత్రం, రాశి & గోత్రం", hintEn: "Caste, Nakshatram, Rasi & Gothram" },
@@ -1726,25 +1733,25 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
 
   const validateQuick = (): { field: string; message: string }[] => {
     const e: { field: string; message: string }[] = [];
-    if (!f.gender) e.push({field:"gender", message: T("వధువు / వరుడు ఎంచుకోండి (Select Bride / Groom)", "Select Bride / Groom")});
+    if (!f.gender) e.push({field:"gender", message: T("వధువు / వరుడు ఎంచుకోండి", "Select Bride / Groom")});
     const nameError = registrationNameError(f.full_name, te);
     if (nameError) e.push({field:"full_name", message: nameError});
-    if (!f.dob) e.push({field:"dob", message: T("పుట్టిన తేదీ ఎంచుకోండి (Select date of birth)", "Select date of birth")});
+    if (!f.dob) e.push({field:"dob", message: T("పుట్టిన తేదీ ఎంచుకోండి", "Select date of birth")});
     else if ((ageFromDob(f.dob) ?? 0) < (f.gender === "Groom" ? 21 : 18)) e.push({field:"dob", message: T("చట్టబద్ధమైన కనీస వయస్సు నెరవేరే సరైన పుట్టిన తేదీ ఇవ్వండి", "Enter a DOB meeting the minimum legal age (21 for Groom, 18 for Bride)")});
-    if (!f.religion) e.push({field:"religion", message: T("మతం ఎంచుకోండి (Select religion)", "Select religion")});
-    if (!f.caste) e.push({field:"caste", message: T(`${community.noun} ఎంచుకోండి (Select caste / community)`, "Select caste / community")});
+    if (!f.religion) e.push({field:"religion", message: T("మతం ఎంచుకోండి", "Select religion")});
+    if (!f.caste) e.push({field:"caste", message: T(`${community.noun} ఎంచుకోండి`, "Select caste / community")});
     if (f.caste === "Other / self-described" && !String(f.caste_custom || "").trim()) e.push({field:"caste_custom", message: T(`మీ ${community.noun} పేరు నమోదు చేయండి`, "Enter your community name")});
     if (f.sub_caste === "Other / self-described" && !String(f.sub_caste_custom || "").trim()) e.push({field:"sub_caste_custom", message: T("మీ ఉపకులం / ఉపసమాజం పేరు నమోదు చేయండి", "Enter your subgroup name")});
     // The review gate requires these five, so the quick form asks for them here rather
     // than letting the member discover the wall after the account exists.
-    if (!f.height) e.push({field:"height", message: T("ఎత్తు ఎంచుకోండి (Select your height)", "Select your height")});
-    if (!f.marital_status) e.push({field:"marital_status", message: T("వైవాహిక స్థితి ఎంచుకోండి (Select marital status)", "Select marital status")});
+    if (!f.height) e.push({field:"height", message: T("ఎత్తు ఎంచుకోండి", "Select your height")});
+    if (!f.marital_status) e.push({field:"marital_status", message: T("వైవాహిక స్థితి ఎంచుకోండి", "Select marital status")});
     if (!String(f.family_type || "").trim()) e.push({field:"family_type", message: T("కుటుంబ రకం ఎంచుకోండి", "Select family type")});
     if (!String(f.about_myself || "").trim()) e.push({field:"about_myself", message: T("మీ గురించి 2-3 వాక్యాలు రాయండి", "Write two or three lines about you")});
     if (!String(f.expectations || "").trim()) e.push({field:"expectations", message: T("మీరు ఏం కోరుకుంటున్నారో రాయండి", "Say what you are looking for")});
-    if (!f.state) e.push({field:"state", message: T("రాష్ట్రం / ప్రాంతం ఎంచుకోండి (Select state / region)", "Select state / region")});
-    if (!f.district) e.push({field:"district", message: T("జిల్లా / నగరం ఎంచుకోండి (Select district / city)", "Select district / city")});
-    if (!/^\d{10}$/.test(String(f.phone))) e.push({field:"phone", message: T("10 అంకెల ఫోన్ నంబర్ ఇవ్వండి (Enter 10-digit mobile number)", "Enter a 10-digit mobile number")});
+    if (!f.state) e.push({field:"state", message: T("రాష్ట్రం / ప్రాంతం ఎంచుకోండి", "Select state / region")});
+    if (!f.district) e.push({field:"district", message: T("జిల్లా / నగరం ఎంచుకోండి", "Select district / city")});
+    if (!/^\d{10}$/.test(String(f.phone))) e.push({field:"phone", message: T("10 అంకెల ఫోన్ నంబర్ ఇవ్వండి", "Enter a 10-digit mobile number")});
     if (String(f.password || "").length < 8) e.push({field:"password", message: T("పాస్‌వర్డ్ కనీసం 8 అక్షరాలు ఉండాలి", "Password must contain at least 8 characters")});
     if (!photoFile) e.push({field:"photo", message: T("కొనసాగించే ముందు స్పష్టమైన ప్రొఫైల్ ఫోటోను జోడించండి", "Add a clear profile photo before continuing")});
     // Permission is needed for a photo that exists. Asking a member who has not attached
@@ -1758,38 +1765,38 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
   const validateStep = (s: number): { field: string; message: string }[] => {
     const e: { field: string; message: string }[] = [];
     if (s === 1) {
-      if (!f.gender) e.push({field:"gender", message: T("వధువు / వరుడు ఎంచుకోండి (Select Bride / Groom)", "Select Bride / Groom")});
+      if (!f.gender) e.push({field:"gender", message: T("వధువు / వరుడు ఎంచుకోండి", "Select Bride / Groom")});
       const nameError = registrationNameError(f.full_name, te);
     if (nameError) e.push({field:"full_name", message: nameError});
-      if (!f.dob) e.push({field:"dob", message: T("పుట్టిన తేదీ ఎంచుకోండి (Select date of birth)", "Select date of birth")});
+      if (!f.dob) e.push({field:"dob", message: T("పుట్టిన తేదీ ఎంచుకోండి", "Select date of birth")});
       else if ((ageFromDob(f.dob) ?? 0) < (f.gender === "Groom" ? 21 : 18)) e.push({field:"dob", message: T("చట్టబద్ధమైన కనీస వయస్సు నెరవేరే సరైన పుట్టిన తేదీ ఇవ్వండి", "Enter a DOB meeting the minimum legal age (21 for Groom, 18 for Bride)")});
-      if (!f.height) e.push({field:"height", message: T("ఎత్తు ఎంచుకోండి (Select your height)", "Select your height")});
-      if (!f.marital_status) e.push({field:"marital_status", message: T("వైవాహిక స్టేటస్ ఎంచుకోండి (Select marital status)", "Select marital status")});
-      if (!f.religion) e.push({field:"religion", message: T("మతం ఎంచుకోండి (Select religion)", "Select religion")});
+      if (!f.height) e.push({field:"height", message: T("ఎత్తు ఎంచుకోండి", "Select your height")});
+      if (!f.marital_status) e.push({field:"marital_status", message: T("వైవాహిక స్టేటస్ ఎంచుకోండి", "Select marital status")});
+      if (!f.religion) e.push({field:"religion", message: T("మతం ఎంచుకోండి", "Select religion")});
       if (f.marital_status && !isNeverMarriedStatus(f.marital_status) && !f.children) {
         e.push({field:"children", message: T("పిల్లల సంఖ్య ఎంచుకోండి", "Select the number of children")});
       }
     }
     if (s === 2) {
-      if (!f.religion) e.push({field:"religion", message: T("మతం ఎంచుకోండి (Select religion)", "Select religion")});
-      if (!f.caste) e.push({field:"caste", message: T(`${community.noun} ఎంచుకోండి (Select caste / community)`, "Select caste / community")});
+      if (!f.religion) e.push({field:"religion", message: T("మతం ఎంచుకోండి", "Select religion")});
+      if (!f.caste) e.push({field:"caste", message: T(`${community.noun} ఎంచుకోండి`, "Select caste / community")});
       if (f.caste === "Other / self-described" && !String(f.caste_custom || "").trim()) e.push({field:"caste_custom", message: T(`మీ ${community.noun} పేరు నమోదు చేయండి`, "Enter your community name")});
       if (f.sub_caste === "Other / self-described" && !String(f.sub_caste_custom || "").trim()) e.push({field:"sub_caste_custom", message: T("మీ ఉపకులం / ఉపసమాజం పేరు నమోదు చేయండి", "Enter your subgroup name")});
     }
     if (s === 3) {
-      if (!f.work_type) e.push({field:"work_type", message: T("వృత్తి / ఉద్యోగ రంగం ఎంచుకోండి (Select Work Sector)", "Select Work Sector")});
-      if (!f.education) e.push({field:"education", message: T("విద్యార్హత ఎంచుకోండి (Select education)", "Select education")});
-      if (!f.job) e.push({field:"job", message: T("ఉద్యోగం / హోదా ఎంచుకోండి (Select occupation)", "Select occupation")});
-      if (!f.salary) e.push({field:"salary", message: T("వార్షిక వేతనం ఎంచుకోండి (Select annual salary range)", "Select annual salary range")});
+      if (!f.work_type) e.push({field:"work_type", message: T("వృత్తి / ఉద్యోగ రంగం ఎంచుకోండి", "Select Work Sector")});
+      if (!f.education) e.push({field:"education", message: T("విద్యార్హత ఎంచుకోండి", "Select education")});
+      if (!f.job) e.push({field:"job", message: T("ఉద్యోగం / హోదా ఎంచుకోండి", "Select occupation")});
+      if (!f.salary) e.push({field:"salary", message: T("వార్షిక వేతనం ఎంచుకోండి", "Select annual salary range")});
       // "Housewife / గృహిణి" describes a woman's work — never valid on a Groom.
       if (isGroomGender(f.gender) && (isHomemakerOccupation(f.job) || isHomemakerOccupation(f.work_type))) {
-        e.push({field:"job", message: T("వరుడి ప్రొఫైల్‌కు ‘గృహిణి / Housewife’ ఎంపిక వర్తించదు; ఈ వ్యక్తికి సరిపోయే ఉద్యోగం ఎంచుకోండి.", "‘Housewife / Homemaker’ does not apply to a Groom profile — choose the work that describes this person.")});
+        e.push({field:"job", message: T(`వరుడి ప్రొఫైల్‌కు ‘${HOMEMAKER_LABEL.te}’ ఎంపిక వర్తించదు; ఈ వ్యక్తికి సరిపోయే ఉద్యోగం ఎంచుకోండి.`, `‘${HOMEMAKER_LABEL.en}’ does not apply to a Groom profile — choose the work that describes this person.`)});
       }
     }
     if (s === 4) {
-      if (!f.state) e.push({field:"state", message: T("రాష్ట్రం / ప్రాంతం ఎంచుకోండి (Select state)", "Select state")});
-      if (!f.district) e.push({field:"district", message: T("జిల్లా / దేశం ఎంచుకోండి (Select district / location)", "Select district / location")});
-      if (!/^\d{10}$/.test(String(f.phone))) e.push({field:"phone", message: T("10 అంకెల ఫోన్ నంబర్ ఇవ్వండి (Enter 10-digit mobile number)", "Enter a 10-digit mobile number")});
+      if (!f.state) e.push({field:"state", message: T("రాష్ట్రం / ప్రాంతం ఎంచుకోండి", "Select state")});
+      if (!f.district) e.push({field:"district", message: T("జిల్లా / దేశం ఎంచుకోండి", "Select district / location")});
+      if (!/^\d{10}$/.test(String(f.phone))) e.push({field:"phone", message: T("10 అంకెల ఫోన్ నంబర్ ఇవ్వండి", "Enter a 10-digit mobile number")});
       if (String(f.password || "").length < 8) e.push({field:"password", message: T("పాస్‌వర్డ్ కనీసం 8 అక్షరాలు ఉండాలి", "Password must contain at least 8 characters")});
     }
     if (s === 5) {
@@ -3011,7 +3018,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     <option value="">{T("ఉద్యోగం ఎంచుకోండి (ఐచ్ఛికం)", "Select occupation (optional)")}</option>
                     {/* Homemaker describes a woman's work — never offered for a Groom. */}
                     {!isGroomGender(f.gender) && (
-                      <option value="Housewife / Homemaker (గృహిణి)">{te ? "గృహిణి" : "Housewife / homemaker"}</option>
+                      <option value="Housewife / Homemaker (గృహిణి)">{te ? HOMEMAKER_LABEL.te : HOMEMAKER_LABEL.en}</option>
                     )}
                     <option value="Software Engineer">{T("సాఫ్ట్వేర్ ఇంజనీర్", "Software Engineer / IT")}</option>
                     <option value="Govt Employee (Central / State)">{T("ప్రభుత్వ ఉద్యోగం", "Govt Employee / PSU")}</option>
@@ -3138,7 +3145,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     set("referral_code", code);
                     void checkRegistrationReferral(code, "validate");
                   }}
-                  placeholder={T("Referral code (ఐచ్ఛికం)", "Referral code (optional)")}
+                  placeholder={T("రిఫరల్ కోడ్ (ఐచ్ఛికం)", "Referral code (optional)")}
                   disabled={!!refLocked}
                   className="w-full sm:w-48 px-3 py-1.5 bg-white border border-gold/40 rounded-xl uppercase font-mono font-bold text-xs"
                 />
