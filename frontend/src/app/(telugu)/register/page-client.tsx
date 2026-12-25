@@ -2873,11 +2873,14 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     measures; on the buttons it would mark eight controls for one field, and two
                     of the six options (Myself, My relative) carry no gender at all and so cannot
                     satisfy this error in the first place. The shape that carries both correctly
-                    is a radiogroup - filed as its own change. */}
+                    is a radiogroup - filed as its own change.
+                    The wrapper deliberately carries NO aria-describedby: the summary helper falls
+                    through from a non-focusable element to the first focusable child, so a
+                    description parked on the wrapper is the original failure again. State on the
+                    thing the count counts, description on the thing focus reaches. */}
                 <div
                   className="grid grid-cols-2 sm:grid-cols-3 gap-2"
                   aria-invalid={errFor("gender") ? true : undefined}
-                  aria-describedby={errFor("gender") ? "reg-error-gender" : undefined}
                 >
                   {REGISTRANT_OPTIONS.map((option) => (
                     <button
@@ -3502,7 +3505,6 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       <div
                         className="grid grid-cols-2 sm:grid-cols-3 gap-2"
                         aria-invalid={errFor("gender") ? true : undefined}
-                        aria-describedby={errFor("gender") ? "reg-error-gender" : undefined}
                       >
                         {REGISTRANT_OPTIONS.map((option) => (
                           <button
