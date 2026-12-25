@@ -53,7 +53,7 @@ patched and not yet installed.
 | --- | --- | --- |
 | `mv-flip-guard.sh` | 31 | refuses to act while a flip is in progress |
 | `privsep-move.sh` | 38 | moves pm2 apps from the `ubuntu` user to the `manavivaha` service user, with rollback |
-| `mv-flip-abort.sh` | 42 | aborts a holding flip: Caddy back on the old colour, stop the new colour |
+| `mv-flip-abort.sh` | ~~42~~ **156** | aborts a holding flip: Caddy back on the old colour, stop the new colour. **IMPORTED 2026-12-25** as `deploy/host/mv-flip-abort.sh`, with `deploy/host/test-mv-flip-abort.sh` run by ci.yml. The imported copy also fixes two defects the box's 42-line version has: a failed Caddy reload no longer falls through to stopping the new colour, and the public build id is compared against the old release before anything is deleted. The box still runs the 42-line copy until a pre-flip install |
 | `mv-backswap.sh` | 61 | same-port backend swap |
 | `mv-flip-finish.sh` | 67 | finishes a holding flip once the external gates pass |
 | `mv-release-retention.sh` | 81 | keeps the newest release directories, reclaims the rest |
