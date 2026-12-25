@@ -290,3 +290,11 @@ same colour on 2026-12-21 - so the flip aborts there on a page nobody changed on
 is route, TAB, reason: a route with no reason is treated as undeclared and the exclusion is refused,
 so a line holding only a path declares nothing. `REBUILD-ORDERED.md` step 14 carries the two lines
 `/pricing` and `/en/pricing` need, and what the separate price check does and does not prove.
+
+**6f. Confirm the dispatch and the tag by their run id, not by the screen.** A dispatch is confirmed
+by finding a run whose created time is after the click; a run's state is read by its own id and its
+sha and event checked before anything is reported about it; a tag is confirmed by reading it back and
+comparing the sha, and a tag whose sha has no completed successful gate will produce no artefact. On
+24 Dec a dispatch that never happened showed the previous run's "successfully requested" text and was
+read as confirmation for hours. `REBUILD-ORDERED.md` step 14, "Confirming a dispatch, a run and a
+tag", carries the commands and the three incidents behind the rule.

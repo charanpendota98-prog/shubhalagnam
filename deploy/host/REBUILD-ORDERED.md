@@ -817,6 +817,47 @@ in marketing copy would pass. Treat it as "the pricing page is not empty and sti
 pricing page", not as "the prices are correct". The narrower marker lands in a later batch.
 - **The certificate's renewal.** Caddy obtains it at step 12; renewal is a 30-day question.
 
+
+
+### Confirming a dispatch, a run and a tag
+
+**A dispatch or a tag is confirmed by finding its run id, never by reading on-screen text and never
+by assuming a run exists.** This has cost this repository three separate times, with three
+mechanisms and one shape:
+
+- On 24 Dec a lane clicked the page's header "Run workflow" button instead of the dialog's submit, so
+  nothing was requested. The screen then showed "Workflow run was successfully requested" - text left
+  over from the previous dispatch - and it read that as confirmation until it went looking for a run
+  and found none. A dispatch that visibly fails gets retried; a dispatch showing a stale success is
+  indistinguishable from success unless somebody checks, and checking is what a busy person skips.
+- A run was read as still in progress under an id that belonged to the **pull-request** run of a
+  different sha, which had finished green twenty minutes earlier. The run that mattered was the push
+  run on main, under a different id. A finished run watched under the wrong id reads as a stalled one.
+- A damaged git pack produced a plausible merge result with two false conflicts: a merge that looked
+  like work rather than like an error.
+
+So:
+
+```sh
+# a dispatch is confirmed by the run id it created, with a created time after the click
+gh run list --workflow=<file> --limit 5 --json databaseId,headSha,event,status,createdAt
+# a run's state is read by its OWN id, and its sha and event are checked before anything is reported
+gh run view <id> --json headSha,event,status,conclusion,createdAt
+# a tag is confirmed by reading it back and comparing the sha it points at
+git ls-remote --tags origin 'artifact-*' | tail -5
+```
+
+- No run id with a creation time after the click means the dispatch did not happen, whatever the page
+  said.
+- If an id was quoted to you from an earlier message, confirm it names the sha and the event you think
+  it does before reporting anything about it.
+- A tag that exists is not yet evidence that an artefact will: the release workflow refuses a tag
+  whose sha has no **completed successful** gate, so a tag on an in-progress gate is a tag that will
+  produce nothing.
+
+**And the sentence underneath all three: a green-looking state that measures nothing is worse than a
+red one, because a red one gets looked at.**
+
 Write the answers into the handover, and write down what you did not run.
 
 ---
