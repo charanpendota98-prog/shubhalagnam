@@ -1166,6 +1166,52 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
     (window as any).__mvRegisterFormReady = true;
     return () => { setFormReady(false); (window as any).__mvRegisterFormReady = false; };
   }, []);
+
+  /**
+   * Adopt what was typed before the page was interactive.
+   *
+   * Hydration alone does not touch a controlled field, which is why the value is still in
+   * the DOM when the effect above runs. The value disappears on the NEXT commit - the one
+   * that flips formReady and re-renders every controlled input from React's empty state.
+   * So this effect keys on formReady: it runs after that commit, when the field really is
+   * empty, and its dispatch is a genuine change React can see. Attempted the other way
+   * round - restoring inside the mount effect, before the flip - the DOM still held the
+   * typed value, React's change tracker saw no change, onChange never fired, and the flip
+   * then wiped it: measured, the value came back empty and nothing was logged as restored.
+   *
+   * The recorder is the same server-HTML script that guards the submit, so it exists
+   * before any client code does. Values are put back through React's own handlers - the
+   * native value setter, then input and change - so state and the DOM agree afterwards.
+   * A checkbox or radio is restored by clicking it, the only path that both flips the
+   * control and reaches React. A file input cannot be restored and is skipped.
+   */
+  useEffect(() => {
+    if (!formReady) return;
+    const snapshot = (window as any).__mvPreHydrationInputs as Record<string, { v: string; c: boolean }> | undefined;
+    delete (window as any).__mvPreHydrationInputs;
+    const formEl = document.querySelector<HTMLFormElement>('form[aria-labelledby="register-heading"]');
+    if (!snapshot || !formEl) return;
+    Object.keys(snapshot).forEach((key) => {
+      const saved = snapshot[key];
+      const found = formEl.elements.namedItem(key);
+      const el = (found instanceof HTMLElement ? found : null) as
+        | HTMLInputElement
+        | HTMLSelectElement
+        | HTMLTextAreaElement
+        | null;
+      if (!el || typeof el.value !== "string") return;
+      if (el instanceof HTMLInputElement && el.type === "file") return;
+      if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio")) {
+        if (el.checked !== saved.c) el.click();
+        return;
+      }
+      if (el.value === saved.v) return;
+      const proto = el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(el, saved.v);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }, [formReady]);
   const registrationKeyRef = useRef("");
   const [draftFound, setDraftFound] = useState(false);
   // The save effect decides whether to run when it is scheduled, but the write happens 700ms
