@@ -126,6 +126,11 @@ jobs:
         run: python3 deploy/ci/placeholder-scan.py --self-test
       - name: Backend wait fails when nothing answers
         run: bash deploy/ci/wait-backend.sh --self-test
+      # The check itself, not the release: it proves the tag-name rule accepts every sha-prefix
+      # form this repository uses - including the EIGHT-character tag on the commit running in
+      # production - and refuses a typo, a wrong commit, and a non-release tag.
+      - name: The release tag must name the commit, for every prefix length in use
+        run: bash deploy/ci/release-tag-names-commit.sh --self-test
 
   build:
     name: Build, prove reproducible, and package the artifact
@@ -345,7 +350,25 @@ jobs:
           set -euo pipefail
           SHA="${{ steps.want.outputs.sha }}"
           TAG="artifact-${SHA:0:12}"
+
+          # A TAG PUSH MUST NAME THE COMMIT IT PUBLISHES, because a tag is the only way to start
+          # a release without actions:write and a typo'd or mis-pointed tag would otherwise
+          # publish the wrong commit under a name nobody would question.
+          #
+          # THE CHECK APPLIES ONLY WHERE A PUBLISH WOULD CREATE SOMETHING. An old tag that
+          # already has its release has nothing to create, so there is nothing here to protect
+          # and it passes through: the name check must not go quiet on a re-tag that was always
+          # fine, which would be a new failure introduced by a guard against a different one.
           if ! gh release view "$TAG" >/dev/null 2>&1; then
+            if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+              # The rule lives in deploy/ci/release-tag-names-commit.sh so that the self-check
+              # job can prove it with the same bytes this step runs. A guard transcribed into a
+              # test drifts from the guard; a guard CALLED by the test cannot.
+              if ! bash deploy/ci/release-tag-names-commit.sh "${GITHUB_REF_NAME}" "$SHA"; then
+                echo "::error::refusing to publish: tag ${GITHUB_REF_NAME} does not name ${SHA}, so a release under ${TAG} would publish a commit the tag does not describe"
+                exit 1
+              fi
+            fi
             gh release create "$TAG" \
               --title "Artifact ${SHA:0:12}" \
               --target "$SHA" \
