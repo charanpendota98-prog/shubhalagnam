@@ -4078,15 +4078,47 @@ def _persist_core_state():
 
 
 def _restore_user_snapshot(before_values: List[Dict], before_refs: Optional[List[Dict]] = None) -> None:
-    """Restore DB_USERS in place so cross-module references cannot retain a failed mutation."""
+    """Undo one failed mutation, and only that mutation.
+
+    MERGE, NOT REPLACE. This used to assign the snapshot over the live list,
+    ``DB_USERS[:] = refs``. A member who registered between the snapshot and the rollback was
+    never part of the failed request, and that assignment discarded them; the caller's
+    best-effort persist then wrote the member-less list to disk. The window is real because
+    neither caller holds ``_REGISTER_LOCK``, and it opens exactly when the store write is
+    already failing, which is the moment nobody is watching.
+
+    So the snapshot restores the members it contains, in place, so that cross-module
+    references keep pointing at the same objects, and anyone who arrived after the snapshot is
+    carried over rather than dropped. A member is identified by ``tsap_id``; a row with no id
+    is compared by object identity, because two empty ids are not the same member.
+
+    CALLERS MUST PASS A DEEPCOPY OF THE PRE-STATE, never the live objects: the in-place
+    restore below clears each row before refilling it, and a snapshot that shares objects with
+    the live list would empty its own source. Both current callers already do this correctly
+    (``list(DB_USERS)`` for the references, then ``copy.deepcopy(DB_USERS)`` for the values).
+    It goes here rather than in a commit message because the next caller will not have the
+    scar that taught it.
+    """
     refs = before_refs or []
     if refs and len(refs) == len(before_values):
         for ref, previous in zip(refs, before_values):
             ref.clear()
             ref.update(previous)
-        DB_USERS[:] = refs
+        restored = list(refs)
     else:
-        DB_USERS[:] = before_values
+        restored = list(before_values)
+
+    def identity(row: Dict) -> str:
+        return str(row.get("tsap_id") or "").strip().upper()
+
+    restored_ids = {identity(row) for row in restored if identity(row)}
+    restored_objects = {id(row) for row in restored}
+    arrived_during_the_write = [
+        row for row in DB_USERS
+        if id(row) not in restored_objects
+        and (not identity(row) or identity(row) not in restored_ids)
+    ]
+    DB_USERS[:] = restored + arrived_during_the_write
     _reindex_users()
 
 

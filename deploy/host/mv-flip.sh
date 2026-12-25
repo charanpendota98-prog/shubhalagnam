@@ -479,7 +479,7 @@ say "migration apply: every migration the release carries is recorded or exempt,
 
 # -- MIGRATION GATE, before anything is started ----------------------------------------------
 # Nothing in this script runs a migration. This checks that every migration the release carries is
-# either recorded by the store it applies to, or exempt in deploy/migrations.manifest.json with a
+# either recorded by the store it applies to, or exempt in deploy/host/migrations.manifest.json with a
 # stated reason. It sits HERE, after the cold-tree identity check and before the static preflight,
 # so a refusal happens while the old colour is still serving: nothing started, nothing stopped,
 # Caddy untouched, no public gap. A gate that ran later could only refuse into a 502.
