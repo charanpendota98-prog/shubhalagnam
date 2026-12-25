@@ -16,19 +16,53 @@ import { focusFieldFromSummary } from "../src/lib/summary-focus.mjs";
 
 const SRC = readFileSync(new URL("../src/app/(telugu)/register/page-client.tsx", import.meta.url), "utf8");
 
+const FOCUSABLE = 'a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])';
+
+// The fake document reads the ID SELECTOR the way a browser would - by matching each id
+// against the selector's parts - rather than by comparing the selector string. The first
+// version of this file did the latter, which is why it agreed with a helper that queried
+// [id$="-error"] while the page rendered id="reg-error-<field>": a fake that only recognises
+// the selector the code happens to use can never disagree with the code.
+function matchesIdSelector(id, sel) {
+  return sel.split(",").some((part) => {
+    const s = part.trim();
+    if (s === '[id$="-error"]') return id.endsWith("-error");
+    if (s === '[id^="reg-error-"]') return id.startsWith("reg-error-");
+    return false;
+  });
+}
+
 function fakeDoc({ errors = [], controls = [] } = {}) {
   const state = { activeElement: null, scrolled: [] };
   const errorEls = errors.map(({ id, text }) => ({ id, textContent: text, focus() {}, scrollIntoView() {} }));
-  const controlEls = controls.map(({ id, describedBy }) => ({
-    id,
-    focused: false,
-    focus(opts) { this.focused = true; state.activeElement = this; state.lastFocusOpts = opts; },
-    scrollIntoView(arg) { state.scrolled.push({ id, arg }); },
-    matches(sel) { return sel === `[aria-describedby~="${describedBy}"]`; },
-  }));
+  const controlEls = controls.map(({ id, describedBy, buttonsInside = 0 }) => {
+    const el = {
+      id,
+      focused: false,
+      focus(opts) { this.focused = true; state.activeElement = this; state.lastFocusOpts = opts; },
+      scrollIntoView(arg) { state.scrolled.push({ id, arg }); },
+      // A plain control is focusable; a wrapper that holds buttons is not, which is exactly
+      // the Bride/Groom case: aria-describedby sits on the div, not on the buttons.
+      matches(sel) {
+        if (sel === `[aria-describedby~="${describedBy}"]`) return true;
+        return buttonsInside === 0 && sel === FOCUSABLE;
+      },
+    };
+    if (buttonsInside > 0) {
+      const buttons = Array.from({ length: buttonsInside }, (_, i) => ({
+        id: `${id || "wrapper"}-button-${i}`,
+        focus(opts) { state.activeElement = this; state.lastFocusOpts = opts; },
+        scrollIntoView(arg) { state.scrolled.push({ id: this.id, arg }); },
+        matches(sel) { return sel === FOCUSABLE; },
+      }));
+      el.querySelector = (sel) => (sel === FOCUSABLE ? buttons[0] : null);
+      el.setAttribute = (name, value) => { state.attributeSet = { name, value }; };
+    }
+    return el;
+  });
   return {
     state,
-    querySelectorAll(sel) { return sel === '[id$="-error"]' ? errorEls : []; },
+    querySelectorAll(sel) { return errorEls.filter((e) => matchesIdSelector(e.id, sel)); },
     querySelector(sel) {
       const m = /^\[aria-describedby~="(.+)"\]$/.exec(sel);
       if (!m) return null;
@@ -77,6 +111,32 @@ function fakeDoc({ errors = [], controls = [] } = {}) {
   });
   const target = focusFieldFromSummary(doc, { field: "district", message: "Select district / city" }, () => {});
   assert.equal(target.id, "reg-field-district");
+}
+
+// 4b. THE PAGE'S OWN CONVENTION, which is the case that would have caught the defect: the
+//     register page renders id="reg-error-<field>", not "<field>-error". A helper that only
+//     queried [id$="-error"] found nothing here and left focus on the summary link.
+{
+  const doc = fakeDoc({
+    errors: [{ id: "reg-error-gender", text: "Select Bride / Groom" }],
+    controls: [{ id: "", describedBy: "reg-error-gender" }],
+  });
+  const target = focusFieldFromSummary(doc, { field: "gender", message: "Select Bride / Groom" }, () => {});
+  assert.ok(target, "an error element named reg-error-<field> must be found");
+  assert.equal(doc.state.activeElement, target, "focus must land on the control that describes it");
+}
+
+// 4c. AND THE WRAPPER CASE: the Bride/Groom pair puts aria-describedby on the div around the
+//     buttons, and a div cannot take focus. Focus must land on the first button inside it.
+{
+  const doc = fakeDoc({
+    errors: [{ id: "reg-error-gender", text: "Select Bride / Groom" }],
+    controls: [{ id: "", describedBy: "reg-error-gender", buttonsInside: 2 }],
+  });
+  const target = focusFieldFromSummary(doc, { field: "gender", message: "Select Bride / Groom" }, () => {});
+  assert.equal(target?.id, "wrapper-button-0", "focus must land on the first focusable control inside the wrapper");
+  assert.equal(doc.state.activeElement, target, "the wrapper itself cannot hold focus, so it must not be the target");
+  assert.equal(doc.state.attributeSet, undefined, "a wrapper with focusable children must not be given a tabindex");
 }
 
 // 5. The summary renders an anchor per line, not text: this is the structural half of

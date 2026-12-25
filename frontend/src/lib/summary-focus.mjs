@@ -17,7 +17,12 @@
 export function focusFieldFromSummary(doc, entry, fallback) {
   if (!doc || !entry) return null;
   const wanted = String(entry.message || "").trim();
-  const all = typeof doc.querySelectorAll === "function" ? Array.from(doc.querySelectorAll('[id$="-error"]')) : [];
+  // BOTH CONVENTIONS, because the page and this helper disagreed and nothing noticed: the
+  // register page renders id="reg-error-<field>" and this query asked for ids ENDING in
+  // "-error", so it returned nothing, the text match never ran, and focus never moved - for
+  // every entry. Only the consent error, whose id does end in -error, ever matched.
+  const ERROR_IDS = '[id$="-error"],[id^="reg-error-"]';
+  const all = typeof doc.querySelectorAll === "function" ? Array.from(doc.querySelectorAll(ERROR_IDS)) : [];
   const errorEl = all.find((el) => String(el.textContent || "").trim() === wanted) || null;
   let target = null;
   if (errorEl && errorEl.id && typeof doc.querySelector === "function") {
@@ -28,8 +33,19 @@ export function focusFieldFromSummary(doc, entry, fallback) {
     if (typeof fallback === "function") fallback();
     return null;
   }
-  if (!target.id) target.id = `reg-field-${entry.field}`;
-  if (typeof target.scrollIntoView === "function") target.scrollIntoView({ behavior: "smooth", block: "center" });
-  if (typeof target.focus === "function") target.focus({ preventScroll: true });
-  return target;
+  // The element that carries aria-describedby is not always focusable: the Bride/Groom pair
+  // puts it on the div that wraps the two buttons, and calling focus() on a div does nothing.
+  // So focus the first focusable thing inside it, or make the wrapper itself focusable.
+  const FOCUSABLE = 'a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])';
+  let focusTarget = target;
+  const focusable = typeof target.matches === "function" && target.matches(FOCUSABLE);
+  if (!focusable) {
+    const inner = typeof target.querySelector === "function" ? target.querySelector(FOCUSABLE) : null;
+    if (inner) focusTarget = inner;
+    else if (typeof target.setAttribute === "function") target.setAttribute("tabindex", "-1");
+  }
+  if (!focusTarget.id) focusTarget.id = `reg-field-${entry.field}`;
+  if (typeof focusTarget.scrollIntoView === "function") focusTarget.scrollIntoView({ behavior: "smooth", block: "center" });
+  if (typeof focusTarget.focus === "function") focusTarget.focus({ preventScroll: true });
+  return focusTarget;
 }
