@@ -37,7 +37,7 @@ users = [
 # fields", which is what a rebuild of an old archive would hit. otps is a dict, the rest are lists.
 db = {"users": users, "payments": [], "orders": [], "interests": [], "views": [], "vendors": [],
       "registrations": [], "otps": {}, "verified_phones": [], "saves": [], "digest": [],
-      "storage_format": "mana-vivaha-core-db-v1"   # db_store.STORAGE_FORMAT}
+      "storage_format": "mana-vivaha-core-db-v1"}   # db_store.STORAGE_FORMAT
 json.dump(db, open(os.path.join(W, "data/state/data_db.json"), "w"), ensure_ascii=False, indent=1)
 
 con = sqlite3.connect(os.path.join(W, "data/state/identity_phase2.sqlite3"))
