@@ -33,19 +33,31 @@ FRONTEND_MAP = BACKEND_DIR.parent / "frontend" / "src" / "lib" / "subcommunity-l
 TELUGU = re.compile(r"[\u0C00-\u0C7F]")
 
 
+SUBCASTE_SECTIONS = ("hindu_subcastes", "muslim_subcastes")
+
+
 def catalogue_pairs():
-    """(parent, value) for every Hindu sub-community the catalogue offers."""
+    """(parent, value) for every sub-community the catalogue offers, both religions.
+
+    This read hindu_subcastes only until the Muslim rows were sourced, which meant the
+    map could not hold a Muslim name without the parity test calling it a row that is
+    not a catalogue value. The section list is now explicit rather than implied by one
+    key, and a religion added to the catalogue without being added here fails loudly.
+    """
     data = json.loads(CATALOGUE.read_text(encoding="utf-8"))
     return [
         (parent, value)
-        for parent, values in (data.get("hindu_subcastes") or {}).items()
+        for section in SUBCASTE_SECTIONS
+        for parent, values in (data.get(section) or {}).items()
         for value in values
     ]
 
 
 def map_body() -> str:
+    """The source text of every Telugu sub-caste table, so a second table is read too."""
     start = MAP_SOURCE.index("SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {")
-    return MAP_SOURCE[start:].split("\n}\n", 1)[0]
+    end = MAP_SOURCE.index("#: Catalogue values that are not community names")
+    return MAP_SOURCE[start:end]
 
 
 def declared_pairs():
@@ -74,23 +86,24 @@ class SubCommunityLabelTests(unittest.TestCase):
     def test_the_catalogue_itself_declares_no_value_twice(self) -> None:
         """JSON.parse keeps the last duplicate silently, so read the raw text, not the dict."""
         raw = CATALOGUE.read_text(encoding="utf-8")
-        start = raw.index('"hindu_subcastes"')
-        body = raw[start:].split("\n  }", 1)[0]
-        pairs, parent = [], None
-        for line in body.splitlines():
-            stripped = line.strip()
-            if re.fullmatch(r'"[^"]+": \[', stripped):
-                parent = stripped.split('":')[0].strip('"')
-                continue
-            if stripped.startswith("]"):
-                parent = None
-                continue
-            if parent and re.fullmatch(r'"[^"]+",?', stripped):
-                pairs.append((parent, stripped.strip(",").strip('"')))
-        # A value may legitimately sit under two parents (Koppula Velama, Raju (Any),
-        # Velama (Any)); what must never happen is the same value twice under one parent.
-        duplicates = sorted(p for p, n in Counter(pairs).items() if n > 1)
-        self.assertEqual(duplicates, [], "declared twice under one parent in hindu_subcastes: %s" % duplicates)
+        for section in SUBCASTE_SECTIONS:
+            start = raw.index('"%s"' % section)
+            body = raw[start:].split("\n  }", 1)[0]
+            pairs, parent = [], None
+            for line in body.splitlines():
+                stripped = line.strip()
+                if re.fullmatch(r'"[^"]+": \[', stripped):
+                    parent = stripped.split('":')[0].strip('"')
+                    continue
+                if stripped.startswith("]"):
+                    parent = None
+                    continue
+                if parent and re.fullmatch(r'"[^"]+",?', stripped):
+                    pairs.append((parent, stripped.strip(",").strip('"')))
+            # A value may legitimately sit under two parents (Koppula Velama, Raju (Any),
+            # Velama (Any)); what must never happen is the same value twice under one parent.
+            duplicates = sorted(p for p, n in Counter(pairs).items() if n > 1)
+            self.assertEqual(duplicates, [], "declared twice under one parent in %s: %s" % (section, duplicates))
 
     def test_every_row_prints_something_and_telugu_rows_are_telugu(self) -> None:
         for parent, subcaste in sorted(L.ALL_VALUES):

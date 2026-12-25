@@ -8,7 +8,7 @@
  *
  * Three rules, in order:
  *   1. A row with a Telugu value prints it.
- *   2. A row that is still its own English label prints English. 31 of 192 values
+ *   2. A row that is still its own English label prints English. 31 of 197 values
  *      have no acceptable Telugu source yet, and a blank or a guess would be worse.
  *   3. A composed row (branch plus parent, joined by us) prints English on a surface
  *      that leaves the site, unless the caller says otherwise. A share card that
@@ -35,6 +35,19 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
     "Komati": "కోమటి",
     "Sadhu Chetty": "సాధు చెట్టి",
     "Trivarnika Vysya": "Trivarnika Vysya",
+  },
+  // Muslim sub-community values. Source and the two-form rule are recorded in
+  // backend/subcommunity_labels.py, which is the authority for this map.
+  "Dudekula": {
+    "Laddaf": "లద్దాఫ్",
+    "Pinjari": "పింజారి",
+  },
+  "Qureshi": {
+    "Khasab": "ఖసబ్",
+  },
+  "Siddi": {
+    "Habshi": "హబ్షి",
+    "Yaba": "యాబ",
   },
   "Balija": {
     "Gajula Balija": "గాజుల బలిజ",

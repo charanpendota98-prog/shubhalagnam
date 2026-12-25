@@ -1,6 +1,7 @@
 """Telugu names for the sub-community values the catalogue offers.
 
-community_catalog.json -> hindu_subcastes is the authority for which values exist.
+community_catalog.json -> hindu_subcastes and -> muslim_subcastes are the authority for
+which values exist; SUBCASTE_TABLES holds one Telugu table per religion.
 This module answers one question for each of them: what does the card print.
 
 A value that maps to its own English text has no acceptable Telugu source yet, and
@@ -336,9 +337,56 @@ COMPOSED: FrozenSet[str] = frozenset({
     "Velnati Reddy",
 })
 
+#: Muslim sub-community values, same shape and same rule as the Hindu table above.
+#:
+#: SOURCE, AND IT IS ONE STEP REMOVED: the Telugu names below are copied from Telugu
+#: Wikipedia's reproduction of the Telangana BC list (G.O.Ms.No.3, 2014), Group B,
+#: entries 5, 11 and 13 - https://te.wikipedia.org/wiki/తెలంగాణా_బీసీ_కులాల_జాబితా.
+#: That article is a reproduction, not the G.O. itself, so a transcription error in the
+#: article would be invisible here. The names are common and the schedule is well
+#: reproduced; if the G.O. text itself becomes reachable, cite it and keep the article
+#: as the pointer.
+#:
+#: WHICH FORM WHEN THE PAGE PRINTS TWO: the page carries a numbered schedule and a
+#: narrative paragraph, and they disagree in three places - the schedule prints పింజారి,
+#: ఖసబ్ and యాబ, the paragraph prints పింజరి, ఖసాబ్ and యాబా. The numbered schedule is
+#: the operative list of castes, so it wins here. The variants are recorded so that
+#: nobody "corrects" these to the other form later.
+#:
+#: THIS IS NOT THE RULE USED FOR NOORBASHA, and the difference is the point: there the
+#: choice was between two SOURCES (a newspaper headline against the state list) and the
+#: named-author source won. Here it is one source disagreeing with itself, and its
+#: operative half wins. Two different questions that happen to look alike.
+MUSLIM_SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
+    "Dudekula": {
+        "Laddaf": "లద్దాఫ్",
+        "Pinjari": "పింజారి",  # paragraph form: పింజరి
+    },
+    "Qureshi": {
+        "Khasab": "ఖసబ్",  # paragraph form: ఖసాబ్
+    },
+    "Siddi": {
+        "Habshi": "హబ్షి",
+        "Yaba": "యాబ",  # paragraph form: యాబా
+    },
+}
+
+#: Both sub-caste tables. Every derivation below walks this tuple, so a table added
+#: here is covered by the parity test, the unsourced set and the render path at once.
+SUBCASTE_TABLES: Tuple[Dict[str, Dict[str, str]], ...] = (SUBCASTE_TELUGU, MUSLIM_SUBCASTE_TELUGU)
+
 #: Catalogue values that are not community names. Excluded from the map on purpose.
 PREFERENCE_LABELS: FrozenSet[str] = frozenset({
     "Adi Andhra (Any)",
+    # Muslim roll-ups: the same "(Any)" category rows as the Hindu ones, not names.
+    "Dudekula (Any)",
+    "Labbai (Any)",
+    "Mughal (Any)",
+    "Pathan (Any)",
+    "Qureshi (Any)",
+    "Sheikh (Any)",
+    "Siddi (Any)",
+    "Syed (Any)",
     "Any",
     "Balija (Any)",
     "Bestha (Any)",
@@ -406,7 +454,8 @@ SHARED_NAMES: Dict[str, Tuple[str, ...]] = {
 #: Rows with no acceptable Telugu source yet, as (parent, sub-community). Derived, never hand-written.
 UNSOURCED: FrozenSet[Tuple[str, str]] = frozenset(
     (parent, subcaste)
-    for parent, values in SUBCASTE_TELUGU.items()
+    for table in SUBCASTE_TABLES
+    for parent, values in table.items()
     for subcaste, telugu in values.items()
     if telugu == subcaste
 )
@@ -414,7 +463,8 @@ UNSOURCED: FrozenSet[Tuple[str, str]] = frozenset(
 #: Every value in the map, flattened, for the parity test.
 ALL_VALUES: FrozenSet[Tuple[str, str]] = frozenset(
     (parent, subcaste)
-    for parent, values in SUBCASTE_TELUGU.items()
+    for table in SUBCASTE_TABLES
+    for parent, values in table.items()
     for subcaste in values
 )
 
@@ -428,10 +478,12 @@ def telugu_for(caste: str, subcaste: str) -> str:
     key. A value we do not carry, or a member's self-described label, comes back
     unchanged: we have no Telugu for it and saying so is better than inventing one.
     """
-    values = SUBCASTE_TELUGU.get(caste)
-    if values and subcaste in values:
-        return values[subcaste]
-    for other in SUBCASTE_TELUGU.values():
-        if subcaste in other:
-            return other[subcaste]
+    for table in SUBCASTE_TABLES:
+        values = table.get(caste)
+        if values and subcaste in values:
+            return values[subcaste]
+    for table in SUBCASTE_TABLES:
+        for other in table.values():
+            if subcaste in other:
+                return other[subcaste]
     return subcaste
