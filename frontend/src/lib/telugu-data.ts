@@ -903,11 +903,11 @@ export const MUSLIM_COMMUNITIES_DETAILED: CasteInfo[] = [
   { en: "Chaush", te: "చౌష్", display: "చౌష్ (Chaush)", subcastes: [] , gloss: "Hadhrami-Yemeni families, concentrated around Barkas in Hyderabad.", glossTe: "హైదరాబాద్ బార్కాస్ ప్రాంతంలో ఉండే హద్రమౌత్ (యెమెన్) వంశీయుల కుటుంబాలు." },
   {
     en: "Dudekula", te: "దూదేకుల", display: "దూదేకుల (Dudekula)",
-    subcastes: ["Dudekula (Any)", "Noorbasha", "Laddaf", "Pinjari"],
+    subcastes: ["Dudekula (Any)", "Laddaf", "Pinjari"],
     gloss: "Telugu-speaking cotton carders; also called Noorbasha, Laddaf or Pinjari.",
     glossTe: "తెలుగు మాట్లాడే పత్తి దూదేకుల వర్గం; నూర్‌బాషా, లద్దాఫ్, పింజారి అని కూడా అంటారు."
   },
-  { en: "Labbai", te: "లబ్బాయి", display: "లబ్బాయి (Labbai)", subcastes: ["Labbai (Any)", "Labbi"] , gloss: "Tamil-origin Muslim trading families settled in Andhra and Telangana.", glossTe: "ఆంధ్ర, తెలంగాణలో స్థిరపడిన తమిళ మూలాల వర్తక కుటుంబాలు." },
+  { en: "Labbai", te: "లబ్బాయి", display: "లబ్బాయి (Labbai)", subcastes: ["Labbai (Any)"] , gloss: "Tamil-origin Muslim trading families settled in Andhra and Telangana.", glossTe: "ఆంధ్ర, తెలంగాణలో స్థిరపడిన తమిళ మూలాల వర్తక కుటుంబాలు." },
   { en: "Mughal", te: "మొఘల్", display: "మొఘల్ (Mughal)", subcastes: ["Mughal (Any)"] , gloss: "Families who claim Mughal descent.", glossTe: "మొఘల్ వంశానికి చెందినమని చెప్పుకునే కుటుంబాలు." },
   { en: "Other Muslim", te: "ఇతర ముస్లిం", display: "ఇతర ముస్లిం (Other Muslim)", subcastes: [] },
   { en: "Pathan", te: "పఠాన్", display: "పఠాన్ (Pathan)", subcastes: ["Pathan (Any)"] , gloss: "Families who claim Pashtun descent; also called Khan.", glossTe: "పఠాన్ (పష్తూన్) వంశీయుల కుటుంబాలు; ఖాన్ అని కూడా అంటారు." },
@@ -1144,6 +1144,20 @@ export const CASTE_NAMES = {
 export const CASTE_TELUGU: Record<string, string> = { ...CASTE_NAMES.communities };
 export const CASTE_NAMES_PROVISIONAL: Record<string, string> = { ...CASTE_NAMES.provisional };
 export const CASTE_NAMES_PROVISIONAL_NOTES: Record<string, string> = { ...CASTE_NAMES.provisional_notes };
+
+// Labels retired from the offered lists on 25 December 2026, each mapped to the
+// label that survives. The picker's search reads this, so a member who types the
+// old spelling still finds their community; the server accepts the old label on
+// save (backend/community_catalog.py RETIRED_SPELLINGS holds the mapping and the
+// sources). Moghal/Shaik/Sayyad/Labbi are one word spelled twice; Noorbasha is a
+// second NAME for Dudekula, not a spelling of it.
+export const RETIRED_COMMUNITY_SPELLINGS: Record<string, string[]> = {
+  Mughal: ["Moghal"],
+  Sheikh: ["Shaik"],
+  Syed: ["Sayyad"],
+  Labbai: ["Labbi"],
+  Dudekula: ["Noorbasha"],
+};
 
 export const CASTE_SUBCASTES: Record<string, string[]> = (() => {
   const map: Record<string, string[]> = {};
