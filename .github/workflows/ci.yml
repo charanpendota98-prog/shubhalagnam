@@ -189,6 +189,8 @@ jobs:
           echo "OK: refused without a key and left no archive"
       - name: Run the migration gate's self-test
         run: bash deploy/host/test_migration_gate.sh
+      - name: Run the mv-eco self-test
+        run: bash deploy/host/test-mv-eco.sh
 
 
   frontend:

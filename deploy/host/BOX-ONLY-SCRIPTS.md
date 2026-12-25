@@ -58,7 +58,7 @@ patched and not yet installed.
 | `mv-flip-finish.sh` | 67 | finishes a holding flip once the external gates pass |
 | `mv-release-retention.sh` | 81 | keeps the newest release directories, reclaims the rest |
 | `mv-flip-front.sh` | 93 | front-only blue/green flip |
-| `mv-eco.py` | 108 | writes the two pm2 ecosystem files for a blue/green colour |
+| `mv-eco.py` | ~~108~~ **114** | writes the two pm2 ecosystem files for a blue/green colour. **IMPORTED 2026-12-25** as `deploy/host/mv-eco.py`, with `deploy/host/test-mv-eco.sh` run by ci.yml. The imported copy differs only by reading MV_DEPLOY_ROOT/MV_NODE so it can be tested, and by printing which previous ecos it inherited. The default previous eco still names release 1ea1d81f |
 
 Cost: these are the ones where a wrong merge is an outage rather than a red gate. Each needs the
 same shape the backup and restore scripts got: import the file, add a refusal self-test, and record
