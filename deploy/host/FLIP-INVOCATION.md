@@ -33,6 +33,12 @@ At `f1a84cf` those are:
 Both scripts are byte-identical at `9d622e88` and `f1a84cf`, so those two values cover both.
 A mismatch is a stop: install the release's copies into `/home/ubuntu/bin`, re-hash, then go on.
 
+**The release name is `artifact-<sha12>`, twelve characters, not eight.** `artifact-0933261c`
+404s and reads exactly like a failed publish; the release for that build is `artifact-0933261ca53a`,
+and the asset inside it is `release-<sha40>.tar.gz`. Query the twelve-character form, and if it 404s
+say "no release named that" rather than "no release published" - the two are different faults and
+only one of them is the publish step's.
+
 Two files the load curve needs are installed the same way and are new with this step:
 `mv-load-curve.py` and `mv-load-gate.sh`, from the release's `deploy/host/`. If they are missing the
 flip refuses at the curve rather than skipping it (section 3b), so install them with the scripts.
@@ -114,7 +120,7 @@ script.
 ## 3. The flip
 
     sudo -u ubuntu env \
-      MV_MIN_AVAILABLE_MB=400 \
+      MV_MIN_AVAILABLE_MB=430 \
       MV_STORE_PATH=auto \
       MV_MIN_AVAILABLE_MB_AFTER=150 \
       MV_MAX_SWAPOUT_PAGES=16384 \
@@ -127,8 +133,15 @@ script.
       manavivaha-frontend-<old_sha8> manavivaha-backend-<old_sha8> \
       <new_front_port> <new_back_port> <old_front_port> <old_back_port>
 
-**`MV_MIN_AVAILABLE_MB=400` is not the default.** The script's own default is 300, and 318MB of
-headroom is what produced the 29,790-page swap refusal on 2026-12-24. Pass it.
+**`MV_MIN_AVAILABLE_MB=430` is not the default, and the number is 430 rather than 400.** The
+script's own default is 300. 318MB of headroom produced the 29,790-page swap refusal on 2026-12-24,
+which is why 400 was passed through 25 December. On 2026-12-26 the flip ran at 430 and that is what
+saved it: the pre-start reading was 447MB, sixteen seconds later at launch it was 421MB, and the
+script refused with `MemAvailable 423MB below 430MB; waiting (0s of 300s)`, waited, saw the reading
+recover, and only then started. **Had the command still carried 400 it would have started at 421MB**
+- below the 445MB a two-colour window actually needs (a fresh pair peaks at 295MB: backend ~117MB,
+front ~178MB, staggered) and only 13MB above the 400 it would have passed on. So the protective
+number is 430 and it belongs in the command, not in one lane's memory.
 
 `MV_MAX_SWAPOUT_PAGES` is assigned by the script rather than defaulted the way the others are, so
 pass it explicitly too if you want the value in the log to be the value you chose.
@@ -244,7 +257,7 @@ The script prices that at "a few seconds of API 502". If the gates pass instead,
 `completed`: **there is no un-flip script.** The reverse is the same flip with the roles swapped,
 which re-runs every gate including the memory gate:
 
-    sudo -u ubuntu env MV_MIN_AVAILABLE_MB=400 MV_STORE_PATH=auto /home/ubuntu/bin/mv-flip.sh \
+    sudo -u ubuntu env MV_MIN_AVAILABLE_MB=430 MV_STORE_PATH=auto /home/ubuntu/bin/mv-flip.sh \
       <old_sha40> \
       /home/ubuntu/eco-front-<old_sha8>.json /home/ubuntu/eco-back-<old_sha8>.json \
       /home/ubuntu/eco-front-<new_sha8>.json /home/ubuntu/eco-back-<new_sha8>.json \
