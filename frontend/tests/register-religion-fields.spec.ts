@@ -45,16 +45,46 @@ test('Telugu sub-caste label carries exactly one optional marker and no English 
  await page.locator('#quick-religion').selectOption('Hindu');
  // The whole field block, minus the shared component's own marker span: nothing else in it
  // may say "optional" in either language, and no optional word may be misspelled.
- const block=await page.evaluate(()=>{
+ const read=await page.evaluate(()=>{
    const label=[...document.querySelectorAll('.mv-register-workspace label')].find((l)=>(l.textContent||'').includes('ఉపకులం'));
    if(!label) throw new Error('sub-caste label not found');
    const host=label.parentElement as HTMLElement;
+   const markers=[...host.querySelectorAll('span')].filter((n)=>String(n.className||'').includes('text-gray-400')).length;
    const clone=host.cloneNode(true) as HTMLElement;
    clone.querySelectorAll('span').forEach((n)=>{ if(String(n.className||'').includes('text-gray-400')) n.remove(); });
-   return (clone.textContent||'').replace(/\s+/g,' ').trim();
+   return {text:(clone.textContent||'').replace(/\s+/g,' ').trim(),markers};
  });
- expect(block).toContain('ఉపకులం (Sub-caste)');
+ const block=read.text;
+ // This assertion used to require `ఉపకులం (Sub-caste)` - the English gloss in brackets - inside a test
+ // whose own title says there is NO ENGLISH GLOSS. The title was right and the assertion was pinning
+ // the defect in place. It now asserts the absence, which is the stronger claim: the Telugu label is
+ // there, the bracket is gone, and the optional marker is still carried exactly once.
+ expect(block).toContain('ఉపకులం');
+ expect(block,`field block text: ${block}`).not.toContain('(Sub-caste)');
+ expect(read.markers,`optional markers in the block: ${read.markers}`).toBe(1);
  expect(block,`field block text: ${block}`).not.toMatch(/optional/i);
  expect(block,`field block text: ${block}`).not.toMatch(/ఐచ్ఛిక/);
  expect(block,`field block text: ${block}`).not.toMatch(/ఐచ్చిక/);
+});
+
+// The gloss change fixes the Telugu half of this page. The risk it carries is the OTHER half: those
+// labels come from a Telugu-to-English key table, so removing the glossed keys without this check
+// could make English mode fall back to Telugu - a worse defect than the one being fixed. The existing
+// English coverage asserts the step heading and the astrology fields; nothing asserted that the
+// religion options and the community field label still read English. These do.
+for(const faith of ['Hindu','Muslim','Christian'])test(`English mode still names the religion and the community in English ${faith}`,async({page})=>{
+ await page.setViewportSize({width:1280,height:1000});
+ await page.addInitScript(()=>localStorage.setItem('tsap_lang','en'));
+ await intercept(page);
+ await page.goto(localeHref('/register','en'));
+ const select=page.locator('#quick-religion');
+ await expect(select).toBeVisible();
+ const options=(await select.locator('option').allTextContents()).map((t)=>t.trim());
+ for(const each of ['Hindu','Muslim','Christian'])expect(options,`religion options read: ${options.join(' | ')}`).toContain(each);
+ await select.selectOption(faith);
+ const labels=await page.evaluate(()=>[...document.querySelectorAll('.mv-register-workspace label')].map((l)=>(l.textContent||'').replace(/\s+/g,' ').trim()));
+ const want=faith==='Hindu'?'Caste':'Community';
+ expect(labels,`field labels in English mode: ${labels.join(' | ')}`).toContain(want);
+ const bracketed=labels.filter((t)=>t.includes('(Caste')||t.includes('(Community'));
+ expect(bracketed,`English labels carrying a Telugu-page gloss: ${bracketed.join(' | ')}`).toEqual([]);
 });
