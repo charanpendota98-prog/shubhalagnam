@@ -620,9 +620,9 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 
 **Check.** For every check that looks for a marker: is the marker matched case-insensitively, and is the value used only to find the line rather than to score it? A verdict names the marker the token failed, not the ratio it passed.
 
-**Enforced by:** a corpus test, and the place for it already exists. `scripts/hooks/secret-scan.sh --self-test` owns "prove it bites, prove it keeps quiet", and `npm run test:hooks` runs it inside `test:static`. It needs two assertions: the three `change-me-*` lines scan clean, and a template whose marker differs only in case is allowed. Measured tonight, the first passes (exit 0, no output) and the second fails on `5d9cb96f`, so the assertion is a real red rather than a hypothetical one.
+**Enforced by:** ENFORCED, by `scripts/hooks/secret-scan.sh --self-test`, which `npm run test:hooks` runs inside `test:static`. Two assertions: the three `change-me-*` lines scan clean, and a template whose marker differs only in case is allowed. Measured on 2026-12-25, the first was already green and the second was red on `1373470` (`SECRET .env.Example env-file`, exit 1) until `env_files` was made to lower-case the name before matching it. The red was written and run before the fix, so the assertion is known to fail on the tree it was written against.
 
-**Status, 2026-12-24, read against main `5d9cb96f`. MERGED:** no code change from this pass. The case-sensitive marker match is on main at `scripts/hooks/secret-scan.sh:113-115` and is not fixed. **LIVE:** not applicable.
+**Status, 2026-12-25, read against main `1373470`. MERGED:** no, a patch: `scripts/hooks/secret-scan.sh` and `scripts/hooks/secret-scan-corpus.txt`. **LIVE:** not applicable.
 
 ## 46. A token that is a name is not a secret, whatever its shape
 
@@ -630,13 +630,13 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 
 **Incident.** 2026-12-24, as reported by main: the candidate before the one in entry 45 was a 35-character high-entropy scalar in `docker-compose.prod.yml`, and every long token in that file across nineteen versions was a file path, a variable name inside `${...}`, or a list item of the form `KEY=${KEY}`.
 
-**Measured tonight on a file that is in the tree, and it is still true.** `docker-compose.yml:33` carries `DATABASE_URL=postgresql://${POSTGRES_USER:-tsap}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-tsap_matrimony}`, and the `database-url-with-password` pattern at `scripts/hooks/secret-scan.sh:62` reports it as `SECRET docker-compose.yml:33 database-url-with-password`. The password in that URL is a `${...}` reference to a variable set at run time. Nothing is leaked, and the finding is the shape of the line rather than the content of it. It has not bitten because the scanner reads added lines and that line is old; the day someone edits it, the finding is charged to whoever edited it.
+**Measured tonight on a file that is in the tree, and it is still true.** `docker-compose.yml:33` carries `DATABASE_URL=postgresql://${POSTGRES_USER:-tsap}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-tsap_matrimony}`, and the `database-url-with-password` pattern at `scripts/hooks/secret-scan.sh:62` reports it as `SECRET docker-compose.yml:33 database-url-with-password`. The password in that URL is a `${...}` reference to a variable set at run time. Nothing is leaked, and the finding is the shape of the line rather than the content of it. It has not bitten because the scanner reads added lines and that line is old; the day someone edits it, the finding is charged to whoever edited it, and the first thing that person learns is `MV_ALLOW_SECRET_SCAN`. A guard that is silent for months and then blocks the wrong person at the wrong moment teaches its own bypass, and that habit is the damage the fix is for, not only the false positive.
 
 **Check.** Read the token's position before its entropy: the left of an assignment, the inside of `${...}`, the key of a list item. A finding says which of those it ruled out, or it is not a finding.
 
-**Enforced by:** the same corpus test as entry 45, in the same place, and it fails today on a file that has been in the tree all along. A case that scans `docker-compose.yml` as added lines and requires no finding produces one on `5d9cb96f`. The repair is in the pattern rather than in the test: `database-url-with-password` should not match a password segment that is a `${...}` reference.
+**Enforced by:** ENFORCED, by the corpus case in the same self-test: five real files from this tree, added in one commit, required to produce no finding, with a path that no longer exists failing the test rather than being skipped. Measured on 2026-12-25, it was red before the fix (`SECRET docker-compose.yml:33 database-url-with-password`) and green after the password segment was required to carry no brace and no dollar, so a `${...}` reference and a `:default` that follows one no longer match while a real password still does.
 
-**Status, 2026-12-24, read against main `5d9cb96f`. MERGED:** no. The pattern is on main at `scripts/hooks/secret-scan.sh:62`, it matches the `${...}` form, and no corpus case exists. **LIVE:** not applicable.
+**Status, 2026-12-25, read against main `1373470`. MERGED:** no, in the same patch as entry 45. **LIVE:** not applicable.
 
 ## 47. Find what would have refused it before you read the live state
 
@@ -646,9 +646,9 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 
 **Check.** Before a live read, search the tree for what would have rejected the value: a length floor, a schema, a required-variable guard, a boot refusal. Quote the file and the line. If nothing would have refused it, the live read is the remaining instrument, and it is the last one rather than the first.
 
-**Enforced by:** attention, and the instrument this rule quotes is itself untested. No test in `backend/` asserts the 32-character floor: several tests import `production_gates` and assert other refusals (`backend/test_sandbox_bypass_boot_refusal.py:37-45` is one), and `grep -rn "ADMIN_KEY" backend/test_*.py` finds tests that set a key and none that sets a short one and requires the refusal. `backend/test_production_gates.py` would assert that a 30-character `ADMIN_KEY` is refused and a 32-character one is accepted, and then the fact this rule quotes would be enforced rather than remembered. The rule itself, that a guard in the tree outranks a live read, is not something a test holds.
+**Enforced by:** BUILDABLE, and half of it now built. `backend/test_production_gates_refusal.py` asserts the instrument this rule quotes: a 30-character `ADMIN_KEY` is refused with a message naming `ADMIN_KEY` and `32+ random chars`, a 31-character `TSAP_AUTH_SECRET` is refused the same way, the 2026-12-24 placeholder is refused, a key that is 35 characters with whitespace and 31 once stripped is refused, and 32 characters passes the floor. Proved both ways on 2026-12-25: green as written, and four of the five cases red when the floor at `backend/production_gates.py:430-432` was changed from `< 32` to `< 1` and restored. The rule itself, that a guard in the tree outranks a live read, is a judgement no test holds.
 
-**Status, 2026-12-24, read against main `5d9cb96f`. MERGED:** no code change. **LIVE:** not applicable.
+**Status, 2026-12-25, read against main `7ae5462`. MERGED:** no, a patch: `backend/test_production_gates_refusal.py`. **LIVE:** not applicable.
 
 ## 48. Never test a credential against your own live site
 
@@ -682,9 +682,9 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 
 **Check.** An audit states its precision before its recall: how many findings, how many true, and what it was allowed to report. A scanner that cannot say "nothing" is not reporting, and a scan whose corpus is chosen by the person reading the output is not a test.
 
-**Enforced by:** a corpus test in two halves, and the precision half does not exist. Recall is already enforced by the planted fixtures in `scripts/hooks/secret-scan.sh --self-test`, run by `npm run test:hooks` inside `test:static`. Precision is a declared corpus of the tree's own files, scanned as added lines, required to produce no finding, with every allowed exception written down beside it. Measured tonight that fails, on `docker-compose.yml:33` for entry 46's reason. The corpus has to be a named list rather than the whole tree: a scan of every tracked file as added lines did not finish in 45 seconds on `5d9cb96f`, and a check that slow is a check someone skips.
+**Enforced by:** ENFORCED, both halves in one check. Recall is the planted fixtures in `scripts/hooks/secret-scan.sh --self-test`. Precision is `scripts/hooks/secret-scan-corpus.txt`, a declared list of real files scanned as added lines and required to be silent, which fails if a path it names is gone. Measured red on 2026-12-25 before the pattern fix, on `docker-compose.yml:33`. The corpus also priced the scanner: one `grep` per line per class was about 6.5ms a line, eight seconds for five files, which is the kind of check people skip, so the scan now pre-filters with the union of the patterns and runs the class table only on candidate lines. The self-test went from 7.9 seconds to 0.12 with every class still caught and no value printed.
 
-**Status, 2026-12-24, read against main `5d9cb96f`. MERGED:** no. The precision corpus does not exist and would be red on main today. **LIVE:** not applicable.
+**Status, 2026-12-25, read against main `1373470`. MERGED:** no, in the same patch as entries 45 and 46. **LIVE:** not applicable.
 
 ## 51. A document saying a guard exists is not a guard
 
@@ -817,3 +817,17 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 **Enforced by:** attention. Nothing reads the order of a report's sentences, and entry 49's mechanical half does not exist either. The nearest thing to enforcement is that main asked for it by name on 2026-12-25, which is how a lane learns that arguing is the job rather than the risk.
 
 **Status, 2026-12-25, read against main `1373470`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 62. A status captured after a pipe is the last command's status
+
+**Rule.** "A STATUS CHECK AFTER A PIPE CHECKS THE WRONG THING." A pipeline's exit status is the last command's, so `cmd | tail -2; rc=$?` records tail's success whatever `cmd` did, and every branch that reads `rc` is answering a question about the wrong program. Where a pipeline's status matters the script sets `set -o pipefail` before it, or runs the command without a pipe and pipes its output afterwards. It is the same family as `|| true` turning a failure into a second call: a failure that reaches a person in the shape they expected to see.
+
+**Incident.** 2026-12-25, as reported by main: a lane ran `git am <patch> | tail -2; rc=$?` and tested `rc`. `rc` was tail's, so the fallback never ran, no commit was made, and the script went on to print head and tree. It reported the truth by accident, because the tree it printed was main's: nothing had been committed.
+
+**Why it is a rule rather than a note.** It is the third member of one family from that night. A shell line that reports success for something that did not happen; a resolver that refused while a commit ran anyway; a damaged pack that produced a plausible merge. Each is a failure arriving as the shape the reader expected, which is the defect this whole file is about.
+
+**Check.** Every `$?` captured after a pipeline names the command whose status it wants, and that command is last in the pipe, or the script has set `pipefail` before the line. Where the status is not used, the pipe is fine and nothing needs changing.
+
+**Enforced by:** BUILDABLE, and the shape is narrower than "a pipeline whose status is captured", because a capture is correct when the command you care about is last. Measured on `7ae5462`: 32 shell scripts in the tree, 16 of them set `pipefail`, and exactly one captures `$?` immediately after a pipeline without it, `deploy/build/build-release.sh:148-149`, where the last command is the one whose status is wanted, so the capture is right and the hole is the `printf` before the pipe. The check is a static guard in `test:static`: for each `*.sh`, fail when a `$?` capture follows a pipeline line and no `pipefail` is set before it. It is not written. A grep for pipelines alone would be noise, which is the measurement above rather than a guess.
+
+**Status, 2026-12-25, read against main `7ae5462`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
