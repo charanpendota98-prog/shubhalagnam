@@ -41,8 +41,8 @@ import { stateFullName, isGroomGender, isHomemakerOccupation, workTypesForGender
 import PhotoFlow from "@/components/PhotoFlow";
 import ProtectedImage from "@/components/ProtectedImage";
 import { TelegramIcon, WhatsAppIcon } from "@/components/BrandIcons";
-import {
 import { focusFieldFromSummary as focusSummaryLine } from "@/lib/summary-focus.mjs";
+import {
   BLOOD_GROUPS,
   BODY_TYPES,
   CASTE_SUBCASTES,
