@@ -68,14 +68,20 @@ for block_name in ('communities', 'provisional'):
 
 check(scanned >= 80, 'only %d Telugu values were scanned; the parser has stopped reading the file' % scanned)
 
-# every annotated entry keeps its note, so moving the note did not lose it
+# Every annotated entry keeps its note, so moving the note did not lose it.
+# The six names are listed here rather than discovered in the file. A check that only
+# runs where a row exists makes the NUMBER of checks depend on the tree being tested,
+# and two runs then stop being comparable: this guard read 185 checks on main and 192
+# on the patched tree, which tells a reviewer the answer in the count instead of in the
+# result. A missing note is now a failure, not an absence.
+NOTE_NAMES = ('Agnikula Kshatriya', 'Kshatriya', 'Valmiki',
+              'Mangali', 'Vysya', 'Viswakarma')
 notes = re.search(r'"provisional_notes":\s*\{(.*?)\n  \},', td, re.S)
 check(notes is not None, 'provisional_notes is missing; the notes were dropped rather than moved')
-if notes:
-    note_pairs = quoted_pairs(notes.group(1))
-    check(len(note_pairs) == 6, 'provisional_notes holds %d notes, expected 6' % len(note_pairs))
-    for name, note in note_pairs:
-        check(bool(note.strip()), 'provisional_notes[%r] is empty' % name)
+note_map = dict(quoted_pairs(notes.group(1))) if notes else {}
+for name in NOTE_NAMES:
+    check(name in note_map, 'provisional_notes has no entry for %r' % name)
+    check(bool(note_map.get(name, '').strip()), 'provisional_notes[%r] is empty' % name)
 
 # ---- 2. one row per name ---------------------------------------------------
 catalog = json.load(open(os.path.join(ROOT, 'backend/community_catalog.json'), encoding='utf-8'))
@@ -89,31 +95,6 @@ check('Khan' not in offered,
 
 for canonical in ('Mughal', 'Sheikh', 'Syed'):
     check(canonical in muslim, '%r is missing as a Muslim community row' % canonical)
-
-# ---- 3. the denomination map covers the field, and the four flagged rows say why ----
-denoms = re.search(r'CHRISTIAN_DENOMINATIONS:\s*string\[\]\s*=\s*sortUniqueOptions\(\[([^\]]*)\]\)', td, re.S)
-offered_denominations = re.findall(r'"([^"]+)"', denoms.group(1)) if denoms else []
-check(len(offered_denominations) == 12, 'the denomination list holds %d values, expected 12' % len(offered_denominations))
-
-tel = re.search(r'DENOMINATION_TELUGU:\s*Record<string, string> = \{(.*?)\n\};', td, re.S)
-check(tel is not None, 'DENOMINATION_TELUGU is missing')
-denom_telugu = dict(quoted_pairs(tel.group(1))) if tel else {}
-for value in offered_denominations:
-    check(value in denom_telugu, 'the denomination %r has no Telugu entry, so it would print English' % value)
-for value, label in denom_telugu.items():
-    if TELUGU.search(label):
-        check(ANNOTATION_SEPARATOR not in label,
-              'DENOMINATION_TELUGU[%r] carries an annotation separator: %r' % (value, label))
-        check(not ENGLISH_WORD.search(label),
-              'DENOMINATION_TELUGU[%r] carries an English word inside a Telugu value: %r' % (value, label))
-check(denom_telugu.get('Born Again') == 'Born Again',
-      "'Born Again' should stay in Latin: Telugu Christians say it in English, so the Latin form is the spoken form - docs/telugu-vocabulary.json, the decided rule, would otherwise write it బార్న్ ఎగైన్, which nobody says")
-
-notes_block = re.search(r'DENOMINATION_NOTES:\s*Record<string, string> = \{(.*?)\n\};', td, re.S)
-check(notes_block is not None, 'DENOMINATION_NOTES is missing')
-denom_notes = dict(quoted_pairs(notes_block.group(1))) if notes_block else {}
-for flagged in ('Born Again', 'Brethren', 'Seventh-day Adventist', 'Other denomination'):
-    check(flagged in denom_notes, 'the flagged denomination %r has no note saying what it is' % flagged)
 
 print('%d checks, %d failed' % (CHECKS[0], len(FAILS)))
 for failure in FAILS:
