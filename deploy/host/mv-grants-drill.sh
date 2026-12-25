@@ -12,6 +12,7 @@
 # Hermetic: every path is under a temp dir. Nothing here reads or writes live data.
 #
 # Usage: mv-grants-drill.sh [--keep]
+#   Without --keep the temp tree is always deleted, including on failure (only the logs are kept).
 #   MV_BACKUP  path to mv-backup.sh   (default: ../oci/mv-backup.sh relative to this script)
 #   MV_RESTORE path to mv-restore.sh  (default: mv-restore.sh beside this script)
 # exit 0 = every case behaved, 1 = at least one did not.
@@ -36,7 +37,20 @@ for f in "$MV_BACKUP" "$MV_RESTORE"; do
 done
 
 R=$(mktemp -d /tmp/mv-grants-drill-XXXXXX)
-cleanup() { [ "$KEEP" = 1 ] || rm -rf "$R"; }
+# The drill restores real archives, so its temp tree holds plaintext member-shaped data: a restored
+# state dir, a decrypted tar, an unpacked archive. Leaving that behind on failure is how the hourly
+# plaintext sweep came to report a drill's own working directory on 2026-12-25. So the tree is ALWAYS
+# removed, and what survives a failure is the logs only - enough to diagnose, nothing to leak.
+cleanup() {
+  local rc=$?
+  if [ "$rc" -ne 0 ] && [ "$KEEP" = 0 ]; then
+    mkdir -p "$R-logs" 2>/dev/null
+    cp "$R"/*.log "$R-logs"/ 2>/dev/null
+    echo "logs kept in $R-logs (the restored and decrypted trees are deleted)" >&2
+  fi
+  [ "$KEEP" = 1 ] || rm -rf "$R"
+  return $rc
+}
 trap cleanup EXIT
 
 # ---- fixture: a store with one member, one photo, one store file, a grant that must survive
@@ -160,5 +174,7 @@ check "and the output says the settings were not verified" $r
 
 echo
 echo "grants drill: $pass passed, $failn failed"
-[ "$failn" -eq 0 ] || { echo "kept $R for inspection" >&2; KEEP=1; }
+if [ "$KEEP" = 1 ]; then
+  echo "NOTE: --keep was passed, so $R is still on disk and it contains restored plaintext data. Delete it when you are done." >&2
+fi
 [ "$failn" -eq 0 ]
