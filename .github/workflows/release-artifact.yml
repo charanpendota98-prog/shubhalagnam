@@ -131,6 +131,8 @@ jobs:
       # here on every dispatch: a good tree, and the same tree with one permission changed.
       - name: The app-user guard refuses a tree the app user cannot read
         run: bash deploy/build/test-env-permission-guard.sh
+      - name: The generated launcher refuses to start without its environment
+        run: bash deploy/build/test-launcher-env-guard.sh
 
   build:
     name: Build, prove reproducible, and package the artifact
