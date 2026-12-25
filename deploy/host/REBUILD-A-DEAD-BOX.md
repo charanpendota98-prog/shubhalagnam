@@ -5,6 +5,10 @@
 > document was written after had every other check green: one where the carried env mangled the
 > owner's password hash so `control_auth` failed closed with the site up, and one where the backend
 > exited on a `CORS_ORIGINS` production gate while the front answered 200. Do not stop at green.
+>
+> **An artefact must be cut from a sha whose gate has already finished green.** The check is not "a
+> run exists" but "a run completed successfully on this exact sha": a run in progress is not a gate,
+> and the release dispatch refuses a tag on an ungated commit for exactly that reason.
 
 
 **Read `REBUILD-ORDERED.md` beside this file first.** That is the run order: every step in
@@ -1142,7 +1146,8 @@ print('ENV INTACT: CONTROL_ACCOUNTS_JSON reached the process byte-identical to t
 ENVGUARD
 ```
 
-A mismatch here is a refusal, not a warning.
+A mismatch here is a refusal, not a warning. The process will look healthy and the owner login will
+be dead, which is the one failure a rebuild must not hand back.
 
 **A carried env can also stop the app from booting at all, and the front will still look healthy.**
 Measured on 2026-12-25 on the runner: the backend exited during startup with
@@ -1153,8 +1158,19 @@ showed the app cycling, the front answered `/healthz` with 200 the whole time, a
 that caught it was a request to the backend's own port. So after starting, wait for
 `/api/health` to answer and refuse if it does not - do not read `pm2 start` as success. On a
 rebuilt box `CORS_ORIGINS` must name the live origins (`https://manavivaha.in`,
-`https://www.manavivaha.in`) and nothing local. The process will look healthy and the owner login will
-be dead, which is the one failure a rebuild must not hand back.
+`https://www.manavivaha.in`) and nothing local.
+
+**The env must name every durable store, not just the root.** The next thing the same boot refused
+with, measured on 2026-12-25: `RuntimeError: Production data paths resolve inside the code
+directory (.../backend): CMS content -> .../backend/cms15.json; WhatsApp anti-abuse state ->
+.../backend/wa_state.json; WhatsApp instance state -> .../backend/wa_pool_state.json; ad campaigns
+-> .../backend/ads13.json; astrology records -> .../backend/astro13...; weekly showcase ->
+.../backend/weekly_showcase.json` (`production_gates.py:83`, `assert_paths_outside_code`). A store
+the environment does not name resolves beside the code, and a writable release tree is persistence:
+the process could edit the file it runs. `backend/main.py:258-305` lists every path the gate checks,
+43 of them; the variables that name them are on the live box's own `run-api.env`, so a rebuild must
+carry that file whole rather than a hand-written subset. A half-filled env does not degrade, it
+refuses to boot.
 
 **`BACKEND_URL` on the front line is not optional either, and this document used to say the
 opposite.** The Next build bakes an API proxy into `.next/routes-manifest.json` with a hard-coded
