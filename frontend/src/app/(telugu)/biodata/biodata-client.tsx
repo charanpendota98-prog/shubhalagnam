@@ -4,6 +4,7 @@ import "@/components/wedding-tools-workspace.css";
 
 
 import { apiDisplayMessage, readApiJson } from "@/lib/api";
+import { biodataProfileFields } from "./biodata-map.mjs";
 /**
  * 🎴 MANA VIVAHA — FREE TELUGU MARRIAGE BIODATA HD JPG STUDIO
  * ====================================================================
@@ -78,6 +79,7 @@ const createEmptyBiodata = () => ({
   motherOccupation: "",
   siblings: "",
   nativePlace: "",
+  houseName: "",
   properties: "",
   familyValues: "",
   // Contact
@@ -313,27 +315,14 @@ export default function BiodataPage() {
       setDocumentProfileId(cleanId);
 
       // Each successful import starts a new document, never a blend of people.
+      // The field list lives in biodata-map.mjs so it can be tested without a browser:
+      // this block used to name nineteen fields and silently drop the rest, which is
+      // why father, mother, siblings and the member's own native place printed empty.
       setData({
         ...createEmptyBiodata(),
-        fullName: p.full_name || "",
-        gender: p.gender || "Bride",
+        ...biodataProfileFields(p, p.state ? stateFullName(p.state, te) : ""),
         maritalStatus: mStatus,
         isSecondMarriage: isRemarriage,
-        dob: p.dob || "",
-        height: p.height || "",
-        caste: p.caste || "",
-        subCaste: p.sub_caste || "",
-        gothram: p.gothram || "",
-        star: p.star || "",
-        rasi: p.rasi || "",
-        education: p.education || "",
-        educationDetail: p.education_detail || "",
-        job: p.job || "",
-        company: p.company || "",
-        salary: p.salary || "",
-        workLocation: p.work_location || [p.district, p.state ? stateFullName(p.state, te) : ""].filter(Boolean).join(", "),
-        nativePlace: [p.district, p.state ? stateFullName(p.state, te) : ""].filter(Boolean).join(", "),
-        photoUrl: p.photo_url || "",
       });
       setLookupMessage({ ok: true, text: pRel
         ? (te ? "ప్రొఫైల్ వివరాలు నింపబడ్డాయి. మతం ఎంపికను ఒకసారి చూసుకోండి." : "Profile details loaded. Review the religion choice.")
@@ -1041,6 +1030,10 @@ export default function BiodataPage() {
                   <span className="font-bold text-slate-900">{displayBiodataField(data.siblings) || "-"}</span>
                 </div>
                 <div className="flex justify-between border-b border-slate-100 pb-1">
+                  <span className="text-slate-500 font-medium">{te ? "ఇంటిపేరు" : "House / family name"}</span>
+                  <span className="font-bold text-slate-900">{displayBiodataField(data.houseName) || "-"}</span>
+                </div>
+                <div>
                   <span className="text-slate-500 font-medium">{te ? "సొంత ఊరు" : "Native place"}</span>
                   <span className="font-bold text-slate-900">{displayBiodataField(data.nativePlace) || "-"}</span>
                 </div>
