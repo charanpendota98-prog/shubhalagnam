@@ -281,3 +281,19 @@ sha256sum -c "release-$SHA.tar.gz.sha256" && sha256sum "release-$SHA.tar.gz"
 The numbers in this section are the values to *verify against*, not a history of what ran: if the
 release you are flipping to is not `9d622e88`, take its own digest from the asset you downloaded and
 record it in the same log line.
+
+**6e. A build on this box refuses rather than shipping if passwordless sudo is missing.** Since
+`f1a84cf` `build-release.sh` proves the app user can read the new tree by reading its
+`run-api.env` AS that user (`sudo -n -u "$PM2_USER" test -r`). On a box where the deploy user has no
+passwordless sudo that proof cannot be made, and the build stops with
+
+    STOP: ownership and modes look right, but this build cannot become '<user>' to prove the read
+    (no matching uid and sudo -n is unavailable); refusing to assume a permission nobody checked.
+
+That is the guard doing its job, not a regression: the build used to ship such a tree silently, and
+the backend then started with whatever environment the caller happened to hold - which is the
+mechanism behind the fifteen `run-api.env: Permission denied` lines in the live log. **A NEW BOX IS
+WHERE THIS BITES FIRST**, because its sudoers file is written by hand during the rebuild and the
+passwordless rule the old box has is not carried over by anything. Add the rule, then build; do not
+weaken the guard. If the first build after the move refuses for this reason, read the message as the
+new box telling you its sudoers is incomplete.
