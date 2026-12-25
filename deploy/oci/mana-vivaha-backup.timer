@@ -1,3 +1,8 @@
+# NOT THE TIMER THE LIVE BOX RUNS: this one fires every 15 minutes through
+# OnUnitActiveSec for the Docker-volume design in the unit beside it. The live box's
+# timer is OnCalendar=*-*-* *:15:00 UTC (hourly) with RandomizedDelaySec=300, and it
+# comes from the backup archive, not from here. See the header in
+# mana-vivaha-backup.service and deploy/host/REBUILD-A-DEAD-BOX.md section 7b.
 [Unit]
 Description=Mana Vivaha backup every 15 minutes after the last run
 
