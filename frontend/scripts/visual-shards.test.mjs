@@ -44,7 +44,20 @@ test("the manifest covers every running spec exactly once", () => {
     for (const file of files) seen.set(file, [...(seen.get(file) ?? []), shard]);
   }
   const missing = running.filter((f) => !seen.has(f.replace(/^tests\//, "")));
-  assert.deepEqual(missing, [], "specs that run today but appear in no shard bucket, so they would stop running");
+  // A spec lands here for two different reasons and only one of them is a missing bucket: a
+  // declaration in gate-parity.json written as a bare name does not match the discovered path, so
+  // the spec reads as "running" and as "in no bucket" at once. Naming the form when that is the
+  // cause keeps the message from describing the opposite fault.
+  const misdeclared = missing.filter((f) => skipped.has(f.replace(/^tests\//, "")));
+  assert.deepEqual(
+    missing,
+    [],
+    "specs that run today but appear in no shard bucket, so they would stop running" +
+      (misdeclared.length
+        ? `; ${misdeclared.map((f) => f.replace(/^tests\//, "")).join(", ")} is declared in gate-parity.json as a bare name, ` +
+          "but a declaration is the spec's path relative to frontend/, tests/<name>.spec.ts"
+        : ""),
+  );
   const twice = [...seen.entries()].filter(([, shards]) => shards.length > 1);
   assert.deepEqual(twice, [], "specs in more than one bucket, which run twice and make the counts lie");
 });
