@@ -27,6 +27,7 @@ PAIRS="
 deploy/oci/mv-backup.sh|mv-backup.sh
 deploy/host/mv-flip.sh|mv-flip.sh
 deploy/host/mv-flip-refusals.sh|mv-flip-refusals.sh
+deploy/host/mv-capture-routes.sh|mv-capture-routes.sh
 deploy/host/mv-pm2.sh|mv-pm2.sh
 deploy/host/mv-postflip-checks.sh|mv-postflip-checks.sh
 deploy/host/mv-postflip-pages.py|mv-postflip-pages.py
