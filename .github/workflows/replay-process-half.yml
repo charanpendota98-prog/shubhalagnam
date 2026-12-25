@@ -426,7 +426,12 @@ jobs:
           echo "=== /healthz (front)"; curl -sS --max-time 20 http://127.0.0.1:3401/healthz | tee /tmp/healthz.json; echo
           python3 -c "import json;d=json.load(open('/tmp/healthz.json'));assert d.get('service')=='manavivaha-web',d;print('FRONT OK')"
           echo "=== / (front)"; curl -s -o /dev/null -w 'code=%{http_code} bytes=%{size_download}\n' --max-time 30 http://127.0.0.1:3401/
-          echo "=== store after the boot replay (the ledger must have removed TSAP90002)"
+          echo "=== the boot's own erasure-replay line, which is the only thing that says it ran"
+          pm2 logs mv-back --lines 400 --nostream 2>/dev/null | grep -a 'ERASURE-LEDGER' | tail -5 || true
+          echo "=== stop the backend before reading the store: a boot-time erasure lives in memory and"
+          echo "    the file is only durable when the process flushes on shutdown. Reading the file with"
+          echo "    the app still running reports the store as it was BEFORE the replay."
+          pm2 stop mv-back >/dev/null; sleep 4; pm2 list
           python3 - <<'PY'
           import json, os
           R = os.environ['R']

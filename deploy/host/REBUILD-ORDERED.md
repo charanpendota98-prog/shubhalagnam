@@ -892,6 +892,31 @@ Write the answers into the handover, and write down what you did not run.
 
 ---
 
+## Reading the store after a boot: stop the process first
+
+A boot-time erasure replay changes the store **in memory**; the file is only durable when the process
+flushes, which is on a clean shutdown. Measured on 2026-12-25 on a runner: the backend answered
+`/api/health` with the right release, the front served 200 with 200KB, and the store file still held
+the member the ledger had erased, because the app had not flushed yet.
+
+So when you verify a rebuild by reading `data_db.json`:
+
+```sh
+pm2 logs "$BACK_APP" --lines 400 --nostream | grep -a 'ERASURE-LEDGER' | tail -5
+pm2 stop "$BACK_APP" && sleep 4
+python3 - "$R/restored/data/state/data_db.json" <<'CHK'
+import json, sys
+d = json.load(open(sys.argv[1]))
+print("users:", sorted(u.get("tsap_id") for u in d["users"]))
+CHK
+pm2 start "$BACK_APP"
+```
+
+The `[ERASURE-LEDGER] ... (entries=N replayed=N absent=N conflicts=N failed=N)` line is the only
+thing that says the replay ran, and it prints a zero rather than staying silent. A store read while
+the app is running tells you what the store was before the replay, which is the opposite of what you
+are checking.
+
 ## When a step refuses, at 03:00, and what state you are in
 
 Every step above says what a failure does to the steps after it. This is the part a person actually
