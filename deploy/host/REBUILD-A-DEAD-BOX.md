@@ -1,5 +1,12 @@
 # Rebuilding the box after a total loss
 
+> **A rebuild is not proven by processes running or by `/healthz`. It is proven by the backend
+> answering `/api/health` and the owner logging in.** Both of the silent half-rebuilds this
+> document was written after had every other check green: one where the carried env mangled the
+> owner's password hash so `control_auth` failed closed with the site up, and one where the backend
+> exited on a `CORS_ORIGINS` production gate while the front answered 200. Do not stop at green.
+
+
 **Read `REBUILD-ORDERED.md` beside this file first.** That is the run order: every step in
 sequence, the command, what to check after it and what a failure means for the steps after it.
 This file is the reasoning behind each step, and the two are meant to be used together: the

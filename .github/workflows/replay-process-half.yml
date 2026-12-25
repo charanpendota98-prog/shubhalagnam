@@ -136,6 +136,12 @@ jobs:
                   'APP_ENV': 'production',
               }[m]
               rows.append((prefix + m, new))
+          names = {k.replace('export ', '', 1) for k, _ in rows}
+          for extra, val in (('CORS_ORIGINS', 'https://manavivaha.in,https://www.manavivaha.in'),
+                             ('APP_ENV', 'production')):
+              if extra not in names:
+                  rows.append((extra, val))
+                  print('added %s: the archive did not carry it, and the production gate needs it' % extra)
           def quote(v):
               return "'" + v.replace("'", "'\\''") + "'"
           # the file as an operator who knows the hazard writes it: every value single-quoted
