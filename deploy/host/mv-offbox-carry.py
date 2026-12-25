@@ -99,12 +99,44 @@ def read_carried(log_path: Path, stamp_path: Path) -> set:
     return carried
 
 
-def find_archives(backups_dir: Path) -> list:
+def find_archives(backups_dir: Path) -> tuple:
+    """Return (archives, refusal_reason).
+
+    A GLOB THAT MATCHES NOTHING LOOKS EXACTLY LIKE A BOX WITH NOTHING TO CARRY, and
+    on 2026-12-25 that is what this returned against the live box: the archives sit
+    in root-owned mode-700 directories, so a caller that could not read them saw
+    zero archives and reported "nothing to carry" - a false green on the one thing
+    that must never be falsely green. So an empty match is only accepted when the
+    directory really is empty: if there are subdirectories and none of them yields
+    an archive, this refuses and says so.
+    """
     found = []
-    for path in sorted(backups_dir.glob("*/data-*.tar.gz.enc")):
-        if ARCHIVE_RE.match(path.name):
-            found.append(path)
-    return found
+    try:
+        entries = list(backups_dir.iterdir())
+    except OSError as exc:
+        return [], "cannot read %s: %s" % (backups_dir, exc.strerror or exc)
+    subdirs = [e for e in entries if e.is_dir()]
+    for sub in subdirs:
+        try:
+            for path in sorted(sub.glob("data-*.tar.gz.enc")):
+                if ARCHIVE_RE.match(path.name):
+                    found.append(path)
+        except OSError:
+            continue
+    if not found and subdirs:
+        unreadable = 0
+        for sub in subdirs:
+            try:
+                next(sub.iterdir())
+            except StopIteration:
+                pass
+            except OSError:
+                unreadable += 1
+        return [], ("%d subdirector%s under %s but no data-*.tar.gz.enc matched%s - "
+                    "either nothing has been backed up or this program cannot read them"
+                    % (len(subdirs), "y" if len(subdirs) == 1 else "ies", backups_dir,
+                       " (%d unreadable to this user)" % unreadable if unreadable else ""))
+    return found, ""
 
 
 def sha256_of(path: Path) -> str:
@@ -197,6 +229,13 @@ def main(argv=None) -> int:
     ap.add_argument("--verify-cmd", default="")
     ap.add_argument("--stamp", default="")
     ap.add_argument("--log", default="")
+    ap.add_argument("--order", choices=("newest", "oldest"), default="newest",
+                    help="which end of the backlog to carry first (default newest: the data "
+                         "whose loss would hurt most leaves the box soonest)")
+    ap.add_argument("--max-per-pass", type=int, default=3,
+                    help="carry at most this many archives per pass, 0 for no limit (default 3: "
+                         "an install against a long backlog drains it a few at a time instead of "
+                         "pushing hundreds of megabytes in one run)")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
@@ -220,15 +259,25 @@ def main(argv=None) -> int:
                 print("REFUSED: the %s command %s is missing or not executable" % (label, path), file=sys.stderr)
                 return 2
 
-    archives = find_archives(backups)
+    archives, refusal = find_archives(backups)
+    if refusal:
+        print("REFUSED: %s" % refusal, file=sys.stderr)
+        return 2
     carried = read_carried(log_path, stamp_path)
     pending = [a for a in archives if a.name not in carried]
+    # find_archives sorts by path, which is oldest first; newest-first reverses it
+    if args.order == "newest":
+        pending = list(reversed(pending))
+    backlog = len(pending)
+    if args.max_per_pass and len(pending) > args.max_per_pass:
+        pending = pending[:args.max_per_pass]
 
     summary = {
         "backups_dir": str(backups),
         "archives_on_box": len(archives),
         "already_carried": len(archives) - len(pending),
         "pending": [a.name for a in pending],
+        "backlog_after_this_pass": max(0, backlog - len(pending)),
         "carried_this_pass": [],
         "dry_run": bool(args.dry_run),
     }
@@ -265,7 +314,7 @@ def main(argv=None) -> int:
 
     uploaded_utc = now_utc()
     done = []
-    for archive in pending:  # oldest first, which is how find_archives sorts them
+    for archive in pending:  # in --order order, capped by --max-per-pass
         ok, detail, ids = carry_one(archive, dest_cmd, verify_cmd)
         if not ok:
             print("FAILED: %s - %s; nothing stamped, nothing logged for this pass" % (archive.name, detail), file=sys.stderr)
@@ -289,7 +338,9 @@ def main(argv=None) -> int:
     if args.json:
         print(json.dumps(summary, indent=1))
     else:
-        print("carried %d archive(s), oldest first: %s" % (len(done), ", ".join(a.name for a, _, _ in done)))
+        print("carried %d archive(s), %s first: %s" % (len(done), args.order, ", ".join(a.name for a, _, _ in done)))
+        if backlog > len(done):
+            print("%d archive(s) still on the box to carry in later passes" % (backlog - len(done)))
         print("stamp %s written at %s; %d log line(s) appended" % (stamp_path, uploaded_utc, len(done)))
     return 0
 

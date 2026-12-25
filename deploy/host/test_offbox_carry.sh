@@ -200,9 +200,62 @@ case_dry_run() {
   rm -rf "$root"; return $ok
 }
 
+case_unreadable_dir_refuses() {
+  # The live failure this case exists for: the real archives sit in root-owned
+  # mode-700 directories, so a caller that cannot read them sees zero archives.
+  # "Nothing to carry" would then be a false green on the one thing that must
+  # never be falsely green.
+  local root; root="$(mktemp -d)"; make_sandbox "$root"
+  chmod 000 "$root/backups/2026-12-25"
+  local out rc
+  out="$(run_carrier "$1" "$root" --dest-cmd "$root/bin/dest" --verify-cmd "$root/bin/verify" --dry-run)"; rc=$?
+  chmod 755 "$root/backups/2026-12-25"
+  local ok=0
+  [ "$rc" = "2" ] || { echo "expected exit 2 (refuse), got $rc: $out"; ok=1; }
+  case "$out" in *REFUSED*) ;; *) echo "an unreadable backups tree did not refuse: $out"; ok=1 ;; esac
+  case "$out" in *"nothing to carry"*) echo "an unreadable backups tree reported nothing to carry"; ok=1 ;; esac
+  rm -rf "$root"; return $ok
+}
+
+case_cap_bounds_a_pass() {
+  local root; root="$(mktemp -d)"; make_sandbox "$root"
+  # two more archives, so there is a backlog of three
+  for stamp in 20261225T130000Z 20261225T140000Z; do
+    local a="$root/backups/2026-12-25/data-$stamp.tar.gz.enc"
+    printf 'archive-bytes-%s' "$stamp" > "$a"
+    ( cd "$root/backups/2026-12-25" && sha256sum "$(basename "$a")" > "$(basename "$a").sha256" )
+  done
+  local out rc
+  out="$(run_carrier "$1" "$root" --dest-cmd "$root/bin/dest" --verify-cmd "$root/bin/verify" --max-per-pass 1)"; rc=$?
+  local ok=0
+  [ "$rc" = "0" ] || { echo "expected exit 0, got $rc: $out"; ok=1; }
+  [ "$(upload_count "$root")" = "2" ] || { echo "a capped pass uploaded $(upload_count "$root") object(s), expected 2 (one archive + its sidecar)"; ok=1; }
+  [ "$(grep -c . "$root/backups/.offbox-carry.log" 2>/dev/null || echo 0)" = "1" ] || { echo "a capped pass logged more than one archive"; ok=1; }
+  case "$out" in *"still on the box"*) ;; *) echo "a capped pass did not say what is left: $out"; ok=1 ;; esac
+  # the second pass must take the next one, and must not re-upload the first
+  run_carrier "$1" "$root" --dest-cmd "$root/bin/dest" --verify-cmd "$root/bin/verify" --max-per-pass 1 >/dev/null 2>&1
+  [ "$(upload_count "$root")" = "4" ] || { echo "the second capped pass left $(upload_count "$root") object(s), expected 4"; ok=1; }
+  rm -rf "$root"; return $ok
+}
+
+case_order_newest_first() {
+  local root; root="$(mktemp -d)"; make_sandbox "$root"
+  local a="$root/backups/2026-12-25/data-20261225T140000Z.tar.gz.enc"
+  printf 'archive-bytes-newer' > "$a"
+  ( cd "$root/backups/2026-12-25" && sha256sum "$(basename "$a")" > "$(basename "$a").sha256" )
+  local out rc
+  out="$(run_carrier "$1" "$root" --dest-cmd "$root/bin/dest" --verify-cmd "$root/bin/verify" --max-per-pass 1)"; rc=$?
+  local ok=0
+  [ "$rc" = "0" ] || { echo "expected exit 0, got $rc: $out"; ok=1; }
+  [ -f "$root/dest/data-20261225T140000Z.tar.gz.enc" ] || { echo "the newest archive was not the one carried: $out"; ok=1; }
+  [ ! -f "$root/dest/data-20261225T120000Z.tar.gz.enc" ] || { echo "the older archive was carried instead of the newest"; ok=1; }
+  rm -rf "$root"; return $ok
+}
+
 # ------------------------------------------------------------------- run ----
 CASES=(case_no_credentials case_sidecar_mismatch case_no_double_upload case_happy_path
-       case_upload_failure case_verify_failure case_missing_sidecar case_dry_run)
+       case_upload_failure case_verify_failure case_missing_sidecar case_dry_run
+       case_unreadable_dir_refuses case_cap_bounds_a_pass case_order_newest_first)
 
 echo "== against the real carrier: $CARRIER"
 for c in "${CASES[@]}"; do
