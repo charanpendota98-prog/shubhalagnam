@@ -114,7 +114,7 @@ jobs:
               m = None
               for k in ('MANA_VIVAHA_PERSISTENT_ROOT', 'MANA_VIVAHA_STATE_DIR', 'TSAP_DB_FILE',
                         'TSAP_TOKEN_VERSIONS_FILE', 'MANA_VIVAHA_MEDIA_DIR', 'VENDOR_POSTER_DIR',
-                        'CONTROL_ACCOUNTS_JSON', 'RELEASE_ID'):
+                        'CONTROL_ACCOUNTS_JSON', 'RELEASE_ID', 'CORS_ORIGINS', 'APP_ENV'):
                   if line.startswith(k + '=') or line.startswith('export ' + k + '='):
                       m = k
               if m is None:
@@ -132,6 +132,8 @@ jobs:
                   'VENDOR_POSTER_DIR': R + '/restored/data/posters',
                   'CONTROL_ACCOUNTS_JSON': control,
                   'RELEASE_ID': os.environ['ART_SHA'],
+                  'CORS_ORIGINS': 'https://manavivaha.in,https://www.manavivaha.in',
+                  'APP_ENV': 'production',
               }[m]
               rows.append((prefix + m, new))
           def quote(v):
@@ -238,6 +240,16 @@ jobs:
           BACKPID=$(pm2 pid mv-back | tr -d '[:space:]')
           echo "backend pid $BACKPID"
           python3 "$R/envguard.py" "$BACK/run-api.env" "/proc/$BACKPID/environ"
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 3 http://127.0.0.1:8401/api/health >/dev/null 2>&1; then
+              echo "backend answered /api/health after ${i} tries"; break; fi
+            sleep 2
+          done
+          curl -fsS --max-time 5 http://127.0.0.1:8401/api/health >/dev/null || {
+            echo "REFUSED: the backend never answered /api/health; pm2 state follows"
+            pm2 list; pm2 logs mv-back --lines 40 --nostream || true; exit 1; }
+          pm2 jlist > /tmp/jlist.json
+          python3 -c 'import json;d=json.load(open("/tmp/jlist.json"));a=[x for x in d if x["name"]=="mv-back"][0];print("mv-back status", a["pm2_env"]["status"], "restarts", a["pm2_env"]["restart_time"]);assert a["pm2_env"]["status"]=="online",a["pm2_env"]["status"]'
           cd "$FRONT"
           PORT=3401 NODE_ENV=production HOSTNAME=127.0.0.1 BACKEND_URL=http://127.0.0.1:8401 \
             pm2 start server.js --name mv-front
@@ -269,7 +281,7 @@ jobs:
             -H 'Content-Type: application/json' \
             -d '{"username":"replay-owner","password":"replay-owner-password"}')
           echo "control login on the mangled env: HTTP $code"; cat /tmp/login_bad.json; echo
-          test "$code" -ne 200 || { echo "a mangled CONTROL_ACCOUNTS_JSON still authenticated; the guard is not the only thing that should have refused"; exit 1; }
+          case "$code" in 401|403|503) : ;; *) echo "expected 401/403/503 from the mangled env, got $code"; exit 1;; esac
           echo "NEGATIVE CONTROL 2 OK: with the mangled env the site is up and the owner login is refused"
           cp "$R/run-api.env" "$BACK/run-api.env"
           chmod 600 "$BACK/run-api.env"

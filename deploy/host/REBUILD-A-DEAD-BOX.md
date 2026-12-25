@@ -1135,7 +1135,18 @@ print('ENV INTACT: CONTROL_ACCOUNTS_JSON reached the process byte-identical to t
 ENVGUARD
 ```
 
-A mismatch here is a refusal, not a warning. The process will look healthy and the owner login will
+A mismatch here is a refusal, not a warning.
+
+**A carried env can also stop the app from booting at all, and the front will still look healthy.**
+Measured on 2026-12-25 on the runner: the backend exited during startup with
+`RuntimeError: CORS_ORIGINS allows local origins in production (http://127.0.0.1:3000,
+http://localhost:3000, http://localhost:8000)` from `production_gates.validate_public_surface`
+(`backend/production_gates.py:325`), because the carried file still listed the local origins. pm2
+showed the app cycling, the front answered `/healthz` with 200 the whole time, and the only thing
+that caught it was a request to the backend's own port. So after starting, wait for
+`/api/health` to answer and refuse if it does not - do not read `pm2 start` as success. On a
+rebuilt box `CORS_ORIGINS` must name the live origins (`https://manavivaha.in`,
+`https://www.manavivaha.in`) and nothing local. The process will look healthy and the owner login will
 be dead, which is the one failure a rebuild must not hand back.
 
 **`BACKEND_URL` on the front line is not optional either, and this document used to say the
