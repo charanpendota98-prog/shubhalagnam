@@ -33,6 +33,10 @@ At `f1a84cf` those are:
 Both scripts are byte-identical at `9d622e88` and `f1a84cf`, so those two values cover both.
 A mismatch is a stop: install the release's copies into `/home/ubuntu/bin`, re-hash, then go on.
 
+Two files the load curve needs are installed the same way and are new with this step:
+`mv-load-curve.py` and `mv-load-gate.sh`, from the release's `deploy/host/`. If they are missing the
+flip refuses at the curve rather than skipping it (section 3b), so install them with the scripts.
+
 ## 1. Read the numbers off the box, do not carry them in your head
 
 A flip alternates between two port pairs. The colour serving now is the old side; the idle side is
@@ -135,6 +139,39 @@ and a rise in swap in use. It has no absolute `SwapFree` floor.
 
     grep -E 'MemAvailable|SwapFree' /proc/meminfo
 
+## 3b. The login load curve, which runs inside the flip and can refuse it
+
+Between the route comparison and the stop of the old backend, the flip runs the login load curve on
+the NEW colour. That is the last moment where the new colour is up, has passed the page gate and the
+route comparison, and is still off-traffic: after the next line the old backend is stopped and the
+site's API is down until Caddy moves, so a curve taken later would be a curve against a serving
+colour. Forty concurrent password hashes aimed at the live colour is a deliberate degradation of the
+site a visitor is using, and "there are only 21 members" makes that look harmless rather than safe.
+
+What it measures: page p95 at 1, 5, 10, 20 and 40 simultaneous logins against an idle baseline taken
+first, plus the logins that actually hashed and the ones a limiter or a lock refused. Forty is the
+number that answers the question, because forty is where the cliff was - 592.1 ms p95 with a 1606.3
+ms maximum before #714, against 6.7 ms at sixty on the sandbox after it. Every number in that family
+came from a sandbox with one CPU where `PW_HASH_POOL_SIZE` resolves to 1, so the tool prints the
+resolved value and the CPU count on one line beside the curve: if it resolves to 1 on this box too,
+the pool is not what is holding the line and the attribution has to be argued from the bounds.
+
+Three outcomes:
+
+* **it ran and forty was valid** - the flip continues, and the numbers are in the log and the record.
+* **it ran and forty was not valid** - the flip continues and says so. A bad number is a fact about
+  the box; whether it holds a release is main's judgement, not the script's.
+* **it could not run at all** - the flip REFUSES before stopping the old backend, with the old colour
+  still fully serving. That is deliberate: a step that can be forgotten during a flip is a step that
+  will be. The message names what is missing, which is normally that `mv-load-curve.py` and
+  `mv-load-gate.sh` have not been installed into `/home/ubuntu/bin` (see `BOX-ONLY-SCRIPTS.md`).
+
+The single deliberate opt-out is `MV_LOAD_CURVE=0`, and it writes `skipped by MV_LOAD_CURVE=0` into
+the flip record rather than hiding the gap.
+
+The member phones it drives are locked for fifteen minutes per phone per client, and the client is
+the box itself, so no member's own login is affected by the probe.
+
 ## 4. What it prints, and what a failure there means
 
     flip start sha=... new=<nf>/<nb> old=<of>/<ob> expect=... prev=...
@@ -152,6 +189,10 @@ and a rise in swap in use. It has no absolute `SwapFree` floor.
     new colour: build ..., caste hub 200 twice
     MEMORY GATE [before-stopping-old]: MemAvailable NMB >= 150MB with the new colour up
     SWAP GATE: PASS - pswpout delta D/16384 pages, swap in use rose R/16384 pages, MemAvailable NMB >= 150MB, no OOM event
+    load curve: running on the NEW colour :<nb>, before the old backend stops ...
+    PW_HASH_POOL_SIZE: pid N, unset -> min(4, N cpu) -> N hashing thread(s), N cpu visible
+    logins hashed refused  login p95  wall  page p95  page max  verdict
+        40     40       0      112.5    124       1.6       1.6  ok
     postflip page gate: every prerendered route first response was clean
     stopping the OLD backend ... BEFORE the Caddy move, so its flush lands while the new colour is still off-traffic
     old backend exited after Ns; its flush has landed

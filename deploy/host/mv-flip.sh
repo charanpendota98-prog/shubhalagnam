@@ -920,6 +920,49 @@ if ! bash /home/ubuntu/bin/mv-capture-routes.sh prices "http://127.0.0.1:$NF_POR
 fi
 say "route comparison: no undeclared visible-text change on any captured route, and the price pages still carry prices"
 
+# ---------------------------------------------------------------------------------------------
+# THE LOGIN LOAD CURVE, ON THE NEW COLOUR, BEFORE THE OLD BACKEND STOPS.
+#
+# WHY HERE AND NOT EARLIER OR LATER. The curve is only meaningful on a colour that is not serving:
+# forty concurrent password hashes aimed at the live colour would be a deliberate degradation of
+# the site a visitor is using, and "there are only 21 members" makes that look harmless rather
+# than safe. This is the last moment where the new colour is up, has passed the page gate, the
+# route comparison and the prices check, and is still off-traffic. After the next line the old
+# backend is stopped and the site's API is down until Caddy moves, so a measurement taken later is
+# a measurement against a serving colour and the window for it has gone.
+#
+# WHY IT BLOCKS. A step that can be forgotten during a flip is a step that will be. The curve is
+# the only live evidence that #714 removed the cliff on real hardware - every number in that family
+# came from a sandbox with one CPU where PW_HASH_POOL_SIZE resolves to 1, and this box is a
+# burstable micro. So a flip that cannot measure it refuses here, while the old colour is still
+# fully serving and refusing costs nothing but the window.
+#
+# WHAT DOES NOT BLOCK: a curve that RUNS and shows a bad number. 592.1 ms at forty logins is a fact
+# about the box; whether that holds a release is main's judgement, not this script's. The numbers
+# go into the log and into the record, and the flip continues.
+#
+# MV_LOAD_CURVE=0 is the one deliberate opt-out, and it records the skip rather than hiding it.
+LOAD_CURVE_NOTE="not run"
+if [ "${MV_LOAD_CURVE:-1}" = "0" ]; then
+  say "load curve: SKIPPED by MV_LOAD_CURVE=0 - the curve is owed on this colour and this flip does not carry it"
+  LOAD_CURVE_NOTE="skipped by MV_LOAD_CURVE=0"
+else
+  say "load curve: running on the NEW colour :$NB_PORT, before the old backend stops - this is the last moment the site is served entirely by the old colour"
+  bash "${MV_LOAD_GATE:-/home/ubuntu/bin/mv-load-gate.sh}" \
+    --port "$NB_PORT" --pid "${NB_PID:-}" --store "${NB_STORE:-}" \
+    --tool "${MV_LOAD_CURVE_TOOL:-/home/ubuntu/bin/mv-load-curve.py}"
+  lc=$?
+  case "$lc" in
+    0) LOAD_CURVE_NOTE="measured on the new colour, forty logins valid" ;;
+    4) say "load curve: RAN, but the forty-login phase was not valid - reported, not blocking"
+       LOAD_CURVE_NOTE="measured, forty not valid" ;;
+    *) say "load curve: NOT MEASURED -> refusing to stop the old backend. This is the last point where the curve can be taken on a colour that is not serving. Install mv-load-curve.py and mv-load-gate.sh into /home/ubuntu/bin (BOX-ONLY-SCRIPTS.md), or run with MV_LOAD_CURVE=0 and record that the curve was skipped."
+       OLD_RESTORED="not attempted"
+       restore_not_needed
+       result "did_not_flip" "the login load curve could not be measured on the new colour before the old backend was stopped, so the flip refused rather than switch with the measurement skipped; old colour still serving, Caddy untouched; ${OLD_RESTORED}" "$seen"
+       exit 1 ;;
+  esac
+fi
 write_marker stopping-old-backend false
 OLD_B_PID=$(sudo ss -lptnH "sport = :$OB_PORT" 2>/dev/null | grep -oE 'pid=[0-9]+' | head -1 | cut -d= -f2)
 say "stopping the OLD backend $OLD_B (pid ${OLD_B_PID:-unknown}) BEFORE the Caddy move, so its flush lands while the new colour is still off-traffic"
