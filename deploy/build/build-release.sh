@@ -48,6 +48,7 @@ if ! declare -F ensure_front_tree_writable >/dev/null 2>&1; then
   echo "STOP: $(dirname "$0")/front-tree-writable.sh is missing or does not define ensure_front_tree_writable, so the front tree's runtime directories cannot be prepared. Copy it beside this script and re-run. Nothing was done." >&2
   exit 1
 fi
+. "$(dirname "$0")/release-identity-guard.sh"
 write_launcher(){
   # $1 release dir, $2 venv python, $3 port. Prints the launcher to stdout.
   #
@@ -387,6 +388,16 @@ sed -e "s|manavivaha-back-$PREV_S8|manavivaha-back-$S8|g" \
     -e "s|^export name=.*|export name=manavivaha-backend-$S8|" \
     -e "s|^export PORT=[0-9]*|export PORT=$BACK_PORT|" \
     "$PREV_BACK/run-api.env" > "$BACK_DIR.new/run-api.env" || die "could not write run-api.env"
+# 6b-2. THE APP PM2 STARTS IS THE APP THIS RELEASE WRITES.
+# Two files name the new backend and two steps write them: this one writes `name=` into run-api.env,
+# and mv-flip.sh:539 reads the name pm2 will start out of the eco. If they disagree, pm2 runs an app
+# the flip is not managing - healthy, serving, and invisible to every check the flip makes, because
+# the health probe goes to a port and the buildId comes from the release. Same class as the port
+# default; same fix: read the eco, compare, refuse rather than override.
+if ! resolve_app_name "$BACK_DIR.new/run-api.env" "$MV_ECO_BACK" "manavivaha-backend-$S8"; then
+  die "app name: $name_reason Nothing was moved into place."
+fi
+say "app name $resolved_name ($name_note)"
 write_launcher "$BACK_DIR" "$VENV_PY" "$BACK_PORT" > "$BACK_DIR.new/run-api.sh"
 chmod 755 "$BACK_DIR.new/run-api.sh"
 chmod 600 "$BACK_DIR.new/run-api.env"
