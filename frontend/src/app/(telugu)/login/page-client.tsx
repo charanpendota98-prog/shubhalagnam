@@ -17,6 +17,16 @@ export default function LoginPage() {
   const router = useLocaleRouter();
   const { lang } = useLang();
   const te = lang === "te";
+  /**
+   * The server HTML carries a guard that cancels submit until this runs (page.tsx), so a
+   * tap before the handlers are attached cannot reload the page over the member's phone
+   * number and password. This effect is what makes the form live, so it must not move
+   * behind a condition, a timer or a transition.
+   */
+  useEffect(() => {
+    (window as any).__mvLoginFormReady = true;
+    return () => { (window as any).__mvLoginFormReady = false; };
+  }, []);
 
   const [capabilities, setCapabilities] = useState<AuthCapabilities | null>(null);
   const [capabilitiesError, setCapabilitiesError] = useState(false);
@@ -637,6 +647,15 @@ export default function LoginPage() {
                   {msg}
                 </div>
               )}
+
+              {/* The answer to a tap the pre-hydration guard had to cancel. Plain markup in
+                  the first response, revealed by that guard's script, so it works when the
+                  client chunks are slow or never arrive at all. */}
+              <p id="mv-login-not-ready" role="status" hidden className="text-center text-[11px] font-medium text-slate-500 leading-snug">
+                {te
+                  ? "మీరు నొక్కినది నమోదు కాలేదు. ఫారమ్ ఇంకా సిద్ధం కాలేదు — కొద్దిసేపు ఆగి మళ్లీ నొక్కండి."
+                  : "That tap did not count. The form is not ready yet. Wait a moment, then tap again."}
+              </p>
 
               {/* Submit Action */}
               <div>
