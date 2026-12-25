@@ -291,6 +291,12 @@ class TheRestOfTheEnglishSurfacesOnThisPage(unittest.TestCase):
 # different home - docs/telugu-vocabulary.json, enforced by
 # scripts/telugu-vocabulary.test.mjs. A page can pass this guard and still be too
 # deep, and it can fail this guard while every word in it is the settled one.
+#
+# THIS FILE MUST STAY IN backend/ AND NOT MOVE INTO backend/tests/: ci.yml runs
+# backend/test_*.py as scripts (scripts/run-backend-scripts.sh, which fails on a
+# file that exits non-zero, reports zero tests or prints nothing) and runs
+# backend/tests/test_*.py under pytest, so a tidy-up into tests/ would turn a
+# guard that runs into a file that defines its tests and calls none of them.
 # ---------------------------------------------------------------------------
 
 T_CALL = re.compile(r"(?<![A-Za-z0-9_$.])T\(")
