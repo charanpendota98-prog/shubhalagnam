@@ -15,14 +15,14 @@ const RIGHTS: { te: string; en: string; teWhat: string; enWhat: string; href?: s
   {
     te: "తెలుసుకోవడం (access)",
     en: "Know what we hold (access)",
-    teWhat: "మీ ప్రొఫైల్ ID తో ఇమెయిల్ చెయ్యండి. మీ గురించి మా దగ్గర ఉన్న వివరాల సారాంశం పంపిస్తాం.",
-    enWhat: "Email us with your profile ID and we send a summary of what we hold about you.",
+    teWhat: "మీ ప్రొఫైల్ ID తో సహాయ కేంద్రంలో ticket పెట్టండి. మీ గురించి మా దగ్గర ఉన్న వివరాల సారాంశం పంపిస్తాం.",
+    enWhat: "Raise a ticket in the Help centre with your profile ID and we send a summary of what we hold about you.",
   },
   {
     te: "సరిదిద్దడం (correction)",
     en: "Correct it",
-    teWhat: "మీ ప్రొఫైల్ లో మీరే మార్చుకోవచ్చు. లాక్ అయిన ఫీల్డ్ ఉంటే ఇమెయిల్ చెయ్యండి.",
-    enWhat: "Edit your own profile, or email us for a field you cannot change yourself.",
+    teWhat: "మీ ప్రొఫైల్ లో మీరే మార్చుకోవచ్చు. లాక్ అయిన ఫీల్డ్ ఉంటే సహాయ కేంద్రంలో ticket పెట్టండి.",
+    enWhat: "Edit your own profile, or raise a ticket in the Help centre for a field you cannot change yourself.",
   },
   {
     te: "తొలగింపు (erasure)",
@@ -34,14 +34,14 @@ const RIGHTS: { te: string; en: string; teWhat: string; enWhat: string; href?: s
   {
     te: "సమ్మతి ఉపసంహరణ (withdraw consent)",
     en: "Withdraw consent",
-    teWhat: "ప్రొఫైల్‌ను search నుంచి hide చెయ్యవచ్చు, ఛానల్/WhatsApp షేరింగ్ ఆపవచ్చు. మిగతా ప్రాసెసింగ్ ఆపాలంటే ఇమెయిల్ చెయ్యండి.",
-    enWhat: "Hide your profile from search and stop channel/WhatsApp sharing in your settings; email us to stop the rest.",
+    teWhat: "ప్రొఫైల్‌ను search నుంచి hide చెయ్యవచ్చు, ఛానల్/WhatsApp షేరింగ్ ఆపవచ్చు. మిగతా ప్రాసెసింగ్ ఆపాలంటే సహాయ కేంద్రంలో ticket పెట్టండి.",
+    enWhat: "Hide your profile from search and stop channel/WhatsApp sharing in your settings; raise a ticket in the Help centre to stop the rest.",
   },
   {
     te: "ఫిర్యాదు (grievance)",
     en: "Complain (grievance)",
-    teWhat: "ఇమెయిల్ చెయ్యండి. 24 గంటల్లో అందిందని చెప్పి, 7 రోజుల్లో పరిష్కరిస్తాం.",
-    enWhat: "Email us. We acknowledge within 24 hours and resolve within 7 days.",
+    teWhat: "సహాయ కేంద్రంలో ticket పెట్టండి. 24 గంటల్లో అందిందని చెప్పి, 7 రోజుల్లో పరిష్కరిస్తాం.",
+    enWhat: "Raise a ticket in the Help centre. We acknowledge within 24 hours and resolve within 7 days.",
   },
   {
     te: "నామినేషన్ (nomination)",
@@ -66,8 +66,8 @@ export default function DataRightsPageClient() {
         </h1>
         <p className="telugu mt-2 max-w-2xl text-sm text-amber-100/90">
           {te
-            ? "ఏ హక్కు కోసం ఎక్కడ అడగాలో ఇక్కడ ఉంది. ప్రతి అభ్యర్థన ఇమెయిల్ ద్వారానే వస్తుంది."
-            : "This page says where to ask for each right. Every request comes through email."}
+            ? "ఏ హక్కు కోసం ఎక్కడ అడగాలో ఇక్కడ ఉంది."
+            : "This page says where to ask for each right."}
         </p>
       </header>
 
