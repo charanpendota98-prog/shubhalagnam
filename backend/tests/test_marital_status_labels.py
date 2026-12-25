@@ -14,6 +14,7 @@ import pytest
 import match_fit as MF
 import models
 import quality as QUALITY
+from community_catalog import canonical_community
 
 SRC = Path(__file__).resolve().parents[1] / "main.py"
 
@@ -115,6 +116,11 @@ def _main_gate():
              # this test is about the labels the legacy gate uses.
              "_match_fit_enabled": lambda: False,
              "_MF": __import__("match_fit"),
+             # _has_overlap compares on the surviving label, so the gate asks the catalogue
+             # which spelling survives. The real function, not a stub: it is a pure lookup,
+             # and a stub here would let the two spellings stop matching without this test
+             # noticing - which is the whole behaviour the gate is being tested for.
+             "canonical_community": canonical_community,
              "DB_BLOCKS": []}
     exec(compile(ast.Module(body=nodes, type_ignores=[]), str(SRC), "exec"), scope)
     return scope["_evaluate_partner_preferences_match"]

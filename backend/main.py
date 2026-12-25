@@ -247,6 +247,7 @@ import contact_reveal  # 🔒 short-lived single-use contact QR tokens
 import astro as AST      # 🪐 WAVE 13: astrology evidence + Jathakam review
 import ads as ADS        # 📢 WAVE 13: vendor ad campaigns
 import matchpro as MP      # factual age/location helpers; no compatibility ranking
+from community_catalog import canonical_community, retired_subcastes_for
 from community_catalog import subcastes_for as community_subcastes_for
 from location_catalog import (
     TS_DISTRICTS as CANONICAL_TS_DISTRICTS,
@@ -2576,7 +2577,8 @@ def control_add_profile(payload: dict, request: Request):
             raise HTTPException(400, "Enter the member-provided subgroup name")
     else:
         raw_subcaste = str(d.get("sub_caste", "")).strip()
-        known_subcastes = community_subcastes_for(religion, caste)
+        known_subcastes = (community_subcastes_for(religion, caste)
+                           + retired_subcastes_for(religion, caste))
         if known_subcastes and raw_subcaste:
             sub_caste = req_choice(raw_subcaste, "sub_caste", known_subcastes, required=False, default="")
         else:
@@ -4936,7 +4938,8 @@ async def register(
         if str(sub_caste or "").strip() == "Other / self-described":
             sub_caste = req_text(sub_caste_custom, "sub_caste_custom", 2, 100, required=True)
         else:
-            _known_subcastes = community_subcastes_for(religion, caste)
+            _known_subcastes = (community_subcastes_for(religion, caste)
+                                + retired_subcastes_for(religion, caste))
             if _known_subcastes and str(sub_caste or "").strip():
                 sub_caste = req_choice(sub_caste, "sub_caste", _known_subcastes, required=False, default="")
             else:
@@ -5993,11 +5996,14 @@ def _has_overlap(candidate_val: str, pref_list: list) -> bool:
     import re
     if not pref_list:
         return True
-    c_clean = _clean_str(candidate_val)
+    # A profile may hold a retired spelling and a preference may hold the label that
+    # survives (or the other way round). Compare on the surviving label, or the two
+    # spellings of one community never match each other.
+    c_clean = _clean_str(canonical_community(candidate_val))
     if not c_clean:
         return True
     for p in pref_list:
-        p_clean = _clean_str(p)
+        p_clean = _clean_str(canonical_community(p))
         if not p_clean or p_clean in ["any", "all", "anni", "castenobar"]:
             return True
         if c_clean in p_clean or p_clean in c_clean:
