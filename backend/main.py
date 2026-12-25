@@ -4677,8 +4677,23 @@ def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
 
 def _erasure_cycle(now=None) -> dict:
     """Run every erasure whose stated date has arrived."""
-    media_retries = _retry_erasure_media_cleanup()
-    store_retries = _retry_erasure_failed_stores()
+    # Both retries run before the due accounts so a queued unlink or a failed store is drained
+    # first, and neither may stop the erasures. One bad queue entry used to raise out of the
+    # whole cycle, so a member whose stated date had arrived was not erased at all and the
+    # hourly wrapper swallowed the reason into a single print. A failure here is reported in
+    # this return value beside the retry results, where an operator can see it.
+    media_retries, media_retry_error = [], ""
+    try:
+        media_retries = _retry_erasure_media_cleanup()
+    except Exception as exc:
+        media_retry_error = "%s: %s" % (type(exc).__name__, str(exc)[:160])
+        print("[ERASURE] media retry failed, the due erasures still run: %s" % media_retry_error)
+    store_retries, store_retry_error = [], ""
+    try:
+        store_retries = _retry_erasure_failed_stores()
+    except Exception as exc:
+        store_retry_error = "%s: %s" % (type(exc).__name__, str(exc)[:160])
+        print("[ERASURE] failed-store retry failed, the due erasures still run: %s" % store_retry_error)
     # A snapshot that failed after an erasure still holds the phone in the OTP and
     # verified-phone tables. Any later save would persist the removal, so the cycle asks once
     # per run rather than leaving it to a restart that may not come.
@@ -4694,7 +4709,8 @@ def _erasure_cycle(now=None) -> dict:
             print("[ERASURE] %s failed: %s" % (tid, str(exc)[:160]))
             results.append({"tsap_id": tid, "state": "error", "error": str(exc)[:160]})
     return {"due": len(due), "results": results, "media_cleanup_retries": media_retries,
-            "failed_store_retries": store_retries}
+            "failed_store_retries": store_retries,
+            "media_retry_error": media_retry_error, "store_retry_error": store_retry_error}
 
 
 DB_POSTS = []
