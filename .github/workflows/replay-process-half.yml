@@ -232,6 +232,10 @@ jobs:
                           'PREVIEW_DIR': '/release-dd05420d'}
           for tail in FAMILY:
               names.add('MANA_VIVAHA_' + tail)
+          # Not in a MANA_VIVAHA_ family and not on an assignment line: the gate reads these from
+          # main.py's own tuple list, so the resolver walk cannot see them. Measured, in this order:
+          # the store-paths gate passed and the boot then refused on "control audit".
+          names.update(('CONTROL_AUDIT_FILE', 'VENDOR_POSTER_DIR', 'REFERRAL_POSTER_DIR'))
           added = []
           for n in sorted(names):
               if n in have:
