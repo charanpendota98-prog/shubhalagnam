@@ -9,6 +9,12 @@ the card shows the gap instead of a guess. Those rows are deliberate. UNSOURCED 
 derived from the map rather than written by hand, so filling one in removes it from
 the set by itself.
 
+AN ENGLISH LABEL IS A VISIBLE GAP AND THE ACCEPTABLE FAILURE; A GUESSED NAME IS NOT.
+Whoever looks at the unsourced rows next will feel the pressure to fill them. Filling
+them by composing the branch onto the parent would make the map look twenty-eight rows
+better and the coverage not one member better: a number that improves without a member
+seeing anything is false progress. Leave them.
+
 COMPOSED names the rows that are branch plus parent, joined by us. The source
 attests the branch word on its own (పాకనాటి, వేలనాడు) and the card needs a single
 display string, so the joined form is stored here rather than composed at each
@@ -44,7 +50,10 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Kanyaka Parameswari": "కన్యకా పరమేశ్వరి",  # the community's own kuladevatha, written in Telugu by the community
         "Komati": "కోమటి",
         "Sadhu Chetty": "సాధు చెట్టి",
-        "Trivarnika Vysya": "Trivarnika Vysya",  # no Telugu source yet
+        # te.wikipedia ఆర్య వైశ్యులు prints it and calls it the second-largest
+        # subdivision of the community:
+        # https://te.wikipedia.org/wiki/ఆర్య_వైశ్యులు
+        "Trivarnika Vysya": "త్రివర్ణిక వైశ్య",
     },
     "Balija": {
         "Gajula Balija": "గాజుల బలిజ",
@@ -132,9 +141,19 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Chinna Kamma": "చిన్న కమ్మ",
         "Choudary": "చౌదరి",
         "Chowdary": "చౌదరి",
-        "Gampa Kamma": "Gampa Kamma",  # no Telugu source yet
-        "Godachati Kamma": "Godachati Kamma",  # no Telugu source yet
-        "Illuvellani Kamma": "Illuvellani Kamma",  # no Telugu source yet
+        # Kamma Sangham, a Telugu community association:
+        # https://www.kammasangham.in/2025/10/history-of-kamma-or-chowdary.html
+        # The page lists the subdivisions as "గంప, ఇల్లువెల్లని, గొడజాతి, కావలి,
+        # వడుగ, పెద్ద మరియు బంగారు" and then explains the name in four forms:
+        # గొడజాతి, గొడచాటు, గోదా చాటు and గోదాజతి. The form printed here is the one the
+        # page uses when it EXPLAINS the name rather than the one in its list, because
+        # the explanation is where the author is being careful - the same instinct as
+        # taking the operative schedule over a narrative paragraph. A page that uses
+        # four spellings is telling us the name is unsettled; the others are recorded
+        # so nobody "corrects" this one later.
+        "Gampa Kamma": "గంప",
+        "Godachati Kamma": "గొడచాటు",  # also గొడజాతి, గోదా చాటు, గోదాజతి
+        "Illuvellani Kamma": "ఇల్లువెల్లని",
         "Pedda Kamma": "పెద్ద కమ్మ",
     },
     "Kapu": {
