@@ -3,6 +3,7 @@
 import Link from "@/components/LocaleLink";
 import { useSupportBot } from "@/components/SupportBotProvider";
 import { useLang } from "@/lib/lang";
+import { SUPPORT_ROUTE } from "@/lib/policy-facts";
 
 /**
  * /help — one place that points at the answers the site already has.
@@ -80,6 +81,10 @@ export default function HelpPageClient() {
           {te ? "ఫోన్ సహాయం కోసం సంప్రదింపు పేజీ చూడండి." : "For phone support see the contact page."}{" "}
           <Link href="/contact" className="font-bold underline">
             {te ? "సంప్రదింపు" : "Contact"}
+          </Link>
+          {" · "}
+          <Link href={SUPPORT_ROUTE} className="font-bold underline">
+            {te ? "సహాయ కేంద్రం" : "Help centre"}
           </Link>
         </p>
       </section>
