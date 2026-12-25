@@ -13935,12 +13935,23 @@ def advanced_search(
                     "detail": f"age {_stated_lo}-{_stated_hi} widened to {_age_lo}-{_age_hi}"}))
             if _h_payload:
                 _relax.append(("height", dict(_h_patch), (), dict(_h_payload)))
+            # The order below is the product's, not the evaluator's, and each position
+            # has a reason: age and height are bands, so they are relaxed by growing
+            # them, which is the mildest thing a member can be asked to give up. Then the
+            # categorical choices, narrowest first, because giving up a narrow criterion
+            # costs the fewest profiles: sub-community is Hindu-only and needs both sides
+            # to state it, so it is the cheapest concession; community is the broadest and
+            # is given up only after it; marital status and income are broader still; diet
+            # is a habit rather than an identity and is inert for anyone who left it "Any".
+            # A position without a reason is arbitrary and moves - sub_castes sat last for
+            # no reason at all until 25 Dec, which made the member give up a broad choice
+            # before a narrow one.
             for _key, _detail, _gate in (
                 ("caste", "community choice not applied", "caste"),
+                ("sub_castes", "sub-community choice not applied", "sub_castes"),
                 ("marital_status", "marital status not applied", "marital_status"),
                 ("min_salary", "minimum income not applied", "min_salary"),
                 ("diet", "diet choice not applied", "diet"),
-                ("sub_castes", "sub-community choice not applied", "sub_castes"),
             ):
                 if _key == "caste":
                     _chosen = bool(saved_prefs.get("castes")) and not saved_prefs.get("caste_no_bar")

@@ -486,13 +486,20 @@ with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"})
     eight_steps = c.get("/api/search?limit=50")
 _steps8 = [step.get("key") for step in
            (eight_steps.json().get("preferences", {}).get("relaxed") or [])]
-check("R48 sub-community is relaxed last, after every other step",
-      _steps8 == ["caste", "min_salary", "diet", "sub_castes"],
+# THE ORDER CHANGED ON 25 DEC AND THIS IS THE BEHAVIOUR THAT IS RIGHT. sub-community used
+# to be relaxed LAST, after income and diet, which made a member give up a broad choice
+# before a narrow one: sub_castes is Hindu-only and needs both sides to state it, so it is
+# the cheapest concession in the chain and belongs before marital status, income and diet.
+# The old expectation pinned the old order; it is updated because the product decision
+# changed, not because the code moved.
+check("R48 sub-community is relaxed before the broader categorical choices",
+      _steps8 == ["caste", "sub_castes", "min_salary", "diet"],
       (_steps8, eight_steps.json().get("preferences")))
 check("R49 the sub-community step carries its own Telugu",
-      (eight_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1].get("detail_te")
+      next((step for step in (eight_steps.json().get("preferences", {}).get("relaxed") or [])
+            if step.get("key") == "sub_castes"), {}).get("detail_te")
       == "ఉపకులం ఎంపిక వర్తించలేదు",
-      (eight_steps.json().get("preferences", {}).get("relaxed") or [{}])[-1])
+      (eight_steps.json().get("preferences", {}).get("relaxed") or []))
 for _row in M.DB_USERS:
     _row["diet"] = ""
     _row["sub_caste"] = ""

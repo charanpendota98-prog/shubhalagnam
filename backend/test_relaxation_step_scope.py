@@ -90,3 +90,26 @@ if FAILED:
     print("FAILED:", FAILED)
     sys.exit(1)
 print("ALL GREEN")
+
+# 4. THE ORDER IS THE PRODUCT'S, SO IT IS PINNED RATHER THAN IMPLIED. Age and height are
+#    bands and move first; the categorical choices follow narrowest first, because giving
+#    up a narrow criterion costs the fewest profiles. sub_castes sat last until 25 Dec for
+#    no reason, which made a member give up community before sub-community.
+_ORDER_MEMBER = {"castes": ["Kamma"], "sub_castes": ["Golla"], "marital_statuses": ["Never Married"],
+                 "marital_chosen": True, "min_salary": "₹5 - 7 Lakhs / year", "diet": "Vegetarian",
+                 "age_min": 24, "age_max": 27, "saved_at": "2026-12-05T09:00:00+00:00"}
+_viewer = M.DB_USERS[0]
+_viewer["religion"] = "Hindu"
+_viewer["partner_preferences"] = dict(_ORDER_MEMBER)
+M._USERS_ID_MAP.clear()
+with patch.object(M, "token_from_request", lambda request: {"tsap_id": "VIEW1"}):
+    _payload = c.get("/api/search?limit=50&district=Nowhere").json()
+_ordered = [row.get("key") for row in (_payload.get("preferences") or {}).get("emptied_by") or []]
+check("S5 the criteria are reported in the chain's own order, narrowest categorical first",
+      _ordered == ["age", "caste", "sub_castes", "marital_status", "min_salary", "diet"], _ordered)
+
+print(f"\nRELAXATION STEP SCOPE (with order): {PASS} passed, {len(FAILED)} failed")
+if FAILED:
+    print("FAILED:", FAILED)
+    sys.exit(1)
+print("ALL GREEN")
