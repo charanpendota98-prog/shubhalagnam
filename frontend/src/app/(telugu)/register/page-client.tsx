@@ -843,6 +843,26 @@ function DobFields({ value, onChange, minAge, error }: { value: string; onChange
  * (photo_validate.py, photo_text.py, photo_face.py, plus PHOTO_REQUIRED). These are
  * shown on the photo card, where the photo is, rather than only in the page banner.
  */
+/**
+ * The ids the register fields already carry, so a summary line links to the field rather
+ * than to a name invented for it. Fields rendered with a generated id (date of birth,
+ * district, caste, full name, mobile) are deliberately absent: the click handler resolves
+ * those through the field's own aria-describedby error element and uses the control's
+ * existing id when it has one.
+ */
+const SUMMARY_FIELD_IDS: Record<string, string> = {
+  religion: "quick-religion",
+  height: "quick-height",
+  marital_status: "quick-marital",
+  family_type: "quick-family-type",
+  state: "state-quick",
+  about_myself: "quick-about",
+  expectations: "quick-expectations",
+  password: "new-password",
+  photo_consent: "registration-consent",
+  photo: "profile-photo-card",
+};
+
 const PHOTO_REJECTION_REASONS = new Set([
   "PHOTO_REQUIRED", "PHOTO_CONSENT_REQUIRED", "PHOTO_REUSED",
   "BAD_FORMAT", "TOO_BIG", "TOO_SMALL_FILE", "LOW_RES", "IMAGE_DIMENSIONS", "ANIMATED",
@@ -1118,6 +1138,8 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
   const [mtOther, setMtOther] = useState(false);
   const [errs, setErrs] = useState<{ field: string; message: string }[]>([]);
   const errSummaryRef = useRef<HTMLDivElement | null>(null);
+  const errListRef = useRef<HTMLDivElement | null>(null);
+  const [errListScrolls, setErrListScrolls] = useState(false);
 
   /**
    * Move the member to the field a summary line names.
@@ -1136,6 +1158,13 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
     focusSummaryLine(document, entry, scrollTop);
   };
   const errFor = (field: string) => errs.find((entry) => entry.field === field)?.message;
+  // Does the capped list actually overflow? The bottom fade is drawn only when it does, so a
+  // short list never pretends there is more below it.
+  useEffect(() => {
+    const el = errListRef.current;
+    if (!el) return;
+    setErrListScrolls(el.scrollHeight > el.clientHeight + 1);
+  }, [errs.length]);
   useEffect(() => {
     if (!errs.length) return;
     // Land on the problem. A member who submits from the bottom of a ~5,000px form
@@ -2664,20 +2693,45 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
           >
             <div className="text-xs font-black text-rose-800 flex items-center gap-1.5">
               <TriangleAlert aria-hidden="true" className="mv-registration-result-icon" />
-              <span>{T("దయచేసి క్రింది వివరాలు సరిచూసుకోండి:", "Please review the following details:")}</span>
+              {/* The heading states the count, so the list can be compact without the member
+                  losing how much is wrong. No line is hidden, shortened or collapsed. */}
+              <span>{T(`${errs.length} వివరాలు సరిచూడాలి:`, `${errs.length} ${errs.length === 1 ? "detail needs" : "details need"} attention:`)}</span>
             </div>
-            {errs.map((entry, idx) => (
-              <div key={`${entry.field}-${idx}`} className="text-xs text-rose-900 telugu font-medium pl-5">
-                <a
-                  href={`#reg-field-${entry.field}`}
-                  data-summary-field={entry.field}
-                  onClick={(e) => { e.preventDefault(); focusFieldFromSummary(entry); }}
-                  className="underline decoration-rose-300 decoration-1 underline-offset-2 hover:decoration-rose-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-1 rounded"
-                >
-                  • {entry.message}
-                </a>
-              </div>
-            ))}
+            {/* Capped to a share of the viewport and scrolled inside itself, with tabIndex so
+                a keyboard user can scroll it. At 390 an empty submit used to make the alert
+                698px tall in an 844px viewport (956px at 200% text), pushing every field off
+                the screen; the cap keeps the fields in view while every line stays reachable.
+                It is a scroll region, not a trap: one Tab leaves it. */}
+            <div className="relative">
+            <div
+              ref={errListRef}
+              tabIndex={0}
+              role="group"
+              aria-label={T("తప్పుల జాబితా", "List of problems")}
+              data-error-list=""
+              className="max-h-[34vh] overflow-y-auto pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-1 rounded-lg"
+            >
+              {errs.map((entry, idx) => (
+                <div key={`${entry.field}-${idx}`} className="text-[11.5px] leading-snug text-rose-900 telugu font-medium pl-4">
+                  <a
+                    href={`#${SUMMARY_FIELD_IDS[entry.field] || `reg-field-${entry.field}`}`}
+                    data-summary-field={entry.field}
+                    onClick={(e) => { e.preventDefault(); focusFieldFromSummary(entry); }}
+                    className="underline decoration-rose-300 decoration-1 underline-offset-2 hover:decoration-rose-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-1 rounded"
+                  >
+                    • {entry.message}
+                  </a>
+                </div>
+              ))}
+            </div>
+            {/* A cap that ends on a line boundary reads as a complete list. The fade only
+                appears when the list really is longer than the box, so it never implies more
+                when there is no more - and it is aria-hidden, because it carries no meaning
+                a screen reader needs. */}
+            {errListScrolls ? (
+              <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-6 rounded-b-lg bg-gradient-to-t from-rose-50 to-transparent" />
+            ) : null}
+            </div>
           </div>
         )}
 

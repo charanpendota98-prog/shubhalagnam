@@ -228,11 +228,11 @@
   "wedding-tools-export-accessibility.spec.ts": 13.6,
   "whatsapp-claims.spec.ts": 1.0,
   "workspace-heading-ownership.spec.ts": 2.1,
-  "register-summary-links.spec.ts": 24.0
+  "register-summary-links.spec.ts": 45.0
  },
  "declared_seconds": {
   "1": 522,
-  "2": 545.0,
+  "2": 566.0,
   "3": 521,
   "4": 521,
   "5": 521,

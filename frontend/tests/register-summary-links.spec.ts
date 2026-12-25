@@ -107,3 +107,92 @@ for (const [path, locale] of [['/register', 'te'], ['/en/register', 'en']] as co
     expect(unmatched, `summary lines with no matching field error: ${JSON.stringify(unmatched, null, 2)}`).toEqual([]);
   });
 }
+
+/**
+ * The summary has to fit the screen, and the fields have to stay reachable.
+ *
+ * Measured on live 5d9cb96f before this fix: the alert was 698px tall in an 844px viewport
+ * at 390, 837px at 320, 956px at 200% text, and after the scroll the first field needing
+ * attention sat at y=1062 - with a phone keyboard open the visitor saw a list and no field.
+ * The list is capped and scrolls inside itself now, and the heading states the count so a
+ * compact list does not hide how much is wrong.
+ */
+const VIEWPORTS: Array<[number, string]> = [[390, "390"], [320, "320"]];
+
+for (const [width, label] of VIEWPORTS) {
+  test(`${label}: the summary fits the viewport and the first field is on screen`, async ({page}) => {
+    await page.setViewportSize({width, height: 844});
+    const alert = await submitEmpty(page, '/register');
+    await expect(alert).toContainText(String(EXPECTED_INVALID));
+
+    const m = await page.evaluate(() => {
+      const alertEl = document.querySelector<HTMLElement>('[role="alert"]')!;
+      const list = document.querySelector<HTMLElement>('[data-error-list]');
+      const firstInvalid = document.querySelector<HTMLElement>('[aria-invalid="true"]');
+      return {
+        alertHeight: alertEl.getBoundingClientRect().height,
+        viewport: window.innerHeight,
+        listClientHeight: list?.clientHeight ?? 0,
+        listScrollHeight: list?.scrollHeight ?? 0,
+        firstFieldTop: firstInvalid?.getBoundingClientRect().top ?? Infinity,
+      };
+    });
+    // The list scrolls rather than growing the alert past the screen.
+    expect(m.listScrollHeight).toBeGreaterThan(0);
+    expect(m.alertHeight).toBeLessThan(m.viewport * 0.6);
+    // And the field the member has to fix is inside the viewport, not 1062px down it.
+    expect(m.firstFieldTop).toBeLessThan(m.viewport);
+  });
+}
+
+test("200% text: the summary still fits and the list still scrolls inside itself", async ({page}) => {
+  await page.setViewportSize({width: 390, height: 844});
+  await page.addStyleTag({content: "html { font-size: 200% !important; }"});
+  const alert = await submitEmpty(page, '/register');
+  await expect(alert).toContainText(String(EXPECTED_INVALID));
+  const m = await page.evaluate(() => {
+    const alertEl = document.querySelector<HTMLElement>('[role="alert"]')!;
+    const list = document.querySelector<HTMLElement>('[data-error-list]');
+    return {
+      alertHeight: alertEl.getBoundingClientRect().height,
+      viewport: window.innerHeight,
+      scrolls: (list?.scrollHeight ?? 0) > (list?.clientHeight ?? 0),
+      lines: document.querySelectorAll('[role="alert"] a[data-summary-field]').length,
+    };
+  });
+  // Every line survives the zoom; the container scrolls instead of the page growing.
+  expect(m.lines).toBe(EXPECTED_INVALID);
+  expect(m.scrolls).toBe(true);
+  expect(m.alertHeight).toBeLessThan(m.viewport * 0.75);
+});
+
+test("the alert is not a trap: Tab leaves the list and reaches the form", async ({page}) => {
+  await page.setViewportSize({width: 390, height: 844});
+  await submitEmpty(page, '/register');
+  // Alert -> list region -> first link -> next focusable outside the alert.
+  for (let i = 0; i < 3; i += 1) await page.keyboard.press('Tab');
+  const outside = await page.evaluate(() => {
+    const active = document.activeElement as HTMLElement | null;
+    return {inAlert: Boolean(active?.closest('[role="alert"]')), tag: active?.tagName || null};
+  });
+  expect(outside.inAlert).toBe(false);
+});
+
+test("the capped list shows that it is longer than the box", async ({page}) => {
+  await page.setViewportSize({width: 390, height: 844});
+  await submitEmpty(page, '/register');
+  const shape = await page.evaluate(() => {
+    const list = document.querySelector<HTMLElement>('[data-error-list]')!;
+    const fade = list.parentElement?.querySelector('[aria-hidden="true"].pointer-events-none');
+    return {
+      overflows: list.scrollHeight > list.clientHeight + 1,
+      fadePresent: Boolean(fade),
+      fadeAriaHidden: fade?.getAttribute('aria-hidden') === 'true',
+    };
+  });
+  // Fifteen lines in a 34vh box always overflow at this size, so the fade must be there -
+  // and it must be drawn only because of that, which the unit test pins on the source.
+  expect(shape.overflows).toBe(true);
+  expect(shape.fadePresent).toBe(true);
+  expect(shape.fadeAriaHidden).toBe(true);
+});

@@ -85,10 +85,25 @@ function fakeDoc({ errors = [], controls = [] } = {}) {
 {
   const summary = SRC.slice(SRC.indexOf('role="alert"'), SRC.indexOf('role="alert"') + 2000);
   assert.match(SRC, /data-summary-field=\{entry\.field\}/, "each summary line must carry its field");
-  assert.match(SRC, /href=\{`#reg-field-\$\{entry\.field\}`\}/, "each summary line must link to its field id");
+  assert.match(SRC, /href=\{`#\$\{SUMMARY_FIELD_IDS\[entry\.field\] \|\| `reg-field-\$\{entry\.field\}`\}`\}/,
+    "each summary line must link to the field id the DOM already carries, falling back to reg-field-<field>");
+  assert.match(SRC, /const SUMMARY_FIELD_IDS: Record<string, string> = \{/, "the id map must exist");
+  assert.match(SRC, /religion: "quick-religion"/, "the map must use the ids the fields already have");
   assert.match(SRC, /onClick=\{\(e\) => \{ e\.preventDefault\(\); focusFieldFromSummary\(entry\); \}\}/,
     "activating a line must move focus, not only follow the hash");
   assert.ok(!/• \{entry\.message\}\s*<\/div>/.test(SRC), "a bare text bullet must not come back");
+  // The list must stay complete and fit: a capped, keyboard-scrollable region, never a
+  // shortened message or a hidden line.
+  assert.match(SRC, /data-error-list=""/, "the list needs its own scroll region");
+  assert.match(SRC, /max-h-\[34vh\] overflow-y-auto/, "the list must be capped to the viewport and scroll");
+  assert.match(SRC, /tabIndex=\{0\}/, "the scroll region must be keyboard reachable");
+  assert.match(SRC, /\$\{errs\.length\} వివరాలు సరిచూడాలి:/, "the heading must state the count");
+  // A cap that ends on a line boundary reads as a complete list, so the overflow has to be
+  // visible: a fade at the bottom edge, drawn only when the list really overflows.
+  assert.match(SRC, /errListScrolls \? \(/, "the bottom fade must be conditional on real overflow");
+  assert.match(SRC, /bg-gradient-to-t from-rose-50 to-transparent/, "the fade must be a visible gradient");
+  assert.match(SRC, /aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0/, "the fade must be aria-hidden and must not eat clicks");
+  assert.match(SRC, /el\.scrollHeight > el\.clientHeight \+ 1/, "overflow must be measured, not assumed");
   assert.ok(summary.length > 0);
 }
 
