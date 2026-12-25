@@ -831,3 +831,125 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 **Enforced by:** BUILDABLE, and the shape is narrower than "a pipeline whose status is captured", because a capture is correct when the command you care about is last. Measured on `7ae5462`: 32 shell scripts in the tree, 16 of them set `pipefail`, and exactly one captures `$?` immediately after a pipeline without it, `deploy/build/build-release.sh:148-149`, where the last command is the one whose status is wanted, so the capture is right and the hole is the `printf` before the pipe. The check is a static guard in `test:static`: for each `*.sh`, fail when a `$?` capture follows a pipeline line and no `pipefail` is set before it. It is not written. A grep for pipelines alone would be noise, which is the measurement above rather than a guess.
 
 **Status, 2026-12-25, read against main `7ae5462`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+**2026-12-25: ten entries, one family.** Rules 144 to 153 of that day are ten variations on one defect: a measurement narrower than the claim attached to it. An empty grep read as an absent object (65, 67, 69); a message read as the property it is evidence of (66); a defect description read as a measurement (63); one ref read as a state (70); a run-to-run number read as a delta (72); a log line present in the passing runs read as the cause (68); a check's presence read as its effect (71); an edge nobody built read as a route (64). A reader who absorbs the family will avoid most of the ten without memorising any: before attaching a claim to a measurement, ask what that measurement could not have seen.
+
+## 63. A filed defect description is the charitable reading, and measuring before fixing shows it is worse
+
+**Rule.** "A FILED DEFECT DESCRIPTION IS THE CHARITABLE READING, AND MEASURING BEFORE FIXING SHOWS IT IS WORSE." Reproduce the defect with the real shape before fixing it and write the measured sentence into the item, not to re-prove that it is red but to find out what red actually says. A description containing "or", "probably", "either ... or" or "says nothing" is its author guessing between possibilities, and that is the moment to run it: "says nothing" is what a missing branch looks like, "says the opposite" is what a wrong comparison looks like, and the two are indistinguishable by reading.
+
+**Incident.** 2026-12-25, main's rule 144 of that day, two instances. The registration gap was filed as "the backend requires only gender, caste, phone and full_name"; measured on current main by removing one field at a time, religion, date of birth, state and district are each already enforced by name, so the true sentence is "the form requires nine fields and the server requires four of the nine and silently accepts the rest", which understated the open fields and overstated the enforced ones in the same sentence. The why-sheet was filed as "either says nothing about community or reports on the legacy exp_caste field"; measured with a member's real shape, castes ["Kamma","Reddy"] and exp_filters "Kamma, Reddy" against candidate "Kamma", it returned not_met with "Candidate community differs from the saved preference", so a member who chose two communities was told the opposite of the truth about a candidate the gate had admitted on that exact match. Both measured sentences changed the fix: the registration test had to start from the minimal 200 payload rather than a bare POST, and the why-sheet fix had to derive from the gate's rule rather than from any single field.
+
+**Check.** A defect item carries the sentence the reproduction produced and the data that produced it, and "says nothing" is replaced by what it says.
+
+**Enforced by:** partly, and the half a test can hold is the measurement rather than the habit. The assertion is the reproduction written as a test with the real shape: for the registration gap, a test that POSTs the minimal payload and requires each of the nine fields to be refused by name; for the why-sheet, a member with two communities and a candidate matching one, requiring the sentence to say it matched. A wrong description then fails as a red instead of standing as a paragraph. What no test holds is whether the measurement happened before the fix or after it.
+
+**Status, 2026-12-25, read against main `a8e3b14`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 64. A task agent can only message main, so "hand it off to the queue lane" is an instruction that cannot be followed
+
+**Rule.** "A TASK AGENT CAN ONLY MESSAGE MAIN. THERE IS NO AGENT-TO-AGENT ROUTE." Check that the edge exists before telling any agent to send something to another agent. A brief's last line is "report to me", never "hand off to X". When a lane finishes, main carries it; when another lane is short of something, it asks main and main fetches it. A workflow that assumes an edge nobody built looks identical to a workflow whose edges are idle.
+
+**Incident.** 2026-12-25, main's rule 145 of that day. Two lanes were told to send their branch head and tree to the queue lane. Both came back saying the platform rejects any agent-message recipient other than main: not a lane refusing work, the transport. Two finished patches sat for three hours with nowhere to go, and main read the queue lane's silence as a lane with nothing to hand over, when the queue lane had been assembling its batch from what it could see in the repository.
+
+**Check.** Every brief names main as the only recipient, and a report that hands something over says what it is and to whom.
+
+**Enforced by:** nothing in this repository, and no test in the tree can hold it, because the transport is the agent platform and not the product. The mechanical form is a lint over outgoing briefs in the agent tooling, failing a message that names any recipient other than main, and no such lint exists. Entry 56 is the nearest thing here, a name that reads as a thing and is not one.
+
+**Status, 2026-12-25, read against main `a8e3b14`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 65. Grep for the thing's name in the code, not for the subject of the todo
+
+**Rule.** "GREP FOR THE THING'S NAME IN THE CODE, NOT FOR THE SUBJECT OF THE TODO." A zero-result grep is evidence about the string that was searched and about nothing else, and the todo title, the branch name and the commit message are descriptions of the work that need not appear in the file. Before concluding something is absent, find the name it actually has, in the patch or in the file the patch touches. A zero does not merely fail to find the thing, it produces a confident sentence saying the thing is not there.
+
+**Incident.** 2026-12-25, main's rule 146 of that day. The queue lane reported that main's workflows contain zero occurrences of "reveal" and therefore the pin that migration 0003 deletes might not exist. The pin is real and it is called MEMBER_COOKIE_SESSIONS; "reveal" is the subject of the todo and sits nowhere near the thing being deleted. Two such negatives in one night would have retired work that was still needed.
+
+**Check.** A claim of absence names the string searched, the path searched and the name the object has in the code.
+
+**Enforced by:** BUILDABLE, narrowly, and it is one pin rather than greps in general: a check that every symbol a migration or patch deletes is still referenced by that name in the tree it deletes from, so migration 0003's MEMBER_COOKIE_SESSIONS is required to exist before the deletion and to be gone after. The general form, that a negative names its string and its scope, is a sentence no test reads. Entry 51 is the neighbour: a name that reads as a thing must resolve to one.
+
+**Status, 2026-12-25, read against main `a8e3b14`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 66. When a batch's own instrument keeps going red, its tests are written against its wording
+
+**Rule.** "WHEN A BATCH'S OWN INSTRUMENT IS WHAT KEEPS GOING RED, THE INSTRUMENT IS NOT BROKEN; ITS TESTS ARE WRITTEN AGAINST ITS WORDING." Assert the property the message is evidence of, not the string the code currently emits. "The capped file is named AND the summary says the run is incomplete AND the two real failures are still listed" survives any rewording; "the output matches this sentence" converts every future improvement of the message into a red, and leaves the next person choosing between reverting a good change and editing a test they did not write.
+
+**Incident.** 2026-12-25, main's rule 147 of that day. Three reds in one gate batch, all three inside the batch's own new instrument rather than in the product. Red 1 was the created-path guard, refusing with exit 2 because PR 855's merge base was missing from a shallow clone so a three-dot diff could not be computed: the guard was correct, since a guard that cannot prove its question refuses rather than passing. Red 2 was a timeout assertion written as a regex on the harness's old sentence after the harness had been changed to say INCOMPLETE and name the capped file, which is what the batch existed to make it do: the test failed while the property held perfectly. Red 3 was a run that concluded CANCELLED, the superseded-by-a-newer-head outcome, which is the exact conflation the batch was written to stop. The instrument was right twice and mislabelled once; the tests were wrong twice. Consequence worth carrying: steps 8 to 10 never ran, so no gate record was written for that tree, and "the other 15 were green" is a sentence that cannot be said without that second clause.
+
+**Check.** An assertion names the property, and a message assertion is rewritten when the message improves rather than the message being reverted.
+
+**Enforced by:** YES, and it is the fix itself rather than a future tool: the property assertions are tests and can be made red by removing the property. Proved on the batch itself, where the timeout assertion was rewritten to the three-part property and the two real failures stayed listed. A static lint forbidding assertions on whole human sentences would be noise, since most message assertions are legitimate; entry 62's family is the same defect one step away.
+
+**Status, 2026-12-25, read against main `a8e3b14`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 67. A sha256 prefix is not a commit id, and a search that cannot find the thing is not evidence that it is absent
+
+**Rule.** "A SHA256 PREFIX IS NOT A COMMIT ID, AND A SEARCH THAT CANNOT FIND THE THING IS NOT EVIDENCE THAT IT IS ABSENT." An empty result is evidence about the search. It becomes evidence about the world only when the search could have found the thing, so the sentence after a miss is "I cannot find it by these strings", not "it is not there". Before concluding absence, list the candidate files and read the ones whose names plausibly match.
+
+**Incident.** 2026-12-25, main's rule 148 of that day. The audit-trail patch was reported missing from both main's environment and the queue lane's on the strength of two greps, one for b5baa9e4 across main's downloads and one for account_hidden across the same, both empty. The file had been sitting in /downloads the whole time as deletion-records-who-on-02437132-af1dc417.patch. b5baa9e4 is the patch's own SHA256 prefix, so no file is named after it and no filename search could have found it; account_hidden is inside the patch's diff, whose added lines carry a + prefix, so a bare-token grep misses it. The name was descriptive and the hash was what main had instead of looking.
+
+**Check.** A claim of absence names the strings searched, the paths searched, and what result the search would have produced had the thing been there.
+
+**Enforced by:** NO for the inference, which is what the rule is about, and two narrow checks are buildable without touching it: a report that names a path must resolve that path to a file before it goes out (entry 56's neighbour), and a hash-shaped string must never be used as a filename query, since no file is named after its own hash. Both live in the sender's tooling and neither exists.
+
+**Status, 2026-12-25, read against main `a8e3b14`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 68. The tree diff is the evidence that a red is environmental, and log noise is never it
+
+**Rule.** "THE TREE DIFF IS THE EVIDENCE THAT A RED IS ENVIRONMENTAL, AND LOG NOISE IS NEVER IT." What settles whether a red belongs to a batch is a comparison of two trees: the failing head against the head that ran the same job green. A signal present in both the failure and the successes is not a signal for the failure, however loud and adjacent it is. One green on the previous tree plus a one-file diff justifies exactly one re-run and no fix; a second failure at the same line is a trace to read, not a third re-run.
+
+**Incident.** 2026-12-25, main's rule 149 of that day. A gate went red on a browser shard at `frontend/tests/register-summary-links.spec.ts:324`, an alert filtered on `[data-summary-field]` not found within 10 seconds after submitting an empty register form. The tree difference between the head that ran the shard green and this one is exactly one file, `scripts/run-backend-scripts.test.mjs`, a backend test that touches no register page and no browser spec, which is decisive in a way no log can be. What looked like evidence and was not: ECONNREFUSED appears 264 to 1,972 times per shard, including the shards that passed. Two things that were also not evidence: the shard report says "flaky: 0" while `frontend/playwright.config.ts:58` sets `retries: 0`, so flakiness was never tested rather than shown absent, and the second failed job was an aggregator whose own log said "shards: failure / axe: success", so one real failure was being counted as two. The spec's own title, "the summary heading wording is pinned", is entry 66's shape waiting for another day.
+
+**Check.** A red called environmental names the two heads compared, the changed-file set between them, and the paths the failing job exercises; "flaky: 0" is never quoted from a config whose retries are 0.
+
+**Enforced by:** BUILDABLE and narrow: a job that, on a shard failure, computes the changed files between the failing head and the last head that ran that shard green and reports whether the failing spec's paths are untouched, and a check that a report claiming flakiness requires `retries > 0` in the config that produced it. Neither is in the tree. Which of two explanations a red supports stays with the reader.
+
+**Status, 2026-12-25, read against main `a8e3b14`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 69. A tool that cannot reach something is not evidence that the thing is absent
+
+**Rule.** "A TOOL THAT CANNOT REACH SOMETHING IS NOT EVIDENCE THAT THE THING IS ABSENT." Before writing "there is nothing there", ask what result the instrument would have produced had the thing been there. If the answer is "nothing, because the name is wrong", "nothing, because no file is named that", or "nothing, because the click never landed", the zero is about the instrument and not about the object. A false negative costs more than a false positive here, because a false positive gets checked and a false negative gets believed.
+
+**Incident.** 2026-12-25, main's rule 150 of that day, the fourth instance in one night. The merge lane reported twice that a gate record could not be read and concluded the step had rendered with no log. The step row in the accessibility tree carries no ref, so clicking by ref could not reach it; scrolling the label into view and clicking the row by coordinates opened it, and the record was there with its tree and its job count. The other three that night: a grep for "reveal" read as "the pin does not exist" when the pin is MEMBER_COOKIE_SESSIONS (entry 65); a downloads search for b5baa9e4 read as "the patch is in neither of our hands" when the file was there under a descriptive name (entry 67); and a 30-second check for a defect that came back clean and was read as "it does not reproduce" when the check had been looking in the wrong place.
+
+**Check.** A negative names the instrument, what it asked, and what it would have returned had the object been present.
+
+**Enforced by:** YES, narrowly: a reader of a gate record must distinguish "could not open the row" from "opened it and it was empty", and fail loudly on the first instead of reporting the second. That belongs in the browser reader that opens the row, which is fleet tooling outside this tree, while the record's presence for a tree is `scripts/gate-record.mjs`'s job and exists. The inference from an unreachable tool to an absent object is not testable, and entry 67 is the same rule one layer down.
+
+**Status, 2026-12-25, read against main `a8e3b14`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 70. A ref read right after a push is a coin flip, and "not found" from one endpoint is not an absent object
+
+**Rule.** "A REF READ TAKEN IMMEDIATELY AFTER A PUSH IS NOT A MEASUREMENT, AND A 404 FROM ONE ENDPOINT IS NOT AN ABSENT OBJECT." Re-read the ref and require it to agree with the commit before acting on it; if the two disagree, wait and read again rather than choosing between them. A "not found" sentence carries the endpoint and the sha length that produced it, because a correct object can return one when the question was shaped slightly wrong.
+
+**Incident.** 2026-12-25, main's rule 151 of that day. The main ref answered 3ff27891 a second before it answered a8e3b143, on the same endpoint with nothing else changed between the calls, so either answer was available in the same second and the one that came back first was the old one. Separately, `/git/commits/<short sha>` answered "not found" three times in a row while `/commits/<short sha>` answered with the full file list for the same object, and the resolution was passing the full 40-character sha to the first endpoint. Fifth instance that night of a negative produced by a slightly wrong question, and the reason it cost minutes rather than hours is that each was re-measured instead of defended.
+
+**Check.** A ref read says when it was taken and is re-read until it agrees with the commit; a "not found" names the endpoint and the sha it was given.
+
+**Enforced by:** YES, and it is cheap: a push-and-verify step that polls the ref until it equals the pushed sha under a bounded wait, and a lint that API calls in scripts carry full 40-character shas. Neither is in the tree, and the verification half is a five-line loop, which is why "buildable" here means someone has to write five lines rather than design a tool.
+
+**Status, 2026-12-25, read against main `a8e3b14`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 71. A check that is not wired to the action it guards is not a check
+
+**Rule.** "A CHECK THAT IS NOT WIRED TO THE ACTION IT GUARDS IS NOT A CHECK." The guard and the thing it guards are one command, with the action conditional on the check: `check && action`, or an `if`. A check on one line and its action on the next is a check whose refusal is advisory, however correct its verdict. When a guard is added, the thing to verify is not that it detects the bad case, it is that the bad case cannot proceed past it. A detector that only prints is a detector that only prints.
+
+**Incident.** 2026-12-25, main's rule 152 of that day. An update went to Cherry containing a Telugu-script word, against his absolute rule that the romanized form is the only form. The checker worked perfectly: it printed "REFUSE telugu script" and named the offending token. The send happened anyway, because the command was written as two lines, the checker on one and the send on the next, so the checker's non-zero exit gated nothing. The guard was correct, was consulted, said no, and the thing it guards happened regardless. It is the same defect as a step that exists and does not run, a test that passes with its fix removed, and a manifest entry in one list and not the other: a guard whose presence was mistaken for its effect, in the cheapest possible form.
+
+**Check.** The action cannot run unless the check exits zero, and that is visible in one command rather than inferred from adjacency.
+
+**Enforced by:** YES, and this is the clearest of the ten. A wrapper whose send is conditional on the checker's exit, plus a self-test that runs the wrapper with the send replaced by a recorder against a Telugu-script body and requires that nothing was recorded. The static half is a lint failing any script where a known checker and the action it guards are separate statements. Neither exists in the tree; both are small, and the self-test is the half that matters because it tests the wiring rather than the verdict.
+
+**Status, 2026-12-25, read against main `a8e3b14`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 72. A number inside the run-to-run spread is not an improvement, and saying so is the work
+
+**Rule.** "A NUMBER INSIDE THE RUN-TO-RUN SPREAD IS NOT AN IMPROVEMENT, AND SAYING SO IS THE WORK." An improvement is a difference larger than the instrument's own variation, taken against a baseline measured under the same conditions, and when two methods disagree the controlled one outranks the cross-night one. A number that is reported as progress and is inside the noise becomes a reason to stop looking, and is contradicted the next time the conditions are worse.
+
+**Incident.** 2026-12-25, main's rule 153 of that day. The speed lane measured LCP median 4,066ms against a 4,388ms baseline, which is 320ms better, and refused to call it an improvement because the four runs spread from 3,560 to 4,608ms. The same lane then found a change that did look real, the clip mounting 300 to 550ms earlier and finishing 500ms earlier than the baseline, and ruled against its own finding: that baseline is a different release measured on a different night, and the lane's own earlier controlled two-tree comparison of 7ae5462a against 5d9cb96f, built and served side by side, showed no clip difference at all, so it called the shape network conditions. The same report carried the day's fifth negative-result instance, an earlier reading of zero on /en that was a Telugu-only grep rather than a defect (entry 69).
+
+**Check.** An improvement names the run count, the spread and the conditions on both sides; a delta inside the spread is reported as no measurement; a cross-night comparison never overrules a controlled one.
+
+**Enforced by:** YES, and the arithmetic is trivial, which is why the missing part is a decision rather than a tool: a delta script that takes both sides' runs, prints the count and the range beside every number, and refuses the word improvement when the delta is smaller than the observed spread. `scripts/` holds the perf harness the lane used and no such refusal. The second half, that a controlled comparison outranks a cross-night one, is a ranking a report can state and a test cannot see.
+
+**Status, 2026-12-25, read against main `a8e3b14`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
