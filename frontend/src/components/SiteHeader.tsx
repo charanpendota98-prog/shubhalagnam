@@ -131,7 +131,7 @@ export default function SiteHeader() {
   // A local ref on the button, handed to the provider in an effect: the launcher's element is
   // never read during render (react-hooks/refs), only registered so the panel can return focus
   // to it when it closes.
-  const helpButtonRef = useRef<HTMLButtonElement | null>(null);
+  const helpButtonRef = useRef<HTMLAnchorElement | null>(null);
   const registerLauncher = support?.setLauncher;
   useEffect(() => {
     registerLauncher?.(helpButtonRef.current);
@@ -515,16 +515,26 @@ export default function SiteHeader() {
               scrolling to the bottom of the page. The button renders from the first client
               render and only a definite "off" from /api/support-bot/config hides it. */}
           {support?.available && (
-            <button
-              type="button"
+            /* An anchor, not a button, so the control exists before React does. A tap that
+               lands before hydration follows href to /help, which is a real 200 page; once
+               hydration is in, the click opens the panel instead. A button here meant the
+               pre-hydration tap ran no handler at all and did nothing, which is the worst
+               answer for the one control a visitor reaches for when something has gone wrong.
+               Measured on 7ae5462a at 390: the first tap was swallowed and a second one was
+               needed. No disabled state and no second-tap instruction: the fallback is a page. */
+            <a
+              href="/help"
               ref={helpButtonRef}
-              onClick={() => support.setOpen(true)}
+              onClick={(event) => {
+                event.preventDefault();
+                support.setOpen(true);
+              }}
               aria-label={te ? "హెల్ప్ chat తెరవండి" : "Open help chat"}
               className="header-auth-pill focus-brand inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-maroon/25 px-2 text-[13px] font-bold text-maroon hover:bg-maroon-soft transition"
             >
               <HelpCircle className="w-[15px] h-[15px]" strokeWidth={2.25} aria-hidden="true" />
               <span className="hidden min-[1366px]:inline">{te ? "సహాయం" : "Help"}</span>
-            </button>
+            </a>
           )}
           {/* One language control at every width: the labelled toggle. Its two
               buttons each carry the accessible name of the language they select
