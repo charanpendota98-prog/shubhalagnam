@@ -960,6 +960,49 @@ export const CHRISTIAN_COMMUNITIES_DETAILED: CasteInfo[] = [
   subcastes: sortUniqueOptions(community.subcastes),
 })).sort((a, b) => a.en.localeCompare(b.en, "en", { sensitivity: "base" }));
 /** Denominations Telugu Christian families name as their own. */
+/* What the denomination field prints in Telugu, per value the register offers.
+ *
+ * Sourced 25 December 2026 from published Telugu usage, not from a speaker: Telugu
+ * Wikipedia (తెలుగు క్రైస్తవులు and the denomination articles), Telugu press (ABP Desam,
+ * TV9 Telugu, Andhra Jyothy, Praja Vani, Namitha News) and the church bodies' own Telugu
+ * names. The rule for each is the one this file already uses: the everyday form a Telugu
+ * Christian reads, never a transliteration of the English spelling.
+ *
+ * Four of the twelve are not plain names and say so in DENOMINATION_NOTES:
+ * - Born Again stays in Latin on usage, not on kind: Telugu Christians say it in English,
+ *   so the Latin form is the spoken form. It is not an English word left untranslated -
+ *   docs/telugu-vocabulary.json, the decided rule, writes a common English term in Telugu
+ *   script, and applied here that would print "బార్న్ ఎగైన్", which nobody says.
+ * - Brethren is provisional: బ్రదరన్ is what the movement's own Telugu pages print and
+ *   nothing else does, so it is marked rather than settled.
+ * - Seventh-day Adventist takes the fuller form, with the spaces around Wikipedia's
+ *   hyphen closed up (spacing only, not a join). The newspaper variant is recorded.
+ * - Other denomination is a catch-all, not a denomination, and reads as one in Telugu.
+ */
+export const DENOMINATION_TELUGU: Record<string, string> = {
+  "Baptist": "బాప్టిస్ట్",
+  "Born Again": "Born Again",
+  "Brethren": "బ్రదరన్",
+  "Church of God": "చర్చ్ ఆఫ్ గాడ్",
+  "CSI": "సీఎస్ఐ",
+  "Lutheran (AELC)": "ఆంధ్ర ఎవాంజెలికల్ లూథరన్ చర్చి",
+  "Methodist": "మెథడిస్ట్",
+  "Other denomination": "ఇతర చర్చి",
+  "Pentecostal": "పెంటెకోస్టల్",
+  "Roman Catholic": "రోమన్ కాథలిక్",
+  "Salvation Army": "సాల్వేషన్ ఆర్మీ",
+  "Seventh-day Adventist": "సెవెన్త్ డే అడ్వెంటిస్ట్ చర్చి",
+};
+
+/* The note beside a name, never inside it. Same rule as CASTE_NAMES.provisional_notes:
+   an annotation inside a Telugu value is one spread away from rendering to a member. */
+export const DENOMINATION_NOTES: Record<string, string> = {
+  "Born Again": "Telugu Christians say it in English, so the Latin form is the spoken form; the vocabulary rule would otherwise write it బార్న్ ఎగైన్",
+  "Brethren": "provisional: only the movement's own Telugu pages print బ్రదరన్; no encyclopedia or newspaper does",
+  "Seventh-day Adventist": "Telugu Wikipedia prints సెవెన్త్ - డే అడ్వెంటిస్ట్ చర్చి; the spaces around the hyphen are closed up here. Praja Vani, 7 Dec 2026, prints the shorter సెవెంత్ డే చర్చి",
+  "Other denomination": "a catch-all, not a denomination; ఇతర చర్చి says 'some other church'",
+};
+
 export const CHRISTIAN_DENOMINATIONS: string[] = sortUniqueOptions([
   "Baptist", "Born Again", "Brethren", "Church of God", "CSI", "Lutheran (AELC)",
   "Methodist", "Other denomination", "Pentecostal", "Roman Catholic",

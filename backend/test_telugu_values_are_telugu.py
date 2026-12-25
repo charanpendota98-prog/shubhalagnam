@@ -90,6 +90,31 @@ check('Khan' not in offered,
 for canonical in ('Mughal', 'Sheikh', 'Syed'):
     check(canonical in muslim, '%r is missing as a Muslim community row' % canonical)
 
+# ---- 3. the denomination map covers the field, and the four flagged rows say why ----
+denoms = re.search(r'CHRISTIAN_DENOMINATIONS:\s*string\[\]\s*=\s*sortUniqueOptions\(\[([^\]]*)\]\)', td, re.S)
+offered_denominations = re.findall(r'"([^"]+)"', denoms.group(1)) if denoms else []
+check(len(offered_denominations) == 12, 'the denomination list holds %d values, expected 12' % len(offered_denominations))
+
+tel = re.search(r'DENOMINATION_TELUGU:\s*Record<string, string> = \{(.*?)\n\};', td, re.S)
+check(tel is not None, 'DENOMINATION_TELUGU is missing')
+denom_telugu = dict(quoted_pairs(tel.group(1))) if tel else {}
+for value in offered_denominations:
+    check(value in denom_telugu, 'the denomination %r has no Telugu entry, so it would print English' % value)
+for value, label in denom_telugu.items():
+    if TELUGU.search(label):
+        check(ANNOTATION_SEPARATOR not in label,
+              'DENOMINATION_TELUGU[%r] carries an annotation separator: %r' % (value, label))
+        check(not ENGLISH_WORD.search(label),
+              'DENOMINATION_TELUGU[%r] carries an English word inside a Telugu value: %r' % (value, label))
+check(denom_telugu.get('Born Again') == 'Born Again',
+      "'Born Again' should stay in Latin: Telugu Christians say it in English, so the Latin form is the spoken form - docs/telugu-vocabulary.json, the decided rule, would otherwise write it బార్న్ ఎగైన్, which nobody says")
+
+notes_block = re.search(r'DENOMINATION_NOTES:\s*Record<string, string> = \{(.*?)\n\};', td, re.S)
+check(notes_block is not None, 'DENOMINATION_NOTES is missing')
+denom_notes = dict(quoted_pairs(notes_block.group(1))) if notes_block else {}
+for flagged in ('Born Again', 'Brethren', 'Seventh-day Adventist', 'Other denomination'):
+    check(flagged in denom_notes, 'the flagged denomination %r has no note saying what it is' % flagged)
+
 print('%d checks, %d failed' % (CHECKS[0], len(FAILS)))
 for failure in FAILS:
     print('  FAIL:', failure)

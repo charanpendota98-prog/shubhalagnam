@@ -45,6 +45,7 @@ import {
   BLOOD_GROUPS,
   BODY_TYPES,
   CASTE_SUBCASTES,
+  DENOMINATION_TELUGU,
   CASTE_TELUGU,
   CHILDREN_OPTIONS,
   COMMUNITIES_BY_RELIGION,
@@ -2944,6 +2945,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     options={subcasteOpts}
                     value={f.sub_caste}
                     onChange={setSubcaste}
+                    teMap={String(f.religion || "") === "Christian" ? DENOMINATION_TELUGU : undefined}
                     placeholder={community.subPlaceholder}
                     hint={subcasteLoading ? "ఉపకులాల జాబితా లోడ్ అవుతోంది…" : subcasteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే ఇతర / మీరే రాసుకున్నది ఎంచుకోండి." : "జాబితాలో సరైన పేరు లేకపోతే ఇతర / మీరే రాసుకున్నది ఎంచుకోండి."}
                   />
@@ -3531,6 +3533,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                           options={subcasteOpts}
                           value={f.sub_caste}
                           onChange={setSubcaste}
+                          teMap={String(f.religion || "") === "Christian" ? DENOMINATION_TELUGU : undefined}
                           placeholder={community.subPlaceholder}
                           hint={subcasteLoading ? "ఉపకులాల జాబితా లోడ్ అవుతోంది…" : subcasteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే ఇతర / మీరే రాసుకున్నది ఎంచుకోండి." : "జాబితాలో సరైన పేరు లేకపోతే ఇతర / మీరే రాసుకున్నది ఎంచుకోండి."}
                         />
