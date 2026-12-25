@@ -41,11 +41,41 @@ asks. `mv-postflip-pages.py` needs a served build, so it is the most expensive o
 | `mv-build-capped.sh` | 10 | runs a build inside `mvbuild.slice` so it cannot starve the live site |
 | `mv-unit-alert-pending.sh` | 34 | lists recorded unit failures nobody has acknowledged; exit 1 when there are any |
 | `mv-unit-alert.sh` | 57 | records a failed systemd unit where it survives journal rotation |
-| `mv-backup-watchdog.sh` | 84 | proves the scheduled backup happened, rather than that the timer is configured |
+| `mv-backup-watchdog.sh` | 508 | proves the archive was made, that what was made has left the machine, and that the alert record has been read - **now in this repo, see below** |
 
 Cost: same as tier 1, plus they need their report directory to exist. The watchdog is the one with a
-known defect behind it: its closed-pipe failure is live and intermittent (2 in 31 runs on 22-23 Dec),
-patched and not yet installed.
+known defect behind it: its closed-pipe failure was live and intermittent (2 in 31 runs on 22-23 Dec),
+patched and installed 2026-12-22.
+
+### Closed 2026-12-25: `mv-backup-watchdog.sh`
+
+The watchdog was box-only, which meant nobody could say which bytes were installed without logging into
+the box - and it had already been rebuilt in place twice. It is now in this repo:
+
+    deploy/host/mv-backup-watchdog.sh                      the script, installs to /home/ubuntu/bin/
+    deploy/host/mv-backup-watchdog.installed-ce7b8ef5.sh   the bytes installed before this change,
+                                                           verbatim: the rollback, and the red side
+                                                           of the tests
+    deploy/host/test_mv-backup-watchdog.sh                 44 fixture checks, red then green
+
+The rollback file is the box's own copy, extracted from `data-20261225T041514Z.tar.gz.enc` (`host/bin`),
+sha256 `ce7b8ef591015153a23d83934dacc24551ee7111cad7115dff63cf52bf08cf6b`, 220 lines. It is not a
+candidate that was never installed: a rollback to one of those is not a rollback.
+
+What the new version changes, and nothing in the installed copy was taken away: the carry limit
+150 -> 90 minutes (archives are hourly, so the old limit tolerated two missed carries before speaking);
+the box's archives compared to the carried set by name, so an archive behind a fresh stamp is still
+found; the archive-age limit 405 -> 150 minutes, which was six missed hourly archives; a catch-up line
+that reports the gap it closed; and the epoch rule below.
+
+The carry log the comparison reads is written by the carrier, not by this script: a header
+`# epoch <utc> <archive-name>` written once and never rewritten, then one `<utc> <archive-name>` line per
+carried archive, appended. Anything created at or before the epoch is UNKNOWN - not counted as behind
+and not counted as carried - because the log is not backfilled and the box keeps about 96 archives. The
+health file carries `carried_set_epoch` beside `carried_set_source`, so a zero cannot be read as
+"everything since the beginning is carried". Without a log the check falls back to the stamp, says so in
+`carried_set_source`, and `backlog_scope` states what that comparison can and cannot see. With no stamp
+at all the backlog fields say `not_run` rather than a clean zero.
 
 ## Tier 3 - they change the live box. A guarded install and a rehearsal each
 
