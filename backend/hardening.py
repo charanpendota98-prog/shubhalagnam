@@ -604,6 +604,29 @@ def client_ip(request: Request) -> str:
         return "unknown"
 
 
+def network_limit_messages(retry_after: int, subject_en: str = "requests",
+                           subject_te: str = "రిక్వెస్ట్‌లు") -> Dict[str, str]:
+    """The 429 sentence for a bucket keyed on the client ADDRESS.
+
+    One public IPv4 is shared in India: a family, an office, a hostel, and every
+    subscriber a carrier's CGNAT puts behind the same address. The reader may have
+    made one request while someone else on that address spent the budget, so the
+    sentence says the limit is shared, the same shape as the registration quota's
+    "from this network this hour", instead of telling the reader they were the one
+    going too fast. Only an address-keyed bucket may use it: viewer_rate_limit_hit()
+    is keyed on the member and is not shared, so it must not borrow this sentence.
+    """
+    seconds = int(retry_after)
+    return {
+        "message_en": (f"Too many {subject_en} from this network right now. This limit is shared by "
+                       f"everyone on the same internet connection, so someone else may have used it. "
+                       f"Try again in {seconds} seconds."),
+        "message_telugu": (f"ఈ నెట్‌వర్క్ నుంచి ఇప్పుడు {subject_te} చాలా ఎక్కువగా వెళ్తున్నాయి. "
+                           f"ఈ పరిమితి ఒకే ఇంటర్నెట్ కనెక్షన్ వాడే అందరికీ కలిపి ఉంటుంది. "
+                           f"మీరు కాకుండా మరొకరు వాడి ఉండొచ్చు. {seconds} సెకన్ల తర్వాత మళ్లీ ప్రయత్నించండి."),
+    }
+
+
 def rate_limit_hit(request: Request, extra_key: str = "") -> Optional[Dict[str, Any]]:
     """Sliding window. Limit cross అయితే dict return (caller 429 isthadu), else None."""
     if RL_DISABLED or dev_mode():
@@ -643,7 +666,7 @@ def rate_limit_hit(request: Request, extra_key: str = "") -> Optional[Dict[str, 
             ABUSE["rate_limit_by_route"][rule_key] = ABUSE["rate_limit_by_route"].get(rule_key, 0) + 1
             abuse_log("rate_limit", f"{request.method} {safe_request_path(request)}", {"ip": identity, "retry_after": retry})
             return {"limit": max_hits, "window_seconds": window, "retry_after": retry,
-                    "message_telugu": f"చాలా fast గా try చేస్తున్నారు — {retry} sec తర్వాత మళ్లీ try చెయ్యండి"}
+                    **network_limit_messages(retry)}
         bucket.append(now)
     return None
 
@@ -1012,9 +1035,17 @@ def apply_security_headers(headers) -> None:
 
 
 def too_many(limit_info: Dict[str, Any]) -> JSONResponse:
+    """The one 429 body. Whatever the limiter decided travels in limit_info.
+
+    A limiter that knows why it refused adds message_en and message_telugu, and the
+    client shows the sentence in the member's language. Without message_en an English
+    member was shown the bare error code (rate_limited) as the sentence, which says
+    nothing about what happened or what to do.
+    """
     return JSONResponse(status_code=429, content={
         "success": False, "error": "rate_limited", **limit_info,
-        "help_telugu": "Anti-spam protection — కొంచెం ఆగి మళ్లీ try చెయ్యండి."},
+        "help_telugu": "స్పామ్ ఆపడానికి ఇది పెట్టాం — కొంచెం ఆగి మళ్లీ ప్రయత్నించండి.",
+        "help_en": "This is anti-spam protection. Wait a moment and try again."},
         headers={"Retry-After": str(limit_info.get("retry_after", 60))})
 
 

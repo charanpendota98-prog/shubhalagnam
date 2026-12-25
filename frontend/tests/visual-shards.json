@@ -7,7 +7,7 @@
   "files_measured": 217,
   "total_seconds": 4171,
   "overhead_seconds_per_shard": 150,
-  "note": "declared_seconds below is the sum of its bucket's file seconds. The browser-qa balance check reads those numbers and fails if one shard's declared total is more than 2x another's - deterministic, and a rebalanced manifest passes by construction rather than by whatever the runners did that night."
+  "note": "declared_seconds below is the sum of its bucket's file seconds. The browser-qa balance check reads those numbers and fails if one shard's declared total is more than 2x another's - deterministic, and a rebalanced manifest passes by construction rather than by whatever the runners did that night. One entry is an estimate rather than a measurement: api-code-vs-name.spec.ts is set to 0.0 from api-localized-errors.spec.ts, its neighbour in bucket 8 and the same shape (pure apiDisplayMessage calls, no page), which measured 0.0 in run 51602447277; replace it at the next run that measures every file."
  },
  "file_seconds": {
   "a11y.spec.ts": 16.3,
@@ -23,6 +23,7 @@
   "announce-loaded-matches.spec.ts": 19.3,
   "announce-loaded-safety.spec.ts": 2.2,
   "announce-loaded-spotlight.spec.ts": 4.9,
+  "api-code-vs-name.spec.ts": 0.0,
   "api-error-caller-locales.spec.ts": 10.4,
   "api-localized-errors.spec.ts": 0.0,
   "appeal-resolution-feedback.spec.ts": 10.0,
@@ -446,6 +447,7 @@
   "8": [
    "account-content-icons.spec.ts",
    "api-localized-errors.spec.ts",
+   "api-code-vs-name.spec.ts",
    "biodata-religion-output.spec.ts",
    "campaign-response-integrity.spec.ts",
    "community-landing-copy.spec.ts",

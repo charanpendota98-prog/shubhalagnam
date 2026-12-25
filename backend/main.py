@@ -125,7 +125,7 @@ from hardening import (
     ADMIN_KEY as TSAP_ADMIN_KEY, NAME_RE, PHONE_RE, dev_mode,
     TOKEN_VERSIONS_PATH, TOKEN_TTL_SECONDS, MEMBER_COOKIE_SESSIONS, MEMBER_SESSION_COOKIE, PRODUCTION,
     MEMBER_CSRF_COOKIE, member_cookie_is_used, member_csrf_valid, CLOSED_SCOPE,
-    SEARCH_READ_LIMITS,
+    SEARCH_READ_LIMITS, network_limit_messages,
 )
 import production_gates as PRODUCTION_GATES
 import auth_policy as AUTH_POLICY
@@ -5784,9 +5784,7 @@ def _search_rate_limit(request: Optional[Request], signed_in: bool) -> Optional[
                 "limit": cap,
                 "window_seconds": int(window),
                 "retry_after": retry,
-                "message_telugu": (
-                    f"చాలా fast గా search చేస్తున్నారు — {retry} sec తర్వాత మళ్లీ try చెయ్యండి"
-                ),
+                **network_limit_messages(retry),
             }
         bucket.append(now)
         _SEARCH_RL[ip] = bucket
@@ -12324,18 +12322,37 @@ _ADD_EMAIL_LOCK = threading.Lock()     # add-email: check, send and bind are one
 _EMAIL_VERIFY_LOCK = threading.Lock()  # code consume is atomic (single-use under concurrency)
 
 
-def _email_ip_allow(ip: str, limit: int = 10) -> bool:
-    """Per-IP bound: max `limit` email-auth calls per hour (in-memory, single process)."""
+def _email_ip_limit(ip: str, limit: int = 10, window_seconds: int = 3600) -> Optional[Dict[str, Any]]:
+    """Per-IP bound: max `limit` email-auth calls per window (in-memory, single process).
+
+    Returns the 429 envelope when the address has spent its budget and None when the
+    call is allowed (and counts it). The bucket is keyed on the client address, which
+    in India is usually shared, so the envelope carries the shared-network sentence
+    and the numbers behind it: the limit, the window, and how long to wait. It used to
+    return a bare bool and the caller answered with one Telugu line, so the member was
+    given no wait and no window, and an English member was given nothing at all.
+    """
     now = datetime.utcnow()
-    cutoff = (now - timedelta(hours=1)).isoformat()
+    cutoff = (now - timedelta(seconds=window_seconds)).isoformat()
     with _EMAIL_IP_LOCK:
         hits = [t for t in _EMAIL_IP_HITS.get(ip, []) if t > cutoff]
         if len(hits) >= limit:
             _EMAIL_IP_HITS[ip] = hits
-            return False
+            retry = max(1, int(window_seconds - (now - datetime.fromisoformat(hits[0])).total_seconds()) + 1)
+            return {"limit": limit, "window_seconds": window_seconds, "retry_after": retry,
+                    "reason": "EMAIL_IP_LIMIT",
+                    **network_limit_messages(retry, "email code requests", "ఈమెయిల్ కోడ్ కోసం రిక్వెస్ట్‌లు")}
         hits.append(now.isoformat())
         _EMAIL_IP_HITS[ip] = hits
-        return True
+        return None
+
+
+def _email_ip_guard(ip: str) -> None:
+    """Raise the address-keyed 429 with the same numbers and headers as the rest."""
+    limited = _email_ip_limit(ip)
+    if limited:
+        raise HTTPException(429, detail=limited,
+                            headers={"Retry-After": str(limited["retry_after"])})
 
 
 def _email_daily_allow() -> None:
@@ -12477,8 +12494,7 @@ def send_verify_email(payload: dict, request: Request):
     """(Re)send the email verification code. Fresh password re-auth REQUIRED —
     email binding must never ride on a session alone (session-forgery guard)."""
     ip = client_ip(request)  # F2: honor TRUSTED_PROXY_CIDRS; bare client.host buckets all users behind Caddy
-    if not _email_ip_allow(ip):
-        raise HTTPException(429, "చాలా సార్లు ప్రయత్నించారు — 1 గంట ఆగి మళ్లీ ప్రయత్నించండి")
+    _email_ip_guard(ip)
     d = payload or {}
     tsap_id = str(d.get("tsap_id", "")).strip().upper()
     password = str(d.get("password", ""))
@@ -12509,8 +12525,7 @@ def add_email(payload: dict, request: Request):
     action. Until the code is verified the email is stored unverified, so it never grants
     email login or password recovery (_email_user needs email_verified)."""
     ip = client_ip(request)
-    if not _email_ip_allow(ip):
-        raise HTTPException(429, "చాలా సార్లు ప్రయత్నించారు — 1 గంట ఆగి మళ్లీ ప్రయత్నించండి")
+    _email_ip_guard(ip)
     d = payload or {}
     tsap_id = str(d.get("tsap_id", "")).strip().upper()
     password = str(d.get("password", ""))
@@ -12566,8 +12581,7 @@ def add_email(payload: dict, request: Request):
 def verify_email(payload: dict, request: Request):
     """Mark the account email verified with the emailed 8-digit code."""
     ip = client_ip(request)  # F2: honor TRUSTED_PROXY_CIDRS; bare client.host buckets all users behind Caddy
-    if not _email_ip_allow(ip):
-        raise HTTPException(429, "చాలా సార్లు ప్రయత్నించారు — 1 గంట ఆగి మళ్లీ ప్రయత్నించండి")
+    _email_ip_guard(ip)
     d = payload or {}
     tsap_id = str(d.get("tsap_id", "")).strip().upper()
     code = str(d.get("code", "")).strip()
@@ -12605,8 +12619,7 @@ def forgot_email(payload: dict, request: Request):
     """Start password recovery via a VERIFIED email. Always a generic response —
     never reveals whether the email belongs to an account."""
     ip = client_ip(request)  # F2: honor TRUSTED_PROXY_CIDRS; bare client.host buckets all users behind Caddy
-    if not _email_ip_allow(ip):
-        raise HTTPException(429, "చాలా సార్లు ప్రయత్నించారు — 1 గంట ఆగి మళ్లీ ప్రయత్నించండి")
+    _email_ip_guard(ip)
     d = payload or {}
     addr = str(d.get("email", "")).strip().lower()
     if not addr or not _EMAIL_RE.fullmatch(addr):
@@ -12624,8 +12637,7 @@ def reset_email(payload: dict, response: Response, request: Request):
     """Complete password recovery via verified email. Mirrors the phone OTP reset:
     fresh hash, every prior token revoked, new session issued."""
     ip = client_ip(request)  # F2: honor TRUSTED_PROXY_CIDRS; bare client.host buckets all users behind Caddy
-    if not _email_ip_allow(ip):
-        raise HTTPException(429, "చాలా సార్లు ప్రయత్నించారు — 1 గంట ఆగి మళ్లీ ప్రయత్నించండి")
+    _email_ip_guard(ip)
     d = payload or {}
     addr = str(d.get("email", "")).strip().lower()
     code = str(d.get("code", "")).strip()

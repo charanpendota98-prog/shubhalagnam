@@ -28,6 +28,25 @@ function cleanEnglishCandidate(value: unknown): string {
   return text;
 }
 
+// A machine code is not a message, but shape alone does not tell a code from a name:
+// ISOLATED_HINDU_GOTHRAM and Sai_Krishna are member data that read as CODE_WORDS, and
+// this test applied to them turned a Gothram into "Not available in English" on the
+// biodata canvas and in the shared image. So it is applied ONLY to the payload keys
+// that can carry a bare code (error, detail, reason, message), never to the explicit
+// human fields (message_en, error_en, detail_en, ack_en, help_en): a caller that puts
+// text in message_en is passing a sentence, and an explicit sentence is text.
+const MACHINE_CODE = /^[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+$/;
+
+function isMachineCode(text: string): boolean {
+  return MACHINE_CODE.test(text.trim());
+}
+
+/** A code key's value, accepted only when it is a sentence rather than a code. */
+function codeKeyText(value: unknown): string {
+  const text = cleanEnglishCandidate(value);
+  return text && !isMachineCode(text) ? text : "";
+}
+
 export function apiDisplayMessage(payload: unknown, telugu: boolean, fallback = ""): string {
   const record = payload && typeof payload === "object" && !Array.isArray(payload)
     ? payload as Record<string, unknown>
@@ -35,9 +54,13 @@ export function apiDisplayMessage(payload: unknown, telugu: boolean, fallback = 
   const candidates = telugu
     ? [record?.message_telugu, record?.message_te, record?.detail_te, record?.error_te, record?.detail, record?.error, record?.message, payload]
     : [record?.message_en, record?.error_en, record?.detail_en, record?.ack_en, record?.message, record?.detail, record?.error, record?.reason, payload];
+  // The code-bearing keys, by position. Everything before them is an explicit human
+  // field and is taken as written.
+  const codeKeys = telugu ? [] : [4, 5, 6, 7];
   for (const [index, candidate] of candidates.entries()) {
     if (typeof candidate === "string" && candidate.trim()) {
       const text = candidate.trim();
+      if (codeKeys.includes(index) && isMachineCode(text)) continue;
       // Explicit Telugu fields may contain useful names such as QR or UTR.
       // Unlabelled legacy text must be Telugu-only, not a mixed/English error.
       if (telugu ? TELUGU_SCRIPT.test(text) && (index < 4 || !/[A-Za-z]/.test(text)) : !hasUntranslatedTelugu(text)) return text;
@@ -47,7 +70,15 @@ export function apiDisplayMessage(payload: unknown, telugu: boolean, fallback = 
       const nested = telugu
         ? [localized.te, localized.message_te, localized.message_telugu, localized.detail_te, localized.error_te]
         : [localized.en, localized.message_en, localized.message, localized.te];
-      const text = nested.map((value) => telugu ? (typeof value === "string" && TELUGU_SCRIPT.test(value) ? value.trim() : "") : cleanEnglishCandidate(value)).find(Boolean);
+      // The same carve-out one level down, or the same value still dies there: en and
+      // message_en are explicit human fields, and message is the generic key that can
+      // carry a bare code.
+      const nestedCodeKeys = telugu ? [] : [2];
+      const text = nested
+        .map((value, index) => (telugu
+          ? (typeof value === "string" && TELUGU_SCRIPT.test(value) ? value.trim() : "")
+          : (nestedCodeKeys.includes(index) ? codeKeyText(value) : cleanEnglishCandidate(value))))
+        .find(Boolean);
       if (text && (telugu ? TELUGU_SCRIPT.test(text) : !hasUntranslatedTelugu(text))) return text;
     }
   }
@@ -92,7 +123,7 @@ function normalizeApiPayload<T>(value: T, successfulResponse: boolean): T {
       .map(cleanEnglishCandidate)
       .find(Boolean) || "";
     const safeSibling = [source.message, source.detail, source.error, source.reason]
-      .map(cleanEnglishCandidate)
+      .map(codeKeyText)
       .find(Boolean) || "";
     const fallback = explicitEnglish || safeSibling || genericMessage;
 
