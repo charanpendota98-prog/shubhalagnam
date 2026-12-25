@@ -6047,6 +6047,19 @@ def _member_age_num(user: dict) -> int:
         return 0
 
 
+def _unknown_keeps(value, matches) -> bool:
+    """A blank value is unknown, not a mismatch.
+
+    The route's own filters used to drop a candidate whose field was empty, so a member
+    who never stated an income vanished the moment anyone filtered by income - the
+    opposite of the rule the preference gates follow one layer down, in the same
+    request. Not stating a field must never hide a member from someone filtering on it.
+    """
+    if not str(value or "").strip():
+        return True
+    return bool(matches)
+
+
 # A default the save route used to write is not a choice. Until this series the save
 # wrote marital_statuses ["Never Married"] and diet "Any" for a member who answered
 # neither question, so a row could record a demand the member never made - and for
@@ -13564,23 +13577,28 @@ def advanced_search(
         if c_list:
             # Cluster match, not substring: a hub asks for its display label, and
             # "Brahmin" must not count "Viswabrahmin". See caste_matches. A member who
-            # stated no community does not match a community filter: a blank is not a
-            # match, because a filter that returns non-matches tells the member something
-            # untrue about a person at the moment they decide whether to send an interest.
-            items = [u for u in items if (caste_matches((u.get("caste", ""), u.get("sub_caste", "")), c_list))]
+            # stated no community is unknown, not excluded: _unknown_keeps keeps a blank
+            # row and asks the cluster match only when there is something to ask.
+            items = [u for u in items if _unknown_keeps(
+                str(u.get("caste", "")) + str(u.get("sub_caste", "")),
+                caste_matches((u.get("caste", ""), u.get("sub_caste", "")), c_list))]
     if sub_caste:
         sc_list = [sc.strip().lower() for sc in str(sub_caste).split(",") if sc.strip()]
         if sc_list:
-            items = [u for u in items if (any(sc in str(u.get("sub_caste", "")).lower() for sc in sc_list))]
+            items = [u for u in items if _unknown_keeps(
+                u.get("sub_caste"), any(sc in str(u.get("sub_caste", "")).lower() for sc in sc_list))]
     if district:
         d_list = [d.strip().lower() for d in str(district).split(",") if d.strip()]
         if d_list:
-            items = [u for u in items if (any(d in str(u.get("district", "")).lower() or d in str(u.get("current_city", "")).lower()
+            items = [u for u in items if _unknown_keeps(
+                str(u.get("district", "")) + str(u.get("current_city", "")),
+                any(d in str(u.get("district", "")).lower() or d in str(u.get("current_city", "")).lower()
                     for d in d_list))]
     if state:
         s_list = [s.strip().upper() for s in str(state).split(",") if s.strip()]
         if s_list:
-            items = [u for u in items if (any(s == str(u.get("state", "")).upper() for s in s_list))]
+            items = [u for u in items if _unknown_keeps(
+                u.get("state"), any(s == str(u.get("state", "")).upper() for s in s_list))]
     if job:
         j_list = [j.strip().lower() for j in str(job).split(",") if j.strip()]
         if j_list:
@@ -13594,7 +13612,8 @@ def advanced_search(
     if education:
         e_list = [e.strip().lower() for e in str(education).split(",") if e.strip()]
         if e_list:
-            items = [u for u in items if (any(e in str(u.get("education", "")).lower() for e in e_list))]
+            items = [u for u in items if _unknown_keeps(
+                u.get("education"), any(e in str(u.get("education", "")).lower() for e in e_list))]
     # 💍 First/second marriage labels are normalized through one alias-aware policy.
     _marital_raw = str(marital_status or "").lower()
     _second_marriage_filter = second_marriage or any(
@@ -13622,7 +13641,9 @@ def advanced_search(
             return bool(selected and selected in actual)
 
         if m_list:
-            items = [u for u in items if (any(_matches_marital_filter(u.get("marital_status"), selected) for selected in m_list))]
+            items = [u for u in items if _unknown_keeps(
+                u.get("marital_status"),
+                any(_matches_marital_filter(u.get("marital_status"), selected) for selected in m_list))]
     selected_marital_values = [value.strip() for value in str(marital_status or "").split(",") if value.strip()]
     children_filter_ignored = bool(selected_marital_values) and all(
         is_never_married_status(value) for value in selected_marital_values
@@ -13663,7 +13684,9 @@ def advanced_search(
     if mother_tongue:
         mt_terms = [term.strip().casefold() for term in str(mother_tongue).split(",") if term.strip()]
         if mt_terms:
-            items = [u for u in items if (any(t in str(u.get("mother_tongue", "")).strip().casefold() for t in mt_terms))]
+            items = [u for u in items if _unknown_keeps(
+                u.get("mother_tongue"),
+                any(t in str(u.get("mother_tongue", "")).strip().casefold() for t in mt_terms))]
     if country:
         c_terms = [term.strip().casefold() for term in str(country).split(",") if term.strip()]
         if c_terms:
@@ -13684,12 +13707,14 @@ def advanced_search(
     if family_type:
         ft_terms = [term.strip().casefold() for term in str(family_type).split(",") if term.strip()]
         if ft_terms:
-            items = [u for u in items if (str(u.get("family_type", "")).strip().casefold() in ft_terms)]
+            items = [u for u in items if _unknown_keeps(
+                u.get("family_type"), str(u.get("family_type", "")).strip().casefold() in ft_terms)]
     if diet:
         # Members who never set a diet stay unknown and never match a diet selection.
         diet_terms = [term.strip().casefold() for term in str(diet).split(",") if term.strip()]
         if diet_terms:
-            items = [u for u in items if (str(u.get("diet", "")).strip().casefold() in diet_terms)]
+            items = [u for u in items if _unknown_keeps(
+                u.get("diet"), str(u.get("diet", "")).strip().casefold() in diet_terms)]
     gothram_exclusion = {"requested": bool(skip_same_gothram), "applied": False, "reason": ""}
     if skip_same_gothram:
         # Explicit opt-in only. Uses the signed-in member's own stored gothram; profiles whose
@@ -13740,7 +13765,9 @@ def advanced_search(
             hi_cm = 999
         if not lo_cm and hi_cm == 999:
             pass
-        items = [u for u in items if (_height_cm(u.get("height")) and lo_cm <= _height_cm(u.get("height")) <= hi_cm)]
+        items = [u for u in items if _unknown_keeps(
+            u.get("height"),
+            _height_cm(u.get("height")) and lo_cm <= _height_cm(u.get("height")) <= hi_cm)]
     if dosham:
         dosham_terms = [term.strip().lower() for term in str(dosham).split(",") if term.strip()]
         if dosham_terms:

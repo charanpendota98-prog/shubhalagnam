@@ -71,8 +71,15 @@ def ids(response):
 
 class ExtraFilters(unittest.TestCase):
     def test_family_type_only_returns_listed_value(self):
-        self.assertEqual(ids(client.get("/api/search?gender=groom&family_type=Joint", headers=AUTH)), {"MVXFLT0010"})
-        self.assertNotIn("MVXFLT0013", ids(client.get("/api/search?gender=groom&family_type=Nuclear", headers=AUTH)))
+        # A blank family_type is UNKNOWN, not a mismatch, so the member who never stated one
+        # stays in a family_type search. Only a stated value that disagrees is excluded:
+        # MVXFLT0010 states Joint and does not appear under Nuclear.
+        joint = ids(client.get("/api/search?gender=groom&family_type=Joint", headers=AUTH))
+        self.assertIn("MVXFLT0010", joint)
+        self.assertIn("MVXFLT0013", joint)   # blank stays visible
+        nuclear = ids(client.get("/api/search?gender=groom&family_type=Nuclear", headers=AUTH))
+        self.assertNotIn("MVXFLT0010", nuclear)   # stated and disagrees
+        self.assertIn("MVXFLT0013", nuclear)      # blank is not a disagreement
 
     def test_mother_tongue_city_country_verification_work(self):
         self.assertEqual(ids(client.get("/api/search?gender=groom&mother_tongue=hindi", headers=AUTH)), {"MVXFLT0011"})
