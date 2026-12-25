@@ -195,7 +195,11 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
     },
     "Madiga": {
         "Bavuri": "బావురి",
-        "Madiga Dasari": "Madiga Dasari",  # no Telugu source yet
+        # no Telugu source yet. The obvious search is a trap: searching for this name
+        # returns te.wikipedia మాల దాసరి, which is a sub-caste of Mala - a different
+        # community the catalogue tracks separately. That article is not this row's
+        # source, and taking it would tell a Madiga member in Telugu that they were Mala.
+        "Madiga Dasari": "Madiga Dasari",
         "Madiga Dasu": "మాదిగదాసు",
         "Mashteen": "మష్తి",
         "Sindhollu": "సిందోళ్ళు",
@@ -246,7 +250,11 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
     },
     "Rajaka": {
         "Chakali": "చాకలి",
-        "Dhobi": "Dhobi",  # open: sources disagree, English until the owner answers
+        # open: sources disagree, English until the owner answers. Evidence for the open
+        # question, not a resolution: te.wikipedia రజకుడు prints ధోబీ and then says
+        # "కొన్ని ప్రదేశాలలో ధోబా" - some places say Dhoba - so the page is a third voice
+        # in the same disagreement. https://te.wikipedia.org/wiki/రజకుడు
+        "Dhobi": "Dhobi",
         "Madivala": "మడివాల",  # Andhra Jyothy, the Rajaka deity of that name
     },
     "Raju": {
