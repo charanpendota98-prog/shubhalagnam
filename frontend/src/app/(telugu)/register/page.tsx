@@ -20,6 +20,14 @@ export const metadata: Metadata = translateMetadata({
  * The flag is set by an effect in the client component, not by a timer, so "ready"
  * means the handlers are actually attached.
  *
+ * The guard cancels a tap, but it cannot keep what the member typed: hydration replaces
+ * the value of every controlled field with React's empty state, so an answer typed during
+ * the same window disappears with no message - measured at 390, "Test Person" present at a
+ * pre-hydration tap and empty after hydration, no navigation, no alert. The guard's own
+ * sentence tells the member to wait and tap again, and by then the answer is gone. So this
+ * script also records what they type, and the client's mount effect puts it back through
+ * React's own handlers.
+ *
  * If hydration never happens the guard stays on and the form keeps doing nothing, which
  * is the safe direction. A client-side navigation to /register never runs this script
  * and sets the flag on mount, so the guard cannot outlive a page it does not own.
@@ -40,6 +48,17 @@ export const metadata: Metadata = translateMetadata({
  */
 const PRE_HYDRATION_SUBMIT_GUARD = `(function(){
 window.__mvRegisterFormReady=false;
+window.__mvPreHydrationInputs={};
+function record(e){
+  var el=e.target;
+  if(!el||!el.form||el.form.getAttribute("aria-labelledby")!=="register-heading")return;
+  if(el.tagName==="BUTTON"||el.type==="file")return;
+  var key=el.getAttribute("name")||el.id;
+  if(!key)return;
+  window.__mvPreHydrationInputs[key]={v:el.value,c:!!el.checked};
+}
+document.addEventListener("input",record,true);
+document.addEventListener("change",record,true);
 function hint(state){
   var host=document.getElementById("mv-register-not-ready");
   if(!host)return;

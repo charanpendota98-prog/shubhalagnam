@@ -7,7 +7,7 @@
   "files_measured": 217,
   "total_seconds": 4171,
   "overhead_seconds_per_shard": 150,
-  "note": "declared_seconds below is the sum of its bucket's file seconds. The browser-qa balance check reads those numbers and fails if one shard's declared total is more than 2x another's - deterministic, and a rebalanced manifest passes by construction rather than by whatever the runners did that night. One entry is an estimate rather than a measurement: api-code-vs-name.spec.ts is set to 0.0 from api-localized-errors.spec.ts, its neighbour in bucket 8 and the same shape (pure apiDisplayMessage calls, no page), which measured 0.0 in run 51602447277; replace it at the next run that measures every file."
+  "note": "declared_seconds below is the sum of its bucket's file seconds. The browser-qa balance check reads those numbers and fails if one shard's declared total is more than 2x another's - deterministic, and a rebalanced manifest passes by construction rather than by whatever the runners did that night. One entry is an estimate rather than a measurement: api-code-vs-name.spec.ts is set to 0.0 from api-localized-errors.spec.ts, its neighbour in bucket 8 and the same shape (pure apiDisplayMessage calls, no page), which measured 0.0 in run 51602447277; replace it at the next run that measures every file. register-prehydration-values.spec.ts is an estimate rather than a measurement: 1.0s, taken from register-first-tap.spec.ts, its neighbour in bucket 2 (measured 1.0s); replace it at the next run that measures every file. The `estimates` list is not on main yet, so this number lives here until that batch lands - a one-line follow-up moves the spec into `estimates` and lets the guard count it."
  },
  "file_seconds": {
   "a11y.spec.ts": 16.3,
@@ -227,11 +227,12 @@
   "wedding-preview.spec.ts": 45.0,
   "wedding-tools-export-accessibility.spec.ts": 13.6,
   "whatsapp-claims.spec.ts": 1.0,
-  "workspace-heading-ownership.spec.ts": 2.1
+  "workspace-heading-ownership.spec.ts": 2.1,
+  "register-prehydration-values.spec.ts": 1.0
  },
  "declared_seconds": {
   "1": 522,
-  "2": 521,
+  "2": 522.0,
   "3": 521,
   "4": 521,
   "5": 521,
@@ -287,6 +288,7 @@
    "referral-landing-integrity.spec.ts",
    "register-enter-to-submit.spec.ts",
    "register-first-tap.spec.ts",
+   "register-prehydration-values.spec.ts",
    "registration-referral-confirmation.spec.ts",
    "religion-scope.spec.ts",
    "requests-read-integrity.spec.ts",
