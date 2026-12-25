@@ -994,7 +994,12 @@ export PM2_HOME=/home/manavivaha/.pm2
 export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
 ```
 
-**Do not source the dump until you know it cannot run anything.** `run-api.env` is a pm2 process
+**Do not source the dump until you know it cannot run anything, and do not source it with
+`set -u`.** A value containing `$` is normal in this file - `CONTROL_ACCOUNTS_JSON` carries a
+`pbkdf2_sha256$600000$<salt>$<hex>` hash, and any secret may contain one - so a shell running
+with `nounset` aborts on the first `$6: unbound variable` before pm2 is ever reached. Measured
+on 2026-12-25 on a runner: the documented `set -a; . run-api.env; set +a` failed exactly that
+way. The block below disables nounset around the source and restores it afterwards. `run-api.env` is a pm2 process
 dump, and sourcing a file executes whatever is in it, including a `PATH=` that would hide `pm2`
 and `node` for the rest of the session:
 
@@ -1002,7 +1007,7 @@ and `node` for the rest of the session:
 if grep -nEv '^[[:space:]]*(#|$|(export[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*=)' "$BACK/run-api.env"; then
   echo "REFUSED: the lines above are not KEY=value; sourcing them would run them"; exit 1
 fi
-set -a; . "$BACK/run-api.env"; set +a
+set +u; set -a; . "$BACK/run-api.env"; set +a; set -u
 export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin    # in case the dump carried its own
 export PM2_HOME=/home/manavivaha/.pm2                       # same reason
 command -v pm2 node python3                                 # three paths, not "not found"

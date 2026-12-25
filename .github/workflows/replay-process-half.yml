@@ -161,7 +161,9 @@ jobs:
           cp -a "$R/release-dd05420d/backend" "$BACK/backend"
           install -m 600 "$R/run-api.env" "$BACK/run-api.env"
           cd "$BACK"
-          set -a; . "$BACK/run-api.env"; set +a
+          # A value containing $ is normal here (a pbkdf2 hash does), so sourcing under
+          # `set -u` aborts on the first $6: disable nounset for the source, then restore it.
+          set +u; set -a; . "$BACK/run-api.env"; set +a; set -u
           pm2 start "$R/venv/bin/python" --name mv-back --interpreter none -- \
             -m uvicorn backend.main:app --app-dir "$BACK/backend" --host 127.0.0.1 --port 8401 --no-access-log
           cd "$FRONT"
