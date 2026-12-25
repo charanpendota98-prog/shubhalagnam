@@ -635,6 +635,88 @@ from welcome_pack import build_welcome_pack, pack_public, channels_count as wa_l
 # 🚀 WAVE 11 — additional tools (gothram text comparison, stories, streak, push, voice, boosts)
 import advanced11 as A11
 
+# ── The erasure ledger boot guard ───────────────────────────────────────────
+# A build that cannot replay the ledger must not serve one that has lines: it would bring back
+# every member erased since the ledger existed, silently, and the boot would look normal. Health
+# green, no error to find, and a deleted member simply there again.
+#
+# The check is NOT a version and NOT a sha. This repository has no tags, so a release is just a
+# commit and a list of shas goes stale the moment anyone cuts a branch - and a stale check fails
+# open, which is the one direction this must never fail. So it reads the artefact's own source
+# for the replay call: a build either contains that call or it does not, and that is the fact
+# that decides whether this process can honour what the file claims.
+#
+# The needle is assembled rather than written out, so the guard does not count its own source as
+# evidence that the build can replay.
+_ERASURE_REPLAY_NEEDLE = "ERASURE_LEDGER." + "replay"
+
+
+def _erasure_ledger_replay_occurrences(path: str = "") -> int:
+    """How many times this source calls the ledger replay. -1 means the source could not be read.
+
+    -1 is not zero, and the guard treats it the same way: a build whose main.py cannot be read is
+    not a build proven able to replay, so a stripped artefact fails closed rather than open.
+    """
+    target = path or os.path.abspath(__file__)
+    try:
+        with open(target, encoding="utf-8", errors="replace") as handle:
+            return handle.read().count(_ERASURE_REPLAY_NEEDLE)
+    except OSError:
+        return -1
+
+
+def _erasure_ledger_line_count() -> int:
+    """Non-empty lines in the ledger file. Raises OSError when it exists but cannot be read."""
+    path = ERASURE_LEDGER.ledger_path()
+    if not os.path.exists(path):
+        return 0
+    with open(path, encoding="utf-8", errors="replace") as handle:
+        return sum(1 for line in handle if line.strip())
+
+
+def _erasure_ledger_boot_guard() -> Dict[str, Any]:
+    """Should this process refuse to start? Returns the decision and the reason; never raises.
+
+    THREE ANSWERS, and only the third refuses:
+      - the ledger is empty: serve, whatever this build can do. A fresh install has no deletions
+        to honour, and refusing there would be a false alarm on every new box.
+      - the ledger has lines and this build replays them: serve, and the replay below runs.
+      - the ledger has lines and this build cannot replay them: REFUSE. Serving would resurrect
+        every erased member and look like a healthy boot.
+    An unreadable ledger file counts as "has lines" when this build cannot replay, because not
+    knowing is not the same as knowing it is empty.
+    """
+    path = ERASURE_LEDGER.ledger_path()
+    occurrences = _erasure_ledger_replay_occurrences()
+    can_replay = occurrences > 0
+    try:
+        lines = _erasure_ledger_line_count()
+        read_error = ""
+    except OSError as exc:
+        lines = None
+        read_error = "%s: %s" % (type(exc).__name__, str(exc)[:120])
+    if read_error and can_replay:
+        # This build can replay and the replay reports its own failure. The guard stays out of it.
+        lines = 0
+    if lines == 0:
+        return {"ok": True, "lines": 0, "can_replay": can_replay,
+                "reason": "the ledger is empty, so there is nothing this build could fail to replay"}
+    if can_replay:
+        return {"ok": True, "lines": lines, "can_replay": True,
+                "reason": "this build replays the ledger (%d call(s) found in its own source)" % occurrences}
+    held = ("it holds %d line(s)" % lines) if not read_error else ("it could not be read (%s)" % read_error)
+    message = (
+        "the erasure ledger at %s cannot be honoured by this build: %s, and this build's own "
+        "source contains no call to the ledger replay, so every member erased since the ledger "
+        "existed would come back and this boot would look normal. REFUSING TO START. Serve a "
+        "build that replays the ledger (the replay is on main from bfd735e6 onward), or restore "
+        "the ledger file from backup. Do not delete the file: deleting it does not undo the "
+        "erasures, it only removes the record that makes a restore re-erase them."
+        % (path, held)
+    )
+    return {"ok": False, "lines": lines, "can_replay": False, "reason": message, "message": message}
+
+
 @asynccontextmanager
 async def _app_lifespan(_application):
     """Run startup gates before advertising readiness, then flush on shutdown.
@@ -645,6 +727,17 @@ async def _app_lifespan(_application):
     boot snapshot therefore runs as a background task, started after the port
     is open (2026-12-15: two deploys showed visitors a 502 error page).
     """
+    # Before anything else: a build that cannot replay the ledger must not serve one that has
+    # lines. Raised rather than logged, because a process that serves anyway resurrects the
+    # members the file exists to keep erased, and no health check would ever say so.
+    _ledger_guard = _erasure_ledger_boot_guard()
+    if not _ledger_guard["ok"]:
+        print("[ERASURE-LEDGER] REFUSING TO START: %s" % _ledger_guard["message"],
+              file=sys.stderr, flush=True)
+        _application.state.ready = False
+        OBS.set_ready(False)
+        raise RuntimeError(_ledger_guard["message"])
+    print("[ERASURE-LEDGER] boot guard: %s" % _ledger_guard["reason"], file=sys.stderr, flush=True)
     install_review_log_filters()
     # One line so an operator (or the backup agent) can see where the staff
     # duplicate-pair decisions are stored, and whether the backup writer covers
@@ -685,7 +778,30 @@ async def _app_lifespan(_application):
                  len(_replay["skipped_absent"]), len(_replay["conflicts"]), len(_replay["failed"])),
               file=sys.stderr, flush=True)
     except Exception as _exc:
-        print("[ERASURE-LEDGER] boot replay skipped: %r" % (_exc,), file=sys.stderr)
+        # THIS OVERTURNS AN EARLIER DECISION, DELIBERATELY, AND HERE IS WHAT CHANGED IT.
+        #
+        # It used to serve and print one line: refusing to start would take the whole site down to
+        # protect one erasure. That argument held while the only failure anyone had seen was a
+        # single entry failing, which the replay collects into its own `failed` list and the retry
+        # machinery drains. A raise is a different animal: the replay STOPPED, the entries after
+        # the raise were never attempted, and nothing says which ones those were.
+        #
+        # Measured before deciding (2026-12-25): with two ledger lines and a raise on the second,
+        # the first entry applied, the second did not, and the app served - health 200, ready true.
+        # Some members erased, some not, and the only record is a line in a log that pm2 shows as
+        # green. That is the state this now refuses.
+        #
+        # A replay that COMPLETED with failures still serves: those failures are named, counted,
+        # retried and escalated, so the state is known and the site is up. A raise leaves an
+        # unknown remainder, and an unknown remainder is what must not be served.
+        print("[ERASURE-LEDGER] REFUSING TO START: the boot replay raised %r. Entries before the "
+              "raise may already have been replayed and the ones after it were never attempted, so "
+              "this process would serve a ledger it only half honoured. Fix the ledger or the store "
+              "the replay stopped on, then start again. Ledger: %s"
+              % (_exc, ERASURE_LEDGER.ledger_path()), file=sys.stderr, flush=True)
+        _application.state.ready = False
+        OBS.set_ready(False)
+        raise
     _application.state.ready = True
     OBS.set_ready(True)
     snapshot_task = asyncio.create_task(_startup_backup39())
