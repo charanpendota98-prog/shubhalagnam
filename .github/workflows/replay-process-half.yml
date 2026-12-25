@@ -42,7 +42,7 @@ jobs:
         with:
           node-version: '22.24.0'
 
-      - name: Layout (never under /tmp: the production gate refuses an ephemeral root)
+      - name: Layout, never under /tmp because the production gate refuses an ephemeral root
         run: |
           set -euo pipefail
           R="$GITHUB_WORKSPACE/../replay"
