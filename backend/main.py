@@ -18373,8 +18373,13 @@ async def api_admin_store_reload(request: Request):
             "views": len(DB_VIEWS), "otps": len(DB_OTPS), "saves": len(DB_SAVES),
             "blocks": len(DB_BLOCKS),
         },
+        # replayed alone cannot tell "nothing needed replaying" from "nothing replayed": every
+        # entry can fail and the count reads the same zero. The denominator and the failures
+        # both have to be here for a caller to be able to tell the two apart.
         "erasure_replay": {"ledger_entries": replay.get("ledger_entries"),
-                           "replayed": len(replay.get("replayed") or [])},
+                           "replayed": len(replay.get("replayed") or []),
+                           "failed": len(replay.get("failed") or []),
+                           "skipped_absent": len(replay.get("skipped_absent") or [])},
         "note": ("reload is not a restart: the wa/push satellites keep the state they booted with, "
                  "and only the core store collections are rebuilt"),
     }
@@ -18441,12 +18446,28 @@ async def api_admin_backup_import(request: Request):
     # and away from the index rebuild above, so the two changes stay independent.
     try:
         _replay = ERASURE_LEDGER.replay(DB_USERS, _erase_account_now, source="restore")
-        res["erasure_replay"] = {"ledger_entries": _replay["ledger_entries"],
-                                 "replayed": len(_replay["replayed"]),
-                                 "conflicts": len(_replay["conflicts"]),
-                                 "failed": len(_replay["failed"])}
     except Exception as _exc:
-        res["erasure_replay"] = {"error": str(_exc)[:120]}
+        # The snapshot is already back in place, so every account erased after it was taken
+        # is live again, and this replay is the only thing that can take them out. Answering
+        # success here would tell the operator the restore worked while the ledger that makes
+        # "erased" survive it was never read. The reload route refuses in the same condition;
+        # this is the same answer for the same reason: the files are back, the ledger is not
+        # applied, and nobody should serve member traffic until it is.
+        print("[ERASURE-LEDGER] restore replay FAILED, the restore is NOT complete: %r"
+              % (_exc,), file=sys.stderr, flush=True)
+        raise HTTPException(503, {
+            "code": "restore_replay_failed",
+            "error": type(_exc).__name__,
+            "restored": res.get("restored"),
+            "note": ("The files were restored, but the erasure ledger could not be read, so "
+                     "accounts erased after this snapshot may be live again. Do not serve member "
+                     "traffic: make the ledger readable and re-run the restore."),
+        }) from _exc
+    res["erasure_replay"] = {"ledger_entries": _replay["ledger_entries"],
+                             "replayed": len(_replay["replayed"]),
+                             "conflicts": len(_replay["conflicts"]),
+                             "failed": len(_replay["failed"]),
+                             "skipped_absent": len(_replay["skipped_absent"])}
     return {"success": True, **res}
 
 
