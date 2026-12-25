@@ -13952,6 +13952,15 @@ def advanced_search(
                     _chosen = bool(_marital_choice(saved_prefs))
                 elif _key == "diet":
                     _chosen = bool(_diet_choice(saved_prefs))
+                elif _key == "sub_castes":
+                    # The gate refuses only when the VIEWER is Hindu, so the step exists
+                    # only then. A step created from sub_castes being non-empty alone was
+                    # a step for a criterion the evaluator never ran, and the empty page
+                    # named it: "sub-community choice not applied" about a choice that was
+                    # never in effect. Same rule as the marital key - a step exists only
+                    # for a gate that could have fired.
+                    _chosen = (bool(saved_prefs.get("sub_castes"))
+                               and str((viewer or {}).get("religion") or "").strip().casefold() == "hindu")
                 else:
                     _chosen = bool(saved_prefs.get(_key))
                 if _chosen:
