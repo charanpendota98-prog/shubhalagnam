@@ -139,6 +139,61 @@ Two facts that make "missing" mean different things than it sounds:
   box's timer are two different programs claiming one job. If you install that unit, know which
   one you are installing; section 7b installs the units the archive carries, not these.
 
+### The tenancy this box lives in, and the host key it presents
+
+Two facts a rebuild depends on that are not in the code, each with what it proves and what it does
+not. Both are read from the box; a console label is a name a person typed, not an identifier.
+
+**The tenancy, from the instance's own metadata service.** This is the machine reporting where it
+lives, and it is the only tenancy identifier that comes from the machine itself:
+
+```sh
+curl -s -H 'Authorization: Bearer Oracle' http://169.254.169.254/opc/v2/instance/ \
+  | jq '{tenantId, compartmentId, id, displayName, shape, region}'
+```
+
+Read on 2026-12-25:
+
+| field | value |
+| --- | --- |
+| `tenantId` | `ocid1.tenancy.oc1..aaaaaaaa4y2ehuwbehi563sivyj2e576j34chskhpppuxfpzyiw6jpug7ooa` |
+| `compartmentId` | the same OCID, so the instance sits in the tenancy root compartment |
+| `id` | `ocid1.instance.oc1.ap-hyderabad-1.anuhsljrdmvyusic6wwbk3lsdrkegght62rzzhvgeqixw4clvf76ja67o36a` |
+| `displayName` | `matrimony` |
+| `shape` | `VM.Standard.E2.1.Micro` (1 GB), region `ap-hyderabad-1`, AD-1, fault domain 2, created 2026-09-18T07:54:10.738Z, free-tier-retained |
+
+**What that does not prove, and this document does not claim it.** The tenancy has never been
+verified against the Oracle console. The console login held on 2026-12-25 is known-bad: it fails
+with "Invalid username or password", it has failed since 2026-11-30, and no TOTP is stored with it.
+So nobody has shown that the account reachable from here is the account that owns this tenancy.
+Naming the tenancy from IMDS is proven; **creating a replacement instance in it is not.** That is
+the one step of a rebuild this repository cannot supply, and it belongs at the front of a rebuild,
+not at the end.
+
+**The host key.** The instance presents one ED25519 key:
+
+```
+SHA256:C/SX4adaxBFdfSac+UqGUdtPfBhNDXg53ikJpDd75wM
+```
+
+Provenance, in full: a keyscan of `144.24.144.218` on 2026-12-25T06:46Z returned exactly that
+fingerprint, and it matches the `ssh-ed25519` line provisioned in the deploy `known_hosts` with the
+image. It is **not verified out of band**: no console read has been made, so it records what the
+address answers, not what Oracle issued. A keyscan on its own proves nothing about identity, and
+the value above is here so that a change is visible, not so that it can be trusted alone.
+
+```sh
+ssh-keyscan -T 10 -t ed25519 144.24.144.218 | ssh-keygen -lf -
+```
+
+How to use it. Every deploy connection should carry that line in one `known_hosts` file with
+`StrictHostKeyChecking=yes` and `GlobalKnownHostsFile=/dev/null`, so a changed key refuses the
+connection instead of being accepted silently. After a rebuild, a new instance gets a **new** host
+key: read it through that instance's console connection before the first deploy and replace the
+line, rather than turning the check off for one command. The converse is the useful tripwire - if a
+box you rebuilt as a new instance presents the fingerprint above, you are not talking to the new
+instance.
+
 ## 0. What the machine needs before anything else
 
 A bare Ubuntu 22.04 has none of this. Measured on 2026-12-22 from an empty rootfs. Run it in a
@@ -1385,6 +1440,14 @@ and compare it with the `members:` line the restore printed.
   artefacts it also needs. No flip has been run from a box built this way.
 - **Provisioning time for the instance itself.** The 10m17s starts with a directory on a working
   machine. A cold OCI instance adds its own boot, DNS and certificate time on top.
+- **That anyone can create a replacement instance in the tenancy that owns this box.** The tenancy
+  is named from the instance's own metadata (see "The tenancy this box lives in"), but the console
+  side has never been read: the login held on 2026-12-25 fails with "Invalid username or password"
+  and has since 2026-11-30, with no TOTP stored. Every step here after "a new instance exists" is
+  measured. The step that produces the instance is not, and a rebuild should establish it first.
+- **The host key, out of band.** The ED25519 fingerprint in "The tenancy this box lives in" was read
+  by keyscan, which says what the address answers and not who issued it. It has not been checked
+  through the console, so it pins the address rather than authenticating the machine.
 
 ## How this document was checked
 
