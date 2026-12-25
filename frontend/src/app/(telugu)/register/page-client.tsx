@@ -2864,23 +2864,27 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               {/* Who is registering — asked before the name so the labels can speak to them. */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-800">{T("ఎవరి కోసం ప్రొఫైల్ రిజిస్టర్ చేస్తున్నారు?", "Who are you registering?")}</label>
-                {/* THE DESCRIPTION GOES ON THE BUTTONS AND THE INVALID STATE ON THE WRAPPER,
-                    and the split is deliberate rather than untidy. A summary line that jumps
-                    here focuses the first button inside the group, so the description has to be
-                    on the button or it is announced to nobody - that was the original defect.
-                    The invalid state stays on the wrapper because the page marks exactly one
-                    aria-invalid control per invalid field, which is what links === invalid
-                    measures; on the buttons it would mark eight controls for one field, and two
-                    of the six options (Myself, My relative) carry no gender at all and so cannot
-                    satisfy this error in the first place. The shape that carries both correctly
-                    is a radiogroup - filed as its own change.
-                    The wrapper deliberately carries NO aria-describedby: the summary helper falls
-                    through from a non-focusable element to the first focusable child, so a
-                    description parked on the wrapper is the original failure again. State on the
-                    thing the count counts, description on the thing focus reaches. */}
+                {/* ONE ELEMENT CARRIES BOTH THE INVALID STATE AND THE SENTENCE THAT EXPLAINS IT,
+                    and that is a contract two specs enforce rather than a preference. Each of
+                    them enumerates [aria-invalid="true"] and reads THAT element's
+                    aria-describedby: register-error-announcement asserts every invalid element's
+                    description resolves and has text, and register-summary-links asserts each
+                    summary line matches the error text reached through an invalid element's
+                    description. Split them - invalid on this group, description on the buttons -
+                    and both go red, one in each shard. So the group carries aria-invalid,
+                    aria-describedby, an id and tabindex="0"; the buttons carry aria-pressed only.
+                    role="group" and not "radiogroup": the buttons are toggles with aria-pressed,
+                    and a radiogroup containing toggles would misdescribe its children. tabindex
+                    is 0 rather than -1 because summary-focus.mjs excludes [tabindex="-1"] from
+                    its focusable selector, so a -1 group is skipped and the helper falls through
+                    to the first button again, which is the defect this replaced. */}
                 <div
                   className="grid grid-cols-2 sm:grid-cols-3 gap-2"
+                  role="group"
+                  id="reg-field-gender"
+                  tabIndex={0}
                   aria-invalid={errFor("gender") ? true : undefined}
+                  aria-describedby={errFor("gender") ? "reg-error-gender" : undefined}
                 >
                   {REGISTRANT_OPTIONS.map((option) => (
                     <button
@@ -2888,7 +2892,6 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       type="button"
                       onClick={() => setRegistrant(option.v)}
                       aria-pressed={f.registrant === option.v}
-                      aria-describedby={errFor("gender") ? "reg-error-gender" : undefined}
                       className={`rounded-xl border-2 px-2 py-2 text-xs font-bold transition-all ${f.registrant === option.v ? "border-maroon bg-maroon-soft text-maroon ring-2 ring-maroon/20" : "border-slate-200 bg-white text-slate-700 hover:border-maroon/40"}`}
                     >
                       {T(option.te, option.en)}
@@ -3499,12 +3502,16 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
 
                     <div className="space-y-1.5">
                       <label className="text-[13px] font-bold text-slate-800">{T("ఎవరి కోసం ప్రొఫైల్ రిజిస్టర్ చేస్తున్నారు?", "Who are you registering?")}</label>
-                      {/* Same split as the quick path: the description on the buttons, because
-                          they are what a summary line can focus, and the invalid state on the
-                          wrapper, because the page marks one aria-invalid per invalid field. */}
+                      {/* Same wiring as the quick path: one element carries the invalid state and
+                          the description, role="group", tabindex 0 so the summary helper can focus
+                          it. See the comment on the quick path for why the split fails. */}
                       <div
                         className="grid grid-cols-2 sm:grid-cols-3 gap-2"
+                        role="group"
+                        id="reg-field-gender"
+                        tabIndex={0}
                         aria-invalid={errFor("gender") ? true : undefined}
+                        aria-describedby={errFor("gender") ? "reg-error-gender" : undefined}
                       >
                         {REGISTRANT_OPTIONS.map((option) => (
                           <button
@@ -3512,7 +3519,6 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                             type="button"
                             onClick={() => setRegistrant(option.v)}
                             aria-pressed={f.registrant === option.v}
-                                                        aria-describedby={errFor("gender") ? "reg-error-gender" : undefined}
                             className={`rounded-xl border-2 px-2 py-2 text-xs font-bold transition-all ${f.registrant === option.v ? "border-maroon bg-maroon-soft text-maroon ring-2 ring-maroon/20" : "border-slate-200 bg-white text-slate-700 hover:border-maroon/40"}`}
                           >
                             {T(option.te, option.en)}
