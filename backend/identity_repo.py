@@ -313,6 +313,44 @@ def sync_from_users(
     }
 
 
+def delete_members(tsap_ids: List[str]) -> Dict[str, Any]:
+    """Remove members from the identity shadow, in one transaction.
+
+    This exists because the shadow only ever inserted and updated. Nothing in the repo deleted
+    from identity_members, so the retention sweep - which removes profiles older than three
+    years from the JSON store every day - left the SQL row behind, reconcile reported
+    extra_in_sql, and the public status page read "Checking" from the first profile that aged
+    out and never stopped. Measured before this existed: remove one member from the JSON list,
+    save, and parity is false with extra_in_sql=1.
+
+    Credentials and sessions go with the member: a session row for a profile that no longer
+    exists is a token that can still be presented, so leaving it would be a worse bug than the
+    one this fixes.
+    """
+    ids = [str(t or "").strip().upper() for t in (tsap_ids or []) if str(t or "").strip()]
+    if not ids:
+        return {"deleted": 0, "at": _utc_now()}
+    ensure_schema()
+    rows = [(tid,) for tid in ids]
+    with _LOCK:
+        conn = _connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE;")
+            conn.executemany("DELETE FROM member_sessions WHERE tsap_id = ?", rows)
+            conn.executemany("DELETE FROM identity_credentials WHERE tsap_id = ?", rows)
+            conn.executemany("DELETE FROM identity_members WHERE tsap_id = ?", rows)
+            conn.execute("COMMIT;")
+        except Exception as exc:
+            try:
+                conn.execute("ROLLBACK;")
+            except Exception:
+                pass
+            return {"deleted": 0, "error": f"sql_error:{exc}", "at": _utc_now()}
+        finally:
+            conn.close()
+    return {"deleted": len(ids), "at": _utc_now()}
+
+
 def reconcile(
     users: List[Dict[str, Any]],
     token_version_fn: Optional[Callable[[str], int]] = None,

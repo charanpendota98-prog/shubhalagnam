@@ -4121,6 +4121,21 @@ def _retention_cycle(years: Optional[int] = None) -> dict:
             _reindex_users()
             raise RuntimeError("retention archive was created but the active database could not be saved")
         _reindex_users()
+        # The identity shadow only ever inserted and updated, so a profile the sweep removes
+        # here used to stay in identity_members forever: reconcile reported extra_in_sql and the
+        # public status page read "Checking" permanently from the first profile that aged out.
+        # Delete only after the JSON store is durably saved, so a failed save cannot leave the
+        # shadow short of members the store still has.
+        removed = {
+            str(u.get("tsap_id") or "").strip().upper()
+            for u in before[0] if isinstance(u, dict)
+        } - {
+            str(u.get("tsap_id") or "").strip().upper()
+            for u in DB_USERS if isinstance(u, dict)
+        }
+        removed.discard("")
+        if removed:
+            IDENTITY_REPO.delete_members(sorted(removed))
     return result
 # ── DPDP erasure sweep ───────────────────────────────────────────────────────
 def _retry_erasure_media_cleanup() -> list:
