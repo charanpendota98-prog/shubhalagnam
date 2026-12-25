@@ -146,6 +146,12 @@ HTML
   cat > "$tmp/b/noprice.html" <<'HTML2'
 <html><head><title>Plans</title></head><body><h1>Plans</h1><p>Our plans are being updated and will appear here shortly.</p></body></html>
 HTML2
+  # a fourth page: the plan block is gone AND the marketing copy still says Free. This is the case
+  # the old marker set passed, and it is here rather than described because a test that only names
+  # the fix cannot show the hole existed.
+  cat > "$tmp/b/freecopy.html" <<'HTML3'
+<html><head><title>Plans</title></head><body><h1>Plans</h1><p>Free to join. Our plans are being updated and will appear here shortly.</p></body></html>
+HTML3
   ( cd "$tmp/a" && exec python3 -m http.server "$port_a" --bind 127.0.0.1 >/dev/null 2>&1 ) & pid_a=$!
   ( cd "$tmp/b" && exec python3 -m http.server "$port_b" --bind 127.0.0.1 >/dev/null 2>&1 ) & pid_b=$!
   trap 'kill '"$pid_a"' '"$pid_b"' 2>/dev/null; rm -rf "${SELFTEST_TMP:-}"' EXIT
@@ -191,8 +197,13 @@ HTML2
   OUT=$(bash "$0" prices "http://127.0.0.1:$port_b" /noprice.html 2>&1); rc=$?
   run_case "prices mode FAILS a page that lost its price marker" 1 "$rc" "PRICES FAIL"
 
+  # The hole itself: no price anywhere, but the word Free still in the copy. Before the marker
+  # required a digit this passed, which is the only reason the case exists.
+  OUT=$(bash "$0" prices "http://127.0.0.1:$port_b" /freecopy.html 2>&1); rc=$?
+  run_case "prices mode FAILS a page that lost its prices but still says Free" 1 "$rc" "PRICES FAIL"
+
   if [ "$fails" -eq 0 ]; then
-    say "SELFTEST PASS: 7 of 7 cases"
+    say "SELFTEST PASS: 8 of 8 cases"
     return 0
   fi
   say "SELFTEST FAIL: $fails case(s) failed"
@@ -231,7 +242,27 @@ if [ "$MODE" = capture ]; then
 fi
 
 if [ "$MODE" = prices ]; then
-  MARKERS="${MV_PRICE_MARKERS:-₹|Rs\.|Rs |INR|Free}"
+  # A MARKER MUST NOT MATCH WITHOUT A NUMBER. This default used to be
+  #   ₹|Rs\.|Rs |INR|Free
+  # and the bare word Free is the hole: a /pricing page whose plan block vanished entirely still
+  # passes the marker test if "Free" appears anywhere in its visible text, which ordinary marketing
+  # copy ("Free to join") supplies. The 40-character floor does not save it - the marketing copy is
+  # what keeps the page over that floor. /pricing is the one route whose bytes never hold still, so
+  # this check is the only thing standing in for it, and it was the one place where the guard would
+  # silently not guard.
+  # So the default is a currency token ADJACENT TO A DIGIT, in either order, which a price has and
+  # marketing copy does not. A longer word list would not fix it; the shape is the fix.
+  # THE COST, named rather than discovered: a page that lists only a free plan now fails this check,
+  # because "Free" on its own cannot be told from marketing copy. If /pricing ever becomes a
+  # free-only page, name that case here instead of widening the marker back.
+  # AND WHAT THE FAILURE LOOKS LIKE FROM THE OPERATOR'S SIDE, so this comment is read before the
+  # page is debugged: a real plan priced as a bare number with no currency token ("499", not
+  # "₹499") also fails, with "PRICES FAIL <route>: no price marker in the visible text (looked for:
+  # ...)". THAT IS A MARKER PROBLEM, NOT A PRICING PROBLEM. Before treating it as a broken page,
+  # read the captured text and check whether the plan block is present and the price is simply
+  # bare; if it is, the marker needs that shape added, which is a one-line change to the default,
+  # not a reason to widen it back to a word.
+  MARKERS="${MV_PRICE_MARKERS:-(₹|Rs\.?|INR)[[:space:]]*[0-9]|[0-9][[:space:]]*(₹|Rs\.?|INR)}"
   MIN_TEXT="${MV_PRICE_MIN_TEXT:-40}"
   pfails=0; ptotal=0
   for r in $ROUTES; do
