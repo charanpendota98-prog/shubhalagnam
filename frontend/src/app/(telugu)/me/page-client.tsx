@@ -964,6 +964,18 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
   // note when the live language has moved on.
   const liveLang = useRef(lang);
   useEffect(() => { liveLang.current = lang; }, [lang]);
+
+  /* A link from the biodata panel arrives as /me#me-<field>. The panel is a viewer,
+     not a form that saves, so the link has to land on the control the member is
+     meant to fill rather than at the top of a long page. */
+  useEffect(() => {
+    const target = String(window.location.hash || "").replace(/^#/, "");
+    if (!target.startsWith("me-")) return;
+    const control = document.getElementById(target);
+    if (!control) return;
+    control.scrollIntoView({ block: "center" });
+    (control as HTMLElement).focus?.();
+  }, []);
   const setMsg = useCallback((m: { ok: boolean; text: string } | null) => { if (m && lang !== liveLang.current) return; setMsgState(m); }, [lang]);
   // This note is composed at event time in whichever language was active then, and /me
   // swaps its document in place on a header toggle. Nothing can restyle the stored text,
@@ -2618,7 +2630,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
               />
             </div>
             <div>
-              <label htmlFor="me-islamic_sect" className="font-bold text-slate-800 block mb-1">{T("ఫిర్కా / శాఖ", "Firqa / sect")}:</label>
+              <label htmlFor="me-islamic_sect" className="font-bold text-slate-800 block mb-1">{T("శాఖ (సున్నీ, షియా…)", "Sect (Sunni, Shia…)")}:</label>
               <input id={`me-islamic_sect`}
                 type="text"
                 value={profile.islamic_sect ?? ""}
@@ -2628,7 +2640,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
               />
             </div>
             <div>
-              <label htmlFor="me-islamic_jamath" className="font-bold text-slate-800 block mb-1">{T("జమాత్ / శాఖ", "Jamat / branch")}:</label>
+              <label htmlFor="me-islamic_jamath" className="font-bold text-slate-800 block mb-1">{T("జమాత్", "Jamat")}:</label>
               <input id={`me-islamic_jamath`}
                 type="text"
                 value={profile.islamic_jamath ?? ""}
