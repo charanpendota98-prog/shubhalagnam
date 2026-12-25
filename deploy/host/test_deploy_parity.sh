@@ -39,6 +39,9 @@ deploy/host/mv-flip-finish.sh|mv-flip-finish.sh
 deploy/host/mv-migrate-apply.py|mv-migrate-apply.py
 deploy/host/mv-migration-gate.py|mv-migration-gate.py
 deploy/host/migrations.manifest.json|migrations.manifest.json
+# build-release.sh is the staging script and it does NOT live in bin: it sits at /home/ubuntu.
+# A box name beginning with / is used as given, so a pair can name a path outside BOX_ROOT.
+deploy/build/build-release.sh|/home/ubuntu/build-release.sh
 "
 
 while [ $# -gt 0 ]; do
@@ -102,7 +105,13 @@ rc=0
 while IFS='|' read -r repo_rel box_name; do
   [ -n "$repo_rel" ] || continue
   echo "--- $repo_rel"
-  report_and_compare "$REPO_ROOT/$repo_rel" "$BOX_ROOT/$box_name"
+  # A box name that begins with / is an absolute path on the box, for scripts that do not live in
+  # bin - build-release.sh is one. Anything else is a file name under BOX_ROOT.
+  case "$box_name" in
+    /*) box_path="$box_name" ;;
+    *)  box_path="$BOX_ROOT/$box_name" ;;
+  esac
+  report_and_compare "$REPO_ROOT/$repo_rel" "$box_path"
   r=$?
   [ "$r" -gt "$rc" ] && rc=$r
 done <<EOF
