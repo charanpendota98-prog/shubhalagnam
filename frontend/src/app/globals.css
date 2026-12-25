@@ -4888,6 +4888,10 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
   .wedding-editorial--cinema { padding-bottom: 26px; }
   .wedding-editorial--cinema > .hero-bd { inset: 0 0 232px 0; }
   .wedding-editorial--cinema > .wedding-editorial__intro { min-height: 0; padding: 26px 2px 24px; }
+
+  /* The first phone screen ends at the tab bar: the hero fills the viewport above it, so no control in the first screen sits under the bar. */
+
+  .home-page .wedding-editorial--cinema > .wedding-editorial__intro { min-height: calc(100svh - var(--bottom-nav-h, 0px) - var(--header-h, 65px) - var(--hero-photo-h, 190px)); }
   .wedding-editorial--cinema > .wedding-editorial__search { margin-top: 18px; }
   .faith-band--desktop { display: none; }
   /* All three at once, upright crops: a sideways scroller would put the third community
