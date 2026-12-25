@@ -14014,6 +14014,14 @@ def advanced_search(
             # - which the chain never does for age or height, where it widens the band -
             # so it could promise a member "4 profiles" for a relaxation the product does
             # not perform, and she would take it and still see nobody.
+            # Which of the member's own choices were in effect when the list emptied.
+            # Every one of them, not a guess at the culprit: with several gates set any of
+            # them could be the one excluding everybody, and naming a single one would be a
+            # confident wrong answer about the member's own request.
+            preferences["emptied_by"] = [
+                {"key": _key, "label": _RELAXED_LABEL[_key][0], "label_te": _RELAXED_LABEL[_key][1]}
+                for _key in _gate_keys if _key in _RELAXED_LABEL
+            ]
             preferences["closest_relaxation"] = {
                 "advice": "no_relaxation_helps" if _gate_keys else "no_saved_choices",
                 "would_return": 0,

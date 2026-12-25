@@ -53,7 +53,7 @@ import { DEFAULT_MATCH_FILTERS, parseMatchFilters } from "@/lib/match-filter-que
 import { casteChoices } from "@/lib/match-caste-choices.mjs";
 import { widenedNotice } from "@/lib/match-widened-notice.mjs";
 import { inactiveNotice } from "@/lib/match-inactive-notice.mjs";
-import { emptyAdvice } from "@/lib/match-empty-advice.mjs";
+import { emptiedByChoices, emptiedByText, emptyAdvice } from "@/lib/match-empty-advice.mjs";
 import { REASON_DISCLAIMER, matchReasons, relaxSuggestions, widenedAgeLabel } from "@/lib/match-reasons.mjs";
 import { dietSummary, summarizeSavedSearch } from "@/lib/saved-search-summary.mjs";
 import ProfileRail from "@/components/ProfileRail";
@@ -2020,9 +2020,20 @@ export default function MatchesPage() {
                 <div className="text-4xl"><Search aria-hidden="true" className="mx-auto h-10 w-10" /></div>
                 <h3 className="text-base font-black text-slate-900">{te ? "మీ ఫిల్టర్లకు సరిపోయే ప్రొఫైల్స్ ఇప్పుడు లేవు" : "No profiles match your filters yet"}</h3>
                 <p className="text-xs text-slate-600">
-                  {emptyAdvice(prefsBlock, te)
+                  {emptiedByText(prefsBlock, te)
+                    || emptyAdvice(prefsBlock, te)
                     || (te ? "కింది వాటిలో ఒక ఫిల్టర్‌ను సడలించి మళ్లీ ప్రయత్నించండి." : "Relax one filter below and try again.")}
                 </p>
+                {emptiedByChoices(prefsBlock, te).length > 0 && (
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <a
+                      href="/me#preferences"
+                      className="inline-flex min-h-11 items-center rounded-full border border-gold/50 bg-amber-50 px-3.5 py-2 text-xs font-bold text-maroon transition hover:bg-amber-100"
+                    >
+                      {te ? "నా ప్రాధాన్యతలు మార్చండి" : "Change my choices"}
+                    </a>
+                  </div>
+                )}
                 {(() => {
                   const suggestions = relaxSuggestions(filters, { limit: 3 });
                   if (suggestions.length === 0) return null;
