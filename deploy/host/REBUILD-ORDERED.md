@@ -897,15 +897,22 @@ Write the answers into the handover, and write down what you did not run.
 Measured on 2026-12-25 across every published artefact, by fetching `backend/main.py` at each tag and
 counting `ERASURE_LEDGER.replay`:
 
-| occurrences | artefacts |
+| occurrences | artefacts, oldest first |
 | --- | --- |
-| **0 - no replay at all** | `15c0b7c2`, `5ad8e574`, `5fdf42c7`, `7c06d466`, `82941c61`, `9355d2bc`, `ba9a4b5e`, `d4b71a15`, **`dd05420d`** |
-| 2 | `09574161`, `3c93e118`, `7059c995`, `8332ab92` |
-| 3 | `5d9cb96f`, **`7c789abd`** (live), `9d622e88`, `f1a84cf7` (newest) |
+| **0 - no replay at all** | `9355d2bc` (20 Dec), `ba9a4b5e`, `7c06d466`, `5fdf42c7`, `15c0b7c2` (22 Dec), `dd05420d` (22 Dec), `5ad8e574`, `d4b71a15`, `82941c61` (23 Dec) |
+| 2 | `3c93e118` (23 Dec), `09574161`, `8332ab92`, `7059c995` |
+| 3 | `7c789abd` (24 Dec), `5d9cb96f`, `9d622e88`, `f1a84cf7` (25 Dec 02:58Z, the newest published artefact) |
 
-**So: everything from `09574161` forward replays the ledger; everything up to and including
-`dd05420d` does not.** Choose an artefact from the replaying set, and say in the handover which one
-you restored from and what the count was.
+**So: every artefact from `3c93e118` (23 Dec) forward replays the ledger; everything up to and
+including `82941c61` does not.** Choose an artefact from the replaying set, and say in the handover
+which one you restored from and what the count was.
+
+**Two tags exist for the running release and neither is an artefact.** The live tree is
+`7ae5462a42748896eabe3c6be35ba2df70df48a2` and its code does replay the ledger (3 occurrences), but it
+carries a `release-7ae5462a` git tag with **no published release and no assets** - so the exact tree
+that is running cannot be downloaded and cannot be rebuilt from. The newest thing anyone can restore
+from is `f1a84cf7`. Write that down with the archive's age: the box is running a release that has no
+artefact, and that is a gap in the release process rather than in this document.
 
 **A rebuild from an artefact whose `main.py` does not replay the ledger is not a completed rebuild.**
 Not "does not preserve erasures" as a caveat - not completed. The site may serve, every check above
@@ -919,6 +926,35 @@ grep -c 'ERASURE_LEDGER.replay' "$BACK/backend/main.py"
 
 Zero means stop and do the fallback below, or rebuild from an artefact that has it. Do not describe
 the box as recovered in the meantime.
+
+### What an erasure actually touches, and what a by-hand replay cannot reach
+
+The ledger records one thing: the account id. The application's own erasure routine
+(`_erase_account_now` in `backend/main.py`) touches far more than that, and it uses two more keys the
+ledger does not carry - **the phone number and the full name** - which it reads from the profile row
+before blanking it. So a by-hand replay that starts by deleting profile rows destroys the only pointer
+to the phone-keyed and name-keyed traces, and then reports a clean store.
+
+| store | key it is reached by | can a by-hand replay from the ledger alone remove it? |
+| --- | --- | --- |
+| `users` (profile row) | `tsap_id` | Yes - but the real erasure **blanks** the person and keeps the record, it does not delete the row |
+| `interests` | `tsap_id` | Yes, blanked the same way |
+| `saves`, `views`, `payments`, `digest` | `tsap_id` on the row | Yes |
+| `otps` (a dict) | **phone** | **No.** The phone is only in the profile row |
+| `verified_phones` (a list) | **phone** | **No**, same reason |
+| identity/enterprise SQL: OTP challenges, sessions, registration drafts, quarantine rows, outbox, contact grants | **`tsap_id` and phone** | Partly - the id half only |
+| other members' referral records (referrer name snapshot) | **the member's full name** | **No.** The ledger holds no name, and the name is the identifying data |
+| spotlight placements, referral payouts, success stories, ecosystem records, contact tokens | `tsap_id` | Yes |
+| media: photos, cards, voice, jathakam | **`tsap_id` in the filename** | Yes, but they are files outside the store, and nothing in the store read-back would show them |
+
+**The verdict, as a list rather than a caveat:** a by-hand replay can clear the id-keyed stores and the
+id-named media files. It **cannot** clear `otps`, `verified_phones`, the phone-keyed half of the SQL
+artifacts, or a referrer's snapshot of the member's name - and if it removes profile rows first, it
+cannot even find the phone to try. Those four are exactly what a member means by "erased".
+
+So the fallback below is a stopgap that must be ordered correctly, and the handover must name what it
+could not reach. **The only complete answer is to restore from an artefact that replays the ledger**,
+because that runs the routine that knows all three keys.
 
 ### The fallback, when a pre-ledger artefact is the only one you have
 
@@ -945,21 +981,53 @@ for line in open(ledger_path):
     if tid:
         ids.add(tid)
 print("erased ids in the ledger:", sorted(ids))
+
+# The phone and the name are what reach the phone-keyed and name-keyed traces, and they exist
+# nowhere but the profile row. Read them BEFORE anything is touched, or the replay destroys its
+# own pointers and reports a clean store.
+phones, names = {}, {}
+for row in store.get("users", []):
+    if isinstance(row, dict) and str(row.get("tsap_id") or "").strip().upper() in ids:
+        tid = str(row["tsap_id"]).strip().upper()
+        phones[tid] = str(row.get("phone") or "")
+        names[tid] = str(row.get("full_name") or "")
+print("phone/name captured for:", {k: (v, names[k]) for k, v in phones.items()})
+
 removed = {}
+# 1. the phone-keyed login state, while we still know the phone
+otps = store.get("otps")
+if isinstance(otps, dict):
+    hit = [p for p in otps if p in set(phones.values())]
+    for p in hit:
+        del otps[p]
+    if hit:
+        removed["otps"] = len(hit)
+vphones = store.get("verified_phones")
+if isinstance(vphones, list):
+    keep = [p for p in vphones if p not in set(phones.values())]
+    if len(keep) != len(vphones):
+        removed["verified_phones"] = len(vphones) - len(keep)
+        store["verified_phones"] = keep
+
+# 2. every id-keyed row, blanked rather than deleted: the real erasure keeps the record
 for key, value in list(store.items()):
-    if isinstance(value, list):
-        keep = [r for r in value if not (isinstance(r, dict) and str(r.get("tsap_id") or "").strip().upper() in ids)]
-        if len(keep) != len(value):
-            removed[key] = len(value) - len(keep)
-            store[key] = keep
-    elif isinstance(value, dict):
-        drop = [k for k in value if str(k).strip().upper() in ids]
-        for k in drop:
-            del value[k]
-        if drop:
-            removed[key] = len(drop)
+    if key in ("otps", "verified_phones") or not isinstance(value, list):
+        continue
+    n = 0
+    for row in value:
+        if isinstance(row, dict) and str(row.get("tsap_id") or "").strip().upper() in ids:
+            row.clear()
+            row["tsap_id"] = next(iter([t for t in ids if t]), "")
+            row["erased_by_hand"] = True
+            n += 1
+    if n:
+        removed[key] = n
+
 json.dump(store, open(store_path, "w"), ensure_ascii=False, indent=1)
-print("rows removed by collection:", removed)
+print("cleared by collection:", removed)
+print("NOT reachable by id from the ledger, and to be named in the handover: referrer name")
+print("snapshots in other members' referral records, and the phone-keyed half of the identity and")
+print("enterprise SQL artifacts (OTP challenges, sessions, drafts, quarantine rows, outbox).")
 BYHAND
 for id in $(python3 -c "import json,sys;[print(json.loads(l)['tsap_id']) for l in open('$R/restored/data/state/erasure/ledger.jsonl') if l.strip() and not json.loads(l).get('aborted')]"); do
   printf '%s: %s occurrences left in the store\n' "$id" "$(grep -c "$id" "$R/restored/data/state/data_db.json")"
