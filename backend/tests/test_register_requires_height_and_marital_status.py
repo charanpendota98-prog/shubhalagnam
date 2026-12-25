@@ -4,7 +4,7 @@ Until this, only gender, caste, phone and full name were enforced, so a client t
 the registration form could create a member with no height or marital status - a record the
 review queue can never approve. Twenty of the twenty-one live records carry no height.
 
-Run directly with ``python tests/test_registration_required_fields.py`` or under pytest.
+Run directly with ``python tests/test_register_requires_height_and_marital_status.py`` or under pytest.
 """
 from __future__ import annotations
 
