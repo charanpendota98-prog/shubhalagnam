@@ -15,7 +15,8 @@
   "login-typed-value-survives-capabilities.spec.ts",
   "login-credential-fields.spec.ts",
   "register-prehydration-values.spec.ts",
-  "register-summary-links.spec.ts"
+  "register-summary-links.spec.ts",
+  "button-label-fits-its-box.spec.ts"
  ],
  "file_seconds": {
   "a11y.spec.ts": 16.3,
@@ -240,11 +241,12 @@
   "login-typed-value-survives-capabilities.spec.ts": 9.7,
   "login-credential-fields.spec.ts": 9.7,
   "register-prehydration-values.spec.ts": 1.0,
-  "register-summary-links.spec.ts": 45.0
+  "register-summary-links.spec.ts": 45.0,
+  "button-label-fits-its-box.spec.ts": 1.0
  },
  "declared_seconds": {
   "1": 521.5,
-  "2": 587.4,
+  "2": 588.4,
   "3": 521.4,
   "4": 521.4,
   "5": 521.4,
@@ -289,6 +291,7 @@
    "announce-loaded-home-vendors.spec.ts",
    "appeal-resolution-feedback.spec.ts",
    "biodata-religion-contract.spec.ts",
+   "button-label-fits-its-box.spec.ts",
    "login-response-ownership.spec.ts",
    "motion.spec.ts",
    "occupation-labels-language.spec.ts",
@@ -301,6 +304,8 @@
    "register-accessible-names.spec.ts",
    "register-enter-to-submit.spec.ts",
    "register-first-tap.spec.ts",
+   "register-prehydration-values.spec.ts",
+   "register-summary-links.spec.ts",
    "registration-referral-confirmation.spec.ts",
    "religion-scope.spec.ts",
    "requests-read-integrity.spec.ts",
@@ -310,9 +315,7 @@
    "scenes-status.spec.ts",
    "shared-landmarks.spec.ts",
    "shortlist-read-integrity.spec.ts",
-   "workspace-heading-ownership.spec.ts",
-   "register-prehydration-values.spec.ts",
-   "register-summary-links.spec.ts"
+   "workspace-heading-ownership.spec.ts"
   ],
   "3": [
    "account-email-panel.spec.ts",
@@ -493,5 +496,5 @@
    "whatsapp-claims.spec.ts"
   ]
  },
- "total_seconds": 4256.4
+ "total_seconds": 4257.4
 }

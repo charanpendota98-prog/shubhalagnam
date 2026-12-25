@@ -2726,18 +2726,25 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 <span className="block mt-0.5 text-[10px] font-medium">{T("వివరాలు ఈ పరికరంలో మాత్రమే సేవ్ అవుతాయి. ఫోటో ఫైల్, పాస్‌వర్డ్, సమ్మతి సేవ్ కావు; కొనసాగించేటప్పుడు ఫోటోను మళ్లీ ఎంచుకుని అనుమతిని నిర్ధారించండి.", "Details are saved on this device only. Photo files, passwords, and consent are not saved; reselect your photo and confirm permission when you resume.")}</span>
               </span>
             </div>
-            <div className="flex items-center gap-2">
+            {/* The draft notice and its two actions share one row at sm and up. The row is a
+                flex container, so before this the buttons were shrunk below their own
+                text-plus-padding and the labels broke mid-word: "Resum" / "e" in English at
+                1280 and 1024, and the Telugu Resume label the same way. The action group
+                keeps its natural width and the labels do not wrap; if the notice is long
+                enough to need the space, the group wraps as a whole instead of the words
+                inside it. At 390 the parent is a column, so nothing here changes there. */}
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={resumeDraft}
-                className="px-3 py-1.5 rounded-xl maroon-gradient text-white text-xs font-bold hover:brightness-105 transition min-h-11"
+                className="px-3 py-1.5 rounded-xl maroon-gradient text-white text-xs font-bold whitespace-nowrap hover:brightness-105 transition min-h-11"
               >
                 {T("కొనసాగించండి", "Resume")}
               </button>
               <button
                 type="button"
                 onClick={clearDraft}
-                className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition min-h-11"
+                className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold whitespace-nowrap hover:bg-slate-50 transition min-h-11"
               >
                 {T("కొత్తగా ప్రారంభించండి", "Start new")}
               </button>
