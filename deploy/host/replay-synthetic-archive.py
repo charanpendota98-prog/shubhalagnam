@@ -32,7 +32,12 @@ users = [
      "salary": "4L", "height": "5.7", "age": 31, "marital_status": "Never Married",
      "created_at": "2026-12-20T06:05:00", "dob": "1995-02-02", "district": "Guntur", "state": "Andhra Pradesh"},
 ]
-db = {"users": users, "payments": [], "orders": [], "interests": [], "views": [], "vendors": [], "registrations": []}
+# The eight collections production_gates.validate_core_database requires, with the right types, plus
+# the initialization marker: a store missing any of them is refused at startup with "missing required
+# fields", which is what a rebuild of an old archive would hit. otps is a dict, the rest are lists.
+db = {"users": users, "payments": [], "orders": [], "interests": [], "views": [], "vendors": [],
+      "registrations": [], "otps": {}, "verified_phones": [], "saves": [], "digest": [],
+      "storage_format": "mana-vivaha-core-db-v1"   # db_store.STORAGE_FORMAT}
 json.dump(db, open(os.path.join(W, "data/state/data_db.json"), "w"), ensure_ascii=False, indent=1)
 
 con = sqlite3.connect(os.path.join(W, "data/state/identity_phase2.sqlite3"))
