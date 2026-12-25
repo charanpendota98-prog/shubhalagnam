@@ -79,6 +79,7 @@ const createEmptyBiodata = () => ({
   motherOccupation: "",
   siblings: "",
   nativePlace: "",
+  houseName: "",
   properties: "",
   familyValues: "",
   // Contact
@@ -1029,6 +1030,10 @@ export default function BiodataPage() {
                   <span className="font-bold text-slate-900">{displayBiodataField(data.siblings) || "-"}</span>
                 </div>
                 <div className="flex justify-between border-b border-slate-100 pb-1">
+                  <span className="text-slate-500 font-medium">{te ? "ఇంటిపేరు" : "House / family name"}</span>
+                  <span className="font-bold text-slate-900">{displayBiodataField(data.houseName) || "-"}</span>
+                </div>
+                <div>
                   <span className="text-slate-500 font-medium">{te ? "సొంత ఊరు" : "Native place"}</span>
                   <span className="font-bold text-slate-900">{displayBiodataField(data.nativePlace) || "-"}</span>
                 </div>

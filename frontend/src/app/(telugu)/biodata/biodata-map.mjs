@@ -35,6 +35,18 @@ export function biodataProfileFields(profile, stateLabel) {
     fatherOccupation: p.father_occupation || "",
     motherName: p.mother_name || "",
     motherOccupation: p.mother_occupation || "",
+    // Printed on the document and never storable until now: the store had no key.
+    properties: p.properties || "",
+    contactPerson: p.contact_person || "",
+    address: p.address || "",
+    houseName: p.house_name || "",
+    // Asked for by the document panel and stored nowhere: a Muslim member's firqa and
+    // jamat and a Christian member's church were typed, printed and lost.
+    islamicSect: p.islamic_sect || "",
+    islamicJamath: p.islamic_jamath || "",
+    namazStatus: p.namaz_status || "",
+    christianDenomination: p.christian_denomination || "",
+    churchName: p.church_name || "",
     siblings: [p.brothers, p.sisters]
       .map((value) => String(value ?? "").trim())
       .filter(Boolean)
