@@ -67,10 +67,14 @@ test.describe("the launcher is in the served HTML", () => {
       const slotAt = html.indexOf("data-support-bot-slot");
       const slotEnd = slotAt === -1 ? -1 : html.indexOf("</div>", slotAt);
       const slotHtml = slotAt !== -1 && slotEnd > slotAt ? html.slice(slotAt, slotEnd) : "";
-      expect(slotHtml, `${path}: the post-footer slot must not carry a launcher`).not.toMatch(/<button/);
+      // Anchors, not buttons: the launcher moved from a <button> inside the slot to an <a>
+      // inside the header, and these two lines kept matching <button>. The count was 0 on
+      // every route by construction, and the slot check passed vacuously because a slot
+      // carrying an anchor matched nothing.
+      expect(slotHtml, `${path}: the post-footer slot must not carry a launcher`).not.toMatch(/<a[^>]*aria-label/);
 
-      const buttons = html.match(/<button[^>]*aria-label="[^"]*"[^>]*>/g) ?? [];
-      const launchers = buttons.filter((tag) => LAUNCHER_LABEL.test(tag));
+      const anchors = html.match(/<a[^>]*aria-label="[^"]*"[^>]*>/g) ?? [];
+      const launchers = anchors.filter((tag) => LAUNCHER_LABEL.test(tag));
       expect(
         launchers.length,
         `${path} served ${launchers.length} launcher buttons, expected exactly 1`,
