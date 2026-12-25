@@ -176,6 +176,8 @@ jobs:
           found=$(find "$root" -name '*.tar.gz' -o -name '*.enc' | wc -l)
           [ "$found" -eq 0 ] || { echo "FAIL: a refused run left $found archive(s)"; exit 1; }
           echo "OK: refused without a key and left no archive"
+      - name: Run the migration gate's self-test
+        run: bash deploy/host/test_migration_gate.sh
 
 
   frontend:
