@@ -6738,6 +6738,10 @@ def get_partner_preferred_matches(tsap_id: str, request: Request, limit: int = 5
             fit = it["fit"]
             c_safe = dict(by_id[id(it["candidate"])])
             c_safe["fit"] = {"matched": fit["matched"], "checked": fit["checked"],
+                             # shown is the count the card line reads: choices that
+                             # produced a sentence. checked keeps its meaning for
+                             # every other reader of this payload.
+                             "shown": fit.get("shown", fit["checked"]),
                              "unknown": fit["unknown"], "show_count": fit["show_count"],
                              "percent": fit["pct"], "checks": fit["checks"],
                              "other_religion": bool(fit.get("other_religion"))}

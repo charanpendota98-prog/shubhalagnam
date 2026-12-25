@@ -393,7 +393,12 @@ def evaluate_fit(prefs: Dict[str, Any], candidate: Dict[str, Any], *,
     out: Dict[str, Any] = {"eligible": False, "reason": "", "hidden_not_listed": [],
                            "stale_community_choices": [], "other_religion": False, "checks": [],
                            "matched": 0, "differs": 0, "unknown": 0, "checked": 0,
-                           "pct": None, "show_count": False}
+                           # checked is what the engine looked at; shown is how many
+                           # of those produced a sentence. A candidate's blank field
+                           # is looked at and then said nothing about, so the
+                           # member-facing count reads shown and every other reader
+                           # keeps the meaning it already had.
+                           "shown": 0, "pct": None, "show_count": False}
     viewer_class = MODELS.religion_class(viewer_religion)
     candidate_class = MODELS.religion_class(candidate.get("religion"))
     if not viewer_class:
@@ -425,6 +430,8 @@ def evaluate_fit(prefs: Dict[str, Any], candidate: Dict[str, Any], *,
             continue
         out["checks"].append(detail)
         out["checked"] += 1
+        if not detail.get("blank"):
+            out["shown"] += 1
         if detail["status"] == "met":
             out["matched"] += 1
         elif detail["status"] == "differs":

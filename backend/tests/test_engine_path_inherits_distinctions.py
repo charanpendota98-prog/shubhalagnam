@@ -69,6 +69,29 @@ class TestBlankIsNotAnUnreadableValue(unittest.TestCase):
         self.assertNotIn("has not listed", got[0]["note"])
 
 
+class TestTheCardCountsSentences(unittest.TestCase):
+    """checked is what the engine looked at; shown is how many of those produced
+    a sentence. The card line reads shown, so it cannot claim a comparison the
+    sheet does not print."""
+
+    def test_a_blank_field_is_checked_but_not_shown(self):
+        prefs = {"districts": ["Hyderabad"], "diet": "Vegetarian"}
+        r = MF.evaluate_fit(prefs, cand(district=""), viewer_religion="Hindu",
+                            confirmed=["districts", "diet"])
+        self.assertEqual((r["checked"], r["shown"]), (2, 1))
+
+    def test_a_stated_field_is_both(self):
+        prefs = {"districts": ["Hyderabad"]}
+        r = MF.evaluate_fit(prefs, cand(), viewer_religion="Hindu", confirmed=["districts"])
+        self.assertEqual((r["checked"], r["shown"]), (1, 1))
+
+    def test_an_unreadable_value_is_shown_because_it_gets_a_sentence(self):
+        prefs = {"min_salary": "50000"}
+        r = MF.evaluate_fit(prefs, cand(salary="40000-60000"), viewer_religion="Hindu",
+                            confirmed=["min_salary"])
+        self.assertEqual((r["checked"], r["shown"]), (1, 1))
+
+
 class TestARangeIsWordedAsARange(unittest.TestCase):
     def test_height_outside_the_range_is_not_a_list_miss(self):
         prefs = {"height_min": "5'0\"", "height_max": "5'4\""}

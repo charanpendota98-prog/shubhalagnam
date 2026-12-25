@@ -12,6 +12,15 @@ test("card line has no percentage and omits not listed when zero", () => {
   assert.match(fitCardLine(fit, "te"), /^చూసిన 4 లో 3 సరిపోయాయి, 1 ఇవ్వలేదు$/);
 });
 
+test("the card counts sentences, not fields the engine looked at", () => {
+  // A candidate's blank field is looked at and then said nothing about, so the
+  // line counts the four that produced a sentence, not the five examined.
+  const withBlank = { ...fit, checked: 5, shown: 4, matched: 3, unknown: 1 };
+  assert.equal(fitCardLine(withBlank, "en"), "3 matched of 4 checked, 1 not listed");
+  // A payload built before `shown` existed keeps reading checked.
+  assert.equal(fitCardLine(fit, "en"), "3 matched of 4 checked, 1 not listed");
+});
+
 test("under 3 confirmed or bad input shows no count", () => {
   assert.equal(fitCardLine({ ...fit, show_count: false }), "");
   assert.equal(fitCardLine(null), "");
