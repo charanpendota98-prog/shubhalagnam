@@ -832,12 +832,14 @@ button:not(:disabled):active { transform: scale(0.97); }
   body:has(.mobile-bottom-nav) { padding-bottom: var(--bottom-nav-h, calc(65px + env(safe-area-inset-bottom))); }
 }
 
-/* The install bar is fixed as well, so the page reserves the strip it paints
-   over by the same rule the tab bar uses: the bar publishes --pwa-bar-reserve
-   (the distance from the viewport bottom to its own top edge) and the page
-   reserves whichever of the two is taller. Released with the bar itself -
-   dismissal unmounts it, the :has() stops matching and the variable is removed
-   - so no page keeps a strip of empty space for a bar nobody can see. */
+/* The install prompt is an in-flow block at the end of the page now, so nothing
+   floats over the page and there is no strip to reserve. The bar no longer
+   publishes --pwa-bar-reserve, and this rule keeps reading it anyway because a
+   variable nobody sets falls back to 0px here, which leaves the nav reserve as
+   the whole of the padding - the correct value for a block that covers nothing.
+   The rule is deliberately not simplified in the same change that stopped the
+   publishing: if a floating element ever publishes this variable again, the
+   reservation comes back without anyone remembering to restore this line. */
 body:has([data-testid="pwa-install-bar"]) {
   padding-bottom: max(var(--bottom-nav-h, 0px), var(--pwa-bar-reserve, 0px));
 }
