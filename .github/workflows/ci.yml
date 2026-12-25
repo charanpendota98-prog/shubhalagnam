@@ -189,6 +189,10 @@ jobs:
           echo "OK: refused without a key and left no archive"
       - name: Run the migration gate's self-test
         run: bash deploy/host/test_migration_gate.sh
+      # Three refusals the box's restore had and the tree's did not: an existing destination, a
+      # sidecar naming a different file, and a manifest declaring counts the archive cannot supply.
+      - name: The restore refuses what it cannot prove
+        run: bash deploy/host/test-restore-rules.sh
 
 
   frontend:
