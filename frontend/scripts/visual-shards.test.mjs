@@ -125,12 +125,18 @@ test("the declared per-shard seconds match their buckets and are balanced", () =
   );
 });
 
-test("every entry is either measured or named in the estimates list", () => {
-  // The note above used to be the only record of which seconds were guesses, and a sentence
-  // cannot be checked: register-accessible-names.spec.ts was added at 20.0 with the note still
-  // claiming every entry was measured. So the guesses are data now, and the count has to agree
-  // with the list. A file that gets measured later comes out of the list; forgetting to take it
-  // out fails here, which is the same drift in the other direction.
+test("every entry is either measured or named in the estimates list, and an estimate names the number it borrowed", () => {
+  // The note above used to be the only record of which seconds were guesses, and a sentence cannot
+  // be checked: register-accessible-names.spec.ts was added at 20.0 while the note still claimed
+  // every entry was measured. So the guesses are data now.
+  //
+  // WHAT THIS TEST USED TO BE. Its body was an arithmetic identity -
+  // measured.files_measured + estimates.length === the number of file_seconds entries - while its
+  // name promised membership: that every entry is either measured or named. Nothing looked at an
+  // entry and asked. A spec could be added at a borrowed second and pass by moving
+  // files_measured instead of naming the file, which records a measurement nobody made, and the
+  // guard certifies it. An estimate now carries the neighbour its number came from, so a borrowed
+  // number has to name evidence that exists.
   const seconds = manifest.file_seconds ?? {};
   const estimates = manifest.estimates;
   assert.ok(
@@ -139,18 +145,51 @@ test("every entry is either measured or named in the estimates list", () => {
       "because a claim in a sentence is not checked by anything",
   );
   const entries = Object.keys(seconds);
-  for (const file of estimates) {
+  const named = new Set();
+  for (const entry of estimates) {
+    assert.equal(
+      typeof entry,
+      "object",
+      `estimates must carry {file, seconds, borrowed_from} objects, not bare filenames: ${JSON.stringify(entry)}`,
+    );
+    const {file, borrowed_from: borrowedFrom} = entry;
     assert.ok(file in seconds, `estimates names ${file}, which has no entry in file_seconds`);
+    assert.ok(running.includes(`tests/${file}`), `estimates names ${file}, which is not a spec the discovery runs`);
+    assert.ok(!named.has(file), `estimates names ${file} twice, so the count below cannot be trusted`);
+    named.add(file);
+    assert.equal(
+      entry.seconds,
+      seconds[file],
+      `${file} records ${entry.seconds}s but its file_seconds entry is ${seconds[file]}s`,
+    );
     assert.ok(
-      running.includes(`tests/${file}`),
-      `estimates names ${file}, which is not a spec the discovery runs`,
+      typeof borrowedFrom === "string" && borrowedFrom in seconds,
+      `${file} declares ${seconds[file]}s and says it borrowed that from ${borrowedFrom}, ` +
+        "which has no measured seconds - an estimate has to name the neighbour it came from",
+    );
+    assert.ok(
+      running.includes(`tests/${borrowedFrom}`),
+      `${file} borrowed from ${borrowedFrom}, which is not a spec the discovery runs`,
+    );
+    // Checked at the moment the guard runs, not once when it was written: when the neighbour is
+    // re-measured the borrower has to move with it, or fail here. A frozen copy would be a record
+    // that a green guard keeps certifying after it has stopped being true.
+    assert.equal(
+      seconds[file],
+      seconds[borrowedFrom],
+      `${file} declares ${seconds[file]}s and says it borrowed that from ${borrowedFrom}, which ` +
+        `measures ${seconds[borrowedFrom]}s. An estimate's number has to be one a neighbour actually ` +
+        "measures: recompute the estimate from the neighbour, or borrow from one that matches",
     );
   }
-  assert.equal(
-    new Set(estimates).size,
-    estimates.length,
-    "estimates names the same file twice, so the count below cannot be trusted",
-  );
+  const borrowedFroms = new Set(estimates.map((entry) => entry && entry.borrowed_from));
+  for (const file of named) {
+    assert.ok(
+      !borrowedFroms.has(file),
+      `${file} is itself an estimate, so another estimate cannot borrow from it: a number can only ` +
+        "be borrowed from something that was measured",
+    );
+  }
   const measured = manifest.measured?.files_measured;
   assert.equal(typeof measured, "number", "measured.files_measured must be a number");
   assert.equal(

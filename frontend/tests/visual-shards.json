@@ -10,13 +10,13 @@
   "note": "declared_seconds below is the sum of its bucket's file seconds. The browser-qa balance check reads those numbers and fails if one shard's declared total is more than 2x another's - deterministic, and a rebalanced manifest passes by construction rather than by whatever the runners did that night. Estimates rather than measurements are listed in `estimates` below, each derived from a neighbour of the same shape: api-code-vs-name.spec.ts is set to 0.0 from api-localized-errors.spec.ts, its neighbour in bucket 8 and the same shape (pure apiDisplayMessage calls, no page), which measured 0.0 in run 51602447277; register-accessible-names.spec.ts is set to 20.0 and is not measured. Each is replaced at the next run that measures every file, and visual-shards.test.mjs fails if this count and that list stop adding up to the number of entries."
  },
  "estimates": [
-  "api-code-vs-name.spec.ts",
-  "register-accessible-names.spec.ts",
-  "login-typed-value-survives-capabilities.spec.ts",
-  "login-credential-fields.spec.ts",
-  "register-prehydration-values.spec.ts",
-  "register-summary-links.spec.ts",
-  "button-label-fits-its-box.spec.ts"
+  {"file": "api-code-vs-name.spec.ts", "seconds": 0.0, "borrowed_from": "api-localized-errors.spec.ts"},
+  {"file": "register-accessible-names.spec.ts", "seconds": 20.0, "borrowed_from": "register-face-503.spec.ts"},
+  {"file": "login-typed-value-survives-capabilities.spec.ts", "seconds": 9.7, "borrowed_from": "login-visible-submit.spec.ts"},
+  {"file": "login-credential-fields.spec.ts", "seconds": 9.7, "borrowed_from": "login-visible-submit.spec.ts"},
+  {"file": "register-prehydration-values.spec.ts", "seconds": 1.0, "borrowed_from": "register-first-tap.spec.ts"},
+  {"file": "register-summary-links.spec.ts", "seconds": 45.0, "borrowed_from": "wedding-preview.spec.ts"},
+  {"file": "button-label-fits-its-box.spec.ts", "seconds": 1.0, "borrowed_from": "register-first-tap.spec.ts"}
  ],
  "file_seconds": {
   "a11y.spec.ts": 16.3,
