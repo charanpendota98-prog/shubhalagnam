@@ -1,5 +1,10 @@
 # Rebuilding the box after a total loss
 
+**Read `REBUILD-ORDERED.md` beside this file first.** That is the run order: every step in
+sequence, the command, what to check after it and what a failure means for the steps after it.
+This file is the reasoning behind each step, and the two are meant to be used together: the
+ordered file for the run, this one for the why.
+
 This is the runbook for the machine that actually runs Manavivaha: pm2, a shared virtualenv
 under `/home/ubuntu`, and the data under `/home/ubuntu/manavivaha-data`. It assumes the old box
 is gone: no release tree, no env file, no venv, no store, no Caddy config. Everything below is
@@ -144,19 +149,35 @@ apt-get update && apt-get install -y curl git ca-certificates openssl python3 ff
   software-properties-common sudo ufw
 add-apt-repository -y ppa:deadsnakes/ppa && apt-get update
 apt-get install -y python3.11 python3.11-venv          # not in 22.04 without the PPA
-curl -fsSL https://nodejs.org/dist/v22.24.0/node-v22.24.0-linux-x64.tar.gz \
-  | tar -xz -C /opt
+# The architecture is not a detail: the box must match the release artefact's architecture.
+# The published asset is built on x86_64 CI, so an aarch64 box needs an aarch64-built release
+# and the same Node build the release's node_modules were installed with. Pick it from uname
+# rather than hard-coding either name.
+ARCH=$(uname -m)
+case "$ARCH" in
+  x86_64)  NODE_DIR=node-v22.24.0-linux-x64;   CADDY_TAR=caddy_2.11.4_linux_amd64.tar.gz ;;
+  aarch64) NODE_DIR=node-v22.24.0-linux-arm64; CADDY_TAR=caddy_2.11.4_linux_arm64.tar.gz ;;
+  *) echo "STOP: no Node or Caddy build for $ARCH in this document"; exit 1 ;;
+esac
+curl -fsSL "https://nodejs.org/dist/v22.24.0/$NODE_DIR.tar.gz" | tar -xz -C /opt
 for b in node npm npx; do
-  ln -sf "/opt/node-v22.24.0-linux-x64/bin/$b" "/usr/local/bin/$b"
+  ln -sf "/opt/$NODE_DIR/bin/$b" "/usr/local/bin/$b"
 done
 # caddy v2.11.4: the static binary from the caddy GitHub release
 curl -fsSL -o /tmp/caddy.tar.gz \
-  https://github.com/caddyserver/caddy/releases/download/v2.11.4/caddy_2.11.4_linux_amd64.tar.gz
+  "https://github.com/caddyserver/caddy/releases/download/v2.11.4/$CADDY_TAR"
 tar -xzf /tmp/caddy.tar.gz -C /usr/local/bin caddy && caddy version
 # pm2, because section 7 leaves two processes that must survive your ssh session
 npm install -g pm2
-ln -sf /opt/node-v22.24.0-linux-x64/bin/pm2 /usr/local/bin/pm2
+ln -sf "/opt/$NODE_DIR/bin/pm2" /usr/local/bin/pm2
 ```
+
+**Which architecture, and why it is a hard constraint rather than a preference.** The repository's
+`deploy/oci/README.md` specifies Ubuntu 22.04 **ARM64**, Ampere A1 Flex, 2 OCPU and 12 GB; the live
+box is x86_64, so the platform documented and the platform running are not the same thing. Whichever
+you build, the box and the release must agree: the release tarball carries `node_modules`, and a
+native module built for one architecture will not load on the other. Read `uname -m`, build or
+download a release for that architecture, and say in the handover which pair you used.
 
 **Prove the four names resolve before you go on.** `npm install -g pm2` writes pm2 into the
 same directory node was unpacked into, and until 2026-12-23 this section symlinked `node` only,
@@ -204,7 +225,8 @@ content. Neither is in a base image, and installing `python3.11` does not provid
 found`, or later with `python3: not found`, which reads like a broken archive rather than a
 missing package. (An earlier version of this paragraph said seven times; it is one.)
 
-What a base image does have, checked against `ubuntu-base-22.04.5-base-amd64.tar.gz`
+What a base image does have, checked against `ubuntu-base-22.04.5-base-amd64.tar.gz` (the amd64
+image; the arm64 image's file list differs in the binary names and was not audited)
 (sha256 `242cd8898b33ea806ef5f13b1076ed7c76f9f989d18384452f7166692438ff1a`): `bash`, `tar`,
 `sha256sum`, `awk`, `sed`, `grep`, `mktemp`, `dpkg` and `apt-get`. It has no `curl`, no `git`, no
 `openssl`, no `python3`, no certificate bundle, no `add-apt-repository`, no `node`, no `caddy`,
@@ -386,7 +408,10 @@ The id is inside the restored tree in two places, and the backup script writes b
 
 ```sh
 grep -oE 'manavivaha-(back|front)-[0-9a-f]{8}' "$R/restored/MANIFEST.txt" | sort -u
-SHA8=dd05420d      # the eight characters from that line; not the whole sha
+SHA8=dd05420d      # EXAMPLE from the 2026-12-22 archive; substitute the eight characters you
+                   # just read. This is not the current release: live on 2026-12-24 was
+                   # 7c789abdf8df2b47e8b48e16687756fcd2fb02e2, so a rebuild that restores
+                   # dd05420d comes up one release behind and the archive you pick decides which.
 ```
 
 The full forty characters are not in the archive. Get them from the release itself. The tag is
@@ -427,17 +452,21 @@ test -s "release-$S8/BUILD_ID" || { echo "extraction produced no BUILD_ID"; exit
 cat "release-$S8/BUILD_ID" "release-$S8/BUILD_SHA"
 ```
 
-**The tarball's single top-level directory is `release-1`, not `release-<sha8>`.**
-`release-artifact.yml` stages `/tmp/release-1` and tars it with `tar -C /tmp ... release-1`, so
-the name is a staging directory and has nothing to do with the commit. Until 2026-12-23 this
-document wrote `release-$S8` about fifteen times and extracted the tarball without stripping that
-prefix: the extract created `./release-1` and the very next line died with
-`cat: release-dd05420d/BUILD_ID: No such file or directory`.
+**The tarball's single top-level directory is a staging name, and it has changed: do not depend
+on it.** Measured on 2026-12-24 against both ends of the range: `artifact-dd05420d`'s tarball
+opens with `release-dd05420d/`, while `release-artifact.yml` today stages `/tmp/release-1` and
+tars it with `tar -C /tmp ... release-1`, so a release built after that change opens with
+`release-1/`. The name is a staging directory and has nothing to do with the commit, which is why
+no hardcoded name can be right for both. Until 2026-12-23 this document wrote `release-$S8` about
+fifteen times and extracted the tarball without stripping the prefix: the extract created a
+directory named after whatever the workflow staged, and the very next line died with
+`cat: release-dd05420d/BUILD_ID: No such file or directory` on today's assets, or
+`cat: release-1/BUILD_ID: No such file or directory` on a newer one.
 
 Two fixes are possible and both work. This document strips the prefix and keeps its own name, for
 three reasons. `--strip-components=1` does not care what the top-level directory is called, so it
-works on the artifacts already published, which contain `release-1`, and on a future one that
-contains something else. Reading the name out of the archive (`tar tzf ... | head -1`) depends on
+works on the artifacts already published, which carry `release-dd05420d` and older names alike,
+and on a future one that carries `release-1`. Reading the name out of the archive (`tar tzf ... | head -1`) depends on
 the entry order: a pax header or a `./` prefix makes that first line something that is not the
 directory, and the failure is a path with a piece missing in the middle of a restore. And the
 name below is one the reader can see for themselves when they `ls`, instead of a variable they
@@ -447,8 +476,15 @@ same reason.
 The `test -s` line is not decoration. The old failure was silent for fifteen commands, and this
 turns it into one line at the extraction, where the reader is standing.
 
-`BUILD_ID` is the Next build id and equals the full sha; `BUILD_SHA` is the source commit. Check
-both against `$SHA` before you start anything.
+`BUILD_ID` is the Next build id and `BUILD_SHA` is the source commit. **They are not always the
+same shape, and this document's own worked example is the exception.** Measured on 2026-12-24:
+`artifact-dd05420d` carries `BUILD_ID=dd05420d` (eight characters) with `BUILD_SHA` the full
+forty, while the release live that day, `7c789abdf8df2b47e8b48e16687756fcd2fb02e2`, answers
+`/healthz` with `"buildId":"7c789abdf8df..."` - the full sha. So check `BUILD_SHA` against `$SHA`
+(full, on every release), and compare `BUILD_ID` to `${SHA:0:8}` *or* `$SHA` rather than assuming
+either. An earlier revision of this paragraph said `BUILD_ID` equals the full sha, which is true
+of the current release and false of the artefact the example in this section downloads, so a
+restorer following the example would have concluded a perfect artefact was corrupt.
 
 `deploy/build/build-release.sh` also downloads this asset, and it now tries the anonymous
 download before it looks for `GH_TOKEN` in `/home/ubuntu/deploy.env`. On a new box that file does
@@ -568,21 +604,92 @@ path is enabled in code, every send is rejected at the provider, and nothing can
 not put that shape on the real box; there it has to be the archive's key and a mailbox someone
 reads.
 
-In the 2026-12-22 rebuild, 37 lines in the dump carried an absolute path from the old box.
+In the 2026-12-22 rebuild, 37 lines in the dump carried an absolute path from the old box. Until
+2026-12-24 this document gave a check that failed on those lines and no command that fixed them,
+so the reader had to invent the rewrite - and a half-rewritten env is the failure this section
+exists to prevent, because it boots or refuses for reasons that read like a broken restore.
 
-Then check that every path in the file landed inside the restored tree. The old check was
+**Rewrite the paths first, with the mapping spelled out.** The old durable root and
+`/var/lib/manavivaha` become `$R/restored/data`; the old release directory becomes this box's
+`$BACK`; the old venv becomes `$R/venv`. The script refuses rather than leaving a value it could
+not place, and prints every change so the diff can be read:
+
+```sh
+BACK=/home/ubuntu/manavivaha-back-$S8      # the directory section 7 installs the release into
+python3 - "$R" "$BACK" <<'PY'
+import os, re, sys
+root, back = sys.argv[1].rstrip("/"), sys.argv[2].rstrip("/")
+ok_outside = {"PATH", "PYTHONPATH", "HOME", "TMPDIR", "LD_LIBRARY_PATH", "PM2_HOME", "PWD"}
+src = os.path.join(root, "run-api.env")
+
+def rewrite(v):
+    if not v.startswith("/"):
+        return v
+    for old, new in (("/home/ubuntu/manavivaha-data", root + "/restored/data"),
+                     ("/var/lib/manavivaha", root + "/restored/data")):
+        if v == old or v.startswith(old + "/"):
+            return new + v[len(old):]
+    m = re.match(r"^/home/ubuntu/manavivaha-back-[0-9a-f]{8}", v)
+    if m:
+        return back + v[m.end():]
+    m = re.match(r"^/home/ubuntu/venvs/[^/]+", v)
+    if m:
+        return root + "/venv" + v[m.end():]
+    return v
+
+lines, rewrote, outside = [], [], []
+for line in open(src, encoding="utf-8", errors="replace"):
+    line = line.rstrip("\n")
+    m = re.match(r"\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$", line)
+    if not m:
+        lines.append(line); continue
+    k, v = m.group(1), m.group(2).strip().strip('"').strip("'")
+    new = rewrite(v)
+    if new != v:
+        rewrote.append((k, v, new)); lines.append("%s=%s" % (k, new))
+    else:
+        lines.append(line)
+for k, v, new in rewrote:
+    print("rewrote %s: %s -> %s" % (k, v, new))
+for line in lines:
+    m = re.match(r"\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$", line)
+    if not m:
+        continue
+    k, v = m.group(1), m.group(2).strip().strip('"').strip("'")
+    if k in ok_outside or not v.startswith("/"):
+        continue
+    if v == back or v.startswith(back + "/"):
+        continue          # the release tree is code, not a store, and lives outside the root
+    if not (v == root or v.startswith(root + "/")):
+        outside.append((k, v))
+if outside:
+    print("REFUSING: %d value(s) still outside %s; nothing written:" % (len(outside), root))
+    for k, v in outside:
+        print("  %s=%s" % (k, v))
+    sys.exit(1)
+tmp = src + ".new"
+open(tmp, "w", encoding="utf-8").write("\n".join(lines) + "\n")
+os.chmod(tmp, 0o600); os.replace(tmp, src)
+print("%d value(s) rewritten, 0 outside %s" % (len(rewrote), root))
+PY
+```
+
+Then check that every path in the file landed where it should. The old check was
 `grep -c "manavivaha-data" run-api.env`, which passes a file pointing at `/var/lib/manavivaha`
 or at an old release tree, and there are about forty-five path-bearing variables in `backend/`
 (`TSAP_DB_FILE`, `TSAP_TOKEN_VERSIONS_FILE`, `CONTROL_AUDIT_FILE`,
 `MANA_VIVAHA_ERASURE_LOG_FILE`, `VENDOR_POSTER_DIR`, `MANA_VIVAHA_MEDIA_DIR` and the rest).
+The check below takes `$BACK` as a second argument because a release path under it is legitimate:
+`$BACK` holds code, and only stores have to sit inside the durable root.
 
 ```sh
-python3 - "$R" <<'PY'
+python3 - "$R" "$BACK" <<'PY'
 import re, sys
 root = sys.argv[1].rstrip("/")
+back = sys.argv[2].rstrip("/") if len(sys.argv) > 2 else ""
 # Values that are legitimately outside the rebuild root: the process environment, not data.
 ok_outside = {"PATH", "PYTHONPATH", "HOME", "TMPDIR", "LD_LIBRARY_PATH", "PM2_HOME", "PWD"}
-bad = []
+bad, release = [], []
 for line in open("run-api.env", encoding="utf-8", errors="replace"):
     m = re.match(r'\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$', line.rstrip("\n"))
     if not m:
@@ -591,8 +698,13 @@ for line in open("run-api.env", encoding="utf-8", errors="replace"):
     v = m.group(2).strip().strip('"').strip("'")
     if k in ok_outside or not v.startswith("/"):
         continue
-    if not (v == root or v.startswith(root + "/")):
-        bad.append((k, v))
+    if v == root or v.startswith(root + "/"):
+        continue
+    if back and (v == back or v.startswith(back + "/")):
+        release.append((k, v)); continue
+    bad.append((k, v))
+for k, v in release:
+    print("RELEASE PATH (allowed, outside the durable root): %s=%s" % (k, v))
 for k, v in bad:
     print("OUTSIDE THE ROOT: %s=%s" % (k, v))
 print("%d path(s) outside %s" % (len(bad), root))
@@ -601,11 +713,10 @@ PY
 ```
 
 It exits 1 and names every offender. A value pointing at `/home/ubuntu/manavivaha-data`, at
-`/home/ubuntu/manavivaha-back-<old sha8>`, at the old venv or at `/var/lib/manavivaha` fails it,
-which is the point: on the rebuilt box the durable root is `$R/restored/data` and nothing else is
-a store. Move the data to `/home/ubuntu/manavivaha-data` instead if you prefer, but then use that
-path in all four variables above, and note that the flip's own defaults point there
-(`mv-flip.sh:424-425`).
+the old venv or at `/var/lib/manavivaha` fails it, which is the point: on the rebuilt box the
+durable root is `$R/restored/data` and nothing else is a store. Move the data to
+`/home/ubuntu/manavivaha-data` instead if you prefer, but then use that path in all four
+variables above, and note that the flip's own defaults point there (`mv-flip.sh:424-425`).
 
 ## 6. Caddy: the config, the user, and the unit nothing else gives you
 
@@ -767,6 +878,14 @@ cp -a "$R/release-$S8/backend" "$BACK/backend"
 install -m 600 "$R/run-api.env" "$BACK/run-api.env"
 chown -R manavivaha:manavivaha "$FRONT" "$BACK"
 chmod -R go+rX "$FRONT" "$BACK"
+# THE DURABLE ROOT THE BACKEND WRITES, which section 1 promised this section would fix and
+# which no line here did until 2026-12-24. The restore leaves $R/restored root-owned and 0700
+# (section 1's umask 077, and mv-restore.sh:79 chmods its own destination to 700), and $R itself
+# is 0700 too, so a backend running as manavivaha cannot even traverse to its own store: it dies
+# on the first read with a permission error the troubleshooting table never listed. Measured
+# 2026-12-24: the restored tree is 700, and section 7 chowned only $FRONT and $BACK.
+chmod 0755 "$R" "$R/restored"
+chown -R manavivaha:manavivaha "$R/restored/data"
 ```
 
 A copy, not a move: `$R/release-$S8` stays where it is until the box has been proved, and the two
@@ -994,7 +1113,7 @@ that serves the site, and every `systemctl` answer about pm2 is theatre.
 
 | check | command | expected |
 | --- | --- | --- |
-| front alive | `curl -s localhost:3401/healthz` | `buildId` equals `$SHA` |
+| front alive | `curl -s localhost:3401/healthz` | `buildId` is `${SHA:0:8}` on `dd05420d` and the full `$SHA` on current releases (see section 3) |
 | home page | `curl -s -o /dev/null -w '%{http_code}' localhost:3401/` | 200, about 200KB |
 | front reaches the backend | the block below | the caste hub does NOT print its no-count fallback |
 | backend alive | `curl -s localhost:8401/api/health` | `"service":"manavivaha-api"` |
@@ -1122,8 +1241,9 @@ The user, the PM2_HOME, `/var/lib/manavivaha/reports` and the clone at
 **Install from `restored/host/bin`.** It is the only complete copy: 37 files, written by the box
 itself. The repository holds 27 files in `deploy/host`, and `deploy/host/BOX-ONLY-SCRIPTS.md`
 lists the box scripts with no repo counterpart. That list was written on 2026-12-23 before the
-parity merge, so its count is stale: of the 29 scripts it names, 9 are in the repo today and 20
-are still only in the archive (`mv-eco.py`, `mv-flip-guard.sh`, `mv-flip-abort.sh`,
+parity merge, so two of its counts drifted: recounted on 2026-12-24 it carries **31 script
+names, 11 of which have a file of that name in the repo and 20 of which are still only in the
+archive** (`mv-eco.py`, `mv-flip-guard.sh`, `mv-flip-abort.sh`,
 `mv-backswap.sh`, `mv-release-retention.sh`, `mv-flip-front.sh`, `mv-ownership-guard.py`,
 `mv-build-capped.sh`, `mv-unit-alert.sh`, `mv-backup-watchdog.sh`, `mv-rollback-test.sh` and the
 rest of tiers 2 to 5). Copying `deploy/host/` alone gives you a box that can serve and cannot

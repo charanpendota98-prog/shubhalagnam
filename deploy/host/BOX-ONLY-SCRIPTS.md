@@ -5,10 +5,11 @@ an archive the box wrote itself. The archive carries these files, so a rebuild *
 them; a rebuild **from the repo** does not. That is the whole point of this list: the archives make
 the gap survivable, which is exactly what makes it easy to leave.
 
-Counts on 2026-12-23: 37 scripts in the archive's `host/bin`, 32 files in the repo's `deploy/host`
-(27) and `deploy/oci` (5), and 20 of the 29 scripts named below have no file of that name anywhere
-in the repo. Nine were brought over by the flip-parity merge the same day; before it the gap was
-28 of 29.
+Counts on 2026-12-24: 37 scripts in the archive's `host/bin`, 32 files in the repo's `deploy/host`
+(27) and `deploy/oci` (5), and 20 of the 31 script names in this file have no file of that name
+anywhere in the repo. Eleven do, most of them brought over by the flip-parity merge on
+2026-12-23. The header said 29 named and 9 present on 23 December; those two drifted as files
+landed, and the 20 archive-only count has not moved.
 
 This file records them and what it would take to close each one. Nothing here is a plan until
 someone picks a tier.
