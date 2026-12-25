@@ -4363,6 +4363,14 @@ def _erasure_store_step(name: str, tid: str, phone: str = "") -> Any:
     if name == "contact_reveal":
         contact_reveal.invalidate_member(tid)
         return {"invalidated": True}
+    if name == "erasure_ledger":
+        # The retry writes the line the first attempt could not. erased_at comes from the row, so
+        # a retried line names the same moment as the erasure it belongs to.
+        row = _find_user(tid) or {}
+        if not ERASURE_LEDGER.record(tid, str(row.get("erased_at") or ""),
+                                     str(row.get("erasure_requested_at") or ""), source="retry"):
+            raise RuntimeError("the erasure ledger is still unwritable")
+        return {"recorded": True}
     if name == "search_projection":
         # Rebuilding the projection is what takes an erased id out of search, so the retry
         # for this step is the rebuild itself, followed by the same check that put it here.
@@ -4675,6 +4683,25 @@ def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
         else:
             stores["search_projection"] = {"removed": True}
 
+    # The durable half was written before the row changed. If that write failed, try once more
+    # now, before the state is decided: an erasure with no ledger line is the gap a restore walks
+    # through. Moved here from after the audit lines because the state has to see the answer.
+    if not ledger_recorded:
+        ledger_recorded = ERASURE_LEDGER.record(tid, erased_at, user.get("erasure_requested_at", ""),
+                                                source=source)
+        stores["ledger"]["recorded_after_the_work"] = bool(ledger_recorded)
+    if not ledger_recorded:
+        # The line is the only thing that makes this erasure survive a restore, and the only
+        # thing that could remember a failure to write it is the line itself. So the failure goes
+        # on the row with the other outstanding work and the hourly retry writes it, rather than
+        # the erase reporting a permanence it does not have and a later restore bringing the
+        # member back for good.
+        if "erasure_ledger" not in failed_stores:
+            failed_stores.append("erasure_ledger")
+        user["erasure_failed_stores"] = sorted(set(failed_stores))
+        stores["ledger"]["outstanding"] = True
+        stores["ledger"]["retry_list_saved"] = bool(_persist_core_state())
+
     # A store that raised is not an erasure that finished. It is not a failure the
     # member is told about either: the row is blanked and the person is gone from
     # everything this process holds. It is work still outstanding, named on the row
@@ -4705,12 +4732,6 @@ def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
         details={"source": source, "media_cleanup_pending": len(failed),
                  "core_save_failed": not core_saved},
     )
-    # The durable half was written before the row changed. If that write failed, try once
-    # more now: an erasure with no ledger line is the gap a restore walks through.
-    if not ledger_recorded:
-        ledger_recorded = ERASURE_LEDGER.record(tid, record["at"], user.get("erasure_requested_at", ""),
-                                                source=source)
-        stores["ledger"]["recorded_after_the_work"] = bool(ledger_recorded)
     return {"tsap_id": tid, "state": cleanup_state, "stores": stores,
             "failed_stores": sorted(set(failed_stores)),
             "ledger_recorded": bool(ledger_recorded)}
