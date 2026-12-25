@@ -94,8 +94,12 @@ def typed_parameters() -> list[tuple[str, str, str, str, bool]]:
                     continue
                 if name in ("self", "request", "response", "payload", "body", "exc"):
                     continue
-                if name in path_params:
-                    continue
+                # A path parameter used to be skipped here BY NAME, whatever its annotation,
+                # which made a typed path segment invisible: /api/x/abc answers 422 with the same
+                # Telugu "server problem" sentence, and the guard said nothing. The two checks
+                # above already drop str and Optional[str], and those cannot fail coercion, so a
+                # path parameter that reaches this line with any other annotation is exactly the
+                # shape that can 422 and is reported like every other parameter.
                 found.append((method, path, name, annotation, default is None))
     return found
 
