@@ -135,6 +135,32 @@ Verified with `tsc --noEmit` over the frontend project. Not verified in a runnin
 browser: that needs a signed-in session on a device, which this task could not do
 without touching real accounts.
 
+What a block does and does not do to the profile page, stated because members ask
+and because a future change to this route has to know it was decided:
+
+- **A block is symmetric in what it hides, not in whether it refuses.** `safety.is_blocked`
+  asks both directions, so the blocker and the blocked member receive the same reduced
+  profile from each other: 39 fields against an uninvolved member's 42, the difference
+  being star, rasi and gothram, with the photo path withheld. Neither is refused. The
+  pair disappears from every list (search, matches, similar, second-marriage, views),
+  so a list is where a block removes a person and the profile page is where it removes
+  only the birth facts. A member who blocks someone should not expect that person's
+  profile to vanish from a direct link.
+- **The blocked viewer still gets the profile, minus the birth facts.** This route
+  deliberately does not refuse a blocked viewer with a 404. A refusal was tried
+  (2026-12-19) and reverted: the block only refuses a *signed-in* viewer, so the
+  same member signed out still gets the teaser and any other member still gets the
+  profile, which makes a 404 a signed-in-only signal that a second fetch names.
+  What a blocked viewer receives is what an uninvolved member receives minus star,
+  rasi, gothram and the photo path, which is the same answer a member who never
+  granted those fields gives, so the block cannot be read out of the payload.
+  `backend/test_block_indistinguishable.py` pins that, by value, not by status.
+- **The owner still sees the visit.** The profile page posts `/api/view` only after
+  a successful load, and the blocked read succeeds, so a blocked member's visits
+  keep appearing in the owner's "who viewed me". That is deliberate: the owner's
+  own log is the one place an attempt should be visible, and refusing the read
+  would have taken the only evidence that someone kept trying.
+
 ## Cost
 
 No paid service, no API key, no model download.
