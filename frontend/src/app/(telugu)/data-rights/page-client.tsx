@@ -69,6 +69,12 @@ export default function DataRightsPageClient() {
         <h1 className="telugu mt-1 text-2xl font-bold md:text-3xl">
           {te ? "మీ డేటా మీద మీకు ఉన్న హక్కులు" : "What you can ask us to do with your data"}
         </h1>
+        {/* అభ్యర్థన here, not రిక్వెస్ట్, and that is deliberate: a data request a member
+            makes to us is a different word from the ఆసక్తి రిక్వెస్ట్ two members send each
+            other. The rest of the site writes రిక్వెస్ట్ for the interest request, so a
+            consistency pass will want to change this page. Do not: it would make the privacy
+            page read like the matches page on the one page where the formal word is doing
+            work for someone exercising a legal right. */}
         <p className="telugu mt-2 max-w-2xl text-sm text-amber-100/90">
           {te
             ? "ఏ హక్కు కోసం ఎక్కడ అడగాలో ఇక్కడ ఉంది."
