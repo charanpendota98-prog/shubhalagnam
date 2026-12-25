@@ -305,7 +305,7 @@ def _check_detail(key: str, prefs: Dict[str, Any], cand: Dict[str, Any],
         if not want:
             return None
         if not listed:
-            return {"key": key, "status": "unknown", "chose": want, "listed": ""}
+            return {"key": key, "status": "unknown", "blank": True, "chose": want, "listed": ""}
         if key == "jobs":
             status = MODELS.jobs_match(listed, want) or ""
             return {"key": key, "status": status, "chose": want, "listed": listed} if status else None
@@ -313,6 +313,13 @@ def _check_detail(key: str, prefs: Dict[str, Any], cand: Dict[str, Any],
             status = MODELS.educations_match(listed, want) or ""
             return {"key": key, "status": status, "chose": want, "listed": listed} if status else None
         if key == "states":
+            # A stored default is not an answer. partner_preferences["states"]
+            # defaults to ["TS", "AP"] for every member, and states_explicit says
+            # whether the member answered the question. Comparing the default
+            # tells a member who never chose a state that a state choice moved a
+            # profile, and on this path nothing downstream can tell the two apart.
+            if not prefs.get("states_explicit"):
+                return None
             return {"key": key, "status": "met" if MODELS.states_match(listed, want) else "differs",
                     "chose": want, "listed": listed}
         if key == "castes":
@@ -326,7 +333,7 @@ def _check_detail(key: str, prefs: Dict[str, Any], cand: Dict[str, Any],
         if not want or _fold(want) in _ANY:
             return None
         if not listed:
-            return {"key": key, "status": "unknown", "chose": [want], "listed": ""}
+            return {"key": key, "status": "unknown", "blank": True, "chose": [want], "listed": ""}
         if key == "diet":
             result = QUALITY.diet_preference_match(want, cand.get("diet"))
             status = {"met": "met", "not_met": "differs"}.get(result, "unknown")
@@ -342,17 +349,18 @@ def _check_detail(key: str, prefs: Dict[str, Any], cand: Dict[str, Any],
             return None
         cm = QUALITY._height_cm(cand.get("height"))
         if not cm:
-            return {"key": key, "status": "unknown", "chose": [lo, hi], "listed": ""}
+            return {"key": key, "status": "unknown", "blank": True, "chose": [lo, hi], "listed": ""}
         lo_cm = QUALITY._height_cm(lo) if lo else 0
         hi_cm = QUALITY._height_cm(hi) if hi else 0
         ok = (not lo_cm or cm >= lo_cm) and (not hi_cm or cm <= hi_cm)
-        return {"key": key, "status": "met" if ok else "differs", "chose": [lo, hi], "listed": listed}
+        return {"key": key, "status": "met" if ok else "differs", "range": True,
+                "chose": [lo, hi], "listed": listed}
     if field.kind == "bool":          # gothram_exclude: my gothram, not the candidate's
         if not _gothram_exclude_on(prefs):
             return None
         mine = _fold((viewer or {}).get("gothram") or prefs.get("own_gothram"))
         if not mine or not listed:
-            return {"key": key, "status": "unknown", "chose": [mine], "listed": listed}
+            return {"key": key, "status": "unknown", "blank": not listed, "chose": [mine], "listed": listed}
         return {"key": key, "status": "differs" if mine == _fold(listed) else "met",
                 "chose": [mine], "listed": listed}
     return None
@@ -480,8 +488,9 @@ def _age_row(prefs: Dict[str, Any], cand: Dict[str, Any]) -> Optional[Dict[str, 
     hi = _int(prefs.get("age_max")) or 70
     age = _int(cand.get("age"))
     if not age:
-        return {"key": "age", "status": "unknown", "chose": [str(lo), str(hi)], "listed": ""}
-    return {"key": "age", "status": "met" if lo <= age <= hi else "differs",
+        return {"key": "age", "status": "unknown", "blank": True, "range": True,
+                "chose": [str(lo), str(hi)], "listed": ""}
+    return {"key": "age", "status": "met" if lo <= age <= hi else "differs", "range": True,
             "chose": [str(lo), str(hi)], "listed": str(age)}
 
 
