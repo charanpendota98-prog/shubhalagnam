@@ -14,6 +14,56 @@ landed, and the 20 archive-only count has not moved.
 This file records them and what it would take to close each one. Nothing here is a plan until
 someone picks a tier.
 
+## The case this list misses: a file that exists in BOTH places and differs
+
+Everything above is about a script the repo has no copy of. The more dangerous case is the opposite
+shape, because nothing here names it: a file with a copy on both sides that is not the same file.
+Installing a release writes the tree's copy over the box's, so every line the box held and the tree
+did not is deleted by a deploy that looks like a routine file replacement. On 2026-12-25 that
+happened four times in one night - a provenance check inside `deploy/build/build-release.sh`, the
+loopback check in `mv-preflight-flip.sh`, three guards in `mv-plaintext-sweep.sh`, and one line in
+`mv-caddy-install.sh` - and each install was clean, successful and silent about it.
+
+Direction is not one thing, so never write "drift" without saying which side holds what:
+
+- **box ahead** - the box has lines the tree lacks. An install deletes a guard.
+- **tree ahead** - the tree has lines the box lacks. The box is running something older than the
+  repository says it is, and a rebuild from the repo would change behaviour nobody chose.
+- **both** - each side has lines the other lacks. This is the common case and the one where reading
+  either file alone tells you the wrong story; `mv-plaintext-sweep.sh` was both at once, because the
+  box's copy had gained three guards and lost three fixes.
+
+The counts in this file are snapshots and they drift every time a file lands; the command is the
+check. Run this on a machine that can reach the box, with the box's copies pulled into one directory
+first (they live in `/home/ubuntu/bin`):
+
+```sh
+mkdir -p /tmp/boxfiles
+for f in $(cd "$(git rev-parse --show-toplevel)" && ls deploy/host/*.sh deploy/host/*.py deploy/oci/*.sh 2>/dev/null | xargs -n1 basename); do
+  ssh ubuntu@144.24.144.218 "cat /home/ubuntu/bin/$f" > "/tmp/boxfiles/$f" 2>/dev/null || rm -f "/tmp/boxfiles/$f"
+done
+```
+
+then, from the top of the repo:
+
+```sh
+for f in deploy/host/*.sh deploy/host/*.py deploy/oci/*.sh; do
+  b="/tmp/boxfiles/$(basename "$f")"
+  [ -f "$b" ] || { echo "no box copy:  $(basename "$f")"; continue; }
+  cmp -s "$f" "$b" && { echo "identical:    $(basename "$f")"; continue; }
+  box_only=$(diff "$f" "$b" | grep -c '^>'); tree_only=$(diff "$f" "$b" | grep -c '^<')
+  echo "differs:      $(basename "$f")  box-only=$box_only tree-only=$tree_only"
+done
+```
+
+`box-only` counts lines present on the box and absent from the tree, so a non-zero `box-only` on a
+file the install writes is the number to be worried about; `tree-only` non-zero means the box is
+behind. For the hunks themselves, `diff -u deploy/host/<file> /tmp/boxfiles/<file>` - and read the
+box side as the one that is running.
+
+A file can also be in neither state: present on the box under a name the repo does not use at all,
+which the loop reports as `no box copy` for the repo's name and which the tiers above cover.
+
 ## Tier 1 - read-only checkers. Cheapest to bring in, and they can run in CI today
 
 | script | lines | what it does |
