@@ -7,9 +7,14 @@ import { SUPPORT_ROUTE } from "@/lib/policy-facts";
 /**
  * /data-rights — what a member can ask for, and where to ask.
  *
- * Every line here points at a route that exists: the support email, /data-deletion,
+ * Every line here points at a route that exists: the Help centre ticket, /data-deletion,
  * /privacy and /contact. No individual officer is named, by the owner's standing
  * decision, and no field is left blank in place of a name.
+ *
+ * This comment used to name "the support email" as one of those routes. It was true when
+ * it was written and stopped being true when the address was removed, which is how the
+ * page kept telling members to email for a month after the mailbox was gone - a comment
+ * cannot be tested, so it has to be re-read whenever the thing it describes changes.
  */
 const RIGHTS: { te: string; en: string; teWhat: string; enWhat: string; href?: string }[] = [
   {
@@ -123,8 +128,8 @@ export default function DataRightsPageClient() {
         </p>
         <p className="mt-2">
           {te
-            ? "మీ ప్రొఫైల్ ID రాయండి. ఇమెయిల్ అందిన 24 గంటల్లో స్పందిస్తాం. ప్రత్యేక అధికారి పేరు ఇవ్వము; అన్ని అభ్యర్థనలు ఈ ఇమెయిల్ ద్వారానే వస్తాయి."
-            : "Include your profile ID. We reply within 24 hours of your email. We do not name an individual officer; every request comes through this email."}
+            ? "మీ ప్రొఫైల్ ID రాయండి. ప్రత్యేక అధికారి పేరు ఇవ్వము."
+            : "Include your profile ID. We do not name an individual officer."}
         </p>
         <p className="mt-2">
           <Link href="/contact" className="font-bold underline">{te ? "సంప్రదింపు పేజీ" : "Contact page"}</Link>

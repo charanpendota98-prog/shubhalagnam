@@ -538,8 +538,8 @@ export default function SafetyPage({ initialTips = [], initialCategories = [] }:
         </div>
 
         <div className="text-[11px] text-gray-500 text-center">
-{te ? <>అత్యవసరం లేదా పోలీస్ కేసు అయితే వెంటనే 100 కి కాల్ చేయండి • మా సహాయం: మా WhatsApp (profile లో) •
-          <Ban className="inline-block h-3 w-3 align-text-bottom mr-1" aria-hidden="true" focusable="false" />మా సైట్ మీ సంభాషణల్లో జోక్యం చేసుకోదు — అంగీకారం తర్వాత మీరే నేరుగా మాట్లాడుకుంటారు.</> : <>In an emergency or police case call 100 immediately • Our support: our WhatsApp (in profile) •
+{te ? <>అత్యవసరం లేదా పోలీస్ కేసు అయితే వెంటనే 100 కి కాల్ చేయండి • సహాయ కేంద్రంలో ticket పెట్టండి •
+          <Ban className="inline-block h-3 w-3 align-text-bottom mr-1" aria-hidden="true" focusable="false" />మా సైట్ మీ సంభాషణల్లో జోక్యం చేసుకోదు — అంగీకారం తర్వాత మీరే నేరుగా మాట్లాడుకుంటారు.</> : <>In an emergency or police case call 100 immediately • Raise a ticket in the Help centre •
           <Ban className="inline-block h-3 w-3 align-text-bottom mr-1" aria-hidden="true" focusable="false" />We stay out of your conversations: after consent you talk directly.</>}
         </div>
       </div>
