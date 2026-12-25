@@ -2783,7 +2783,13 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 a keyboard user can scroll it. At 390 an empty submit used to make the alert
                 698px tall in an 844px viewport (956px at 200% text), pushing every field off
                 the screen; the cap keeps the fields in view while every line stays reachable.
-                It is a scroll region, not a trap: one Tab leaves it. */}
+                THE COST, STATED RATHER THAN GLOSSED: the region is one Tab stop and each of
+                the sixteen links inside it is another, so traversing the alert takes
+                seventeen presses and leaving it takes eighteen. A member who already knows
+                which field is wrong pays all of them to get past a summary that exists to
+                help them. That is the price of sixteen links being sixteen ways in, and the
+                one-stop alternative - a single stop with arrow-key movement inside it - is
+                recorded as a design question, not decided here. */}
             <div className="relative">
             <div
               ref={errListRef}
