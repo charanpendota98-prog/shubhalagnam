@@ -4341,6 +4341,76 @@ def _retention_cycle(years: Optional[int] = None) -> dict:
         _reindex_users()
     return result
 # ── DPDP erasure sweep ───────────────────────────────────────────────────────
+def _erasure_store_step(name: str, tid: str, phone: str = "") -> Any:
+    """One cross-store erasure step, by name.
+
+    The name is what a durable row records when the step raised, so the erasure and
+    the retry must reach the same call under the same name; anything that is not a
+    known step is a bug in the caller, not a store that is down.
+    """
+    if name == "ecosystem":
+        return ECOSYSTEM3.erase_member_records(tid)
+    if name == "enterprise_sql":
+        return ESQL.erase_member_artifacts(tid, phone)
+    if name == "identity_sql":
+        return IDENTITY_REPO.erase_member_rows(tid, phone)
+    if name == "spotlight":
+        return spotlight.erase_member(tid)
+    if name == "referral_payouts":
+        return REFERRAL.erase_member(tid)
+    if name == "stories":
+        return A11.erase_member_stories(tid)
+    if name == "contact_reveal":
+        contact_reveal.invalidate_member(tid)
+        return {"invalidated": True}
+    raise KeyError("unknown erasure store: %s" % (name,))
+
+
+def _retry_erasure_failed_stores() -> list:
+    """Retry the cross-store steps an erasure could not finish, without the member.
+
+    The profile row is already blanked and the ledger line already names the account,
+    so the row carries nothing but the account id and the names of the steps that
+    raised. Every step is idempotent against a partial success: a store that now
+    answers is dropped from the list, one that raises again stays on it, and the list
+    leaves the row only when it is empty. The phone-keyed OTP challenge rows are the
+    one thing this retry cannot reach - the row has no phone left to name them with,
+    and an erasure must not keep one - so those expire on their own schedule.
+    """
+    results = []
+    for user in DB_USERS:
+        if not isinstance(user, dict):
+            continue
+        names = user.get("erasure_failed_stores")
+        if not isinstance(names, list) or not names:
+            continue
+        tid = str(user.get("tsap_id") or "").strip().upper()
+        if not tid:
+            continue
+        phone = str(user.get("phone") or "")
+        old_names = list(names)
+        done, remaining = [], []
+        for name in names:
+            try:
+                _erasure_store_step(str(name), tid, phone)
+                done.append(str(name))
+            except Exception as exc:
+                remaining.append(str(name))
+                print("[ERASURE] retry %s for %s: %s" % (name, tid, str(exc)[:120]))
+        if remaining:
+            user["erasure_failed_stores"] = sorted(set(remaining))
+        else:
+            user.pop("erasure_failed_stores", None)
+        if not _persist_core_state():
+            user["erasure_failed_stores"] = old_names
+            results.append({"tsap_id": tid, "state": "list_save_failed", "retried": done})
+            continue
+        results.append({"tsap_id": tid,
+                        "state": "stores_pending" if remaining else "stores_complete",
+                        "retried": done, "remaining": sorted(set(remaining))})
+    return results
+
+
 def _retry_erasure_media_cleanup() -> list:
     """Retry media unlinks queued by a completed profile blanking pass.
 
@@ -4414,6 +4484,27 @@ def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
         return {"tsap_id": tid, "state": "missing"}
     phone = str(user.get("phone") or "")
     stores: Dict[str, Any] = {}
+    failed_stores: List[str] = []
+
+    # 0. Every session ends here, first, and outside every try. The token version is
+    #    the only thing that decides whether a signed token still authenticates; the
+    #    identity store's session registry is not consulted per request, and the delete
+    #    route's revoke happened up to a grace window earlier. Ended inside step 6, a
+    #    failing identity store left a token working against a blanked row while the
+    #    erasure reported itself done, and a restore that replays the ledger brought a
+    #    pre-deletion snapshot back with the version it had. A failure here stops before
+    #    anything is touched: the member keeps an account that still works, and the
+    #    cycle records the error instead of a success.
+    revoke_all_tokens(tid)
+    stores["sessions"] = {"ended": True, "token_version": token_version(tid)}
+
+    def _step(name: str) -> None:
+        """Run one cross-store step and remember its name if it raised."""
+        try:
+            stores[name] = _erasure_store_step(name, tid, phone)
+        except Exception as exc:
+            stores[name] = {"error": str(exc)[:120]}
+            failed_stores.append(name)
 
     # 1. Interest rows keep their record and lose the person.
     stores["interests"] = ERASURE.blank_interests(DB_INTERESTS, tid)
@@ -4487,39 +4578,22 @@ def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
 
 
     # 4. Verification documents, family rows, names printed on tickets/appeals.
-    try:
-        stores["ecosystem"] = ECOSYSTEM3.erase_member_records(tid)
-    except Exception as exc:
-        stores["ecosystem"] = {"error": str(exc)[:120]}
+    _step("ecosystem")
 
     # 5. Registration draft payload, media quarantine rows, outbox, contact grants.
-    try:
-        stores["enterprise_sql"] = ESQL.erase_member_artifacts(tid, phone)
-    except Exception as exc:
-        stores["enterprise_sql"] = {"error": str(exc)[:120]}
+    _step("enterprise_sql")
 
-    # 6. Identity mirror, sessions and phone-keyed OTP challenges.
-    try:
-        stores["identity_sql"] = IDENTITY_REPO.erase_member_rows(tid, phone)
-    except Exception as exc:
-        stores["identity_sql"] = {"error": str(exc)[:120]}
+    # 6. Identity mirror and phone-keyed OTP challenges. The sessions have already
+    #    ended above; this step is the mirror, the credential and the challenge rows.
+    _step("identity_sql")
 
     # 6b. Copies of the profile kept for publication or money: a paid spotlight
     #     placement, a referral payout request, a published success story. None of
     #     them is the profile store, so erasing the row alone would leave the
     #     person readable from these files.
-    try:
-        stores["spotlight"] = spotlight.erase_member(tid)
-    except Exception as exc:
-        stores["spotlight"] = {"error": str(exc)[:120]}
-    try:
-        stores["referral_payouts"] = REFERRAL.erase_member(tid)
-    except Exception as exc:
-        stores["referral_payouts"] = {"error": str(exc)[:120]}
-    try:
-        stores["stories"] = A11.erase_member_stories(tid)
-    except Exception as exc:
-        stores["stories"] = {"error": str(exc)[:120]}
+    _step("spotlight")
+    _step("referral_payouts")
+    _step("stories")
 
     # 7. The phone-keyed in-memory login state.
     stores["login_state"] = {
@@ -4530,11 +4604,15 @@ def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
     VERIFIED_PHONE_AT.pop(phone, None)
 
     # 8. Outstanding single-use contact tokens.
-    try:
-        contact_reveal.invalidate_member(tid)
-        stores["contact_reveal"] = {"invalidated": True}
-    except Exception as exc:
-        stores["contact_reveal"] = {"error": str(exc)[:120]}
+    _step("contact_reveal")
+
+    # The names of the steps that raised are the durable record of what is still
+    # outstanding. They go on the row before the save below, so the hourly retry can
+    # finish them without the member and without the phone.
+    if failed_stores:
+        user["erasure_failed_stores"] = sorted(set(failed_stores))
+    else:
+        user.pop("erasure_failed_stores", None)
 
     # 9. The phone-keyed login state and the interest notes are part of the same
     #    core snapshot, so they only leave the file on a save. Persist again after
@@ -4556,12 +4634,17 @@ def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
         "saved": core_saved, "media_queue_previously_durable": bool(queued_names),
     }
 
+    # A store that raised is not an erasure that finished. It is not a failure the
+    # member is told about either: the row is blanked and the person is gone from
+    # everything this process holds. It is work still outstanding, named on the row
+    # and retried without them, and the state says so rather than claiming "erased".
     cleanup_state = "core_save_failed" if not core_saved else (
-        "media_cleanup_pending" if failed else "erased"
+        "erased_partial" if failed_stores else ("media_cleanup_pending" if failed else "erased")
     )
     record = {"event": "account_erasure_cleanup_pending" if cleanup_state != "erased" else "account_erased", "tsap_id": tid,
               "at": datetime.utcnow().replace(microsecond=0).isoformat(),
-              "created_at": user.get("created_at", ""), "source": source, "stores": stores}
+              "created_at": user.get("created_at", ""), "source": source, "stores": stores,
+              "failed_stores": sorted(set(failed_stores))}
     # A payout still pending when the account is erased has no owner to pay and no
     # name to pay; the audit line says so rather than leaving it to be discovered.
     try:
@@ -4588,12 +4671,14 @@ def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
                                                 source=source)
         stores["ledger"]["recorded_after_the_work"] = bool(ledger_recorded)
     return {"tsap_id": tid, "state": cleanup_state, "stores": stores,
+            "failed_stores": sorted(set(failed_stores)),
             "ledger_recorded": bool(ledger_recorded)}
 
 
 def _erasure_cycle(now=None) -> dict:
     """Run every erasure whose stated date has arrived."""
     media_retries = _retry_erasure_media_cleanup()
+    store_retries = _retry_erasure_failed_stores()
     # A snapshot that failed after an erasure still holds the phone in the OTP and
     # verified-phone tables. Any later save would persist the removal, so the cycle asks once
     # per run rather than leaving it to a restart that may not come.
@@ -4608,7 +4693,8 @@ def _erasure_cycle(now=None) -> dict:
         except Exception as exc:
             print("[ERASURE] %s failed: %s" % (tid, str(exc)[:160]))
             results.append({"tsap_id": tid, "state": "error", "error": str(exc)[:160]})
-    return {"due": len(due), "results": results, "media_cleanup_retries": media_retries}
+    return {"due": len(due), "results": results, "media_cleanup_retries": media_retries,
+            "failed_store_retries": store_retries}
 
 
 DB_POSTS = []
