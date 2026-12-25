@@ -3941,6 +3941,28 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
 .home-search-card select{display:block;width:100%;min-width:0;margin-top:7px;min-height:46px;border:1px solid #e2d7c9;border-radius:11px;background:#fff;color:#332a2d;padding:0 10px;font-size:14px;font-weight:550;}
 .home-search-card :is(select,button,a):focus-visible{outline:3px solid #a56a36;outline-offset:3px;}
 .home-search-card__who>div{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#f0e7e6;border-radius:13px;margin-top:7px;}
+/* Floors on the three regions that own the card's height, so a mid-parse paint holds them.
+   At 390 the home page is 205,768 bytes and the parser is behind the first paint: the page
+   paints with 67 nodes of a final 1,971, readyState still "loading", and the card at 31 percent
+   of the document is laid out with however many of its four children the parser has reached.
+   It goes 36 -> 424 -> 813 -> 914.3 as heading, form, chips and safety arrive, which is CLS
+   0.035504 to 0.118548 on live in the runs where the card is in view.
+   Measured with fonts settled and images complete: the form is 589.1px at dpr1 and dpr2 with
+   JavaScript off and on - the same number four ways - the chips row 146px, the safety line
+   90.2px, the heading 52.1px, totalling the card's 914.3.
+   A floor per region and not one on the card, so a hidden row shrinks the card by exactly that
+   row: the card-level version measured 756.3 without the chips row and 655.2 without both, which
+   is dead space the moment either row stops rendering.
+   WHAT THIS DOES NOT DO, because the next reader will assume it does: it takes the largest jump
+   from 878px to 259px, not to zero. No floor can cover an element the parser has not reached, and
+   the chips and safety rows are not in the DOM at the two-children moment. Only a card-level floor
+   covers unparsed children, and that is the version that carries the dead space. */
+@media (max-width:767px){
+  .home-search-card form{min-height:589.1px}
+  .home-search-card__chips{min-height:146px}
+  .home-search-card__safety{min-height:90.2px}
+}
+
 .home-search-card__who button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border-radius:10px;color:#6d4e5a;font-size:13px;font-weight:700;}
 .home-search-card__who button[aria-pressed=true]{background:#6d1631;color:#fff;box-shadow:0 3px 7px #6d163124;}
 .home-search-card__range{min-width:0;border:0;padding:0;margin:0;}
