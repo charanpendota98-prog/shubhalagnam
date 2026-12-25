@@ -32,6 +32,60 @@ set -u
 # deploy/build/test-env-permission-guard.sh.
 # shellcheck source=/dev/null
 . "$(dirname "$0")/env-permission-guard.sh"
+write_launcher(){
+  # $1 release dir, $2 venv python, $3 port. Prints the launcher to stdout.
+  #
+  # THE ENVIRONMENT IS REQUIRED, NOT OPTIONAL. This used to be `set -a` / `. run-api.env` /
+  # `set +a` with nothing in between, so a failed source printed "Permission denied", carried on,
+  # and exec'd uvicorn with whatever the parent environment held. That is why the live backend log
+  # shows fifteen "run-api.env: Permission denied" lines next to nine "Application startup
+  # complete": the service failed to read its environment and started anyway. A half-configured
+  # backend does not crash, it degrades - without MANA_VIVAHA_STATE_DIR the photo gate falls back
+  # to a uid-keyed lock in /tmp (backend/photo_gate.py:43) and without TSAP_DB_FILE the store falls
+  # back to a file inside the release directory (backend/backup39.py:60), which the next flip moves
+  # to .prev. So a start with no environment can write member data into a directory that is about
+  # to be replaced, and nothing announces it.
+  # 78 is the configuration-error convention: a person looking at a restart loop sees a number that
+  # means "fix the environment", not "the code is broken".
+  cat <<LAUNCHER
+#!/bin/bash
+# Per-release launcher. pm2 keys an app on its script path and every release shares the same
+# venv python, so pointing pm2 at the interpreter lets it adopt an older app entry and keep that
+# older name, cwd and env. This file is unique per release and carries its own environment, so
+# the name, the release and the configuration cannot drift apart.
+#
+# THE ENVIRONMENT IS REQUIRED. A start that cannot read it must not run half-configured: the
+# fallbacks are real (a uid-keyed photo lock in /tmp, a store inside the release directory), and
+# they look like a working service. Exit 78 means the environment, not the code.
+set -a
+if [ ! -e "$1/run-api.env" ]; then
+  echo "STOP: $1/run-api.env is missing; this release cannot start without its environment" >&2
+  exit 78
+fi
+if [ ! -s "$1/run-api.env" ]; then
+  echo "STOP: $1/run-api.env is empty; this release cannot start with no environment" >&2
+  exit 78
+fi
+if ! . "$1/run-api.env"; then
+  echo "STOP: $1/run-api.env could not be sourced (permissions, or a syntax error in it); refusing to start with whatever environment the caller held" >&2
+  exit 78
+fi
+set +a
+cd $1 || exit 1
+exec $2 -m uvicorn backend.main:app \\
+  --app-dir $1/backend --host 127.0.0.1 --port $3 \\
+  --no-access-log
+LAUNCHER
+}
+
+# TEST HOOK, like --resolve-prev: print the launcher this script would write, and stop. It exists
+# so deploy/build/test-launcher-env-guard.sh runs the REAL launcher rather than a copy of it, the
+# way the flip's refusals are tested against the real functions.
+if [ "${1:-}" = "--print-launcher" ]; then
+  [ $# -ge 4 ] || { echo "usage: build-release.sh --print-launcher <release dir> <venv python> <port>" >&2; exit 2; }
+  write_launcher "$2" "$3" "$4"
+  exit 0
+fi
 SHA=${1:-}
 ARTIFACT=""
 RESOLVE_ONLY=0
@@ -302,20 +356,7 @@ sed -e "s|manavivaha-back-$PREV_S8|manavivaha-back-$S8|g" \
     -e "s|^export name=.*|export name=manavivaha-backend-$S8|" \
     -e "s|^export PORT=[0-9]*|export PORT=$BACK_PORT|" \
     "$PREV_BACK/run-api.env" > "$BACK_DIR.new/run-api.env" || die "could not write run-api.env"
-cat > "$BACK_DIR.new/run-api.sh" <<LAUNCHER
-#!/bin/bash
-# Per-release launcher. pm2 keys an app on its script path and every release shares the same
-# venv python, so pointing pm2 at the interpreter lets it adopt an older app entry and keep that
-# older name, cwd and env. This file is unique per release and carries its own environment, so
-# the name, the release and the configuration cannot drift apart.
-set -a
-. $BACK_DIR/run-api.env
-set +a
-cd $BACK_DIR || exit 1
-exec $VENV_PY -m uvicorn backend.main:app \\
-  --app-dir $BACK_DIR/backend --host 127.0.0.1 --port $BACK_PORT \\
-  --no-access-log
-LAUNCHER
+write_launcher "$BACK_DIR" "$VENV_PY" "$BACK_PORT" > "$BACK_DIR.new/run-api.sh"
 chmod 755 "$BACK_DIR.new/run-api.sh"
 chmod 600 "$BACK_DIR.new/run-api.env"
 
