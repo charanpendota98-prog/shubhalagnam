@@ -38,9 +38,9 @@ export type SupportBotState = {
   /** Attach the header's button. A callback ref, because a ref object handed to a component
    *  that renders it is a ref read on a render path, which react-hooks/refs rejects - rightly:
    *  the ref is only ever written here and read inside an effect. */
-  setLauncher: (element: HTMLButtonElement | null) => void;
+  setLauncher: (element: HTMLElement | null) => void;
   /** The header's launcher button, so closing the panel can return focus to it. */
-  launcherRef: React.MutableRefObject<HTMLButtonElement | null>;
+  launcherRef: React.MutableRefObject<HTMLElement | null>;
 };
 
 const SupportBotContext = createContext<SupportBotState | null>(null);
@@ -52,8 +52,8 @@ export function useSupportBot(): SupportBotState | null {
 export default function SupportBotProvider({ children }: { children: React.ReactNode }) {
   const [available, setAvailable] = useState(true);
   const [open, setOpen] = useState(false);
-  const launcherRef = useRef<HTMLButtonElement | null>(null);
-  const setLauncher = useCallback((element: HTMLButtonElement | null) => {
+  const launcherRef = useRef<HTMLElement | null>(null);
+  const setLauncher = useCallback((element: HTMLElement | null) => {
     launcherRef.current = element;
   }, []);
 
