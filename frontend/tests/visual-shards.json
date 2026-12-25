@@ -227,11 +227,12 @@
   "wedding-preview.spec.ts": 45.0,
   "wedding-tools-export-accessibility.spec.ts": 13.6,
   "whatsapp-claims.spec.ts": 1.0,
-  "workspace-heading-ownership.spec.ts": 2.1
+  "workspace-heading-ownership.spec.ts": 2.1,
+  "register-accessible-names.spec.ts": 20.0
  },
  "declared_seconds": {
   "1": 522,
-  "2": 521,
+  "2": 541.0,
   "3": 521,
   "4": 521,
   "5": 521,
@@ -285,6 +286,7 @@
    "proposal-action-feedback.spec.ts",
    "proposal-modal-keyboard.spec.ts",
    "referral-landing-integrity.spec.ts",
+   "register-accessible-names.spec.ts",
    "register-enter-to-submit.spec.ts",
    "register-first-tap.spec.ts",
    "registration-referral-confirmation.spec.ts",
