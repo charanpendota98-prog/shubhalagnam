@@ -33,21 +33,27 @@ function channelDisplayName(channel: Channel, telugu: boolean): string {
 function channelDisplayDescription(channel: Channel, telugu: boolean): string {
   // The availability caveat used to be appended to every card here, on top of the same clause
   // sitting in the card's own desc text - which is how one page came to state it ten times and
-  // stop being read. It is now stated once, in the paragraph directly above the list, so a card
-  // says only what is true of that card: who it is for, and which sub-castes it covers.
-  if (telugu) {
-    const teluguSentences = channel.desc
-      .split(/(?<=[.!?])\s+/)
-      .filter((sentence) => TELUGU_SCRIPT.test(sentence.trim()));
-    return teluguSentences.join(" ").trim();
-  }
-  const englishSentences = channel.desc
-    .split(/(?<=[.!?])\s+/)
-    .filter((sentence) => !TELUGU_SCRIPT.test(sentence.trim()));
-  if (englishSentences.length) return englishSentences.join(" ").trim();
-  // No English sentence of its own: say nothing rather than print a generic line that the
-  // page-level paragraph already says. The card still carries its name, its status and its links.
-  return "";
+  // stop being read. It is now stated once, in the paragraph directly above the list.
+  //
+  // What is left has to earn its line. A card whose description only restates its own title
+  // ("AP Brides | ఆంధ్రా వధువులు" over "AP Brides — ఆంధ్రా వధువులు.") renders nothing; a card
+  // carrying sub-castes the title does not name keeps them. The test is a word the title does not
+  // already contain, so the rule is the same in both locales and needs no per-card list.
+  //
+  // The Telugu side falls back to the English body when its own adds nothing: a community's
+  // sub-caste list is written only in English in the data, and a missing list is worse than an
+  // English one on a card whose title is already bilingual.
+  const sentences = channel.desc.split(/(?<=[.!?])\s+/);
+  const teluguBody = sentences.filter((sentence) => TELUGU_SCRIPT.test(sentence.trim())).join(" ").trim();
+  const englishBody = sentences.filter((sentence) => !TELUGU_SCRIPT.test(sentence.trim())).join(" ").trim();
+  const words = (value: string) =>
+    new Set(value.toLowerCase().replace(/[|—–\-•,.:;()]/g, " ").split(/\s+/).filter(Boolean));
+  const titleWords = words(channelDisplayName(channel, telugu));
+  const addsSomething = (value: string) =>
+    Boolean(value) &&
+    value.toLowerCase().replace(/[|—–\-•,.:;()]/g, " ").split(/\s+/).filter(Boolean).some((word) => !titleWords.has(word));
+  const candidates = telugu ? [teluguBody, englishBody] : [englishBody];
+  return candidates.find(addsSomething) || "";
 }
 
 export default function ChannelsPage({ page = 1 }: { page?: number }) {
