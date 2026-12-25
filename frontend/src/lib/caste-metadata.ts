@@ -10,7 +10,7 @@ type MetadataLang = "te" | "en";
  * Both routes call this. Before, the English route copied the Telugu route's
  * title and description verbatim. Give each route its own localized copy.
  */
-export function buildCasteMetadata(slug: string, lang: MetadataLang, empty = false): Metadata {
+export function buildCasteMetadata(slug: string, lang: MetadataLang, indexable = false): Metadata {
   const parsed = parseSlug(slug);
   if (!parsed) return { title: "Caste Matrimony Channels" };
   const { caste, role, district } = parsed;
@@ -40,10 +40,12 @@ export function buildCasteMetadata(slug: string, lang: MetadataLang, empty = fal
       `telugu matrimony ${district?.name || "telangana"}`, "Telugu matrimony", "manavivaha",
     ],
     alternates: { canonical: `${SITE_CONFIG.siteUrl}${canonical}`,languages:{"te-IN":path,"en-IN":`/en${path}`,"x-default":path} },
-    // An empty community page stays reachable and keeps its self-canonical; it just does not
-    // ask to be indexed. follow stays on so the links to the community's other pages and to
-    // the hub still count. Unknown (backend down) arrives here as false and stays indexed.
-    ...(empty ? { robots: { index: false, follow: true } } : {}),
+    // Indexability is decided by the caller from the count the page renders (casteIndexable in
+    // lib/caste-indexability.ts), and the default is FALSE: a caller that forgets asks not to be
+    // indexed rather than asking to be. An empty community page, and a page whose count could not
+    // be read, both stay reachable and keep their self-canonical; follow stays on so the links
+    // out of them still count.
+    ...(indexable ? {} : { robots: { index: false, follow: true } }),
     openGraph: {
       type: "website",
       url: `${SITE_CONFIG.siteUrl}${canonical}`,

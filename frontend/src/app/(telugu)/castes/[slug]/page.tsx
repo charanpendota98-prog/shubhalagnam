@@ -1,5 +1,5 @@
 import { buildCasteMetadata } from "@/lib/caste-metadata";
-import { communityPageIsEmpty } from "@/lib/caste-indexability";
+import { casteIndexable, communityListingTotal } from "@/lib/caste-indexability";
 /**
  * SEO landing page — /castes/reddy-bride-hyderabad
  * =================================================
@@ -41,7 +41,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
   // The same loader the body renders from, so the robots directive and the sentence a
   // visitor reads can never disagree. Cached per community, so this is not a second call.
-  return buildCasteMetadata(slug, "te", await communityPageIsEmpty(slug));
+  // Indexable only when the count is known and positive: an unread count fails closed.
+  return buildCasteMetadata(slug, "te", casteIndexable(await communityListingTotal(slug)));
 }
 
 export default async function CasteLandingPage({ params }: Params) {

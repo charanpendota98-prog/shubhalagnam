@@ -16,8 +16,12 @@
  *   listed  - the community has approved profiles: indexed, and in the sitemap.
  *   empty   - the community has none: noindex + follow + self-canonical, and NOT in the
  *             sitemap.
- *   unknown - the backend could not answer: the page says the count is unavailable and
- *             STAYS indexed. A backend that is down must never noindex the whole set.
+ *   unknown - the backend could not answer: the page says the count is unavailable and asks
+ *             NOT to be indexed, the same as an empty one. An unread count is not evidence of
+ *             a listing. This direction reversed on 2026-12-25: the old rule kept unknown
+ *             indexed so an outage could not hide the set, and the result was that the only
+ *             community page Google could index was indexable for exactly that reason while
+ *             serving "the current count is not available" to whoever it sent.
  */
 
 /** The community the stub gives a listing, so the listed direction always has a sample. */
@@ -112,7 +116,9 @@ export function decide(expectation, facts) {
   }
 
   if (expectation === "unknown") {
-    if (noindex) return { ok: false, failure: "the count is unavailable and the page noindexed itself - a backend outage must not hide the set" };
+    if (!noindex) return { ok: false, failure: "the count could not be read and the page asks to be indexed - an unread count is not evidence of a listing" };
+    if (!follow) return { ok: false, failure: "noindex without follow - the links out of an unknown page stop counting" };
+    if (!canonical) return { ok: false, failure: "no self-canonical on a page whose count could not be read" };
     return { ok: true };
   }
 

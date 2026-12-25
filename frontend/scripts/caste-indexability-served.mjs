@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * A community page with nobody in it must not ask to be indexed, and a page with somebody
- * in it must. A page whose backend could not answer must stay indexed.
+ * in it must. A page whose backend could not answer must not ask to be indexed either: an
+ * unread count is not evidence of a listing (reversed 2026-12-25, see the fixture).
  *
  * The defect this covers was live: 461 caste hub pages were indexable with no listings, so
  * a searcher's first impression of the site was a page announcing that nobody is here.
@@ -94,7 +95,7 @@ for (const { state, path } of toCheck) {
 
 if (!checked.empty) failures.push("no empty community page was found to check: the empty->noindex direction proved nothing");
 if (!checked.listed) failures.push("no community page with listings was found to check: the listed->indexed direction proved nothing");
-if (!checked.unknown) failures.push("no community page with an unavailable count was found to check: the unknown->stays-indexed direction proved nothing");
+if (!checked.unknown) failures.push("no community page with an unavailable count was found to check: the unknown->noindex direction proved nothing");
 
 for (const line of failures) console.error(`FAIL ${line}`);
 console.log(`\nchecked ${checked.empty} empty, ${checked.listed} with listings, ${checked.unknown} unknown page(s) (${BASE})`);
