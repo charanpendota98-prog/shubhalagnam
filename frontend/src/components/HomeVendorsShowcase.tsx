@@ -118,7 +118,7 @@ export default function HomeVendorsShowcase({ initialEmpty = true }: { initialEm
                 ? "ఫోటోగ్రఫీ, క్యాటరింగ్, అలంకరణలు, మేకప్, కళ్యాణ మండపాలు & పండితులు — అందుబాటులో ఉన్న contact optionsను చూడండి."
                 : "Photography, catering, decorations, makeup and function halls — see the contact options each vendor has provided."}
             </p>
-            <p className="mt-1.5 max-w-3xl text-[11px] leading-relaxed text-gray-600">
+            <p className="mt-1.5 max-w-3xl min-h-[35.75px] text-[11px] leading-relaxed text-gray-600">
               {te
                 ? "₹149 ప్యాకేజీ ఒకరోజు ప్రైవేట్‌గా పంచుకోగల ప్రచార కిట్ మాత్రమే; డైరెక్టరీ జాబితా కాదు. మొదటి డైరెక్టరీ జాబితా ప్లాన్ Basic ₹499 నుంచి. బయటి పోస్టింగ్ లేదా రీచ్‌కు హామీ లేదు."
                 : "The ₹149 option is a one-day private share-ready promo kit, not a directory listing. The first directory-listing plan is Basic at ₹499. No external post or reach is guaranteed."}
