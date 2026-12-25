@@ -128,8 +128,8 @@ export default function ChannelsPage({ page = 1 }: { page?: number }) {
           <h1 className="font-bold text-xl"><Megaphone aria-hidden="true" className="mr-2 inline h-5 w-5 align-[-0.15em]" /><Duo en="Mana Vivaha — Channel Directory" te="మన వివాహ — ఛానల్ డైరెక్టరీ" /></h1>
           <p className="text-xs sm:text-sm mt-2 opacity-90 leading-relaxed">
             {te
-              ? <>ప్రొఫైల్ ఆమోదం తర్వాత, ప్రచురణ సెటప్, ఛానల్ అనుమతి ఉంటే సంబంధిత చోటుకు పోస్ట్ క్యూలో వెళ్లవచ్చు. సందేశం చేరుతుందని హామీ కాదు. ఇక్కడి Telegram/WhatsApp లింకులు పనిచేస్తున్నాయా అని మేము ఆటోమేటిక్‌గా తనిఖీ చేయము.</>
-              : <>After profile approval, a post may be queued for relevant destinations if publishing is configured and the service has access. Delivery is not guaranteed. Telegram and WhatsApp link availability is not checked automatically.</>}
+              ? <>ప్రొఫైల్ ఆమోదం తర్వాత, ప్రచురణ సెటప్, ఛానల్ అనుమతి ఉంటే సంబంధిత చోటుకు పోస్ట్ క్యూలో వెళ్లవచ్చు. సందేశం చేరుతుందని హామీ కాదు.</>
+              : <>After profile approval, a post may be queued for relevant destinations if publishing is configured and the service has access. Delivery is not guaranteed.</>}
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
             {[
@@ -144,11 +144,6 @@ export default function ChannelsPage({ page = 1 }: { page?: number }) {
               </div>
             ))}
           </div>
-          <p className="mt-3 text-[10px] leading-relaxed text-white/75">
-            {te
-              ? "ఇవి జాబితాలో ఉన్న లింకులు మాత్రమే; అవి సరైన రూపంలో ఉన్నాయా అని చూస్తాం. Telegram/WhatsApp లింకులు పనిచేస్తున్నాయా అని ఈ పేజీ చెక్ చేయదు."
-              : "Counts show format-validated directory links only; this page does not check Telegram or WhatsApp availability."}
-          </p>
         </div>
 
         {/* Filters */}
