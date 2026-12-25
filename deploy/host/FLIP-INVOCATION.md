@@ -75,6 +75,27 @@ old backend. If it does not, the box copy is stale (section 0).
 
 The rollback ecos are the CURRENT colour's. They are what a hold or a refusal restarts.
 
+## 2b. The build that writes the launcher, and the port it refuses to guess
+
+    PM2_USER=manavivaha ./deploy/build/build-release.sh <sha40> --artifact <release.tar.gz>
+
+The backend port is **not** a parameter with a default any more. It is read from the release that is
+running now (`<prev>/run-api.env`, the environment that backend was started with) and carried
+forward, so the launcher the build writes listens where the eco listens. Two refusals are expected,
+and neither is a surprise at 03:00:
+
+* **no `export PORT=<digits>` in the running release's `run-api.env`** - the build stops rather than
+  defaulting, because the number belongs to the eco. Pass `BACK_PORT=<port> MV_ECO_PORT=<the same
+  port>`, both read from the eco, and it proceeds.
+* **an explicit `BACK_PORT` that disagrees with the running release** - it stops and names both
+  numbers. If the port really is moving, state it on both sides (`BACK_PORT` and `MV_ECO_PORT` equal
+  to each other); if it is not moving, pass nothing.
+
+Before this the default was 8027 on a box running 8036/8038: on 2026-12-24 the backend booted on
+8027, logged `Application startup complete`, and the flip refused after sixty seconds waiting for
+8036. Read the port out of the eco (section 1) and pass it, rather than trusting a number in a
+script.
+
 ## 3. The flip
 
     sudo -u ubuntu env \

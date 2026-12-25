@@ -84,6 +84,8 @@ jobs:
         run: bash deploy/build/test-env-permission-guard.sh
       - name: The generated launcher refuses to start without its environment
         run: bash deploy/build/test-launcher-env-guard.sh
+      - name: The backend port is carried forward, never defaulted
+        run: bash deploy/build/test-release-port-guard.sh
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"

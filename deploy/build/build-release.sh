@@ -30,8 +30,14 @@ set -u
 # The app-user readability guard. Its own file because it is tested on its own, the way
 # mv-flip-refusals.sh is: one implementation, called by this script and by
 # deploy/build/test-env-permission-guard.sh.
+#
+# The backend port has the same shape of defect and the same fix: it used to default to 8027
+# while the box runs 8036/8038, so an unset variable produced a healthy backend the flip could
+# never find. It is now carried forward from the running release's run-api.env and refused when
+# that cannot be read (deploy/build/release-port-guard.sh, test-release-port-guard.sh).
 # shellcheck source=/dev/null
 . "$(dirname "$0")/env-permission-guard.sh"
+. "$(dirname "$0")/release-port-guard.sh"
 write_launcher(){
   # $1 release dir, $2 venv python, $3 port. Prints the launcher to stdout.
   #
@@ -347,7 +353,18 @@ if ! PREV_BACK=$(resolve_prev_back); then
   exit 1
 fi
 [ -f "$PREV_BACK/run-api.env" ] || die "the release $PREV_BACK has no run-api.env to carry over"
-BACK_PORT=${BACK_PORT:-8027}
+# 6b-1. THE BACKEND PORT IS A PROPERTY OF THE ECO, NOT OF THIS SCRIPT.
+# This line used to read `BACK_PORT=${BACK_PORT:-8027}`. The backends here run on 8036 and 8038,
+# so an unset variable wrote a launcher for 8027: the backend booted, logged "Application startup
+# complete" and "Uvicorn running on http://127.0.0.1:8027", and the flip then waited 60 seconds
+# for a 200 on 8036 and refused. No outage, because the refusal path worked, but the release did
+# not ship and it cost a cycle - and every health signal said it had worked. So there is no
+# default: the port is carried forward from the release that is running, and a disagreement is
+# refused here rather than discovered by the flip.
+if ! resolve_back_port "$PREV_BACK/run-api.env" "${BACK_PORT:-}" "${MV_ECO_PORT:-}"; then
+  die "port: $port_reason Nothing was moved into place."
+fi
+BACK_PORT=$resolved_port
 PREV_S8=$(basename "$PREV_BACK" | sed 's/.*-//')
 VENV_PY=$(grep -o '/[^ ]*venv[^ ]*/bin/python' "$PREV_BACK/run-api.sh" 2>/dev/null | head -1)
 [ -n "$VENV_PY" ] || die "could not read the venv python from $PREV_BACK/run-api.sh"
@@ -388,7 +405,7 @@ if ! assert_app_user_can_read "$BACK_DIR.new" "$PM2_USER"; then
   die "$guard_reason Nothing was moved into place."
 fi
 say "app-user guard: $PM2_USER can read run-api.env (owner $(stat -c '%U:%G' "$BACK_DIR.new/run-api.env"), mode $(stat -c '%a' "$BACK_DIR.new/run-api.env")) and execute run-api.sh"
-say "launcher written for $S8 on port $BACK_PORT (env carried over from $(basename "$PREV_BACK"))"
+say "launcher written for $S8 on port $BACK_PORT (port and env carried over from $(basename "$PREV_BACK"))"
 
 # 7. swap the trees into place, keeping the previous ones until the flip is done
 rm -rf "$FRONT_DIR.prev" "$BACK_DIR.prev"
