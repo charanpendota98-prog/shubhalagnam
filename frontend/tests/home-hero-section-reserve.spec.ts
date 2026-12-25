@@ -44,3 +44,73 @@ for (const lang of ["te", "en"]) {
     console.log(`MEASURED hero height ${lang} 1024: ${Math.round(height * 10) / 10}`);
   });
 }
+
+/**
+ * The phone first screen ends at the tab bar, not under it.
+ *
+ * At 390x844 the search card's age selects sat at y784-828 under a bar at 779-844, and at
+ * 375x667 the bride/groom toggle sat at y605-649 under a bar at 602-667: elementFromPoint at
+ * each control centre returned the bar. The card is 914px tall at 390, so it cannot share a
+ * first screen with a hero at all - the intro now fills the screen above the bar and the card
+ * starts at the fold.
+ *
+ * The one number that makes that work is the faith band's height, and it is measured by the
+ * component rather than written into the CSS, because a hardcoded band height is right until
+ * the band changes and then puts the card back under the bar. These assertions hold the two
+ * halves together: the published value is the band's own height, the band ends above the bar,
+ * and no control centre in the first screen resolves to the bar.
+ */
+for (const lang of ["te", "en"]) {
+  test(`the phone first screen ends at the tab bar ${lang}`, async ({ page }) => {
+    for (const [width, height] of [[390, 844], [375, 667]] as const) {
+      await page.setViewportSize({ width, height });
+      await page.route("**/api/**", (r) => r.fulfill({ json: { success: true } }));
+      await page.goto(localeHref("/", lang));
+      await page.waitForTimeout(1500);
+      const m = await page.evaluate(() => {
+        const nav = [...document.querySelectorAll("nav")].filter(
+          (e) => getComputedStyle(e).position === "fixed",
+        )[0] as HTMLElement | undefined;
+        const band = document.querySelector(
+          ".wedding-editorial--cinema > .faith-band--phones",
+        ) as HTMLElement | null;
+        const covered: string[] = [];
+        for (const el of document.querySelectorAll("main select, main button, main a")) {
+          const r = el.getBoundingClientRect();
+          if (r.width < 2 || r.height < 2) continue;
+          const cy = Math.round(r.top + r.height / 2);
+          const cx = Math.round(r.left + r.width / 2);
+          if (cy < 0 || cy > innerHeight || cx < 0 || cx > innerWidth) continue;
+          const at = document.elementFromPoint(cx, cy);
+          if (at && at.closest("nav") && !el.contains(at)) {
+            covered.push((el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 24));
+          }
+        }
+        const br = band?.getBoundingClientRect();
+        return {
+          navTop: nav ? Math.round(nav.getBoundingClientRect().top) : null,
+          bandBottom: br ? Math.round(br.bottom) : null,
+          bandHeight: br ? Math.round(br.height) : null,
+          published: getComputedStyle(document.documentElement)
+            .getPropertyValue("--hero-photo-h")
+            .trim(),
+          covered,
+        };
+      });
+      expect(m.navTop, `the tab bar is painted at ${width}x${height}`).not.toBeNull();
+      expect(m.published, `the band publishes its height at ${width}x${height}`).toMatch(/^\d+px$/);
+      expect(
+        Math.abs(parseFloat(m.published) - (m.bandHeight ?? 0)),
+        `the published height is the band's own height at ${width}x${height}`,
+      ).toBeLessThanOrEqual(1);
+      expect(
+        m.bandBottom,
+        `the band ends above the bar at ${width}x${height}`,
+      ).toBeLessThanOrEqual(m.navTop as number);
+      expect(m.covered, `no control centre hits the bar at ${width}x${height}`).toEqual([]);
+      console.log(
+        `MEASURED ${lang} ${width}x${height}: bar top ${m.navTop}, band bottom ${m.bandBottom}, band ${m.published}`,
+      );
+    }
+  });
+}
