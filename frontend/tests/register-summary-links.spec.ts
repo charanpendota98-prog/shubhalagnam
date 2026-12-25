@@ -14,14 +14,19 @@ import {test,expect} from '@playwright/test';
  * control. This spec is the rendered proof: a fake document proves the helper, and only a
  * real page proves the page.
  */
-const SUMMARY_HEADING = /దయచేసి క్రింది వివరాలు సరిచూసుకోండి|Please review the following details/;
+// The summary is located by STRUCTURE, not by copy: it is the alert that carries the
+// per-field links. Its heading states a count and is expected to be reworded; when that
+// happens exactly one test must fail - the wording test in register-summary-links.spec.ts -
+// not every behavioural assertion that mentions the summary.
+const summaryAlert = (page: import('@playwright/test').Page) =>
+  page.getByRole('alert').filter({has: page.locator('[data-summary-field]')});
 const EXPECTED_INVALID = 15;
 
 async function submitEmpty(page: import('@playwright/test').Page, path: string) {
   await page.route('**/api/**', (route) => route.fulfill({json: {success: true, items: [], plans: [], banners: [], offers: []}}));
   await page.goto(path, {waitUntil: 'load'});
   await page.getByRole('button', {name: /నా ప్రొఫైల్ సృష్టించండి|Create my profile/}).first().click();
-  const alert = page.getByRole('alert').filter({hasText: SUMMARY_HEADING});
+  const alert = summaryAlert(page);
   await expect(alert).toBeVisible();
   return alert;
 }
@@ -195,4 +200,25 @@ test("the capped list shows that it is longer than the box", async ({page}) => {
   expect(shape.overflows).toBe(true);
   expect(shape.fadePresent).toBe(true);
   expect(shape.fadeAriaHidden).toBe(true);
+});
+
+/**
+ * THE ONE TEST THAT PINS THE WORDING, and the only test in this repository that should
+ * fail when the summary heading is reworded.
+ *
+ * Everything else in this file, and every other spec that needs the summary, finds it by
+ * structure (role="alert" carrying the per-field links) rather than by its first line.
+ * That separation is deliberate: a copy change must break exactly one test whose name says
+ * it is about the wording, not seventeen behavioural assertions that then read as "the
+ * summary is missing" and get "fixed" by updating a constant.
+ *
+ * If this fails because the heading changed on purpose, update THIS test and leave the
+ * others alone. If it fails and nobody reworded anything, the heading lost its count.
+ */
+test("the summary heading wording is pinned: it states how many details need attention", async ({page}) => {
+  await submitEmpty(page, '/en/register');
+  const alert = summaryAlert(page);
+  await expect(alert).toBeVisible();
+  // The heading is the first line of the alert and states the count in words.
+  await expect(alert).toContainText(/[0-9]+ details need attention:/);
 });

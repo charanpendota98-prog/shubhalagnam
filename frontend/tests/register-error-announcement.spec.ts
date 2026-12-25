@@ -11,7 +11,12 @@ import {test,expect} from '@playwright/test';
  * The assertions are about the live state after a real click, not about the
  * presence of an attribute in the source.
  */
-const SUMMARY_HEADING = /దయచేసి క్రింది వివరాలు సరిచూసుకోండి|Please review the following details/;
+// The summary is located by STRUCTURE, not by copy: it is the alert that carries the
+// per-field links. Its heading states a count and is expected to be reworded; when that
+// happens exactly one test must fail - the wording test in register-summary-links.spec.ts -
+// not every behavioural assertion that mentions the summary.
+const summaryAlert = (page: import('@playwright/test').Page) =>
+  page.getByRole('alert').filter({has: page.locator('[data-summary-field]')});
 
 async function submitEmpty(page: import('@playwright/test').Page) {
   await page.goto('/register', {waitUntil: 'load'});
@@ -22,7 +27,7 @@ test('an empty submit is announced, focused, and every invalid field carries its
   await page.route('**/api/**', (route) => route.fulfill({json: {success: true, items: [], plans: [], banners: [], offers: []}}));
   await submitEmpty(page);
 
-  const alert = page.getByRole('alert').filter({hasText: SUMMARY_HEADING});
+  const alert = summaryAlert(page);
   await expect(alert).toBeVisible();
 
   // Focus lands on the announcement, not on the button that was pressed.
@@ -70,7 +75,7 @@ test('an empty submit is announced, focused, and every invalid field carries its
 test('the fields carry their own message text, not the whole summary', async ({page}) => {
   await page.route('**/api/**', (route) => route.fulfill({json: {success: true, items: [], plans: [], banners: [], offers: []}}));
   await submitEmpty(page);
-  await page.getByRole('alert').filter({hasText: SUMMARY_HEADING}).waitFor();
+  await summaryAlert(page).waitFor();
 
   const pairs = await page.evaluate(() => {
     return Array.from(document.querySelectorAll<HTMLElement>('[aria-invalid="true"]')).map((el) => {
