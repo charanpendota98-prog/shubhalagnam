@@ -39,6 +39,37 @@ const entityMisses=new Map<string,number>();
 //     anything but a verified session -> redirect to this locale's login. These
 //                                     routes never hide; they are the way in, and
 //                                     the retired console only ever forwarded there.
+
+/* THE HERO PRELOAD, EMITTED BY THE RESPONSE AND NOT BY REACT.
+ *
+ * The hero still is the LCP element on the two home routes, and preloading it moved the
+ * first byte from 2,092 ms to 1,225-1,457 ms on the phone rig with priority High from the
+ * first request. It was pulled once because a <link> in a server component is hoisted by
+ * React out of the page and requested on every route that PREFETCHES home, which is what
+ * scene-uniqueness.spec caught on thirteen routes.
+ *
+ * A Link header cannot leak: it belongs to this response, so it exists on a document
+ * navigation to / or /en and nowhere else. Prefetches of home ask for the RSC payload, not
+ * the document, and they are excluded explicitly as well. Two entries carry media queries so
+ * a phone asks for the phone poster and a desktop asks for the wide one, rather than both.
+ *
+ * Measured on live 5d9cb96f, which carried the previous version: hero issue 770-807 ms
+ * against 1,051-1,161 before it, LCP median 4,388 against 4,906. */
+function homeHeroPreload(request: NextRequest): NextResponse {
+  const res = NextResponse.next();
+  const isPrefetch = request.headers.has("rsc")
+    || request.headers.has("next-router-state-tree")
+    || request.headers.get("next-router-prefetch") === "1"
+    || request.headers.get("purpose") === "prefetch"
+    || request.nextUrl.searchParams.has("_rsc");
+  const path = request.nextUrl.pathname;
+  if (!isPrefetch && (path === "/" || path === "/en")) {
+    res.headers.append("Link", '</editorial/scenes/home-cinema-mobile.webp>; rel=preload; as=image; fetchpriority=high; media="(max-width: 767px)"');
+    res.headers.append("Link", '</editorial/scenes/home-cinema.webp>; rel=preload; as=image; fetchpriority=high; media="(min-width: 768px)"');
+  }
+  return res;
+}
+
 export async function proxy(request:NextRequest){
  const p=request.nextUrl.pathname;
  const policy=restrictedRoutePolicy(p);
@@ -131,6 +162,6 @@ export async function proxy(request:NextRequest){
  const service=isServiceResourcePath(p);
  const staticFile=new Set(["/favicon.ico","/favicon.png","/og-image.png","/logo.png","/dp-tsbride.png","/dp-tsgroom1.png","/vercel.svg","/next.svg","/sw.js","/manifest.webmanifest","/robots.txt","/sitemap.xml"]).has(p);
  if(!hasEnglishRoute(p) && !service && !staticFile)return NextResponse.next({status:404});
- return NextResponse.next();
+ return homeHeroPreload(request);
 }
 export const config={matcher:["/((?!_next).*)"]};
