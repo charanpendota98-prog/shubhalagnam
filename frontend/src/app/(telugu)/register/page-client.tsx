@@ -2864,17 +2864,21 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               {/* Who is registering — asked before the name so the labels can speak to them. */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-800">{T("ఎవరి కోసం ప్రొఫైల్ రిజిస్టర్ చేస్తున్నారు?", "Who are you registering?")}</label>
-                <div
-                  className="grid grid-cols-2 sm:grid-cols-3 gap-2"
-                  aria-invalid={errFor("gender") ? true : undefined}
-                  aria-describedby={errFor("gender") ? "reg-error-gender" : undefined}
-                >
+                {/* The invalid state and the description live on the BUTTONS, not on this
+                    wrapper. A wrapper is the tempting place and it is the wrong one: it is not
+                    focusable, so a summary line that jumps here has to fall through to the first
+                    button inside it, and that button then carries no description - a screen
+                    reader user is told they are on a button and nothing else. Every option in
+                    the group is a control that can satisfy the error, so every option says so. */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {REGISTRANT_OPTIONS.map((option) => (
                     <button
                       key={option.v}
                       type="button"
                       onClick={() => setRegistrant(option.v)}
                       aria-pressed={f.registrant === option.v}
+                      aria-invalid={errFor("gender") ? true : undefined}
+                      aria-describedby={errFor("gender") ? "reg-error-gender" : undefined}
                       className={`rounded-xl border-2 px-2 py-2 text-xs font-bold transition-all ${f.registrant === option.v ? "border-maroon bg-maroon-soft text-maroon ring-2 ring-maroon/20" : "border-slate-200 bg-white text-slate-700 hover:border-maroon/40"}`}
                     >
                       {T(option.te, option.en)}
@@ -3485,17 +3489,17 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
 
                     <div className="space-y-1.5">
                       <label className="text-[13px] font-bold text-slate-800">{T("ఎవరి కోసం ప్రొఫైల్ రిజిస్టర్ చేస్తున్నారు?", "Who are you registering?")}</label>
-                      <div
-                        className="grid grid-cols-2 sm:grid-cols-3 gap-2"
-                        aria-invalid={errFor("gender") ? true : undefined}
-                        aria-describedby={errFor("gender") ? "reg-error-gender" : undefined}
-                      >
+                      {/* Same wiring as the quick path: the buttons carry the invalid state
+                          and the description, because they are what a summary line can focus. */}
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                         {REGISTRANT_OPTIONS.map((option) => (
                           <button
                             key={option.v}
                             type="button"
                             onClick={() => setRegistrant(option.v)}
                             aria-pressed={f.registrant === option.v}
+                            aria-invalid={errFor("gender") ? true : undefined}
+                            aria-describedby={errFor("gender") ? "reg-error-gender" : undefined}
                             className={`rounded-xl border-2 px-2 py-2 text-xs font-bold transition-all ${f.registrant === option.v ? "border-maroon bg-maroon-soft text-maroon ring-2 ring-maroon/20" : "border-slate-200 bg-white text-slate-700 hover:border-maroon/40"}`}
                           >
                             {T(option.te, option.en)}
