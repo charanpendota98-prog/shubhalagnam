@@ -629,7 +629,7 @@ def interest_to_owner_text(requester: Dict, owner: Dict, rec: Dict) -> str:
     # details to named viewers is not quoted in a WhatsApp card either.
     try:
         _show_birth = profile_grants.birth_public_visible(
-            str(r.get("tsap_id") or ""), str(owner.get("tsap_id") or ""), "interest_card")
+            str(r.get("tsap_id") or ""), str(owner.get("tsap_id") or ""), surface="interest_card")
     except Exception:
         _show_birth = False
     observations = "\n".join(f"  • {x}" for x in (rec.get("observations") or [])[:3])

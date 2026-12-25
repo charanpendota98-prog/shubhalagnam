@@ -138,6 +138,33 @@ PUBLIC_BIRTH_KEYS = ("star", "rasi", "gothram")
 # The full birth bundle. The first three are never public under any mode.
 BIRTH_DETAIL_KEYS = ("dob", "birth_time", "birth_place", "star", "rasi", "gothram", "dosham")
 
+# Every surface name the code passes to a visibility check or to the read log.
+# A surface is what the audit row says the disclosure happened on, and until this
+# set existed there was nothing for a new name to be wrong against: "score_match"
+# was invented by a scorer that logged two phantom rows per comparison, and no
+# test could object because no list existed to object to. Adding a name is a
+# deliberate act now - edit this set, and the test that scans the source will
+# hold every caller to it.
+KNOWN_SURFACES = frozenset({
+    "astro_guna",       # guna/porutham view
+    "birth_details",    # the birth-details route
+    "card",             # the rendered member card
+    "gothram_check",    # the two-profile gothram check
+    "grant",            # a grant being written
+    "interest_card",    # the owner's interest notification card
+    "match_score_pair", # the matches row comparison
+    "og_profile",       # the link-preview card
+    "photo",            # photo payload or media
+    "profile",          # the profile payload itself
+    "publisher",        # the publisher-side record
+    "recovery",         # a corrupt-store recovery
+    "revoke",           # a grant being revoked
+    "safe_user",        # the serialized public record
+    "settings",         # a member changing her own setting
+    "signed_link",      # a signed media link handed out
+    "voice",            # voice note media
+})
+
 # How long a named grant lasts. A blank field means the default, not forever: a
 # member who never typed a number has not asked for an endless grant, and the log
 # and the grant list both show her the end date so the window is never implicit.
