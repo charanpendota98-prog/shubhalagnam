@@ -75,6 +75,15 @@ jobs:
       APP_ENV: "test"
     steps:
       - uses: actions/checkout@v7
+      # The release path's own guards, run here because this job works from the repository root and
+      # is a required leg. Both need nothing but bash and a temporary directory: one builds a
+      # release tree and changes one permission at a time, the other generates the launcher the
+      # build writes and proves it refuses to start without its environment. A guard nobody has
+      # seen fail is not known to be a guard, so the cases run where a merge waits for them.
+      - name: The app-user guard refuses a tree the app user cannot read
+        run: bash deploy/build/test-env-permission-guard.sh
+      - name: The generated launcher refuses to start without its environment
+        run: bash deploy/build/test-launcher-env-guard.sh
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"

@@ -24,11 +24,19 @@
 set -u
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-GUARD="${GUARD:-$HERE/env-permission-guard.sh}"
-[ -f "$GUARD" ] || { echo "no guard at $GUARD" >&2; exit 2; }
-
-# shellcheck source=/dev/null
-. "$GUARD"
+# The guard is sourced by a literal path, not through a variable: gate-parity asks whether a guard
+# is RUN by something the gate executes, and `source deploy/build/env-permission-guard.sh` is the
+# shape it can see. The variable and $HERE forms still work, so the test runs from anywhere.
+if [ -n "${GUARD:-}" ]; then
+  # shellcheck source=/dev/null
+  . "$GUARD"
+elif [ -f deploy/build/env-permission-guard.sh ]; then
+  # shellcheck source=/dev/null
+  source deploy/build/env-permission-guard.sh
+else
+  # shellcheck source=/dev/null
+  . "$HERE/env-permission-guard.sh"
+fi
 
 PASS=0
 FAIL=0
