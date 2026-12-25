@@ -907,12 +907,26 @@ counting `ERASURE_LEDGER.replay`:
 including `82941c61` does not.** Choose an artefact from the replaying set, and say in the handover
 which one you restored from and what the count was.
 
-**Two tags exist for the running release and neither is an artefact.** The live tree is
-`7ae5462a42748896eabe3c6be35ba2df70df48a2` and its code does replay the ledger (3 occurrences), but it
-carries a `release-7ae5462a` git tag with **no published release and no assets** - so the exact tree
-that is running cannot be downloaded and cannot be rebuilt from. The newest thing anyone can restore
-from is `f1a84cf7`. Write that down with the archive's age: the box is running a release that has no
-artefact, and that is a gap in the release process rather than in this document.
+**A tag is not an artefact, and the difference has a one-line cause.** The live tree is
+`7ae5462a42748896eabe3c6be35ba2df70df48a2`; its code replays the ledger (3 occurrences), and its
+`release-7ae5462a` tag has **no published release and no assets**, so the exact tree that is running
+cannot be downloaded and cannot be rebuilt from. The newest thing anyone can restore from is
+`f1a84cf7`.
+
+The mechanism, read from `release-artifact.yml`: the publish step carries
+`if: ${{ inputs.publish && inputs.prove_red == 'none' }}`, and on a **tag push** `inputs` is empty, so
+the build runs, uploads a workflow artefact, and **skips publishing a release**. Every `artifact-*`
+release that exists came from a `workflow_dispatch` run, where `publish` defaults to true. Ten of the
+thirteen `release-*` tags have no published release for that reason.
+
+So before you rely on an artefact, check that a release exists rather than that a tag does:
+
+```sh
+gh release view "artifact-${SHA:0:12}" --json tagName,assets
+```
+
+Write that down with the archive's age: the box may be running a release that has no artefact, and
+that is a gap in the release process rather than in this document.
 
 **A rebuild from an artefact whose `main.py` does not replay the ledger is not a completed rebuild.**
 Not "does not preserve erasures" as a caveat - not completed. The site may serve, every check above
