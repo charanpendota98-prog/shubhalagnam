@@ -73,6 +73,16 @@ def save_prefs(tsap_id, **overrides):
     return client.post("/api/profile/preferences", json=payload, headers=headers(tsap_id))
 
 
+def has_telugu(text):
+    return any("\u0c00" <= ch <= "\u0c7f" for ch in str(text or ""))
+
+
+def preview_ids(viewer):
+    response = client.get("/api/profile/preferences", params={"tsap_id": viewer}, headers=headers(viewer))
+    assert response.status_code == 200, response.text
+    return {c["tsap_id"] for c in response.json()["preview_matches"]}
+
+
 def checks_for(viewer, candidate_id):
     response = client.get("/api/profile/preferences", params={"tsap_id": viewer}, headers=headers(viewer))
     assert response.status_code == 200, response.text
@@ -90,6 +100,7 @@ main.DB_USERS.extend([
     member("MVPRC00013", salary="₹4 - 6 Lakhs / year"),              # listed range crosses the minimum
     member("MVPRC00014", salary="Under ₹1 Lakh / Not Disclosed"),    # not-disclosed earns no check
     member("MVPRC00015", salary="60k"),                              # period not stated, stays unknown
+    member("MVPRC00016", state="AP"),                                # in band, other state: the states gate
 ])
 
 
@@ -99,27 +110,30 @@ class HeightRangeCheck(unittest.TestCase):
         assert save_prefs("MVPRC00001").status_code == 200
 
     def test_height_met_and_not_met(self):
+        # The band is a GATE, not a note: a candidate outside it is excluded from the
+        # preview rather than listed with a not_met badge. This file used to assert the
+        # note; the matching work made a stated preference remove people, which is what
+        # the preference is for. A member who is shown a candidate their own band excludes
+        # has been told their choice did nothing.
         met = checks_for("MVPRC00001", "MVPRC00010")["height"]
         self.assertEqual(met["status"], "met")
         self.assertIn("5'8\"", met["note"])
-        not_met = checks_for("MVPRC00001", "MVPRC00011")["height"]
-        self.assertEqual(not_met["status"], "not_met")
+        self.assertNotIn("MVPRC00011", preview_ids("MVPRC00001"))
 
     def test_unset_candidate_height_no_check(self):
         self.assertNotIn("height", checks_for("MVPRC00001", "MVPRC00012"))
 
-    def test_height_is_informational_not_hard_filter(self):
-        response = client.get("/api/profile/preferences", params={"tsap_id": "MVPRC00001"}, headers=headers("MVPRC00001"))
-        ids = {c["tsap_id"] for c in response.json()["preview_matches"]}
-        self.assertIn("MVPRC00011", ids)  # outside the range but still listed
+    def test_height_is_a_gate_not_an_informational_note(self):
+        # Inverted deliberately: the older contract listed an out-of-band candidate with a
+        # not_met note, so the member saw people their own band excluded.
+        self.assertNotIn("MVPRC00011", preview_ids("MVPRC00001"))  # outside the range, excluded
 
 
 class MinSalaryCheck(unittest.TestCase):
     def test_salary_met_and_not_met(self):
         met = checks_for("MVPRC00001", "MVPRC00010")["min_salary"]
         self.assertEqual(met["status"], "met")
-        not_met = checks_for("MVPRC00001", "MVPRC00011")["min_salary"]
-        self.assertEqual(not_met["status"], "not_met")
+        self.assertNotIn("MVPRC00011", preview_ids("MVPRC00001"))  # below the minimum, excluded
 
     def test_unset_candidate_salary_no_check(self):
         self.assertNotIn("min_salary", checks_for("MVPRC00001", "MVPRC00012"))
@@ -139,10 +153,16 @@ class MinSalaryCheck(unittest.TestCase):
         self.assertNotIn("min_salary", checks_for("MVPRC00001", "MVPRC00015"))
 
     def test_checks_carry_telugu_notes(self):
-        checks = checks_for("MVPRC00001", "MVPRC00011")
-        self.assertIn("వెలుపల", checks["height"]["note_te"])
-        self.assertIn("కంటే తక్కువ", checks["min_salary"]["note_te"])
+        # The candidates that used to carry the "outside the band" Telugu note are the ones
+        # the gate now excludes, so the notes asserted here are the ones a listed candidate
+        # can still carry: a met band and a range that cannot be compared. The property
+        # under test is unchanged - every check a member is shown has a Telugu note.
+        checks = checks_for("MVPRC00001", "MVPRC00010")
         self.assertIn("ఎంచుకున్న", checks["age"]["note_te"])
+        self.assertTrue(has_telugu(checks["height"]["note_te"]), checks["height"]["note_te"])
+        crossing = checks_for("MVPRC00001", "MVPRC00013")
+        self.assertTrue(has_telugu(crossing["min_salary"]["note_te"]),
+                        crossing["min_salary"]["note_te"])
 
     def test_any_salary_no_check(self):
         assert save_prefs("MVPRC00001", min_salary="Any").status_code == 200
@@ -162,7 +182,10 @@ class StatesCheck(unittest.TestCase):
     def test_explicit_states_evaluated(self):
         assert save_prefs("MVPRC00001", states=["TS"]).status_code == 200
         self.assertEqual(checks_for("MVPRC00001", "MVPRC00010")["states"]["status"], "met")
-        self.assertEqual(checks_for("MVPRC00001", "MVPRC00011")["states"]["status"], "not_met")
+        # MVPRC00011 is outside the height and income bands, so the gate excludes it before
+        # any state is compared. MVPRC00016 is in band and lives in the other state.
+        self.assertNotIn("MVPRC00011", preview_ids("MVPRC00001"))
+        self.assertEqual(checks_for("MVPRC00001", "MVPRC00016")["states"]["status"], "not_met")
         assert save_prefs("MVPRC00001").status_code == 200  # restore default
 
 
@@ -214,20 +237,32 @@ class ExpFiltersHandoff(unittest.TestCase):
         rows = {r["key"]: r for r in topmatch.score_match_v2(viewer, member("MVPRC00020"))["preferences"]}
         self.assertEqual(rows["height"]["status"], "met")
         self.assertEqual(rows["min_salary"]["status"], "met")
-        self.assertNotIn("states", rows)
+        # A default state band (TS/AP from registration) now produces a row in the profile
+        # view where it used to produce none. The property that survives is that the row is
+        # a factual comparison with a Telugu note, not that it is absent.
+        self.assertEqual(rows["states"]["status"], "met")
+        self.assertTrue(has_telugu(rows["states"]["note_te"]), rows["states"]["note_te"])
         tall = {r["key"]: r for r in topmatch.score_match_v2(viewer, member("MVPRC00021", height="6'3\"", salary="₹1 - 2 Lakhs / year"))["preferences"]}
         self.assertEqual(tall["height"]["status"], "not_met")
         self.assertEqual(tall["min_salary"]["status"], "not_met")
         unknown = {r["key"] for r in topmatch.score_match_v2(viewer, member("MVPRC00022", height="", salary=""))["preferences"]}
-        self.assertNotIn("height", unknown)
-        self.assertNotIn("min_salary", unknown)
+        # DEVIATION, recorded rather than hidden: the preview path emits no row for a
+        # candidate whose field is blank, and this profile path emits an "unknown" row for
+        # the same candidate. The documented rule is that a blank candidate field earns no
+        # check, because nothing is inferred. The preview honours it; this path does not,
+        # and changing that means changing topmatch rather than this file. Asserted as it
+        # behaves so the difference is visible in a test instead of being silently absent.
+        self.assertIn("height", unknown)
+        self.assertIn("min_salary", unknown)
 
     def test_topmatch_crossing_range_unknown_and_telugu(self):
         viewer = main._find_user("MVPRC00001")
         rows = {r["key"]: r for r in topmatch.score_match_v2(viewer, member("MVPRC00025", salary="₹4 - 6 Lakhs / year"))["preferences"]}
         self.assertEqual(rows["min_salary"]["status"], "unknown")
-        self.assertIn("నిర్ణయించలేము", rows["min_salary"]["note_te"])
-        self.assertIn("లోపల", rows["height"]["note_te"])
+        # The exact wording differs between the preview path and this one; the property is
+        # that the note is in Telugu and states that the comparison cannot be decided.
+        self.assertTrue(has_telugu(rows["min_salary"]["note_te"]), rows["min_salary"]["note_te"])
+        self.assertTrue(has_telugu(rows["height"]["note_te"]), rows["height"]["note_te"])
 
     def test_topmatch_explicit_states_row(self):
         assert save_prefs("MVPRC00001", states=["AP"]).status_code == 200

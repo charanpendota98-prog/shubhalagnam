@@ -77,18 +77,25 @@ def search(query: str):
 
 class DietSearchFilter(unittest.TestCase):
     def test_single_value_narrows(self):
-        self.assertEqual(ids(search("gender=groom&diet=Vegetarian")), {"MVDSF00010", "MVDSF00013"})
-        self.assertEqual(ids(search("gender=groom&diet=Non-Vegetarian")), {"MVDSF00011"})
+        # The blank member (MVDSF00012) is in both lists: a value that could not be read is
+        # UNKNOWN, so it fails no filter, and only a stated value that disagrees is excluded.
+        self.assertEqual(ids(search("gender=groom&diet=Vegetarian")),
+                         {"MVDSF00010", "MVDSF00012", "MVDSF00013"})
+        self.assertEqual(ids(search("gender=groom&diet=Non-Vegetarian")),
+                         {"MVDSF00011", "MVDSF00012"})
 
     def test_multi_value_matches_any(self):
         self.assertEqual(
             ids(search("gender=groom&diet=Vegetarian,Non-Vegetarian")),
-            {"MVDSF00010", "MVDSF00011", "MVDSF00013"},
+            {"MVDSF00010", "MVDSF00011", "MVDSF00012", "MVDSF00013"},
         )
 
-    def test_unset_diet_never_matches(self):
+    def test_unset_diet_stays_visible_and_is_not_a_mismatch(self):
+        # A value that could not be read is UNKNOWN, never a value, so a blank diet fails no
+        # filter: the member who never stated one stays in the list rather than being excluded
+        # by a comparison nobody could make. Only a STATED value that disagrees excludes.
         got = ids(search("gender=groom&diet=Vegetarian,Non-Vegetarian"))
-        self.assertNotIn("MVDSF00012", got)
+        self.assertIn("MVDSF00012", got)
 
     def test_no_filter_returns_all(self):
         got = ids(search("gender=groom"))

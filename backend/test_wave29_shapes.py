@@ -141,6 +141,18 @@ try:
     user_of(G).update({"is_approved": True, "status": "approved", "is_active": True})
     b = reg(gender="female", full_name="Shape Rani", age=24)
     B = b.json()["tsap_id"]
+    # Who searches, and somebody for the filter to find.
+    #
+    # /api/search leaves the viewer out of their own results (backend/main.py
+    # advanced_search, "Nobody is a match for themselves"), so a fixture that searches
+    # as the one profile carrying the attribute proves only the exclusion: the filter
+    # could be broken or missing and the page would still read the same. VIEWER is the
+    # member who searches; DECOY is an approved member who matches none of the filters
+    # below, so "filter applied" and "filter ignored" give different totals.
+    vw = reg(full_name="Shape Viewer")
+    VIEWER = vw.json()["tsap_id"]
+    dc = reg(full_name="Shape Decoy")
+    DECOY = dc.json()["tsap_id"]
     check("S1.1 register keys", all(k in r.json() for k in
           ("tsap_id", "auth_token", "card_url", "top_3_matches", "message_telugu")),
           list(r.json()))
@@ -170,47 +182,75 @@ try:
     section("S2 matches/search shapes (matches page)")
     ap1 = c.post(f"/api/admin/approve/{B}", headers=ADMIN)
     ap2 = c.post(f"/api/admin/approve/{G}", headers=ADMIN)
-    check("S2.0 admin approve", ap1.status_code in (200, 201) and ap2.status_code in (200, 201),
-          (ap1.status_code, ap2.status_code))
+    ap3 = c.post(f"/api/admin/approve/{VIEWER}", headers=ADMIN)
+    ap4 = c.post(f"/api/admin/approve/{DECOY}", headers=ADMIN)
+    check("S2.0 admin approve", all(r.status_code in (200, 201) for r in (ap1, ap2, ap3, ap4)),
+          (ap1.status_code, ap2.status_code, ap3.status_code, ap4.status_code))
     user_of(B)["sub_caste"] = "Test Subcaste A"
     user_of(B)["dosham"] = "No"
     user_of(G)["sub_caste"] = "Test Subcaste B"
     user_of(G).pop("dosham", None)  # Unknown must not be silently treated as "No".
-    sub_a = c.get("/api/search?sub_caste=Test%20Subcaste%20A", headers=HD2)
-    sub_any = c.get("/api/search?sub_caste=Test%20Subcaste%20A%2CTest%20Subcaste%20B", headers=HD2)
+    # DECOY matches none of the three filters: a third sub-caste, its own rasi, and a
+    # dosham that is stated as "Yes" so an unknown dosham (G) and a different stated
+    # one are both distinguished from the "No" the filter asks for.
+    user_of(DECOY)["sub_caste"] = "Test Subcaste C"
+    user_of(DECOY)["dosham"] = "Yes"
+    user_of(DECOY)["rasi"] = "Vrishabha"
+    user_of(VIEWER).pop("sub_caste", None)
+    user_of(VIEWER).pop("dosham", None)
+    HDV = {"X-TSAP-Token": H.sign_token(VIEWER)}
+    def _ids(response):
+        return [row.get("tsap_id") for row in (response.json().get("results") or [])]
+
+    # Searched BY VIEWER, so every row returned is somebody the filter found rather
+    # than the searcher being handed their own card.
+    sub_a = c.get("/api/search?gender=any&sub_caste=Test%20Subcaste%20A", headers=HDV)
+    sub_any = c.get("/api/search?gender=any&sub_caste=Test%20Subcaste%20A%2CTest%20Subcaste%20B", headers=HDV)
     check("S2.0a sub-caste filter accepts an independent multi-value parameter",
           sub_a.status_code == 200 and sub_a.json().get("total") == 1
-          and sub_a.json()["results"][0].get("tsap_id") == B,
-          (sub_a.status_code, sub_a.json().get("total"), [row.get("tsap_id") for row in sub_a.json().get("results", [])]))
+          and _ids(sub_a) == [B],
+          (sub_a.status_code, sub_a.json().get("total"), _ids(sub_a)))
     check("S2.0b sub-caste multi-select uses OR semantics",
-          sub_any.status_code == 200 and sub_any.json().get("total") == 2,
-          (sub_any.status_code, sub_any.json().get("total")))
-    rasi = c.get("/api/search?rasi=Mesha", headers=HD2)
+          sub_any.status_code == 200 and sub_any.json().get("total") == 2
+          and sorted(_ids(sub_any)) == sorted([B, G]),
+          (sub_any.status_code, sub_any.json().get("total"), _ids(sub_any)))
+    rasi = c.get("/api/search?rasi=Mesha", headers=HDV)
     check("S2.0c rasi filter is applied by the API",
           rasi.status_code == 200 and rasi.json().get("total") == 1
-          and rasi.json()["results"][0].get("tsap_id") == B,
-          (rasi.status_code, rasi.json().get("total"), [row.get("tsap_id") for row in rasi.json().get("results", [])]))
-    dosham_no = c.get("/api/search?dosham=No", headers=HD2)
+          and _ids(rasi) == [B],
+          (rasi.status_code, rasi.json().get("total"), _ids(rasi)))
+    dosham_no = c.get("/api/search?dosham=No", headers=HDV)
     check("S2.0d missing dosham remains unknown rather than matching No",
           dosham_no.status_code == 200 and dosham_no.json().get("total") == 1
-          and dosham_no.json()["results"][0].get("tsap_id") == B,
-          (dosham_no.status_code, dosham_no.json().get("total"), [row.get("tsap_id") for row in dosham_no.json().get("results", [])]))
+          and _ids(dosham_no) == [B],
+          (dosham_no.status_code, dosham_no.json().get("total"), _ids(dosham_no)))
+    # The contract this section's fixture now depends on, asserted where it bit: the
+    # member who searches is never one of the rows. Without it an empty result and a
+    # self-only result are the same shape, which is how five checks here passed on
+    # main for the wrong reason.
+    own = c.get("/api/search?limit=100&gender=any", headers=HDV)
+    check("S2.0e a member is not in their own search results",
+          own.status_code == 200 and VIEWER not in _ids(own) and len(_ids(own)) >= 3,
+          (own.status_code, VIEWER, _ids(own)))
     f = c.get("/api/search?gender=Bride&age_min=20&age_max=30", headers=HD)
     check("S2.1a male/female alias", c.get("/api/search?gender=female", headers=HD).json().get("total", 0) >= 1)
     j = f.json()
     check("S2.1 search keys", f.status_code == 200 and isinstance(j.get("results"), list)
           and "total" in j, (f.status_code, list(j)[:8]))
-    page0 = c.get("/api/search?limit=1&offset=0", headers=HD2)
-    page1 = c.get("/api/search?limit=1&offset=1", headers=HD2)
-    page2 = c.get("/api/search?limit=1&offset=2", headers=HD2)
-    ids0 = [row.get("tsap_id") for row in page0.json().get("results", [])]
-    ids1 = [row.get("tsap_id") for row in page1.json().get("results", [])]
+    # Three approved members other than the viewer: B, G and DECOY. The end page is the
+    # first offset past them, so a page that repeated or skipped a row is visible.
+    page0 = c.get("/api/search?limit=1&offset=0&gender=any", headers=HDV)
+    page1 = c.get("/api/search?limit=1&offset=1&gender=any", headers=HDV)
+    page2 = c.get("/api/search?limit=1&offset=2&gender=any", headers=HDV)
+    page3 = c.get("/api/search?limit=1&offset=3&gender=any", headers=HDV)
+    ids0, ids1, ids2 = _ids(page0), _ids(page1), _ids(page2)
     check("S2.1b limit/offset returns distinct pages and an empty end page",
-          page0.status_code == page1.status_code == page2.status_code == 200
-          and page0.json().get("total") == page1.json().get("total") == 2
-          and len(ids0) == len(ids1) == 1 and ids0[0] != ids1[0]
-          and page2.json().get("results") == [],
-          (page0.status_code, page1.status_code, page2.status_code, ids0, ids1))
+          page0.status_code == page1.status_code == page2.status_code == page3.status_code == 200
+          and page0.json().get("total") == page1.json().get("total") == 3
+          and len(ids0) == len(ids1) == len(ids2) == 1
+          and len({ids0[0], ids1[0], ids2[0]}) == 3
+          and page3.json().get("results") == [],
+          (page0.status_code, page1.status_code, page2.status_code, page3.status_code, ids0, ids1, ids2))
     row = (j.get("results") or [{}])[0]
     check("S2.2 row keys", all(k in row for k in
           ("tsap_id", "full_name", "age", "caste", "education", "job", "district",

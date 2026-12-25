@@ -72,12 +72,38 @@ FORBIDDEN = (
 # assertion below is about the value, not the key's presence.
 
 
+GROOM = {
+    "tsap_id": "MV000002",
+    "full_name": "Groom Member Name",
+    "gender": "Male",
+    "profile_for": "Groom",
+    "age": 30,
+    "marital_status": "Never married",
+    "district": "Krishna",
+    "state": "Andhra Pradesh",
+    "caste": "TestCaste",
+    "sub_caste": "TestSubCaste",
+    "education": "B.Tech",
+    "job": "Engineer",
+    "company": "TestCo",
+    "salary": "900000",
+    "height": "5-10",
+    "about_myself": "GROOM-ABOUT",
+    "family_details": "GROOM-FAMILY",
+    "phone_masked": "******5678",
+    "photo_url": "/media/groom.jpg",
+    "photo_status": "approved",
+    "status": "approved",
+    "is_approved": True,
+}
+
+
 @pytest.fixture()
 def client(monkeypatch):
     monkeypatch.setattr(app_main, "dev_mode", lambda: False)
-    monkeypatch.setattr(app_main, "_find_user", lambda tsap_id: dict(MEMBER))
+    monkeypatch.setattr(app_main, "_find_user", lambda tsap_id: dict(GROOM) if tsap_id == "MV000002" else dict(MEMBER))
     monkeypatch.setattr(app_main, "_is_synthetic_profile", lambda user: False)
-    monkeypatch.setattr(app_main, "DB_USERS", [dict(MEMBER)])
+    monkeypatch.setattr(app_main, "DB_USERS", [dict(MEMBER), dict(GROOM)])
     monkeypatch.setattr(app_main, "_is_approved_profile", lambda profile: True)
     monkeypatch.setattr(app_main, "_SEARCH_RL", {})
     # Ranking is not what this file proves: return every candidate so the test
@@ -203,3 +229,43 @@ if __name__ == "__main__":
     import pytest
 
     raise SystemExit(pytest.main([__file__, "-q", "-p", "no:cacheprovider"]))
+
+
+# ---------------------------------------------------------------------------
+# The search route's gender default. A member browses the side they registered
+# for, so a signed-in Bride gets Grooms without setting a filter; a member who
+# sets a side explicitly gets that side, including their own.
+# ---------------------------------------------------------------------------
+
+
+def test_a_bride_with_no_gender_filter_is_shown_grooms(client):
+    headers = {"X-Tsap-Token": sign_token({"tsap_id": "MV000001"})}
+    body = client.get("/api/search", headers=headers).json()
+    assert body["filters"]["gender"] == "Groom", body["filters"]
+    ids = [row.get("tsap_id") for row in body.get("results") or []]
+    assert "MV000002" in ids, f"the bride was shown no groom: {ids}"
+
+
+def test_the_default_is_stated_in_an_empty_list_rather_than_silently_zero(client, monkeypatch):
+    """A member whose side has nobody must be able to tell that from a failed read.
+
+    The page's own empty state owns the copy; what the route must not do is answer an
+    indistinguishable zero. The signals asserted here are the ones the route actually
+    carries: the applied side in filters, a count of zero, and a message that says so.
+    """
+    monkeypatch.setattr(app_main, "DB_USERS", [dict(MEMBER)])   # the bride has no groom
+    headers = {"X-Tsap-Token": sign_token({"tsap_id": "MV000001"})}
+    body = client.get("/api/search", headers=headers).json()
+    assert body["filters"]["gender"] == "Groom", body["filters"]
+    assert body["total"] == 0 and not body.get("results"), body
+    message = str(body.get("message_telugu") or "")
+    assert "0 profiles" in message, f"an empty list with nothing that says it is empty: {message!r}"
+
+
+def test_an_explicit_side_overrides_the_default(client):
+    """The default must never override a member who says which side they want."""
+    headers = {"X-Tsap-Token": sign_token({"tsap_id": "MV000001"})}
+    body = client.get("/api/search", params={"gender": "any"}, headers=headers).json()
+    assert body["filters"]["gender"] in (None, "", "Any"), body["filters"]
+    ids = [row.get("tsap_id") for row in body.get("results") or []]
+    assert "MV000001" in ids, f"gender=any did not return the member's own side: {ids}"

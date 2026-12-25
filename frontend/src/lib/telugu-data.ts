@@ -1140,10 +1140,14 @@ function registrationEntry(religion: string, name: string): CasteInfo & { religi
 /**
  * Every registration community, tagged with the religion that offers it.
  *
- * Built from COMMUNITIES_BY_RELIGION rather than from the catalogues alone, so the
- * directory lists exactly what registration offers and the counts on the page match
- * /api/castes. The self-described option closes each religion's block: a generic
- * "none of these" is the last thing a member should read, not the first.
+ * Built from COMMUNITIES_BY_RELIGION rather than from the catalogues alone, so it
+ * lists exactly what registration offers and matches /api/castes. EVERY list that
+ * offers a community to a member has to read this one - the directory cards and its
+ * counts, the matches checklist, the partner-preference picker - because the Hindu
+ * detailed catalogue (CASTES_DETAILED, 61 names) is not the registration catalogue
+ * (88) and a member who registered as Sheikh could not find themselves anywhere the
+ * Hindu list stood in for it. The self-described option closes each religion's block:
+ * a generic "none of these" is the last thing a member should read, not the first.
  */
 // A member scanning for their own community should not read past a no-preference
 // option first, so the generic entries close each block in this order. The
@@ -1170,6 +1174,17 @@ export const REGISTRATION_COMMUNITIES: Array<CasteInfo & { religion: string }> =
     .sort((a, b) => genericCommunityRank(a.en) - genericCommunityRank(b.en));
   return [...named, ...generic];
 });
+
+// The Hindu catalogue supplied these labels and subcaste lists until the multi-faith
+// catalogue landed. Fill in every registration community it does not name, so a Muslim
+// or Christian community never renders with a blank Telugu label in a Telugu page and
+// its subcastes (Dudekula's Laddaf, Noorbasha, Pinjari) reach the subcaste checklist.
+for (const community of REGISTRATION_COMMUNITIES) {
+  if (!CASTE_TELUGU[community.en]) CASTE_TELUGU[community.en] = community.te;
+  if (!(CASTE_SUBCASTES[community.en] || []).length && community.subcastes.length) {
+    CASTE_SUBCASTES[community.en] = community.subcastes;
+  }
+}
 
 export const MOTHER_TONGUES = ["Telugu", "Urdu", "Hindi", "Tamil", "Kannada", "English", "Other"];
 
