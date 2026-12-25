@@ -25,8 +25,12 @@ THE TWO LIMITS THAT DECIDE WHETHER A PHASE IS REAL, both read from the code on 2
     restart does not clear them. Every login in a phase must therefore use a DIFFERENT phone:
     one phase of N needs ceil(N/5) phones. The ladder 1+5+10+20+40+60 is 136 hashes and needs 28
     phones, and the store has 21 members - so the whole ladder does not fit one 15-minute window.
-    Run 1,5,10,20,40 first (76 hashes, 16 phones), then 60 in a second window after the lock
-    expires, or clear the pair state on the new colour between the two windows.
+    Run 1,5,10,20,40: that is 76 hashes on 16 phones and it fits. FORTY IS THE QUESTION, because
+    forty is where the cliff was (592.1 ms page p95, max 1606.3) and flat at forty means the cliff
+    is gone. Sixty was a sandbox figure and is a bonus, not the question: if the window still has
+    room and the phones are free, take it; if not, report it NOT MEASURED with the arithmetic that
+    says why, which is worth more than a second window at 4am. Do NOT clear the pair state on the
+    new colour between windows - a lockout cleared by hand is a lockout nobody has tested.
   * a phone that is not a member, or has no password_hash, short-circuits BEFORE the hash, so it
     loads nothing. Only real members exercise this path.
 
@@ -40,8 +44,10 @@ USAGE
   mv-load-curve.py --base http://127.0.0.1:8040 --store <store.json> \
       --admin-key-file <file> --page / --phases 1,5,10,20,40 [--idle-seconds 30]
   mv-load-curve.py --selftest
-Exit 0 = every phase valid. Exit 1 = at least one phase invalid (each is named). Exit 2 = the
-probe could not read what it needs (store, key, port).
+Exit 0 = every phase that ran was valid. Exit 1 = at least one phase ran and fell short of N
+hashed logins, which is a measurement that does not mean what it claims. Exit 2 = the probe could
+not read what it needs (store, key, port). A phase skipped for the phone budget is NOT MEASURED and
+does not set the exit code.
 """
 import json
 import math
@@ -394,8 +400,9 @@ def main(argv):
     phases = [int(x) for x in args["--phases"].split(",") if x.strip()]
     needed = sum(-(-n // 5) for n in phases)
     if needed > len(phones):
-        print(f"WARNING: the ladder needs {needed} phones at 5 attempts each and there are "
-              f"{len(phones)}; phases past the budget will be marked INVALID rather than plotted.",
+        print(f"NOTE: the ladder needs {needed} phones at 5 attempts each and there are "
+              f"{len(phones)}. The phases that do not fit are reported NOT MEASURED with that "
+              f"arithmetic and do not fail the run; every phase that does run is still checked.",
               file=sys.stderr)
 
     probe = Probe(args["--base"], key)
@@ -425,8 +432,7 @@ def main(argv):
         cursor += take
         if take < want:
             print(f"{n:>6} {'-':>6} {'-':>7} {'-':>10} {'-':>8} {'-':>9} {'-':>9}  "
-                  f"INVALID (needs {want} phones, {take} left in the budget)")
-            worst = 1
+                  f"NOT MEASURED (needs {want} phones, {take} left in the budget)")
             continue
         r = probe.phase(args["--page"], batch, n)
         valid = r["hashed"] == n
@@ -438,9 +444,11 @@ def main(argv):
 
     print()
     print("THE NUMBER TO READ: page p95 at 40 against the idle baseline. Flat means the cliff is "
-          "gone; 592.1 ms or worse means this box does not behave like the sandbox. Read the "
-          "PW_HASH_POOL_SIZE line above against the curve: if it resolves to 1 there too, the pool "
-          "is not the thing holding the line and the attribution has to be argued from the bounds.")
+          "gone; 592.1 ms or worse means this box does not behave like the sandbox. 60 is a bonus, "
+          "not the question - if it did not fit the window, NOT MEASURED with its arithmetic is the "
+          "honest line. Read the PW_HASH_POOL_SIZE line above against the curve: if it resolves to "
+          "1 there too, the pool is not the thing holding the line and the attribution has to be "
+          "argued from the bounds.")
     return worst
 
 
