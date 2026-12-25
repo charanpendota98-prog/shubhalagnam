@@ -42,6 +42,7 @@ import PhotoFlow from "@/components/PhotoFlow";
 import ProtectedImage from "@/components/ProtectedImage";
 import { TelegramIcon, WhatsAppIcon } from "@/components/BrandIcons";
 import {
+import { focusFieldFromSummary as focusSummaryLine } from "@/lib/summary-focus.mjs";
   BLOOD_GROUPS,
   BODY_TYPES,
   CASTE_SUBCASTES,
@@ -1117,6 +1118,23 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
   const [mtOther, setMtOther] = useState(false);
   const [errs, setErrs] = useState<{ field: string; message: string }[]>([]);
   const errSummaryRef = useRef<HTMLDivElement | null>(null);
+
+  /**
+   * Move the member to the field a summary line names.
+   *
+   * The summary used to be a wall of plain text: an alert of 15 lines, taller than the
+   * viewport at 390, with nothing to click and nothing to tab to except the whole form.
+   * Each line is now an anchor whose href is the field's id, and activating it moves
+   * focus to the control itself rather than only scrolling to it.
+   *
+   * The control is found through the wiring the form already has: every field with an
+   * error points its aria-describedby at its own error element, and that element carries
+   * the same string the summary shows. So the line and the field cannot drift apart, and
+   * no second wording is introduced.
+   */
+  const focusFieldFromSummary = (entry: { field: string; message: string }) => {
+    focusSummaryLine(document, entry, scrollTop);
+  };
   const errFor = (field: string) => errs.find((entry) => entry.field === field)?.message;
   useEffect(() => {
     if (!errs.length) return;
@@ -2650,7 +2668,14 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
             </div>
             {errs.map((entry, idx) => (
               <div key={`${entry.field}-${idx}`} className="text-xs text-rose-900 telugu font-medium pl-5">
-                • {entry.message}
+                <a
+                  href={`#reg-field-${entry.field}`}
+                  data-summary-field={entry.field}
+                  onClick={(e) => { e.preventDefault(); focusFieldFromSummary(entry); }}
+                  className="underline decoration-rose-300 decoration-1 underline-offset-2 hover:decoration-rose-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-1 rounded"
+                >
+                  • {entry.message}
+                </a>
               </div>
             ))}
           </div>
