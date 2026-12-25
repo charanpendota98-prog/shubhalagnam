@@ -1,0 +1,13 @@
+[Unit]
+Description=Run the Manavivaha off-box carry after each hourly backup
+
+[Timer]
+# mv-backup.timer fires at :15 UTC with up to 5 minutes of random delay, so :45
+# leaves at least 25 minutes for the archive to exist and be complete.
+OnCalendar=*-*-* *:45:00
+RandomizedDelaySec=300
+Persistent=true
+Unit=mv-offbox-carry.service
+
+[Install]
+WantedBy=timers.target

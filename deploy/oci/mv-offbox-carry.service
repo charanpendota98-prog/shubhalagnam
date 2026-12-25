@@ -1,0 +1,19 @@
+[Unit]
+Description=Manavivaha off-box carry (move this hour's backup archive to the off-box destination)
+Documentation=file:/home/ubuntu/bin/MV-OFFBOX-CARRY-INSTALL.md
+After=mv-backup.service network-online.target
+Wants=network-online.target
+# Only run if the backup that should have produced an archive has finished.
+Requires=mv-backup.service
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/home/ubuntu/bin/mv-offbox-carry.py --backups-dir /home/ubuntu/backups --dest-cmd /home/ubuntu/bin/mv-offbox-dest.sh --verify-cmd /home/ubuntu/bin/mv-offbox-dest.sh
+# A carry that fails must fail loudly and must NOT be retried into a partial
+# state: the carrier exits non-zero, writes no stamp, and the backup watchdog's
+# "nothing has left this machine" alarm then tells the truth.
+Restart=no
+TimeoutStartSec=1800
+StandardOutput=journal
+StandardError=journal
