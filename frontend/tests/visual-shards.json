@@ -11,9 +11,9 @@
  "estimates": [
     "api-code-vs-name.spec.ts",
     "register-accessible-names.spec.ts",
-    "login-typed-value-survives-capabilities.spec.ts"
-  ],
- "file_seconds": {
+    "login-typed-value-survives-capabilities.spec.ts",
+    "login-credential-fields.spec.ts"
+  ], "file_seconds": {
   "a11y.spec.ts": 16.3,
   "accept-next-steps.spec.ts": 22.8,
   "account-content-icons.spec.ts": 19.6,
@@ -233,7 +233,8 @@
   "whatsapp-claims.spec.ts": 1.0,
   "workspace-heading-ownership.spec.ts": 2.1,
   "register-accessible-names.spec.ts": 20.0,
-  "login-typed-value-survives-capabilities.spec.ts": 9.7
+  "login-typed-value-survives-capabilities.spec.ts": 9.7,
+  "login-credential-fields.spec.ts": 9.7
  },
  "declared_seconds": {
   "1": 522,
@@ -469,6 +470,7 @@
    "locale-not-found.spec.ts",
    "login-visible-submit.spec.ts",
    "login-typed-value-survives-capabilities.spec.ts",
+   "login-credential-fields.spec.ts",
    "match-card-actions.spec.ts",
    "member-tab-labels.spec.ts",
    "profile-photo-completion-refresh.spec.ts",
