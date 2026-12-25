@@ -139,6 +139,21 @@ def entries() -> List[Dict[str, Any]]:
     return list(seen.values())
 
 
+def line_for(tsap_id: str) -> Optional[Dict[str, Any]]:
+    """The ledger line for one account, or None.
+
+    entries() already applies the abort semantics - a withdrawn line does not claim an
+    erasure - so this asks it rather than parsing the file a second way.
+    """
+    tid = str(tsap_id or "").strip().upper()
+    if not tid:
+        return None
+    for row in entries():
+        if row.get("tsap_id") == tid:
+            return row
+    return None
+
+
 def abort(tsap_id: str, reason: str = "") -> bool:
     """Withdraw an erasure whose intent was recorded and whose work did not happen.
 

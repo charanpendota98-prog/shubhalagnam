@@ -118,6 +118,43 @@ def write_audit(record: dict) -> None:
         print("[ERASURE] audit write failed:", str(exc)[:120])
 
 
+def last_audit(tsap_id: str) -> Optional[dict]:
+    """The newest erasure audit line for one account, or None.
+
+    The audit log is the only place the per-store outcome of an erase survives: the row keeps
+    the NAMES of the steps that are outstanding, and this keeps what each step RETURNED at the
+    moment it ran - counts for the steps that worked, {"error": ...} for the ones that did not.
+    A staff surface reading this is reading a log, not the stores: it says what the erase saw,
+    not what is there now. Nothing re-reads a store after an erasure, which is why the surface
+    cannot answer "is this person still readable from that store".
+
+    A forward scan, last match wins: the log is small and append-only, and the newest line for
+    an id is the erase that counts. A line that cannot be parsed is skipped rather than raising.
+    """
+    tid = str(tsap_id or "").strip().upper()
+    if not tid:
+        return None
+    path = audit_log_path()
+    if not os.path.exists(path):
+        return None
+    found = None
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    row = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(row, dict) and str(row.get("tsap_id") or "").strip().upper() == tid:
+                    found = row
+    except OSError:
+        return None
+    return found
+
+
 def begin(user: dict, now: datetime | None = None) -> dict:
     """Mark a closed account for erasure. The data is retained until the deadline.
 

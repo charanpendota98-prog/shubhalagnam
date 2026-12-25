@@ -4776,6 +4776,137 @@ def _erasure_cycle(now=None) -> dict:
             "media_retry_error": media_retry_error, "store_retry_error": store_retry_error}
 
 
+
+def _erasure_outstanding(user: dict) -> dict:
+    """What this account still owes an erasure, from the two lists the erase writes."""
+    stores = [str(name) for name in (user.get("erasure_failed_stores") or []) if str(name).strip()]
+    media = [str(name) for name in (user.get("erasure_media_cleanup") or []) if str(name).strip()]
+    # A name that cannot name a file can never be unlinked, so it is the residue a retry will
+    # not clear. It is separated here rather than left inside "media" for that reason.
+    unexaminable = [name for name in media
+                    if not os.path.basename(name) or "\x00" in os.path.basename(name)]
+    return {"stores": stores, "media": media, "unexaminable": unexaminable,
+            "total": len(stores) + len(media)}
+
+
+def _erasure_state_of(user: dict) -> str:
+    """One word for the queue. Nothing here is stored: it is read from the row's own fields."""
+    if ERASURE.is_pending(user):
+        return "pending"
+    if not ERASURE.is_erased(user):
+        return "not_requested"
+    return "erased_partial" if _erasure_outstanding(user)["total"] else "erased"
+
+
+def _erasure_queue_row(user: dict) -> dict:
+    tid = str(user.get("tsap_id") or "").strip().upper()
+    outstanding = _erasure_outstanding(user)
+    line = ERASURE_LEDGER.line_for(tid)
+    state = _erasure_state_of(user)
+    return {"tsap_id": tid, "state": state,
+            "requested_at": str(user.get("erasure_requested_at") or ""),
+            "due_at": str(user.get("erasure_due_at") or ""),
+            "erased_at": str(user.get("erased_at") or ""),
+            "outstanding": outstanding,
+            "ledger_line": bool(line),
+            # Complete means all three at once: the row is blanked, nothing is outstanding, and
+            # the ledger line that makes it survive a restore exists.
+            "complete": bool(state == "erased" and line and not outstanding["total"]),
+            "token_version": token_version(tid)}
+
+
+@app.get("/api/admin/erasures")
+def admin_erasure_queue(request: Request, limit: int = 100):
+    """STAFF - every account with an erasure requested, and what is still outstanding.
+
+    Reads the row's own fields and the ledger, and nothing else. No member name, no phone: the
+    row is blanked by design and the opaque account id is the only handle this surface needs.
+    The per-store outcome lives on the detail route, because it is a log read, not a row read.
+    """
+    require_admin(request)
+    rows = [_erasure_queue_row(u) for u in DB_USERS
+            if isinstance(u, dict) and (ERASURE.is_pending(u) or ERASURE.is_erased(u))]
+    rows.sort(key=lambda row: (row["due_at"] or "", row["tsap_id"]), reverse=True)
+    counts = {"pending": 0, "erased": 0, "erased_partial": 0}
+    for row in rows:
+        counts[row["state"]] = counts.get(row["state"], 0) + 1
+    page = max(1, min(500, int(limit or 100)))
+    return {"success": True, "total": len(rows), "count": len(rows[:page]), "counts": counts,
+            "incomplete": sum(1 for row in rows if not row["complete"]),
+            "unreadable_ledger_lines": ERASURE_LEDGER.unreadable_lines(),
+            "erasures": rows[:page]}
+
+
+@app.get("/api/admin/erasures/{tsap_id}")
+def admin_erasure_detail(tsap_id: str, request: Request):
+    """STAFF - one erasure: did it complete, which steps failed, what is outstanding.
+
+    WHICH STEPS FAILED COMES FROM THE AUDIT LINE, NOT FROM THE STORES. The ERASURE audit record
+    is written at the end of the erase with the whole stores dict - counts for the steps that
+    worked, {"error": ...} for the ones that did not - and this route is the first thing that
+    reads it. It says what the erase saw at the moment it ran.
+
+    IT CANNOT SAY WHETHER THE PERSON IS STILL READABLE FROM A STORE THAT FAILED. Nothing
+    re-reads a store after an erasure, so a failed identity step is indistinguishable here
+    between "the store was down for a minute and the rows were already blanked" and "the name,
+    phone and password hash are still there". That is the read-back verifier's job and it does
+    not exist yet; this route must not imply otherwise.
+
+    It also does not say how long anything has been failing: there is no attempt count and no
+    first-failed time (todo-01MAF64GQJZG9Y9WJGZMGPDZRD), so the response says so in words
+    rather than leaving a blank that reads as zero.
+    """
+    require_admin(request)
+    tid = str(tsap_id or "").strip().upper()
+    user = _find_user(tid)
+    line = ERASURE_LEDGER.line_for(tid)
+    if not user and not line:
+        raise HTTPException(404, "No erasure recorded for that account id")
+    outstanding = _erasure_outstanding(user or {})
+    state = _erasure_state_of(user) if user else "absent_from_store"
+    complete = bool(state == "erased" and line and not outstanding["total"])
+    if complete:
+        why = ""
+    elif state == "pending":
+        why = "the erasure date has not arrived yet"
+    elif state == "absent_from_store":
+        why = "no row holds this account; the ledger says it was erased"
+    elif not line:
+        why = "no ledger line: a restore of a pre-erasure snapshot would bring this account back"
+    else:
+        parts = list(outstanding["stores"])
+        if outstanding["media"]:
+            parts.append("%d media name(s)" % len(outstanding["media"]))
+        why = "steps are still outstanding: " + ", ".join(parts)
+    audit = ERASURE.last_audit(tid) or {}
+    return {
+        "success": True,
+        "tsap_id": tid,
+        "state": state,
+        "completion": {"complete": complete, "why": why,
+                       "erased_at": str((user or {}).get("erased_at")
+                                        or (line or {}).get("erased_at") or "")},
+        "outstanding": outstanding,
+        "ledger": {"line_present": bool(line),
+                   "line": line,
+                   "unreadable_lines": ERASURE_LEDGER.unreadable_lines(),
+                   "note": ("a ledger line is what makes an erasure survive a restore"
+                            if line else
+                            "no line for this id, and the file holds "
+                            + str(ERASURE_LEDGER.unreadable_lines()) + " line(s) that cannot be read")},
+        "last_erase": {"found": bool(audit),
+                       "at": str(audit.get("at") or ""),
+                       "source": str(audit.get("source") or ""),
+                       "failed_stores": audit.get("failed_stores") or [],
+                       "stores": audit.get("stores") or {},
+                       "outstanding_payouts_owner_erased": audit.get("outstanding_payouts_owner_erased", 0)},
+        "attempts": {"known": False,
+                     "why": ("no attempt count or first-failed time is recorded for a retried "
+                             "step, so an outstanding row cannot be told from a slow retry")},
+        "token_version": token_version(tid),
+    }
+
+
 DB_POSTS = []
 DB_REFERRALS = []
 
