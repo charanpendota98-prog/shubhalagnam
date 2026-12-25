@@ -138,7 +138,8 @@ priv(){ sudo -n sh -c "$1"; }
 # >>> preflight-gates: two assertions that come from measurement rather than judgement
 MV_MIN_AVAILABLE_MB="${MV_MIN_AVAILABLE_MB:-300}"
 # Main's ruling 2026-12-22 09:00 IST: the 450MB before-start number was a heuristic standing in for
-# conditions that now actually exist and are enforced - the 150MB floor, the 2048-page swap bound and
+# conditions that now actually exist and are enforced - the 150MB floor, the MV_MAX_SWAPOUT_PAGES
+# swap bound and
 # the OOM check, all of which run through the start and the swap. The before-start gate only has to
 # answer one question: is there room to boot a colour whose measured peak is 135MB and 190MB. 300MB
 # answers that with margin. It is not to go below 300MB without main.
@@ -192,7 +193,7 @@ mem_after_ok(){
 # actually available measures the thing that matters.
 #
 # Four conditions, all enforced here, all printed in the flip record:
-#   1. pswpout delta from the baseline at most MV_MAX_SWAPOUT_PAGES (2048 pages = 8MB).
+#   1. pswpout delta from the baseline at most MV_MAX_SWAPOUT_PAGES pages.
 #   2. MemAvailable at least MV_MIN_AVAILABLE_MB_AFTER (150MB) at every checkpoint, not only the end.
 #   3. No OOM killer event in dmesg since the baseline.
 #   4. If any of the three fails, refuse and roll back exactly as before.
@@ -206,6 +207,12 @@ mem_after_ok(){
 # of swap that exists to be used. The bound is now 2.4x the measured cost. This number is calibrated
 # from that measurement and is not a free parameter: the next person must not quietly raise it again,
 # and the floor, the OOM comparison and the refusal-with-rollback all stay exactly as they are.
+#
+# THE COMMENTS NAME THE VARIABLE, THEY DO NOT RESTATE ITS VALUE. This block said "2048 pages = 8MB"
+# at two sites while the assignment below ran 16384 - a guard eight times tighter in the prose than
+# in the code, which is the direction that gets an operator to tighten a healthy flip. The number
+# lives in the assignment and nowhere else; MOVING-TO-A-NEW-BOX.md 6c already tells a reader to take
+# it from there. A bound restated in prose drifts from the bound that runs, and this one did.
 MV_MAX_SWAPOUT_PAGES="${MV_MAX_SWAPOUT_PAGES:-16384}"
 swap_state(){ echo "$(awk '/^pswpout/{print $2}' /proc/vmstat) $(awk '/^SwapFree/{print $2}' /proc/meminfo)"; }
 # awk, not grep -c: awk always exits 0, so a zero count cannot masquerade as a failed check.
