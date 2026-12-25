@@ -143,21 +143,13 @@ jobs:
           # does not fail loudly - it mangles the hash and control_auth fails closed.
           open(R + '/run-api.env.unquoted', 'w').write(
               ''.join('%s=%s\n' % (k, v) for k, v in rows))
-          print('wrote %d keys, quoted and unquoted' % len(rows))
+          got = dict(rows).get('RELEASE_ID') or dict(rows).get('export RELEASE_ID')
+          assert got == os.environ['ART_SHA'], (got, os.environ['ART_SHA'])
+          print('wrote %d keys, quoted and unquoted; RELEASE_ID equals the artefact sha' % len(rows))
           print('CONTROL_ACCOUNTS_JSON carries a pbkdf2 hash of length',
                 len([v for k, v in rows if k.endswith('CONTROL_ACCOUNTS_JSON')][0]))
           PY
           chmod 600 "$R/run-api.env" "$R/run-api.env.unquoted"
-          python3 - "$R/run-api.env" <<'PY'
-          import os, re, sys
-          v = None
-          for line in open(sys.argv[1]):
-              m = re.match(r"^(?:export\s+)?RELEASE_ID='(.*)'$", line.rstrip("\n"))
-              if m:
-                  v = m.group(1)
-          assert v == os.environ['ART_SHA'], (v, os.environ['ART_SHA'])
-          print('RELEASE_ID in the quoted env equals the artefact sha')
-          PY
 
       - name: STEP E - the venv from the artefact's own requirements
         run: |
