@@ -110,3 +110,40 @@ test("the declared per-shard seconds match their buckets and are balanced", () =
       "rebalance the manifest from measured per-file durations rather than editing the check",
   );
 });
+
+test("every entry is either measured or named in the estimates list", () => {
+  // The note above used to be the only record of which seconds were guesses, and a sentence
+  // cannot be checked: register-accessible-names.spec.ts was added at 20.0 with the note still
+  // claiming every entry was measured. So the guesses are data now, and the count has to agree
+  // with the list. A file that gets measured later comes out of the list; forgetting to take it
+  // out fails here, which is the same drift in the other direction.
+  const seconds = manifest.file_seconds ?? {};
+  const estimates = manifest.estimates;
+  assert.ok(
+    Array.isArray(estimates),
+    "visual-shards.json must list the entries whose seconds are not measured in `estimates`, " +
+      "because a claim in a sentence is not checked by anything",
+  );
+  const entries = Object.keys(seconds);
+  for (const file of estimates) {
+    assert.ok(file in seconds, `estimates names ${file}, which has no entry in file_seconds`);
+    assert.ok(
+      running.includes(`tests/${file}`),
+      `estimates names ${file}, which is not a spec the discovery runs`,
+    );
+  }
+  assert.equal(
+    new Set(estimates).size,
+    estimates.length,
+    "estimates names the same file twice, so the count below cannot be trusted",
+  );
+  const measured = manifest.measured?.files_measured;
+  assert.equal(typeof measured, "number", "measured.files_measured must be a number");
+  assert.equal(
+    measured + estimates.length,
+    entries.length,
+    `the manifest has ${entries.length} entries, ${measured} measured and ${estimates.length} ` +
+      "estimates, which do not add up: an entry added without being measured must be named in " +
+      "estimates, and one measured since must come out of it",
+  );
+});
