@@ -5,23 +5,37 @@
 # drop-ins that add OnFailure=mv-unit-alert@%n.service and KEEP_DAILY=96), writing
 # encrypted archives to /home/ubuntu/backups. That script IS in this repository, at
 # deploy/oci/mv-backup.sh, 759 lines, byte-identical to the box's copy
-# (sha256 fba72fa611231147...).
+# (sha256 fba72fa611231147...). The live box runs no docker, no age and no OCI CLI.
 #
-# The unit below describes a DIFFERENT design that nothing on the box runs: a Docker
-# appdata volume, a 15-minute OnUnitActiveSec cadence through scripts/backup-volume.sh,
-# an age recipient and an OCI bucket, configured from /opt/mana-vivaha/.backup.env.
-# backup-volume.sh is not in this repository.
+# The unit below is the OTHER design, and that design is also real and also in this
+# repository: scripts/backup-volume.sh (with scripts/restore-volume.sh), a Docker
+# appdata volume stopped, archived, encrypted with an owner-controlled AGE_RECIPIENT
+# and uploaded to an OCI bucket on instance-principal auth, on a 15-minute
+# OnUnitActiveSec cadence, configured from /opt/mana-vivaha/.backup.env. See
+# PRODUCTION-DEPLOY.md and deploy/oci/README.md.
 #
-# The two differ on every axis that matters, so do NOT "fix" this unit by pointing
-# ExecStart at the live script. It would then run the live script with
-# WorkingDirectory=/opt/mana-vivaha, an EnvironmentFile that does not exist, a
-# Requires on docker.service, and none of the Environment lines the live script needs
-# - including ENC_KEY_FILE, the encryption key. A unit that fails loudly at a missing
-# ExecStart would become one that starts the backup with no key configured, which is
-# a silent failure on the one job that must never fail silently.
+# TWO SEPARATE PROBLEMS, and this header exists for the first one:
 #
-# The units to install on a rebuilt box come from the backup archive, per
-# deploy/host/REBUILD-A-DEAD-BOX.md section 7b, not from this directory.
+# 1. DIVERGENCE. The repository provisions one backup design and the box runs
+#    another. A reader who takes deploy/oci as authoritative rebuilds the wrong one.
+#    The units to install on a rebuilt box come from the backup archive, per
+#    deploy/host/REBUILD-A-DEAD-BOX.md section 7b, not from this directory.
+#
+# 2. THIS UNIT CANNOT START EVEN ON THE HOST IT WAS WRITTEN FOR. ExecStart names
+#    /opt/mana-vivaha/scripts/backup-volume.sh, while the script in this repository is
+#    at scripts/backup-volume.sh. deploy/oci/cloud-init.yaml CREATES
+#    /opt/mana-vivaha/scripts as an empty directory and nothing in the repository ever
+#    copies the script into it, so on a host built from this cloud-init the unit fails
+#    at a missing ExecStart. Either cloud-init installs the script there or this line
+#    names the path it is actually installed to; that is a one-line decision inside
+#    the OCI design, separate from problem 1.
+#
+# And do NOT "fix" problem 1 by pointing ExecStart at the live script. It would then
+# run the live script with WorkingDirectory=/opt/mana-vivaha, an EnvironmentFile that
+# does not exist, a Requires on docker.service, and none of the Environment lines the
+# live script needs - including ENC_KEY_FILE, the encryption key. A unit that fails
+# loudly at a missing ExecStart would become one that starts the backup with no key
+# configured, which is a silent failure on the one job that must never fail silently.
 #
 [Unit]
 Description=Mana Vivaha encrypted OCI volume backup
