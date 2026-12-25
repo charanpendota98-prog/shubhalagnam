@@ -334,7 +334,14 @@ jobs:
           json.loads(have['CONTROL_ACCOUNTS_JSON'])
           print('ENV INTACT: CONTROL_ACCOUNTS_JSON reached the process byte-identical to the file and parses')
           PY
-          BACKPID=$(pm2 pid mv-back | tr -d '[:space:]')
+          # pm2 pid answers 0 for a moment after start; reading /proc/0 fails and the guard would
+          # report a missing process instead of a wrong value. Wait for a real pid.
+          BACKPID=0
+          for i in $(seq 1 20); do
+            BACKPID=$(pm2 pid mv-back 2>/dev/null | tr -d '[:space:]')
+            case "$BACKPID" in ''|0) sleep 1 ;; *) [ -d "/proc/$BACKPID" ] && break ;; esac
+          done
+          [ -d "/proc/$BACKPID" ] || { echo "REFUSED: pm2 reports no pid for mv-back after 20 seconds"; pm2 list; exit 1; }
           echo "backend pid $BACKPID"
           python3 "$R/envguard.py" "$BACK/run-api.env" "/proc/$BACKPID/environ"
           for i in $(seq 1 30); do
@@ -363,7 +370,12 @@ jobs:
           chmod 600 "$BACK/run-api.env"
           pm2 restart mv-back >/dev/null
           sleep 12
-          BACKPID=$(pm2 pid mv-back | tr -d '[:space:]')
+          BACKPID=0
+          for i in $(seq 1 20); do
+            BACKPID=$(pm2 pid mv-back 2>/dev/null | tr -d '[:space:]')
+            case "$BACKPID" in ''|0) sleep 1 ;; *) [ -d "/proc/$BACKPID" ] && break ;; esac
+          done
+          [ -d "/proc/$BACKPID" ] || { echo "REFUSED: no pid after restarting on the unquoted env"; pm2 list; exit 1; }
           echo "backend pid $BACKPID on the unquoted env"
           set +e
           python3 "$R/envguard.py" "$BACK/run-api.env" "/proc/$BACKPID/environ"
@@ -384,7 +396,12 @@ jobs:
           chmod 600 "$BACK/run-api.env"
           pm2 restart mv-back >/dev/null
           sleep 12
-          BACKPID=$(pm2 pid mv-back | tr -d '[:space:]')
+          BACKPID=0
+          for i in $(seq 1 20); do
+            BACKPID=$(pm2 pid mv-back 2>/dev/null | tr -d '[:space:]')
+            case "$BACKPID" in ''|0) sleep 1 ;; *) [ -d "/proc/$BACKPID" ] && break ;; esac
+          done
+          [ -d "/proc/$BACKPID" ] || { echo "REFUSED: no pid after restoring the quoted env"; pm2 list; exit 1; }
           python3 "$R/envguard.py" "$BACK/run-api.env" "/proc/$BACKPID/environ"
           echo "restored to the quoted env, guard green again"
 
