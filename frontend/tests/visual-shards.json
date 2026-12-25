@@ -7,8 +7,12 @@
   "files_measured": 217,
   "total_seconds": 4171,
   "overhead_seconds_per_shard": 150,
-  "note": "declared_seconds below is the sum of its bucket's file seconds. The browser-qa balance check reads those numbers and fails if one shard's declared total is more than 2x another's - deterministic, and a rebalanced manifest passes by construction rather than by whatever the runners did that night. One entry is an estimate rather than a measurement: api-code-vs-name.spec.ts is set to 0.0 from api-localized-errors.spec.ts, its neighbour in bucket 8 and the same shape (pure apiDisplayMessage calls, no page), which measured 0.0 in run 51602447277; replace it at the next run that measures every file."
+  "note": "declared_seconds below is the sum of its bucket's file seconds. The browser-qa balance check reads those numbers and fails if one shard's declared total is more than 2x another's - deterministic, and a rebalanced manifest passes by construction rather than by whatever the runners did that night. Two entries are estimates rather than measurements, and they are listed in `estimates` below rather than only described here: api-code-vs-name.spec.ts is set to 0.0 from api-localized-errors.spec.ts, its neighbour in bucket 8 and the same shape (pure apiDisplayMessage calls, no page), which measured 0.0 in run 51602447277; register-accessible-names.spec.ts is set to 20.0 and is not measured. Each is replaced at the next run that measures every file, and visual-shards.test.mjs fails if this count and that list stop adding up to the number of entries."
  },
+ "estimates": [
+  "api-code-vs-name.spec.ts",
+  "register-accessible-names.spec.ts"
+ ],
  "file_seconds": {
   "a11y.spec.ts": 16.3,
   "accept-next-steps.spec.ts": 22.8,
