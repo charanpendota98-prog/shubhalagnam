@@ -270,14 +270,23 @@ test("200% text: the summary still fits and the list still scrolls inside itself
 test("the alert is not a trap: Tab leaves the list and reaches the form", async ({page}) => {
   await page.setViewportSize({width: 390, height: 844});
   await submitEmpty(page, '/register');
-  // Alert -> list region -> links -> the next focusable outside the alert. Bounded, not
-  // counted: what the design promises is that focus LEAVES, not how many presses it takes.
+  // THE BOUND IS COUNTED FROM THE PAGE, because "3 presses" measured a summary that no
+  // longer exists: before the links and the scroll region, the alert held no focusable
+  // element, so three presses left it. Now every one of them is a Tab stop - the region,
+  // then one link per invalid field - so leaving takes that many presses plus one.
+  // What the design promises is that focus LEAVES, not that it leaves quickly; a cap of the
+  // page's own stop count still catches a real trap, and the count is printed when it fails.
+  const stops = await page.evaluate(() => {
+    const alert = document.querySelector('[role="alert"]')!;
+    return alert.querySelectorAll('a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])').length;
+  });
+  expect(stops, 'the alert must have Tab stops of its own, or this test measures nothing').toBeGreaterThan(0);
   let left = false;
-  for (let i = 0; i < 3 && !left; i += 1) {
+  for (let i = 0; i < stops + 1 && !left; i += 1) {
     await page.keyboard.press('Tab');
     left = await page.evaluate(() => !document.activeElement?.closest('[role="alert"]'));
   }
-  expect(left, 'focus must leave the alert within 3 presses').toBe(true);
+  expect(left, `focus must leave the alert within ${stops + 1} presses (its ${stops} Tab stops plus one)`).toBe(true);
 });
 
 test("the capped list shows that it is longer than the box", async ({page}) => {
