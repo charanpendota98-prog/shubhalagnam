@@ -21,6 +21,13 @@ if [ "${1:-}" = "--dry-run" ]; then MV_FLIP_DRY_RUN=1; shift; fi
 SHA="$1"; NF_ECO="$2"; NB_ECO="$3"; RF_ECO="$4"; RB_ECO="$5"; EXPECT="$6"; PREV="$7"
 OLD_F="$8"; OLD_B="$9"; NF_PORT="${10}"; NB_PORT="${11}"; OF_PORT="${12}"; OB_PORT="${13}"
 OUT="/home/ubuntu/flip-result-${SHA}.json"; LOG="/home/ubuntu/flip-${SHA}.log"
+# ROUTE TEXT COMPARISON. The capture is the OLD colour's visible text, the compare is the NEW
+# colour's, and the expectations file is keyed by the release being deployed because the decision to
+# change a page belongs to the release rather than to the flip.
+ROUTE_CAPTURE_DIR="${MV_ROUTE_CAPTURE_DIR:-/home/ubuntu/route-captures}"
+ROUTE_SET="${MV_ROUTE_SET:-/ /en /terms /en/terms /privacy /en/privacy /safety /en/safety /pricing /en/pricing}"
+PRICE_ROUTES="${MV_PRICE_ROUTES:-/pricing /en/pricing}"
+ROUTE_EXPECT_FILE="${MV_ROUTE_EXPECT_FILE:-$ROUTE_CAPTURE_DIR/expectations-${SHA}.txt}"
 
 # SCRATCH DIR FOR THE REAL-READ PROBE. It was defined only inside dry_run() as `local R`, and the
 # real path at the probe used it anyway: under set -u every attempt died on "R: unbound variable"
@@ -37,6 +44,17 @@ dry(){ local d="$1"; shift; DRY_N=$((DRY_N+1))
 dry_print(){ DRY_N=$((DRY_N+1)); printf "  DRY OK   [%02d] %s (would run, not run)\n" "$DRY_N" "$1"; }
 dry_run(){
   local R=/tmp/mv-flip-dryrun
+  # THE MEMBER-STORE SNAPSHOT NEVER GOES IN /tmp. It used to: a full copy of the live store was
+  # written to /tmp/mv-flip-dryrun/varlib/pre.json and left there after the run, which is exactly
+  # the exposure mv-plaintext-sweep.service exists to catch - on 2026-12-24 01:38Z it found that
+  # file as a REAL hit, 244,659 bytes, 21 member records. The Caddy copy and the count markers stay
+  # in /tmp because the deploy user has to read them and they carry no member data; the store copy
+  # goes in a root-only directory under /var/lib/manavivaha and is removed on exit, INCLUDING on
+  # failure, so a failed dry run cannot leave it behind either.
+  local SD
+  SD=$(priv "mktemp -d /var/lib/manavivaha/flip-dryrun-store.XXXXXXXX") || return 1
+  priv "chmod 700 '$SD'" || return 1
+  DRY_STORE="$SD"; trap 'sudo -n rm -rf "$DRY_STORE"' EXIT INT TERM
   rm -rf "$R"; mkdir -p "$R/varlib" "$R/caddy" || return 1
   echo "DRY RUN: scratch root $R; live Caddyfile, live store and every process are READ ONLY"
   local lbf lbp st
@@ -55,8 +73,8 @@ dry_run(){
   dry "mkdir the store-report directory (scratch, root-owned 700 to mirror /var/lib/manavivaha)" priv "mkdir -p '$R/varlib' && chmod 700 '$R/varlib'"
   dry "store count 1 with the redirect INSIDE sudo" priv "python3 /home/ubuntu/bin/mv-store-count.py --store '$st' > '$R/varlib/pre.txt' 2>/dev/null"
   dry "store count 2 the same way" priv "python3 /home/ubuntu/bin/mv-store-count.py --store '$st' > '$R/varlib/post.txt' 2>/dev/null"
-  dry "store snapshot cp into a root-owned directory" priv "cp '$st' '$R/varlib/pre.json'"
-  dry "chmod 600 the snapshot" priv "chmod 600 '$R/varlib/pre.json'"
+  dry "store snapshot cp into a root-only directory outside /tmp" priv "cp '$st' '$SD/pre.json'"
+  dry "chmod 600 the snapshot" priv "chmod 600 '$SD/pre.json'"
   dry "marker write (scratch, same tee idiom)" sh -c "printf '{\"pid\":1}' | sudo -n tee '$R/FLIP-IN-PROGRESS' >/dev/null"
   dry "marker clear (scratch)" priv "rm -f '$R/FLIP-IN-PROGRESS'"
   dry "copy the live Caddyfile to a scratch backup" priv "cp /etc/caddy/Caddyfile '$R/caddy/Caddyfile.bak'"
@@ -64,7 +82,7 @@ dry_run(){
   dry "caddy validate the scratch copy" priv "caddy validate --config '$R/caddy/Caddyfile'"
   dry "postflip caddy-ports against the MOVED scratch copy" env CADDYFILE="$R/caddy/Caddyfile" bash /home/ubuntu/bin/mv-postflip-checks.sh caddy-ports "$NF_PORT" "$NB_PORT"
   dry "restore the scratch copy from its backup" priv "cp '$R/caddy/Caddyfile.bak' '$R/caddy/Caddyfile'"
-  dry "store subset compare against the snapshot" priv "python3 /home/ubuntu/bin/store_subset.py '$R/varlib/pre.json' '$st'"
+  dry "store subset compare against the snapshot" priv "python3 /home/ubuntu/bin/store_subset.py '$SD/pre.json' '$st'"
   dry "pm2 jlist read as the app user" sudo -u manavivaha pm2 jlist
   dry "pm2 pid read as the app user" sudo -u manavivaha pm2 pid manavivaha-backend-8c5b5978
   dry "git rev-list read as the repo owner" sudo -u ubuntu git -C /home/ubuntu/shubhalagnam rev-list --count HEAD..HEAD
@@ -73,7 +91,9 @@ dry_run(){
   # THE ORDER IS THE CHECK. A future edit that puts the page gate back after the stop leaves every
   # operation still passing while the flip goes back to aborting with a dead backend, so the order is
   # asserted on the printed output below rather than trusted to the code above staying in this shape.
+  dry_print "route text capture against the OLD colour, before anything stops"
   dry_print "tree integrity and postflip page gate on the new front port"
+  dry_print "route text compare and the prices check against the new colour"
   dry_print "stop the OLD backend and reload the new store"
   dry_print "pm2 delete a colour"
   dry_print "pm2 save"
@@ -83,6 +103,12 @@ dry_run(){
     echo "DRY RUN ORDER OK: the page gate precedes the old-backend stop"
   else
     echo "DRY RUN ORDER FAIL: the page gate does not precede the old-backend stop"
+    DRY_FAIL=$((DRY_FAIL+1))
+  fi
+  if awk '/DRY OK   \[[0-9]+\] route text capture against the OLD colour/{c=NR} /DRY OK   \[[0-9]+\] route text compare and the prices check/{m=NR} /DRY OK   \[[0-9]+\] stop the OLD backend and reload/{s=NR} END{exit !(c && m && s && c < s && m < s)}' "$LOG"; then
+    echo "DRY RUN ORDER OK: capture and compare both precede the old-backend stop"
+  else
+    echo "DRY RUN ORDER FAIL: the route comparison is not reached before the old-backend stop"
     DRY_FAIL=$((DRY_FAIL+1))
   fi
   echo "DRY RUN: $DRY_N operations, $DRY_FAIL failed"
@@ -790,6 +816,22 @@ if ! mem_after_ok || ! check_swap_since_baseline; then
   exit 1
 fi
 # ---------------------------------------------------------------------------------------------
+# ROUTE TEXT CAPTURE, AGAINST THE OLD COLOUR, WHILE IT IS STILL WHOLE.
+#
+# WHY HERE, AND NOT "JUST BEFORE THE CADDY MOVE". The capture has to be of the OLD site as a reader
+# sees it, which means the old front AND the old backend both alive. The old backend is stopped a few
+# lines below the page gate, so a capture taken when the Caddy move is imminent would render the old
+# colour's pages against a dead backend and record errors instead of the old site.
+#
+# WHY IT IS IN THE SCRIPT AT ALL. On 2026-12-25 the comparison had not run since 2026-12-24 08:46:
+# two releases went live with no text comparison at all, because the step lived in a person. A guard
+# that lives in a person works exactly as long as that person remembers, and it cannot fail closed.
+say "route capture: reading the OLD colour's visible text on $OF_PORT for $PREV, before anything stops"
+if ! CAPTURE_DIR="$ROUTE_CAPTURE_DIR" bash /home/ubuntu/bin/mv-capture-routes.sh capture "http://127.0.0.1:$OF_PORT" "$PREV" $ROUTE_SET; then
+  refuse_route_capture_prestop "$seen"
+fi
+
+# ---------------------------------------------------------------------------------------------
 # TREE INTEGRITY AND THE PAGE GATE, BEFORE THE OLD BACKEND IS STOPPED.
 #
 # WHY HERE AND NOT AFTER THE START. Both checks read the NEW colour on its own port and touch
@@ -847,6 +889,29 @@ if ! python3 /home/ubuntu/bin/mv-postflip-pages.py --base "http://127.0.0.1:$NF_
   refuse_page_gate_red_prestop "$seen"
 fi
 say "postflip page gate: every prerendered route first response was clean"
+
+# ---------------------------------------------------------------------------------------------
+# ROUTE TEXT COMPARE AND THE PRICES CHECK, BEFORE THE OLD BACKEND IS STOPPED.
+#
+# The capture above is the OLD colour; this reads the NEW colour on its own port and compares what a
+# reader sees. A route that changed without being declared in
+# $ROUTE_CAPTURE_DIR/expectations-<new build>.txt fails the flip HERE, while the old colour is still
+# fully serving, so the abort costs nothing.
+#
+# /pricing IS DECLARED AND STILL CHECKED. Its plan block re-renders with live counts - 130,567 bytes
+# at capture and 130,390 ten minutes later on the SAME colour on 2026-12-21 - so text equality can
+# never pass there. It is declared in the expectations file with that reason and given a check of its
+# own instead of a silent exclusion: 200, real visible text, and a price marker still present. An
+# exclusion with no check of its own is the hole this guard would otherwise leave.
+say "route compare: the NEW colour's visible text against the capture for $PREV (expectations: $ROUTE_EXPECT_FILE)"
+if ! CAPTURE_DIR="$ROUTE_CAPTURE_DIR" EXPECT_FILE="$ROUTE_EXPECT_FILE" bash /home/ubuntu/bin/mv-capture-routes.sh compare "http://127.0.0.1:$NF_PORT" "$PREV" $ROUTE_SET; then
+  refuse_route_compare_prestop "$seen"
+fi
+say "prices check: $PRICE_ROUTES must still render with prices"
+if ! bash /home/ubuntu/bin/mv-capture-routes.sh prices "http://127.0.0.1:$NF_PORT" $PRICE_ROUTES; then
+  refuse_route_compare_prestop "$seen"
+fi
+say "route comparison: no undeclared visible-text change on any captured route, and the price pages still carry prices"
 
 write_marker stopping-old-backend false
 OLD_B_PID=$(sudo ss -lptnH "sport = :$OB_PORT" 2>/dev/null | grep -oE 'pid=[0-9]+' | head -1 | cut -d= -f2)
