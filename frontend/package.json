@@ -14,7 +14,7 @@
     "test:route-frame": "node --test scripts/route-frame.test.mjs",
     "test:media-layout": "node --test scripts/media-layout.test.mjs",
     "test:control-finance": "node --test scripts/control-finance.test.mjs",
-    "test:registration": "node --test scripts/registration-submit.test.mjs scripts/register-summary-focus.test.mjs",
+    "test:registration": "node --test scripts/registration-submit.test.mjs scripts/register-summary-focus.test.mjs scripts/community-spelling-aliases.test.mjs",
     "test:photo-whitelist": "node --test scripts/photo-rejection-whitelist.test.mjs",
     "test:mother-tongue": "node --test scripts/register-mother-tongue.test.mjs",
     "gate:parity": "node scripts/gate-parity.mjs",
