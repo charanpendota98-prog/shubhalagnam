@@ -31,7 +31,7 @@
     "lint": "eslint src && npm run check:links && npm run test:static && npm run test:security",
     "test:matching": "node --test scripts/match-reasons.test.mjs scripts/match-fit-copy.test.mjs scripts/match-fit-panel.test.mjs scripts/match-fit-choices.test.mjs scripts/match-fit-must-have.test.mjs scripts/match-score-copy.test.mjs",
     "test:saved-search": "node scripts/saved-search-summary.test.mjs",
-    "test:compare": "node scripts/compare-insights.test.mjs",
+    "test:compare": "node scripts/compare-insights.test.mjs && node scripts/compare-signin-alert.test.mjs",
     "test:ops": "node scripts/ops-insights.test.mjs",
     "test:community": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/community-catalog.test.mjs && node --test scripts/subcommunity-labels.test.mjs && node --test scripts/caste-slug-rename.test.mjs && node --test scripts/community-name-consistency.test.mjs && node --test scripts/castes-empty-state-direction.test.mjs && node --test scripts/caste-directory-baseline.test.mjs",
     "test:hub": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/community-hub.test.mjs",
