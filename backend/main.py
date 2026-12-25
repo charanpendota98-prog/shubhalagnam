@@ -786,8 +786,9 @@ async def _app_lifespan(_application):
         # stdout on a redirected or piped descriptor is block-buffered, so an operator grepping
         # the boot log can see nothing at all and read that silence as "nothing to replay".
         # entries=0 is printed like any other count: a zero is a fact, an absence is not.
-        print("[ERASURE-LEDGER] %s (entries=%d replayed=%d absent=%d conflicts=%d failed=%d)"
-              % (ERASURE_LEDGER.describe()["path"], _replay["ledger_entries"], len(_replay["replayed"]),
+        print("[ERASURE-LEDGER] %s (entries=%d unreadable=%d replayed=%d absent=%d conflicts=%d failed=%d)"
+              % (ERASURE_LEDGER.describe()["path"], _replay["ledger_entries"],
+                 ERASURE_LEDGER.unreadable_lines(), len(_replay["replayed"]),
                  len(_replay["skipped_absent"]), len(_replay["conflicts"]), len(_replay["failed"])),
               file=sys.stderr, flush=True)
     except Exception as _exc:
@@ -18455,9 +18456,10 @@ async def api_admin_store_reload(request: Request):
         # entry can fail and the count reads the same zero. The denominator and the failures
         # both have to be here for a caller to be able to tell the two apart.
         "erasure_replay": {"ledger_entries": replay.get("ledger_entries"),
+                           "unreadable": ERASURE_LEDGER.unreadable_lines(),
                            "replayed": len(replay.get("replayed") or []),
                            "failed": len(replay.get("failed") or []),
-                           "skipped_absent": len(replay.get("skipped_absent") or [])},
+                           "absent_rows_ok": len(replay.get("skipped_absent") or [])},
         "note": ("reload is not a restart: the wa/push satellites keep the state they booted with, "
                  "and only the core store collections are rebuilt"),
     }
@@ -18542,10 +18544,14 @@ async def api_admin_backup_import(request: Request):
                      "traffic: make the ledger readable and re-run the restore."),
         }) from _exc
     res["erasure_replay"] = {"ledger_entries": _replay["ledger_entries"],
+                             "unreadable": ERASURE_LEDGER.unreadable_lines(),
                              "replayed": len(_replay["replayed"]),
                              "conflicts": len(_replay["conflicts"]),
                              "failed": len(_replay["failed"]),
-                             "skipped_absent": len(_replay["skipped_absent"])}
+                             # Named for what it is: the row is gone because the erasure worked
+                             # and the id was purged, which is the outcome asked for. "skipped"
+                             # reads as a problem where there is none.
+                             "absent_rows_ok": len(_replay["skipped_absent"])}
     return {"success": True, **res}
 
 
