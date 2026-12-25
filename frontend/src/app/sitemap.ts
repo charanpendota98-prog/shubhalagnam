@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { allSeoSlugs, districtSeoSlugs, buildSlug, parseSlug } from "@/lib/seo-pages";
-import { communityListingTotal } from "@/lib/caste-indexability";
+import { casteIndexable, communityListingTotal } from "@/lib/caste-indexability";
 import { BLOG_ARTICLES } from "@/lib/blog";
 import SITEMAP_DATES from "@/lib/sitemap-dates.json";
 import { ALL_CHANNELS } from "@/lib/channels";
@@ -92,15 +92,34 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const hubSlugs = allSeoSlugs();
   const hubTotals = new Map<string, number | null>();
   await Promise.all(hubSlugs.map(async (slug) => { hubTotals.set(slug, await communityListingTotal(slug)); }));
-  // Unknown (backend down) is not empty: a sitemap built during an outage lists everything
-  // rather than silently dropping the site's main content.
-  const hubListed = (slug: string) => hubTotals.get(slug) !== 0;
+  /* ONE PREDICATE, BOTH SURFACES. The sitemap lists a community page exactly when the page
+     itself asks to be indexed (casteIndexable, lib/caste-indexability.ts). It used to differ:
+     the sitemap kept an unknown count listed while the page now serves noindex for it, and a
+     sitemap whose entries answer noindex is a sitemap contradicting itself - Google resolves
+     that by distrusting the entry, and over enough entries the sitemap. A temporarily shorter
+     sitemap during an outage is the smaller and more recoverable harm: the next fetch with a
+     live count puts the entries back. */
+  const hubListed = (slug: string) => casteIndexable(hubTotals.get(slug) ?? null);
+  /* AN OUTAGE MUST NOT LOOK LIKE A SITE WITH NO CASTES. With the predicate above, a backend
+     that does not answer drops the whole caste section, and a silent empty array reads as
+     "this site has no communities" rather than "this site could not read its counts". The
+     log line is the difference, and it names both numbers so the reader can see which one is
+     wrong without re-deriving the catalogue. */
+  const hubListedCount = hubSlugs.filter(hubListed).length;
+  if (hubListedCount < Math.ceil(hubSlugs.length / 2)) {
+    const read = [...hubTotals.values()].filter((total) => typeof total === "number").length;
+    console.error(
+      `[sitemap] caste section short: ${hubListedCount} of ${hubSlugs.length} community pages listed ` +
+      `(${read} counts answered, ${hubSlugs.length - read} unknown). ` +
+      `Fewer than half the catalogue means the counts could not be read, not that the communities are gone.`,
+    );
+  }
   const districtListed = async (slug: string) => {
     const parsed = parseSlug(slug);
     if (!parsed) return false;
     const hub = buildSlug(parsed.caste.key, parsed.role);
     if (!hubListed(hub)) return false;
-    return (await communityListingTotal(slug)) !== 0;
+    return casteIndexable(await communityListingTotal(slug));
   };
   const districtSlugs = districtSeoSlugs(8);
   const districtKeep = new Set<string>();

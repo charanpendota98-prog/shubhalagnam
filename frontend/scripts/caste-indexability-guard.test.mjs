@@ -55,6 +55,7 @@ const skip = modules ? false : "node without module.registerHooks cannot load th
 
 const TE_ROUTE = path.join(frontendRoot, "src/app/(telugu)/castes/[slug]/page.tsx");
 const EN_ROUTE = path.join(frontendRoot, "src/app/(english)/en/castes/[slug]/page.tsx");
+const SITEMAP = path.join(frontendRoot, "src/app/sitemap.ts");
 
 /** Every community slug the site can generate, hub and district, for both locales. */
 function allSlugs() {
@@ -154,4 +155,31 @@ test("both routes take the decision from the count and nothing else", { skip }, 
       `${name} passes a literal to buildCasteMetadata instead of the count`,
     );
   }
+});
+
+test("the sitemap lists a community page on the same predicate the page uses", { skip }, () => {
+  const source = fs.readFileSync(SITEMAP, "utf8");
+  assert.match(
+    source,
+    /casteIndexable\(\s*hubTotals\.get\(/,
+    "sitemap.ts must decide the hub entries with casteIndexable over the counts it read",
+  );
+  assert.match(
+    source,
+    /return casteIndexable\(\s*await communityListingTotal\(/,
+    "sitemap.ts must decide the district entries with casteIndexable too",
+  );
+  /* A sitemap entry whose page answers noindex is the contradiction this change removes, so
+     the old `!== 0` comparison - which kept an unknown count listed - must not come back. */
+  assert.doesNotMatch(
+    source,
+    /!==\s*0\b/,
+    "sitemap.ts compares a count to 0 again: unknown would be listed while the page serves noindex",
+  );
+  /* And an outage must not look like a site with no communities. */
+  assert.match(
+    source,
+    /\[sitemap\] caste section short/,
+    "sitemap.ts must say so in the log when the caste section comes back short, rather than serving a silently empty section",
+  );
 });
