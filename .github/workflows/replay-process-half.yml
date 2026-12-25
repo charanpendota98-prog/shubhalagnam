@@ -263,6 +263,14 @@ jobs:
           echo "guard exit code on the unquoted env: $rc"
           test "$rc" -eq 1 || { echo "the guard did not refuse a mangled env (rc=$rc); it has no teeth"; exit 1; }
           echo "NEGATIVE CONTROL OK: the unquoted env boots without an error, and the guard catches the mangled value"
+          echo "=== and the symptom an operator would actually see: the owner cannot log in"
+          code=$(curl -s -o /tmp/login_bad.json -w '%{http_code}' --max-time 20 \
+            -X POST http://127.0.0.1:8401/api/control/login \
+            -H 'Content-Type: application/json' \
+            -d '{"username":"replay-owner","password":"replay-owner-password"}')
+          echo "control login on the mangled env: HTTP $code"; cat /tmp/login_bad.json; echo
+          test "$code" -ne 200 || { echo "a mangled CONTROL_ACCOUNTS_JSON still authenticated; the guard is not the only thing that should have refused"; exit 1; }
+          echo "NEGATIVE CONTROL 2 OK: with the mangled env the site is up and the owner login is refused"
           cp "$R/run-api.env" "$BACK/run-api.env"
           chmod 600 "$BACK/run-api.env"
           pm2 restart mv-back >/dev/null
@@ -295,3 +303,26 @@ jobs:
           echo "  - systemd as PID 1 (pm2 started directly; no init)"
           echo "  - a real certificate (no public name or address)"
           echo "  - a reboot (no kernel boot of ours)"
+
+      - name: STEP H - the owner can actually log in, not only that the process started
+        run: |
+          set -euo pipefail
+          JAR=/tmp/ctl.jar; rm -f "$JAR"
+          code=$(curl -s -c "$JAR" -o /tmp/login.json -w '%{http_code}' --max-time 20 \
+            -X POST http://127.0.0.1:8401/api/control/login \
+            -H 'Content-Type: application/json' \
+            -d '{"username":"replay-owner","password":"replay-owner-password"}')
+          echo "control login: HTTP $code"; cat /tmp/login.json; echo
+          test "$code" -eq 200
+          python3 -c 'import json;d=json.load(open("/tmp/login.json"));assert d.get("role")=="owner",d;print("login OK: role",d["role"])'
+          code2=$(curl -s -b "$JAR" -o /tmp/me.json -w '%{http_code}' --max-time 20 http://127.0.0.1:8401/api/control/me)
+          echo "control me: HTTP $code2"; cat /tmp/me.json; echo
+          test "$code2" -eq 200
+          python3 -c 'import json;d=json.load(open("/tmp/me.json"));assert d.get("username")=="replay-owner",d;print("session OK: the cookie from the login is accepted, username",d["username"])'
+          code3=$(curl -s -o /tmp/summary.json -w '%{http_code}' -b "$JAR" --max-time 20 http://127.0.0.1:8401/api/control/summary)
+          echo "control summary with the session: HTTP $code3"
+          test "$code3" -eq 200
+          echo "OWNER LOGIN PASS: authenticated call answered with a session, not a refusal"
+          echo "On a real rebuild this step is Pass only if you hold the owner password (the archive"
+          echo "carries the hash, never the plaintext); without it the honest status is Blocked, named"
+          echo "as such - not skipped, and not replaced by the hash round-trip check above."
