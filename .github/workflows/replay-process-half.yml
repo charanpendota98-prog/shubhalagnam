@@ -454,6 +454,78 @@ jobs:
           [ "$(live_pid "$$")" = yes ] || { echo "FAIL: live_pid cannot see a live pid, so it always says no"; exit 1; }
           echo "NEGATIVE CONTROL 3 OK: live_pid says no to pm2's zero and to a dead pid, and yes to this shell - the no-branch is reachable and does not abort"
 
+      - name: STEP F3 - what a crash-loop leaves behind, measured to exhaustion
+        run: |
+          set -euo pipefail
+          BACK="$R/manavivaha-back-$ART_S8"
+          # THE QUESTION THIS ANSWERS: a broken control config made the app restart 15 times and, in one run,
+          # come up and serve. "It refused once" does not say what pm2 leaves behind after it stops retrying.
+          # So this step lets the loop run to exhaustion and records the retry count, the final status, and
+          # whether anything answers on the port at the end. It is a measurement, not a gate on the product:
+          # it fails only if the app SERVES a working owner login, which is the one outcome that would matter.
+          cp "$R/run-api.env.unquoted" "$BACK/run-api.env"
+          chmod 600 "$BACK/run-api.env"
+          pm2 restart mv-back >/dev/null
+          # WHAT POLICY IS BEING MEASURED, printed before the loop: pm2's retry behaviour is a property of
+          # the app's configuration, not of pm2 alone, and a number without the policy beside it cannot be
+          # compared with the box. The box runs pm2's defaults (autorestart true, max_restarts, min_uptime,
+          # restart_delay and exp_backoff_restart_delay all unset), and this fixture starts the app with
+          # `pm2 start "$BACK/run-api.sh" --name mv-back` and no retry flags, so the two should match - the
+          # lines below are how the run proves it rather than assuming it.
+          pm2 jlist > /tmp/jlist_policy.json 2>/dev/null || echo '[]' > /tmp/jlist_policy.json
+          python3 - /tmp/jlist_policy.json <<'PY'
+          import json, sys
+          rows = json.load(open(sys.argv[1]))
+          row = next((r for r in rows if r.get("name") == "mv-back"), {})
+          env = row.get("pm2_env") or {}
+          keys = ("autorestart", "max_restarts", "min_uptime", "restart_delay",
+                  "exp_backoff_restart_delay", "exec_mode", "instances")
+          print("effective pm2 policy for mv-back: " + ", ".join("%s=%r" % (k, env.get(k)) for k in keys))
+          PY
+          STATUS=unknown; RESTARTS=0; ELAPSED=0
+          for i in $(seq 1 45); do
+            sleep 2
+            ELAPSED=$((i*2))
+            pm2 jlist > /tmp/jlist.json 2>/dev/null || echo '[]' > /tmp/jlist.json
+            read -r STATUS RESTARTS <<< "$(python3 - /tmp/jlist.json <<'PY'
+          import json, sys
+          try:
+              rows = json.load(open(sys.argv[1]))
+          except Exception:
+              rows = []
+          row = next((r for r in rows if r.get("name") == "mv-back"), None)
+          if row is None:
+              print("absent 0")
+          else:
+              env = row.get("pm2_env") or {}
+              print("%s %d" % (env.get("status") or "unknown", int(env.get("restart_time") or 0)))
+          PY
+          )"
+            case "$STATUS" in errored|stopped|absent) break ;; esac
+          done
+          echo "crash-loop end state: status=$STATUS restarts=$RESTARTS after ${ELAPSED}s of polling"
+          PID=$(pm2 pid mv-back 2>/dev/null | tr -d '[:space:]' || true)
+          echo "pm2 pid at the end: ${PID:-none}"
+          CODE=$(curl -s -o /tmp/health_bad.json -w '%{http_code}' --max-time 10 http://127.0.0.1:8401/api/health || true)
+          echo "backend /api/health at the end: ${CODE:-no answer}"
+          LCODE=$(curl -s -o /tmp/login_bad2.json -w '%{http_code}' --max-time 10 -X POST http://127.0.0.1:8401/api/control/login -H 'Content-Type: application/json' -d '{"username":"replay-owner","password":"replay-owner-password"}' || true)
+          echo "owner login at the end: ${LCODE:-no answer}"
+          if [ "${LCODE:-}" = "200" ]; then
+            echo "FAIL: after the crash-loop the app served a working owner login on a mangled env"
+            exit 1
+          fi
+          echo "MEASURED: a crash-loop on a mangled control config ends at status=$STATUS after $RESTARTS restarts; backend health ${CODE:-no answer}; owner login ${LCODE:-no answer}"
+          cp "$R/run-api.env" "$BACK/run-api.env"
+          chmod 600 "$BACK/run-api.env"
+          pm2 restart mv-back >/dev/null
+          C=""
+          for i in $(seq 1 30); do
+            sleep 2
+            C=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1:8401/api/health || true)
+            [ "$C" = "200" ] && break
+          done
+          test "${C:-}" = "200" || { echo "REFUSED: the backend did not come back on the quoted env after the measurement"; pm2 list; exit 1; }
+          echo "restored: the backend answers /api/health 200 on the quoted env again"
       - name: STEP H - the owner can actually log in, not only that the process started
         run: |
           set -euo pipefail
