@@ -10193,8 +10193,24 @@ def _trust_queue(limit: int = 100) -> dict:
 def _reindex_users():
     global _USERS_ID_MAP, _USERS_PHONE_MAP, _USERS_INDEX_VERSION
     real_users = [u for u in DB_USERS if isinstance(u, dict) and not _is_synthetic_profile(u)]
-    _USERS_ID_MAP = {str(u.get("tsap_id", "")).upper(): u for u in real_users if u.get("tsap_id")}
-    _USERS_PHONE_MAP = {str(u.get("phone", "")).strip(): u for u in real_users if u.get("phone")}
+    # First occurrence wins, not last. A store can hold two rows for one profile ID - a
+    # restore, an import, a suite that appends between cases - and then the index has to
+    # answer the same record the rest of the file does: _find_user's own linear fallback
+    # and every other reader here take the first match. A dict comprehension's last-wins
+    # answer instead sent a save into the second row while the member's record, the one
+    # anything else reads, kept its old value. The duplicate is still a problem and
+    # user_index_problems still reports it; it must not be a problem that moves where a
+    # write lands.
+    _USERS_ID_MAP = {}
+    for u in real_users:
+        _tid = str(u.get("tsap_id", "")).upper()
+        if _tid:
+            _USERS_ID_MAP.setdefault(_tid, u)
+    _USERS_PHONE_MAP = {}
+    for u in real_users:
+        _phone = str(u.get("phone", "")).strip()
+        if _phone:
+            _USERS_PHONE_MAP.setdefault(_phone, u)
     _USERS_INDEX_VERSION = _USERS_VERSION
 
 
@@ -10216,7 +10232,9 @@ def user_index_problems() -> List[str]:
         if not tid:
             continue
         seen[tid] = seen.get(tid, 0) + 1
-        fresh[tid] = u
+        # The same rule _reindex_users builds with, so a duplicate is compared like for
+        # like and the duplicate check above is what reports it.
+        fresh.setdefault(tid, u)
     for tid, count in seen.items():
         if count > 1:
             problems.append("%s appears %d times in the member list" % (tid, count))
