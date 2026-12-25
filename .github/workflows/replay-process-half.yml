@@ -177,6 +177,60 @@ jobs:
           ./venv/bin/pip install -q -r release-dd05420d/backend/requirements.txt
           ./venv/bin/python -c 'import fastapi, uvicorn; print("deps ok", fastapi.__version__, uvicorn.__version__)'
 
+      - name: STEP D2 - name every durable store the release itself reads, so the production gate can pass
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, re
+          R = os.environ['R']
+          rel = R + '/release-dd05420d/backend'
+          names = set()
+          for root, _dirs, files in os.walk(rel):
+              for f in files:
+                  if not f.endswith('.py'):
+                      continue
+                  try:
+                      src = open(os.path.join(root, f), encoding='utf-8', errors='replace').read()
+                  except OSError:
+                      continue
+                  for m in re.finditer(r'getenv\(\s*["\']([A-Z0-9_]+)["\']', src):
+                      n = m.group(1)
+                      if n.startswith('MANA_VIVAHA_') and any(t in n for t in ('DIR', 'FILE', 'PATH', 'ROOT')):
+                          names.add(n)
+          envp = R + '/run-api.env'
+          rows, have = [], set()
+          for raw in open(envp):
+              line = raw.rstrip('\n')
+              m = re.match(r'^(export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$', line)
+              if not m:
+                  rows.append((None, None, line)); continue
+              lead, k, v = m.group(1) or '', m.group(2), m.group(3)
+              if len(v) >= 2 and v[0] == v[-1] and v[0] in "'\"":
+                  v = v[1:-1]
+              have.add(k)
+              rows.append((lead, k, v))
+          added = []
+          for n in sorted(names):
+              if n in have:
+                  continue
+              val = R + '/restored/data/' + n.lower().replace('mana_vivaha_', '').replace('_', '-')
+              rows.append(('', n, val)); added.append(n)
+          def quote(v):
+              return "'" + v.replace("'", "'\\''") + "'"
+          def write(path, quoted):
+              with open(path, 'w') as fh:
+                  for lead, k, v in rows:
+                      if k is None:
+                          fh.write(v + '\n')
+                      else:
+                          fh.write('%s%s=%s\n' % (lead, k, quote(v) if quoted else v))
+              os.chmod(path, 0o600)
+          write(envp, True)
+          write(R + '/run-api.env.unquoted', False)
+          print('the release reads %d MANA_VIVAHA_ path variables; added %d: %s'
+                % (len(names), len(added), ', '.join(added)))
+          PY
+
       - name: STEP F - start the backend through its own launcher, as the box does, and prove the env arrived intact
         run: |
           set -euo pipefail
