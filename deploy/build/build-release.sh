@@ -17,7 +17,9 @@
 #   3. verifies the tarball's sha256 against its published sidecar;
 #   4. unpacks it and verifies EVERY FILE against the MANIFEST.sha256 inside it;
 #   5. asserts BUILD_SHA is <sha> and BUILD_ID matches it;
-#   6. prints the three facts a flip report needs: the sha verified, the BUILD_ID matched,
+#   6. gives the tree to the app user and PROVES that user can read its run-api.env and execute
+#      its launcher, refusing the build when it cannot (deploy/build/env-permission-guard.sh);
+#   7. prints the three facts a flip report needs: the sha verified, the BUILD_ID matched,
 #      and the tree it left on disk.
 #
 # THE HAND PATH, FOR A BAD DAY, IS DOCUMENTED HERE AND IS NOT THE ROUTE: download the tarball
@@ -25,6 +27,71 @@
 # tree with the artefact's own BUILD_ID file. That is what was done by hand for ba9a4b5e on
 # 2026-12-20, and it works - it just lives in a person rather than in this file.
 set -u
+# The app-user readability guard. Its own file because it is tested on its own, the way
+# mv-flip-refusals.sh is: one implementation, called by this script and by
+# deploy/build/test-env-permission-guard.sh.
+#
+# The backend port has the same shape of defect and the same fix: it used to default to 8027
+# while the box runs 8036/8038, so an unset variable produced a healthy backend the flip could
+# never find. It is now carried forward from the running release's run-api.env and refused when
+# that cannot be read (deploy/build/release-port-guard.sh, test-release-port-guard.sh).
+# shellcheck source=/dev/null
+. "$(dirname "$0")/env-permission-guard.sh"
+. "$(dirname "$0")/release-port-guard.sh"
+write_launcher(){
+  # $1 release dir, $2 venv python, $3 port. Prints the launcher to stdout.
+  #
+  # THE ENVIRONMENT IS REQUIRED, NOT OPTIONAL. This used to be `set -a` / `. run-api.env` /
+  # `set +a` with nothing in between, so a failed source printed "Permission denied", carried on,
+  # and exec'd uvicorn with whatever the parent environment held. That is why the live backend log
+  # shows fifteen "run-api.env: Permission denied" lines next to nine "Application startup
+  # complete": the service failed to read its environment and started anyway. A half-configured
+  # backend does not crash, it degrades - without MANA_VIVAHA_STATE_DIR the photo gate falls back
+  # to a uid-keyed lock in /tmp (backend/photo_gate.py:43) and without TSAP_DB_FILE the store falls
+  # back to a file inside the release directory (backend/backup39.py:60), which the next flip moves
+  # to .prev. So a start with no environment can write member data into a directory that is about
+  # to be replaced, and nothing announces it.
+  # 78 is the configuration-error convention: a person looking at a restart loop sees a number that
+  # means "fix the environment", not "the code is broken".
+  cat <<LAUNCHER
+#!/bin/bash
+# Per-release launcher. pm2 keys an app on its script path and every release shares the same
+# venv python, so pointing pm2 at the interpreter lets it adopt an older app entry and keep that
+# older name, cwd and env. This file is unique per release and carries its own environment, so
+# the name, the release and the configuration cannot drift apart.
+#
+# THE ENVIRONMENT IS REQUIRED. A start that cannot read it must not run half-configured: the
+# fallbacks are real (a uid-keyed photo lock in /tmp, a store inside the release directory), and
+# they look like a working service. Exit 78 means the environment, not the code.
+set -a
+if [ ! -e "$1/run-api.env" ]; then
+  echo "STOP: $1/run-api.env is missing; this release cannot start without its environment" >&2
+  exit 78
+fi
+if [ ! -s "$1/run-api.env" ]; then
+  echo "STOP: $1/run-api.env is empty; this release cannot start with no environment" >&2
+  exit 78
+fi
+if ! . "$1/run-api.env"; then
+  echo "STOP: $1/run-api.env could not be sourced (permissions, or a syntax error in it); refusing to start with whatever environment the caller held" >&2
+  exit 78
+fi
+set +a
+cd $1 || exit 1
+exec $2 -m uvicorn backend.main:app \\
+  --app-dir $1/backend --host 127.0.0.1 --port $3 \\
+  --no-access-log
+LAUNCHER
+}
+
+# TEST HOOK, like --resolve-prev: print the launcher this script would write, and stop. It exists
+# so deploy/build/test-launcher-env-guard.sh runs the REAL launcher rather than a copy of it, the
+# way the flip's refusals are tested against the real functions.
+if [ "${1:-}" = "--print-launcher" ]; then
+  [ $# -ge 4 ] || { echo "usage: build-release.sh --print-launcher <release dir> <venv python> <port>" >&2; exit 2; }
+  write_launcher "$2" "$3" "$4"
+  exit 0
+fi
 SHA=${1:-}
 ARTIFACT=""
 RESOLVE_ONLY=0
@@ -286,7 +353,22 @@ if ! PREV_BACK=$(resolve_prev_back); then
   exit 1
 fi
 [ -f "$PREV_BACK/run-api.env" ] || die "the release $PREV_BACK has no run-api.env to carry over"
-BACK_PORT=${BACK_PORT:-8027}
+# 6b-1. THE BACKEND PORT IS A PROPERTY OF THE ECO, NOT OF THIS SCRIPT.
+# This line used to read `BACK_PORT=${BACK_PORT:-8027}`. The backends here run on 8036 and 8038,
+# so an unset variable wrote a launcher for 8027: the backend booted, logged "Application startup
+# complete" and "Uvicorn running on http://127.0.0.1:8027", and the flip then waited 60 seconds
+# for a 200 on 8036 and refused. No outage, because the refusal path worked, but the release did
+# not ship and it cost a cycle - and every health signal said it had worked.
+# So there is no default. The port comes from the NEW colour's eco, which is the same place the
+# flip reads it; BACK_PORT is accepted only when it agrees with that. NOT from the previous
+# release's run-api.env: that holds the SERVING colour's port, and a blue/green flip puts the new
+# colour on the other one.
+MV_ECO_BACK="${MV_ECO_BACK:-$DEPLOY_ROOT/eco-back-$S8.json}"
+if ! resolve_back_port "${BACK_PORT:-}" "$MV_ECO_BACK"; then
+  die "port: $port_reason Nothing was moved into place."
+fi
+BACK_PORT=$resolved_port
+say "backend port $BACK_PORT ($port_note)"
 PREV_S8=$(basename "$PREV_BACK" | sed 's/.*-//')
 VENV_PY=$(grep -o '/[^ ]*venv[^ ]*/bin/python' "$PREV_BACK/run-api.sh" 2>/dev/null | head -1)
 [ -n "$VENV_PY" ] || die "could not read the venv python from $PREV_BACK/run-api.sh"
@@ -295,24 +377,39 @@ sed -e "s|manavivaha-back-$PREV_S8|manavivaha-back-$S8|g" \
     -e "s|^export name=.*|export name=manavivaha-backend-$S8|" \
     -e "s|^export PORT=[0-9]*|export PORT=$BACK_PORT|" \
     "$PREV_BACK/run-api.env" > "$BACK_DIR.new/run-api.env" || die "could not write run-api.env"
-cat > "$BACK_DIR.new/run-api.sh" <<LAUNCHER
-#!/bin/bash
-# Per-release launcher. pm2 keys an app on its script path and every release shares the same
-# venv python, so pointing pm2 at the interpreter lets it adopt an older app entry and keep that
-# older name, cwd and env. This file is unique per release and carries its own environment, so
-# the name, the release and the configuration cannot drift apart.
-set -a
-. $BACK_DIR/run-api.env
-set +a
-cd $BACK_DIR || exit 1
-exec $VENV_PY -m uvicorn backend.main:app \\
-  --app-dir $BACK_DIR/backend --host 127.0.0.1 --port $BACK_PORT \\
-  --no-access-log
-LAUNCHER
+write_launcher "$BACK_DIR" "$VENV_PY" "$BACK_PORT" > "$BACK_DIR.new/run-api.sh"
 chmod 755 "$BACK_DIR.new/run-api.sh"
 chmod 600 "$BACK_DIR.new/run-api.env"
-[ -n "${PM2_USER:-}" ] && chown -R "$PM2_USER:$PM2_USER" "$BACK_DIR.new" 2>/dev/null
-say "launcher written for $S8 on port $BACK_PORT (env carried over from $(basename "$PREV_BACK"))"
+
+# 6c. THE TREE THE APP USER MUST BE ABLE TO READ, PROVED RATHER THAN ATTEMPTED.
+# WHY THIS EXISTS. This used to be one line:
+#   [ -n "${PM2_USER:-}" ] && chown -R "$PM2_USER:$PM2_USER" "$BACK_DIR.new" 2>/dev/null
+# Three ways for that to be wrong and say nothing: PM2_USER unset skipped the chown entirely;
+# the chown's failure was discarded by 2>/dev/null; and nothing then asked whether the app user
+# could read a mode-600 run-api.env, so a check that only asserted "600" would have passed on the
+# broken tree. The live backend log carries fifteen "run-api.sh: line 7: run-api.env: Permission
+# denied" lines against nine "Application startup complete": the launcher has no set -e, so a
+# failed source prints, continues with whatever the caller's environment held, and starts
+# uvicorn with that PORT, those secrets and that state dir. A process that can start
+# half-configured is worse than one that refuses to start, because nothing announces it.
+# So this refuses the build, for the reason it found. There is no escape hatch: an opt-out here
+# would be used on exactly the night it should not be, which is how the stderr got discarded.
+if [ -z "${PM2_USER:-}" ]; then
+  die "PM2_USER is not set. The tree would stay owned by $(id -un) and the app user could not read its mode-600 run-api.env, so the launcher would start with whatever environment the caller held. Set PM2_USER (e.g. PM2_USER=manavivaha) and re-run. Nothing was moved into place."
+fi
+# The chown is attempted as this user and then through sudo -n, because a deploy build may run as
+# a user that cannot chown but can sudo. Both failing is the refusal, not a warning.
+chown -R "$PM2_USER:$PM2_USER" "$BACK_DIR.new" 2>/dev/null \
+  || sudo -n chown -R "$PM2_USER:$PM2_USER" "$BACK_DIR.new" 2>/dev/null \
+  || die "could not give $BACK_DIR.new to $PM2_USER (chown refused directly and through sudo -n). Refusing to ship a tree whose backend cannot read its own environment. Nothing was moved into place."
+if ! assert_prev_release_owned_by "$PREV_BACK" "$PM2_USER"; then
+  die "$guard_reason Nothing was moved into place."
+fi
+if ! assert_app_user_can_read "$BACK_DIR.new" "$PM2_USER"; then
+  die "$guard_reason Nothing was moved into place."
+fi
+say "app-user guard: $PM2_USER can read run-api.env (owner $(stat -c '%U:%G' "$BACK_DIR.new/run-api.env"), mode $(stat -c '%a' "$BACK_DIR.new/run-api.env")) and execute run-api.sh"
+say "launcher written for $S8 on port $BACK_PORT (port and env carried over from $(basename "$PREV_BACK"))"
 
 # 7. swap the trees into place, keeping the previous ones until the flip is done
 rm -rf "$FRONT_DIR.prev" "$BACK_DIR.prev"
