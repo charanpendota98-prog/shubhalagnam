@@ -206,7 +206,14 @@ CHRISTIAN_DENOMINATIONS = ["Baptist", "Born Again", "Brethren", "Church of God",
 # Christian list carries the whole pre-split denomination set: those labels were
 # the community answer until the split, so a profile created before it holds
 # caste="CSI" or "Roman Catholic" and must still be able to save.
-MUSLIM_LEGACY_GROUPS = ["Ansari", "Bohra", "Khoja", "Labab", "Mapila", "Memons"]
+MUSLIM_LEGACY_GROUPS = ["Ansari", "Bohra", "Khoja", "Labab", "Mapila", "Memons",
+                        # Retired from the offered list on 25 December 2026 as a second
+                        # spelling of a label that is still offered (Moghal/Mughal,
+                        # Shaik/Sheikh, Sayyad/Syed, Labbi/Labbai) or as a second name for
+                        # one (Noorbasha/Dudekula). The mapping and the sources live in
+                        # community_catalog.RETIRED_SPELLINGS. Kept here so a profile that
+                        # holds one can still save; the guard fails if the two drift.
+                        "Moghal", "Shaik", "Sayyad", "Labbi", "Noorbasha"]
 CHRISTIAN_LEGACY_GROUPS = ["Baptist", "CSI", "Lutheran", "Marthoma", "Methodist",
                            "Orthodox", "Pentecostal", "Roman Catholic",
                            "Seventh-day Adventist",
