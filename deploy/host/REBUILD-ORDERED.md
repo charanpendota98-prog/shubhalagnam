@@ -237,9 +237,12 @@ A missing `python3.11` here is step 2's failure arriving late.
 cp "$R/restored/env/run-api.env" "$R/run-api.env" && chmod 600 "$R/run-api.env"
 ```
 
-Set the four the process refuses to start without (`MANA_VIVAHA_PERSISTENT_ROOT=$R/restored/data`,
+Set the five values this box owns rather than the archive: `MANA_VIVAHA_PERSISTENT_ROOT=$R/restored/data`,
 `MANA_VIVAHA_STATE_DIR=$R/restored/data/state`, `TSAP_DB_FILE=$R/restored/data/state/data_db.json`,
-`APP_ENV=production`), then rewrite every absolute path the archive carried. A half-rewritten env is
+`APP_ENV=production`, and `PORT=8401`. The port is here, in the env, because that is the file the
+launcher, the flip's eco files and every check below read it from; setting it in two places is how a
+box ends up with the backend on one port and Caddy pointed at another. Then rewrite every absolute
+path the archive carried. A half-rewritten env is
 the failure this step exists to prevent: the backend boots against a store on a filesystem that is
 not there, or refuses at a production gate naming a variable nobody set.
 
@@ -606,11 +609,34 @@ print("quoted %d values in %s (original kept at %s.orig)" % (changed, p, p))
 QUOTEENV
 ```
 
-Then check the file holds nothing but assignments, and write the launcher the build writes:
+Then check the file holds nothing but assignments, and settle the four values that exist in more
+than one file. **Each of these is read from the one place the other side also reads, and a
+disagreement refuses with both values named** - the port, the two app names, and the front's backend
+address. A recovery runbook is the worst place for a second copy, because the day it matters there is
+nothing to compare against:
 
 ```sh
 if grep -nEv '^[[:space:]]*(#|$|(export[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*=)' "$BACK/run-api.env"; then
   echo "REFUSED: the lines above are not KEY=value; sourcing them would run them"; exit 1; fi
+BACK_APP=$(sed -n 's/^\(export \)\?name=//p' "$BACK/run-api.env" | head -1)
+[ -n "$BACK_APP" ] || BACK_APP=manavivaha-backend-$S8   # the name build-release.sh writes; say which
+echo "back app name: $BACK_APP$([ -n "$(sed -n 's/^\(export \)\?name=//p' "$BACK/run-api.env")" ] || echo ' (derived, the env carried none)')"
+BACK_PORT=$(sed -n 's/^\(export \)\?PORT=//p' "$BACK/run-api.env" | head -1)
+FRONT_PORT=3401
+FRONT_APP=manavivaha-frontend-$S8
+[ -n "$BACK_PORT" ] || { echo "REFUSED: run-api.env carries no PORT= line"; exit 1; }
+if ! grep -q "localhost:$BACK_PORT" /etc/caddy/Caddyfile; then
+  echo "REFUSED: Caddy does not point at the backend port the env names ($BACK_PORT). Caddy says:"
+  grep -oE 'reverse_proxy localhost:[0-9]+' /etc/caddy/Caddyfile
+  echo "  Fix the env or the Caddyfile, not both. Step 7 sets PORT, step 9 rewrites Caddy."
+  exit 1
+fi
+echo "back: app=$BACK_APP port=$BACK_PORT | front: app=$FRONT_APP port=$FRONT_PORT"
+```
+
+Write the launcher the build writes, taking the port from that one variable:
+
+```sh
 cat > "$BACK/run-api.sh" <<LAUNCHER
 #!/bin/bash
 set -a
@@ -618,7 +644,7 @@ set -a
 set +a
 cd $BACK || exit 1
 exec $R/venv/bin/python -m uvicorn backend.main:app \\
-  --app-dir $BACK/backend --host 127.0.0.1 --port 8401 \\
+  --app-dir $BACK/backend --host 127.0.0.1 --port $BACK_PORT \\
   --no-access-log
 LAUNCHER
 chmod 755 "$BACK/run-api.sh"
@@ -643,9 +669,9 @@ inside the code directory`, `Production storage path for <store> must be absolut
 Then start both under pm2, backend through the launcher:
 
 ```sh
-cd "$BACK" && pm2 start "$BACK/run-api.sh" --name mv-back
-cd "$FRONT" && PORT=3401 NODE_ENV=production HOSTNAME=127.0.0.1 \
-  BACKEND_URL=http://127.0.0.1:8401 pm2 start server.js --name mv-front
+cd "$BACK" && pm2 start "$BACK/run-api.sh" --name "$BACK_APP"
+cd "$FRONT" && PORT="$FRONT_PORT" NODE_ENV=production HOSTNAME=127.0.0.1 \
+  BACKEND_URL="http://127.0.0.1:$BACK_PORT" pm2 start server.js --name "$FRONT_APP"
 pm2 save
 exit
 pm2 startup systemd -u manavivaha --hp /home/manavivaha
@@ -658,11 +684,11 @@ systemctl enable pm2-manavivaha && systemctl start pm2-manavivaha
 is not success: the app can exit during startup and pm2 will happily show it cycling.
 
 ```sh
-for i in $(seq 1 30); do curl -fsS --max-time 3 localhost:8401/api/health >/dev/null && break; sleep 2; done
-curl -fsS --max-time 5 localhost:8401/api/health >/dev/null || {
-  echo "REFUSED: the backend never answered; pm2 logs mv-back --lines 40 --nostream"; exit 1; }
-pm2 jlist | python3 -c 'import json,sys;a=[x for x in json.load(sys.stdin) if x["name"]=="mv-back"][0];print("mv-back",a["pm2_env"]["status"],"restarts",a["pm2_env"]["restart_time"]);assert a["pm2_env"]["status"]=="online"'
-BACKPID=$(pm2 pid mv-back | tr -d '[:space:]')
+for i in $(seq 1 30); do curl -fsS --max-time 3 "localhost:$BACK_PORT/api/health" >/dev/null && break; sleep 2; done
+curl -fsS --max-time 5 "localhost:$BACK_PORT/api/health" >/dev/null || {
+  echo "REFUSED: the backend never answered; pm2 logs $BACK_APP --lines 40 --nostream"; exit 1; }
+pm2 jlist | python3 -c "import json,sys,os;a=[x for x in json.load(sys.stdin) if x['name']==os.environ['BACK_APP']][0];print(a['name'],a['pm2_env']['status'],'restarts',a['pm2_env']['restart_time']);assert a['pm2_env']['status']=='online'"
+BACKPID=$(pm2 pid "$BACK_APP" | tr -d '[:space:]')
 python3 - "$BACK/run-api.env" "/proc/$BACKPID/environ" <<'ENVGUARD'
 import hashlib, json, re, sys
 def parse(path):
@@ -703,7 +729,9 @@ ENVGUARD
 A mismatch here is a refusal, not a warning: the process will look healthy and the owner login
 will be dead, which is the one failure a rebuild must not hand back.
 
-The six checks, all of which must pass:
+The six checks, all of which must pass. The ports in them are the pair the block above settled
+(`$FRONT_PORT` 3401, `$BACK_PORT` 8401) - if you changed the pair, change it in the env and the
+Caddyfile and read it back from there, not from this table:
 
 | check | command | expected |
 | --- | --- | --- |
@@ -867,6 +895,8 @@ Write the answers into the handover, and write down what you did not run.
 ## Appendix A. The three checks that need their own block
 
 ### A.1 The front actually reaches the backend
+
+The port in the commands below is `$FRONT_PORT` from step 12; substitute yours if you changed it.
 
 `curl localhost:3401/castes/kapu-bride` and a 200 proves nothing. That page reads
 `process.env.BACKEND_URL || "http://localhost:8000"` at request time, and `loadCommunitySnapshot`
