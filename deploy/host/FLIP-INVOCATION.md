@@ -79,17 +79,22 @@ The rollback ecos are the CURRENT colour's. They are what a hold or a refusal re
 
     PM2_USER=manavivaha ./deploy/build/build-release.sh <sha40> --artifact <release.tar.gz>
 
-The backend port is **not** a parameter with a default any more. It is read from the release that is
-running now (`<prev>/run-api.env`, the environment that backend was started with) and carried
-forward, so the launcher the build writes listens where the eco listens. Two refusals are expected,
-and neither is a surprise at 03:00:
+The backend port is **not** a parameter with a default any more. It comes from the NEW colour's
+eco - `/home/ubuntu/eco-back-<new_sha8>.json`, `apps[0].env.PORT` - which is the same place the
+flip reads it, so there is one source of truth and it is not this script. Three refusals, all
+before anything moves into place:
 
-* **no `export PORT=<digits>` in the running release's `run-api.env`** - the build stops rather than
-  defaulting, because the number belongs to the eco. Pass `BACK_PORT=<port> MV_ECO_PORT=<the same
-  port>`, both read from the eco, and it proceeds.
-* **an explicit `BACK_PORT` that disagrees with the running release** - it stops and names both
-  numbers. If the port really is moving, state it on both sides (`BACK_PORT` and `MV_ECO_PORT` equal
-  to each other); if it is not moving, pass nothing.
+* **`BACK_PORT` unset and no eco readable** - the build stops. Unset is the state that wrote 8027
+  on 24 Dec, so unset has to be loud. Pass `BACK_PORT=<port from the eco>` or
+  `MV_ECO_BACK=<path to the new colour's eco>`.
+* **`BACK_PORT` set and disagreeing with the eco** - stops and names both numbers: the eco says X,
+  the environment said Y. The eco wins or the build stops; it is never quietly overridden.
+* **the eco's PORT missing, zero, or not a number** - stops.
+
+It is deliberately NOT read from the previous release's `run-api.env`: that file holds the port of
+the colour that is **serving**, and a flip puts the new colour on the other port. Carrying the
+serving port forward builds a launcher for the port the old backend still holds, which is the same
+refusal as 8027 with the colours swapped.
 
 Before this the default was 8027 on a box running 8036/8038: on 2026-12-24 the backend booted on
 8027, logged `Application startup complete`, and the flip refused after sixty seconds waiting for

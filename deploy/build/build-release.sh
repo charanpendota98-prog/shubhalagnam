@@ -358,13 +358,17 @@ fi
 # so an unset variable wrote a launcher for 8027: the backend booted, logged "Application startup
 # complete" and "Uvicorn running on http://127.0.0.1:8027", and the flip then waited 60 seconds
 # for a 200 on 8036 and refused. No outage, because the refusal path worked, but the release did
-# not ship and it cost a cycle - and every health signal said it had worked. So there is no
-# default: the port is carried forward from the release that is running, and a disagreement is
-# refused here rather than discovered by the flip.
-if ! resolve_back_port "$PREV_BACK/run-api.env" "${BACK_PORT:-}" "${MV_ECO_PORT:-}"; then
+# not ship and it cost a cycle - and every health signal said it had worked.
+# So there is no default. The port comes from the NEW colour's eco, which is the same place the
+# flip reads it; BACK_PORT is accepted only when it agrees with that. NOT from the previous
+# release's run-api.env: that holds the SERVING colour's port, and a blue/green flip puts the new
+# colour on the other one.
+MV_ECO_BACK="${MV_ECO_BACK:-$DEPLOY_ROOT/eco-back-$S8.json}"
+if ! resolve_back_port "${BACK_PORT:-}" "$MV_ECO_BACK"; then
   die "port: $port_reason Nothing was moved into place."
 fi
 BACK_PORT=$resolved_port
+say "backend port $BACK_PORT ($port_note)"
 PREV_S8=$(basename "$PREV_BACK" | sed 's/.*-//')
 VENV_PY=$(grep -o '/[^ ]*venv[^ ]*/bin/python' "$PREV_BACK/run-api.sh" 2>/dev/null | head -1)
 [ -n "$VENV_PY" ] || die "could not read the venv python from $PREV_BACK/run-api.sh"

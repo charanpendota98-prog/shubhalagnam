@@ -318,7 +318,7 @@ release away from being moved out from under the service.
 environment is genuinely unreadable, and the previous behaviour was to serve from the wrong store
 without saying so. Fix the permissions or the file, do not bypass the check.
 
-**6g. The backend port is carried forward from the release that is running, never defaulted.**
+**6g. The backend port comes from the new colour's eco, never from a default in the build.**
 `build-release.sh` used to assign `BACK_PORT=${BACK_PORT:-8027}`. The backends on this box run on
 8036 and 8038, so an unset variable wrote a launcher for a port nothing watches: on 2026-12-24 at
 14:05 the deploy lane ran the script without `BACK_PORT`, the backend booted and logged
@@ -326,20 +326,19 @@ without saying so. Fix the permissions or the file, do not bypass the check.
 waited sixty seconds for a 200 on 8036 and refused. No outage, because the refusal path worked, but
 the release did not ship and it cost a cycle. Every health signal said it had worked.
 
-There is now no default. The port is read from the previous release's `run-api.env` - the
-environment the running backend was actually started with - and the build stops when it cannot be
-read:
+There is now no default. The port is read from the new colour's eco,
+`/home/ubuntu/eco-back-<new_sha8>.json`, `apps[0].env.PORT` - the same place the flip reads it -
+and the build stops when it cannot:
 
-    STOP: port: <release>/run-api.env carries no 'export PORT=<digits>' line, so the port the
-    running backend uses cannot be read and this script will not guess one. ... Nothing was moved
-    into place.
+    STOP: port: BACK_PORT is unset and the new colour's port could not be read from the eco
+    (...). The port belongs to the eco, so this build will not default it: an unset BACK_PORT is
+    exactly what wrote 8027 on 24 Dec and cost a cycle. ... Nothing was moved into place.
 
-A new box is where this bites, because its first build may have no previous release to read from.
-Give the build the port the eco gives the new colour, stated twice:
+An explicit `BACK_PORT` that disagrees with the eco is refused, naming both numbers, and is never
+quietly overridden. **A NEW BOX IS WHERE THE UNSET REFUSAL BITES FIRST**, because its first build
+may have no eco yet: write the eco with `mv-eco.py`, or pass `MV_ECO_BACK=<path>` (or
+`BACK_PORT=<port>` from the eco). Do not add a default back to make a first build go through.
 
-    BACK_PORT=8036 MV_ECO_PORT=8036 ./deploy/build/build-release.sh ...
-
-An explicit `BACK_PORT` that disagrees with the running release is refused unless `MV_ECO_PORT`
-agrees with it too, so a port that is genuinely moving is declared from two sides rather than typed
-once into a silence. Do not add a default back to make a first build go through: the number belongs
-to the eco, and a wrong one produces a healthy backend that nothing can find.
+It is deliberately not taken from the previous release's `run-api.env`: that file holds the port of
+the colour that is SERVING, and a flip puts the new colour on the other port, so carrying it
+forward would build a launcher for the port the old backend still holds.
