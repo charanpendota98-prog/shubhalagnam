@@ -7135,7 +7135,13 @@ def _update_user_profile(payload: dict, request: Request):
         # Photo bytes and media paths are changed only through the authenticated
         # /api/photo/upload flow.  Accepting photo_url/photo_urls here would let
         # an owner point their profile at another member's approved media.
-        "photo_private", "voice_private", "blood_group", "complexion", "body_type"
+        "photo_private", "voice_private", "blood_group", "complexion", "body_type",
+        # The printed biodata carries these and the store had no key for them, so a
+        # member typed them into the document panel, printed, and lost the answers.
+        # The religion ones matter most: the page asked a Muslim member for firqa and
+        # jamat and a Christian member for their church, and stored neither.
+        "properties", "contact_person", "address", "house_name",
+        "islamic_sect", "islamic_jamath", "namaz_status", "christian_denomination", "church_name"
     ]
     # Normalize before mutating the profile so an invalid string cannot leave a
     # partially changed in-memory record behind a 400 response.
@@ -7174,6 +7180,9 @@ def _update_user_profile(payload: dict, request: Request):
         "exp_job": 60, "exp_location": 60, "exp_salary": 24, "family_type": 30, "family_status": 40,
         "family_values": 40, "mother_tongue": 30, "physical_status": 40, "profile_for": 20, "diet": 20,
         "country": 60,
+        "properties": 160, "contact_person": 80, "address": 160, "house_name": 60,
+        "islamic_sect": 40, "islamic_jamath": 40, "namaz_status": 40,
+        "christian_denomination": 40, "church_name": 60,
         "citizenship": 40, "visa_status": 40, "blood_group": 8, "complexion": 30, "body_type": 30,
     }
     cleaned_text = {}

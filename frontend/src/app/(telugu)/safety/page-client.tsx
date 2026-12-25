@@ -300,7 +300,7 @@ export default function SafetyPage({ initialTips = [], initialCategories = [] }:
           <div className="text-[12px] text-gray-600 mt-1">
             {te ? "నకిలీ ప్రొఫైల్ / ముందుగా డబ్బు / వేధింపు / ఫోటో దుర్వినియోగం — మీ ఖాతా‌లో లాగిన్ అయి report చేయండి. రివ్యూ కోసం report మీ ఖాతా Profile ID తో రికార్డ్ అవుతుంది; ఇది అనామక సమర్పణ కాదు." : "Fake profile / advance money / harassment / photo misuse — sign in to report. Your account Profile ID is recorded with the report for moderation review; this is not an anonymous submission."}
           </div>
-          <div className="mt-4 grid md:grid-cols-3 gap-3">
+          <div className="mt-4 grid gap-3 md:grid-cols-[repeat(auto-fit,minmax(320px,1fr))]">
             <div className="md:col-span-1">
               <label htmlFor="safety-target-id" className="text-[12px] font-bold">{te ? "ఎవరిని రిపోర్ట్ చేయాలి? (ప్రొఫైల్ ID)" : "Whom to report? (Profile ID)"}</label>
               <input id="safety-target-id" value={report.target_id} onChange={(e) => setReport({ ...report, target_id: e.target.value.toUpperCase() })}
