@@ -27,21 +27,29 @@ say() { printf 'pre-push: %s\n' "$*"; }
 
 if [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ]; then
   cat <<'HELP'
-pre-push runs four checks and stops at the first failure.
+pre-push runs five checks and stops at the first failure.
 
   1. secret scan   Added lines only, in the commits you are pushing. Matches are
                    reported by file, line and class, never by value. A match refuses
                    the push: a pushed key is already published. A new .env is refused;
                    .env.example, .env.sample and .env.template are allowed.
                    Override deliberately: MV_ALLOW_SECRET_SCAN=1 git push
-  2. test:static   The gate's own static chain: gate:parity, this hook's self-test,
+  2. shard manifest  frontend/scripts/visual-shards.test.mjs, which needs no
+                   node_modules: it asks whether every spec the discovery runs is
+                   scheduled in exactly one shard bucket. gate-parity passes a new spec
+                   because discovery is automatic, so this is the only check that
+                   notices a spec that would run nowhere. Five branches in one night
+                   added a spec with no bucket; each one was green in gate-parity.
+  3. test:static   The gate's own static chain: gate:parity, this hook's self-test,
                    and about sixty guards over source, copy, routes, locales, the bot.
-  3. tsc           npx tsc --noEmit.
-  4. py_compile    python3 -m py_compile backend/main.py backend/*.py. Compile only:
+  4. tsc           npx tsc --noEmit.
+  5. py_compile    python3 -m py_compile backend/main.py backend/*.py. Compile only:
                    the backend suites are the 30-minute CI job.
 
 Skipped with a printed reason, never refused: the frontend checks when
 frontend/node_modules is missing, the backend compile when backend/main.py is absent.
+Every skip is printed with [NOT RUN: this is not a pass], because a skip exits 0 and a
+lane reading the log should not take it for a pass.
 Exit 0 means every check it ran passed. Exit 1 means one failed and the push is refused.
 HELP
   exit 0
@@ -68,7 +76,12 @@ SKIPPED=0
 
 skip() {
   SKIPPED=$((SKIPPED + 1))
-  say "SKIP  $1 - $2"
+  # A skipped check exits 0, and "SKIP" beside "ok" reads as "fine" to anyone scanning a
+  # log. The marker is here because a lane box without node_modules skips every frontend
+  # check, and a skip that reads as a pass is how five branches handed over a spec that no
+  # shard would run. It is not a failure and must not refuse the push; it must not be
+  # mistakable for a pass either.
+  say "SKIP  $1 - $2  [NOT RUN: this is not a pass]"
 }
 
 # The first line that names a failure, across the shapes these checks emit: node --test
@@ -110,7 +123,20 @@ else
   skip "secret scan" "scripts/hooks/secret-scan.sh is missing from this checkout"
 fi
 
-# --- 2. frontend ----------------------------------------------------------------
+# --- 2. the shard manifest, which needs no node_modules --------------------------
+# Every other frontend check is skipped when node_modules is missing, which is right for
+# a build and wrong for this: visual-shards.test.mjs imports node:test, node:assert and
+# node:fs and nothing else, so it runs on a bare clone. It is placed before the block
+# below so a box with no node_modules still asks whether a new spec is scheduled.
+if ! command -v node >/dev/null 2>&1; then
+  skip "shard manifest" "node is not on PATH"
+elif [ ! -f frontend/scripts/visual-shards.test.mjs ]; then
+  skip "shard manifest" "frontend/scripts/visual-shards.test.mjs is missing from this checkout"
+else
+  run_step "visual shard manifest (no node_modules needed)" "cd frontend && node --test scripts/visual-shards.test.mjs"
+fi
+
+# --- 3. frontend ----------------------------------------------------------------
 # test:static is the gate's own static chain: gate:parity, this hook's own self-test,
 # and about sixty guards over source, copy, routes, locales and the bot. It reads the
 # tree, needs no build, and takes 17 seconds. The full `npm run lint` is left to CI
@@ -124,7 +150,7 @@ else
   run_step "npx tsc --noEmit"     "cd frontend && npx --no-install tsc --noEmit"
 fi
 
-# --- backend --------------------------------------------------------------------
+# --- 4. backend ------------------------------------------------------------------
 # Compile only. The backend job runs 154 test_*.py scripts and 105 tests/test_*.py
 # suites, each in its own process, and takes about 30 minutes; that is CI's.
 if [ ! -f backend/main.py ]; then
