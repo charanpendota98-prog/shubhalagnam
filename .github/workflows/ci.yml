@@ -86,6 +86,8 @@ jobs:
         run: bash deploy/build/test-launcher-env-guard.sh
       - name: The backend port is carried forward, never defaulted
         run: bash deploy/build/test-release-port-guard.sh
+      - name: The app pm2 starts is the app the release wrote
+        run: bash deploy/build/test-release-identity-guard.sh
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
