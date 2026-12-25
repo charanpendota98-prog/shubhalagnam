@@ -1,8 +1,25 @@
 # Rebuilding Manavivaha: the ordered run
 
-This is the order, not the explanation. `REBUILD-A-DEAD-BOX.md` says why each step exists and
-what breaks without it; this file says what to run, what to look at afterwards, and what a
-failure here does to the steps after it. Read both once before you start, then work from this.
+This file is the whole runbook. There is nothing else to read beside it: the reasoning that used
+to sit in a second document was folded into the steps, and the file that used to hold it is now a
+pointer to this one.
+
+**Three rules, learned by replaying this runbook and watching it fail in ways that looked like
+success. They are one lesson at three layers: a check that passes because it is not checking the
+thing.**
+
+1. **A rebuild is not proven by processes running or by `/healthz`. It is proven by the backend
+   answering `/api/health` and the owner logging in.** Two rebuilds this document was written
+   after had every other check green: one where the carried env mangled the owner's password hash
+   so `control_auth` failed closed with the site up, and one where the backend exited on a
+   `CORS_ORIGINS` production gate while the front answered 200.
+2. **An artefact must be cut from a sha whose gate has already finished green.** "A run exists" is
+   not the check; "a run completed successfully on this exact sha" is, and a run in progress is not
+   a gate.
+3. **A document that describes a secret shows its shape, never its value, and never a truncation of
+   the value.** The failure of the env-sourcing line can be told completely without one character
+   of a hash: the value contains a dollar sign followed by a digit, the shell expands it, the JSON
+   becomes unparseable, `control_auth` fails closed. That is the whole lesson.
 
 **Who does what:** steps 1 to 9 are root work (`sudo -i`). Step 10 is where you leave the root
 shell, because the site runs as the unprivileged `manavivaha` user and a pm2 command run as root
@@ -222,8 +239,105 @@ cp "$R/restored/env/run-api.env" "$R/run-api.env" && chmod 600 "$R/run-api.env"
 
 Set the four the process refuses to start without (`MANA_VIVAHA_PERSISTENT_ROOT=$R/restored/data`,
 `MANA_VIVAHA_STATE_DIR=$R/restored/data/state`, `TSAP_DB_FILE=$R/restored/data/state/data_db.json`,
-`APP_ENV=production`), then rewrite the archive's absolute paths with the block in
-`REBUILD-A-DEAD-BOX.md` section 5, then run the check there.
+`APP_ENV=production`), then rewrite every absolute path the archive carried. A half-rewritten env is
+the failure this step exists to prevent: the backend boots against a store on a filesystem that is
+not there, or refuses at a production gate naming a variable nobody set.
+
+```sh
+BACK=/home/ubuntu/manavivaha-back-$S8      # the directory step 11 installs the release into
+python3 - "$R" "$BACK" <<'PY'
+import os, re, sys
+root, back = sys.argv[1].rstrip("/"), sys.argv[2].rstrip("/")
+ok_outside = {"PATH", "PYTHONPATH", "HOME", "TMPDIR", "LD_LIBRARY_PATH", "PM2_HOME", "PWD"}
+src = os.path.join(root, "run-api.env")
+
+def rewrite(v):
+    if not v.startswith("/"):
+        return v
+    for old, new in (("/home/ubuntu/manavivaha-data", root + "/restored/data"),
+                     ("/var/lib/manavivaha", root + "/restored/data")):
+        if v == old or v.startswith(old + "/"):
+            return new + v[len(old):]
+    m = re.match(r"^/home/ubuntu/manavivaha-back-[0-9a-f]{8}", v)
+    if m:
+        return back + v[m.end():]
+    m = re.match(r"^/home/ubuntu/venvs/[^/]+", v)
+    if m:
+        return root + "/venv" + v[m.end():]
+    return v
+
+lines, rewrote, outside = [], [], []
+for line in open(src, encoding="utf-8", errors="replace"):
+    line = line.rstrip("\n")
+    m = re.match(r"\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$", line)
+    if not m:
+        lines.append(line); continue
+    k, v = m.group(1), m.group(2).strip().strip('"').strip("'")
+    new = rewrite(v)
+    if new != v:
+        rewrote.append((k, v, new)); lines.append("%s=%s" % (k, new))
+    else:
+        lines.append(line)
+for k, v, new in rewrote:
+    print("rewrote %s: %s -> %s" % (k, v, new))
+for line in lines:
+    m = re.match(r"\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$", line)
+    if not m:
+        continue
+    k, v = m.group(1), m.group(2).strip().strip('"').strip("'")
+    if k in ok_outside or not v.startswith("/"):
+        continue
+    if v == back or v.startswith(back + "/"):
+        continue          # the release tree is code, not a store, and lives outside the root
+    if not (v == root or v.startswith(root + "/")):
+        outside.append((k, v))
+if outside:
+    print("REFUSING: %d value(s) still outside %s; nothing written:" % (len(outside), root))
+    for k, v in outside:
+        print("  %s=%s" % (k, v))
+    sys.exit(1)
+tmp = src + ".new"
+open(tmp, "w", encoding="utf-8").write("\n".join(lines) + "\n")
+os.chmod(tmp, 0o600); os.replace(tmp, src)
+print("%d value(s) rewritten, 0 outside %s" % (len(rewrote), root))
+PY
+```
+
+Then check that every path landed where it should. `grep -c manavivaha-data` is not a check: a file
+pointing at `/var/lib/manavivaha` or at an old release tree passes it, and there are about
+forty-five path-bearing variables in `backend/`. This takes `$BACK` as a second argument because a
+release path under it is legitimate - `$BACK` holds code, and only stores must sit inside the
+durable root:
+
+```sh
+python3 - "$R" "$BACK" <<'PY'
+import re, sys
+root = sys.argv[1].rstrip("/")
+back = sys.argv[2].rstrip("/") if len(sys.argv) > 2 else ""
+# Values that are legitimately outside the rebuild root: the process environment, not data.
+ok_outside = {"PATH", "PYTHONPATH", "HOME", "TMPDIR", "LD_LIBRARY_PATH", "PM2_HOME", "PWD"}
+bad, release = [], []
+for line in open("run-api.env", encoding="utf-8", errors="replace"):
+    m = re.match(r'\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$', line.rstrip("\n"))
+    if not m:
+        continue
+    k = m.group(1)
+    v = m.group(2).strip().strip('"').strip("'")
+    if k in ok_outside or not v.startswith("/"):
+        continue
+    if v == root or v.startswith(root + "/"):
+        continue
+    if back and (v == back or v.startswith(back + "/")):
+        release.append((k, v)); continue
+    bad.append((k, v))
+for k, v in release:
+    print("RELEASE PATH (allowed, outside the durable root): %s=%s" % (k, v))
+for k, v in bad:
+    print("OUTSIDE THE ROOT: %s=%s" % (k, v))
+print("%d path(s) outside %s" % (len(bad), root))
+sys.exit(1 if bad else 0)
+PY
+```
 
 Check: the rewrite prints `N value(s) rewritten, 0 outside <R>`, and the check prints
 `0 path(s) outside <R>` plus, if the archive names a release directory,
@@ -289,16 +403,53 @@ could not recover, and do not guess a value for a flag that changes what members
 grep -oE 'reverse_proxy localhost:[0-9]+' "$R/restored/env/Caddyfile" | sort -u
 install -d -m 0755 /etc/caddy
 cp "$R/restored/env/Caddyfile" /etc/caddy/Caddyfile
-sed -i 's|localhost:<archive back port>|localhost:8401|g; s|localhost:<archive front port>|localhost:3401|g' /etc/caddy/Caddyfile
-grep -oE 'reverse_proxy localhost:[0-9]+' /etc/caddy/Caddyfile | sort -u   # only 8401 and 3401
+# The archive's Caddyfile names the ports the dead box used. On this box the front is 3xxx and the
+# backend 8xxx, so rewrite by port family rather than by the literal old numbers, which you would
+# otherwise have to read out of the file and type in by hand.
+sed -i -E 's|localhost:3[0-9]{3}|localhost:3401|g; s|localhost:8[0-9]{3}|localhost:8401|g' \
+  /etc/caddy/Caddyfile
+grep -oE 'reverse_proxy localhost:[0-9]+' /etc/caddy/Caddyfile | sort -u   # only 3401 and 8401
 useradd --system --home /var/lib/caddy --shell /usr/sbin/nologin caddy 2>/dev/null || true
 install -d -o caddy -g caddy -m 0750 /var/lib/caddy /var/log/caddy
 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 ```
 
-then the `caddy.service` unit from section 6, then:
+`caddy.service` is not in the archive: `restored/host/systemd` carries the `mv-*` and `pm2-*`
+units and no Caddy unit, and the distro package on 22.04 is Caddy 2.4 while the box runs 2.11.4,
+which is why step 2 installs the static binary. So write the unit. Caddy runs as its own
+unprivileged `caddy` user with the one capability it needs to bind 443; the certificate and
+autosave state live in `/var/lib/caddy`, and the access log the Caddyfile writes goes to
+`/var/log/caddy`.
 
 ```sh
+cat > /etc/systemd/system/caddy.service <<'UNIT'
+[Unit]
+Description=Caddy (Manavivaha reverse proxy)
+Documentation=https://caddyserver.com/docs/
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+User=caddy
+Group=caddy
+Environment=HOME=/var/lib/caddy
+Environment=XDG_DATA_HOME=/var/lib/caddy/.local/share
+Environment=XDG_CONFIG_HOME=/var/lib/caddy/.config
+ExecStart=/usr/local/bin/caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+ExecReload=/usr/local/bin/caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile --force
+Restart=on-failure
+RestartSec=2
+LimitNOFILE=1048576
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target
+UNIT
 systemctl daemon-reload && systemctl enable --now caddy && systemctl is-active caddy
 ```
 
@@ -351,8 +502,61 @@ chmod 0755 "$R" "$R/restored"
 chown -R manavivaha:manavivaha "$R/restored/data"
 ```
 
-then the launcher rewrite (`run-api.sh`: old release dir, old venv python, old port), the two
-ecosystem files written from `run-api.env`, and the readback assertions, all from section 7.
+then the two ecosystem files written from `run-api.env`, and the readback that proves they name
+this box's trees rather than the dead one's:
+
+```sh
+BACK_PORT=8401 FRONT_PORT=3401
+python3 - "$BACK" "$FRONT" "$SHA" "$BACK_PORT" "$FRONT_PORT" "$BACK/run-api.env" <<'ECO'
+import json, os, sys
+back, front, sha, bport, fport, envfile = sys.argv[1:7]
+def read_env(path):
+    out = {}
+    for line in open(path, encoding="utf-8", errors="replace"):
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        out[key.strip()] = value.strip().strip('"').strip("'")
+    return out
+env = read_env(envfile)
+env["PORT"] = bport
+env["RELEASE_ID"] = sha
+s8 = sha[:8]
+json.dump({"apps": [{"name": "manavivaha-backend-" + s8,
+                     "script": os.path.join(back, "run-api.sh"),
+                     "cwd": back, "interpreter": "/bin/bash", "env": env}]},
+          open("/home/ubuntu/eco-back-%s.json" % s8, "w"), indent=1)
+json.dump({"apps": [{"name": "manavivaha-frontend-" + s8,
+                     "script": "server.js", "cwd": front,
+                     "interpreter": "/usr/local/bin/node",
+                     "env": {"PORT": fport, "NODE_ENV": "production",
+                             "HOSTNAME": "127.0.0.1",
+                             "BACKEND_URL": "http://127.0.0.1:" + bport,
+                             "RELEASE_ID": sha}}]},
+          open("/home/ubuntu/eco-front-%s.json" % s8, "w"), indent=1)
+print("wrote eco-back-%s.json and eco-front-%s.json" % (s8, s8))
+ECO
+```
+
+```sh
+python3 - "$S8" <<'READBACK'
+import json, os, sys
+s8 = sys.argv[1]
+for role, word in (("back", "backend"), ("front", "frontend")):
+    path = "/home/ubuntu/eco-%s-%s.json" % (role, s8)
+    app = json.load(open(path))["apps"][0]
+    print(path)
+    print("  name:", app["name"], "| cwd:", app["cwd"], "| exists:", os.path.isdir(app["cwd"]))
+    print("  script:", app["script"], "| port:", app["env"].get("PORT"))
+    assert app["name"] == "manavivaha-%s-%s" % (word, s8)
+    assert app["cwd"] == "/home/ubuntu/manavivaha-%s-%s" % (role, s8)
+    assert os.path.isdir(app["cwd"])
+    print("  OK")
+READBACK
+```
+
+The launcher itself is written at step 12, where it is started.
 
 Check: `bash -n "$BACK/run-api.sh"` parses, the launcher names `$BACK`, `$R/venv/bin/python` and
 `--port 8401`; the readback prints `OK` for both ecos; and
@@ -366,24 +570,80 @@ means the `chown`/`chmod` above did not run, and the backend will die on its fir
 
 ## Step 12. Start it, prove it
 
+**Do not source the env in your own shell.** `run-api.env` carries values with a dollar sign in
+them, and a shell expands them: `$600000` becomes `$6` plus `00000`, the JSON in
+`CONTROL_ACCOUNTS_JSON` stops parsing, `control_auth` returns `{}` and **fails closed** - the site
+is up, `/healthz` is green, and no owner can log in. Under `set -u` it aborts instead. The box
+never does this either: the release's own launcher sources the file inside the process pm2 starts,
+which is why the file wins over the eco environment.
+
+First quote every value, keeping the original beside it:
+
+```sh
+python3 - "$BACK/run-api.env" <<'QUOTEENV'
+import os, re, shutil, sys
+p = sys.argv[1]
+shutil.copy2(p, p + ".orig")
+out, changed = [], 0
+for raw in open(p, encoding='utf-8', errors='replace'):
+    line = raw.rstrip("\n")
+    m = re.match(r'^(\s*(?:export\s+)?)([A-Za-z_][A-Za-z0-9_]*)=(.*)$', line)
+    if not m:
+        out.append(line)
+        continue
+    lead, k, v = m.group(1), m.group(2), m.group(3)
+    if len(v) >= 2 and v[0] == v[-1] and v[0] in "'\"":
+        v = v[1:-1]
+    q = "'" + v.replace("'", "'\\''") + "'"
+    if q != m.group(3):
+        changed += 1
+    out.append("%s%s=%s" % (lead, k, q))
+tmp = p + ".new"
+open(tmp, "w", encoding='utf-8').write("\n".join(out) + "\n")
+os.chmod(tmp, 0o600)
+os.replace(tmp, p)
+print("quoted %d values in %s (original kept at %s.orig)" % (changed, p, p))
+QUOTEENV
+```
+
+Then check the file holds nothing but assignments, and write the launcher the build writes:
+
+```sh
+if grep -nEv '^[[:space:]]*(#|$|(export[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*=)' "$BACK/run-api.env"; then
+  echo "REFUSED: the lines above are not KEY=value; sourcing them would run them"; exit 1; fi
+cat > "$BACK/run-api.sh" <<LAUNCHER
+#!/bin/bash
+set -a
+. $BACK/run-api.env
+set +a
+cd $BACK || exit 1
+exec $R/venv/bin/python -m uvicorn backend.main:app \\
+  --app-dir $BACK/backend --host 127.0.0.1 --port 8401 \\
+  --no-access-log
+LAUNCHER
+chmod 755 "$BACK/run-api.sh"
+```
+
+Run it in the foreground once, so a refusal is readable, then Ctrl-C:
+
 ```sh
 sudo -iu manavivaha
 export PM2_HOME=/home/manavivaha/.pm2
 export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
-if grep -nEv '^[[:space:]]*(#|$|(export[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*=)' "$BACK/run-api.env"; then
-  echo "REFUSED: the lines above are not KEY=value"; exit 1; fi
-set -a; . "$BACK/run-api.env"; set +a
-export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
-export PM2_HOME=/home/manavivaha/.pm2
-cd "$BACK" && "$R/venv/bin/python" -m uvicorn backend.main:app \
-  --app-dir "$BACK/backend" --host 127.0.0.1 --port 8401 --no-access-log
+"$BACK/run-api.sh"
 ```
 
-In the foreground first, so a refusal is readable. Then Ctrl-C and:
+The `cd $BACK` inside the launcher is load-bearing: the release ships a flat `backend/` directory,
+so `backend.main` only resolves from the release root, and `--app-dir` alone is not enough. A good
+boot prints `[REFERRAL] N users ki unique codes ready`, the `[QUEUE]` line, and
+`Application startup complete`. A refusal here is one of the production gates, and they name
+themselves: `CORS_ORIGINS allows local origins in production`, `Production data paths resolve
+inside the code directory`, `Production storage path for <store> must be absolute and configured`.
+
+Then start both under pm2, backend through the launcher:
 
 ```sh
-cd "$BACK" && pm2 start "$R/venv/bin/python" --name mv-back --interpreter none -- \
-  -m uvicorn backend.main:app --app-dir "$BACK/backend" --host 127.0.0.1 --port 8401 --no-access-log
+cd "$BACK" && pm2 start "$BACK/run-api.sh" --name mv-back
 cd "$FRONT" && PORT=3401 NODE_ENV=production HOSTNAME=127.0.0.1 \
   BACKEND_URL=http://127.0.0.1:8401 pm2 start server.js --name mv-front
 pm2 save
@@ -394,16 +654,65 @@ sudo -iu manavivaha env PM2_HOME=/home/manavivaha/.pm2 pm2 kill
 systemctl enable pm2-manavivaha && systemctl start pm2-manavivaha
 ```
 
+**Wait for the backend before believing anything, then prove the env arrived intact.** `pm2 start`
+is not success: the app can exit during startup and pm2 will happily show it cycling.
+
+```sh
+for i in $(seq 1 30); do curl -fsS --max-time 3 localhost:8401/api/health >/dev/null && break; sleep 2; done
+curl -fsS --max-time 5 localhost:8401/api/health >/dev/null || {
+  echo "REFUSED: the backend never answered; pm2 logs mv-back --lines 40 --nostream"; exit 1; }
+pm2 jlist | python3 -c 'import json,sys;a=[x for x in json.load(sys.stdin) if x["name"]=="mv-back"][0];print("mv-back",a["pm2_env"]["status"],"restarts",a["pm2_env"]["restart_time"]);assert a["pm2_env"]["status"]=="online"'
+BACKPID=$(pm2 pid mv-back | tr -d '[:space:]')
+python3 - "$BACK/run-api.env" "/proc/$BACKPID/environ" <<'ENVGUARD'
+import hashlib, json, re, sys
+def parse(path):
+    out = {}
+    for raw in open(path, encoding='utf-8', errors='replace'):
+        m = re.match(r'^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$', raw.rstrip("\n"))
+        if not m:
+            continue
+        v = m.group(2)
+        if len(v) >= 2 and v[0] == v[-1] and v[0] in "'\"":
+            v = v[1:-1]
+        out[m.group(1)] = v
+    return out
+want = parse(sys.argv[1])
+have = {}
+for item in open(sys.argv[2], 'rb').read().split(b'\0'):
+    if b'=' in item:
+        k, v = item.split(b'=', 1)
+        have[k.decode()] = v.decode('utf-8', 'replace')
+def h(s):
+    return hashlib.sha256(s.encode()).hexdigest()[:12] if s else '<absent>'
+bad = []
+for k in ('CONTROL_ACCOUNTS_JSON', 'TSAP_AUTH_SECRET', 'ADMIN_KEY'):
+    if k not in want:
+        continue
+    if want[k] != have.get(k):
+        bad.append(k)
+    print('  %-22s file %d bytes sha %s | process %d bytes sha %s'
+          % (k, len(want[k]), h(want[k]), len(have.get(k, '')), h(have.get(k))))
+if bad:
+    print('REFUSED: the launcher handed the app a different value for %s.' % ', '.join(bad))
+    sys.exit(1)
+json.loads(have['CONTROL_ACCOUNTS_JSON'])
+print('ENV INTACT: CONTROL_ACCOUNTS_JSON reached the process byte-identical to the file and parses')
+ENVGUARD
+```
+
+A mismatch here is a refusal, not a warning: the process will look healthy and the owner login
+will be dead, which is the one failure a rebuild must not hand back.
+
 The six checks, all of which must pass:
 
 | check | command | expected |
 | --- | --- | --- |
 | front alive | `curl -s localhost:3401/healthz` | `{"status":"ok","service":"manavivaha-web","buildId":"<8 chars or the full sha>"}` |
 | home page | `curl -s -o /dev/null -w '%{http_code}' localhost:3401/` | 200, about 200KB |
-| front reaches the backend | the caste-hub block in section 7 | it does NOT print the no-count fallback |
+| front reaches the backend | Appendix A.1 | it does NOT print the no-count fallback |
 | backend alive | `curl -s localhost:8401/api/health` | `"service":"manavivaha-api"`, `"status":"ok"`, `"version":"2.2-hardened"` |
-| member session | the fixture login in section 7 | `success:true` and a `mv_member_session` line in the cookie jar |
-| public edge | `curl -sS https://<the name>/api/health` | the same marker, over a certificate issued to that name |
+| member session | Appendix A.2 | `success:true` and a `mv_member_session` line in the cookie jar |
+| public edge | Appendix A.3 | the same marker, over a certificate issued to that name |
 
 and the daemon check that catches the split:
 
@@ -463,6 +772,93 @@ you are installing and say so in the handover, because the next deploy will hit 
 - **The certificate's renewal.** Caddy obtains it at step 12; renewal is a 30-day question.
 
 Write the answers into the handover, and write down what you did not run.
+
+---
+
+---
+
+## Appendix A. The three checks that need their own block
+
+### A.1 The front actually reaches the backend
+
+`curl localhost:3401/castes/kapu-bride` and a 200 proves nothing. That page reads
+`process.env.BACKEND_URL || "http://localhost:8000"` at request time, and `loadCommunitySnapshot`
+renders the page even when the backend is dead: the count is simply absent and the page prints its
+no-count fallback. With `BACKEND_URL` unset it returns 200 and about 130KB against a port nothing
+listens on, which is exactly the failure the row was supposed to catch. This fails when the backend
+is dead, when `BACKEND_URL` is unset, and when it names the wrong port:
+
+```sh
+code=$(curl -s -o /tmp/caste.html -w '%{http_code}' localhost:3401/castes/kapu-bride)
+body=$(cat /tmp/caste.html)
+if [ "$code" != 200 ]; then
+  echo "FAIL: the caste hub answered $code"
+elif printf '%s' "$body" | grep -qE 'count is not available right now|లెక్క ఇప్పుడు అందుబాటులో లేదు'; then
+  echo "FAIL: the front could not read the backend, so the page printed its no-count fallback"
+else
+  echo "PASS: the front read the backend and rendered a count"
+fi
+```
+
+Run it as the first request after the front starts: the snapshot is cached for five minutes per
+community, so a stale success can outlive a backend that has since died.
+
+### A.2 The member session path
+
+You cannot log in as an existing member: passwords are PBKDF2 hashes and are not recoverable. Add a
+fixture member to the restored store **before the backend starts** (if it is already running, stop
+it first: it holds the store in memory and rewrites it on shutdown), then start it and log in as
+that member.
+
+```sh
+python3 - "$R/restored/data/state/data_db.json" <<'FIXTURE'
+import json, hashlib, sys
+p = sys.argv[1]
+d = json.load(open(p))
+salt, it = "00112233445566778899aabbccddeeff", 600000
+h = hashlib.pbkdf2_hmac("sha256", b"ColdTest123!", bytes.fromhex(salt), it).hex()
+d["users"].append({"tsap_id": "TSAP90001", "full_name": "Rebuild Test", "gender": "Male",
+  "phone": "9000000123", "password_hash": "pbkdf2$%d$%s$%s" % (it, salt, h),
+  "status": "active", "is_active": True, "is_approved": True, "caste": "Kapu",
+  "education": "B.Tech", "job": "Engineer", "salary": "5L", "height": "5.4", "age": 29,
+  "marital_status": "Never Married", "created_at": "2026-12-22T06:45:00",
+  "dob": "1997-05-05", "district": "Hyderabad", "state": "Telangana"})
+json.dump(d, open(p, "w"), ensure_ascii=False)
+FIXTURE
+curl -s -c /tmp/mv-cookies -X POST localhost:8401/api/auth/login-password \
+  -H 'content-type: application/json' \
+  -d '{"phone":"9000000123","password":"ColdTest123!"}'
+grep -c mv_member_session /tmp/mv-cookies                     # 1
+curl -s -b /tmp/mv-cookies 'localhost:8401/api/search?limit=1' | head -c 300
+```
+
+`success:true`, the cookie, and a search result that is not an error: that is the store being read,
+not just served. Delete the fixture member before you hand the box over.
+
+### A.3 The end-to-end criterion, which is the only one that involves the domain
+
+Every check above uses `localhost`, and a box that passes all of them can still be dark. This is the
+one that proves the whole chain - DNS, the cloud firewall, ufw, Caddy, TLS, the front, the backend -
+and it fails at whichever of them is wrong:
+
+```sh
+curl -sS -o /dev/null -w '%{http_code}\n' https://manavivaha.in/healthz          # 200
+curl -sS https://manavivaha.in/api/health | grep -o '"service":"manavivaha-api"' # the marker
+curl -sS -o /dev/null -w '%{http_code}\n' https://www.manavivaha.in/             # 200, same cert
+echo | openssl s_client -connect manavivaha.in:443 -servername manavivaha.in 2>/dev/null \
+  | openssl x509 -noout -subject -issuer -dates
+```
+
+A 502 is Caddy answering for a dead upstream; a certificate error or a timeout is DNS, a closed
+port, or Caddy never getting a certificate. The first https attempt can fail for about thirty
+seconds while the certificate is obtained, which is expected: watch
+`journalctl -u caddy -n 50 --no-pager | grep -iE 'certificate|obtain|acme|challenge'` rather than
+editing anything.
+
+**`/api/health`'s `release` field is the environment's `RELEASE_ID`, not the tree that is running.**
+A box rebuilt from an archive answers with the archive's release id while running the new tree. Use
+it to prove the process is alive, never to decide which code is running: that comes from `BUILD_SHA`
+and `BUILD_ID` in the tree you extracted, and from the release id in `MANIFEST.txt`.
 
 ---
 

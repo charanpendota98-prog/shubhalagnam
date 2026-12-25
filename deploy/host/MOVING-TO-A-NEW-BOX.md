@@ -1,6 +1,6 @@
 # Moving the running site to a new box
 
-`REBUILD-A-DEAD-BOX.md` starts from nothing and reconstructs a site. This starts from a site that
+`REBUILD-ORDERED.md` starts from nothing and reconstructs a site. This starts from a site that
 is serving and moves it to a different machine. The steps are similar and the risk is not: a
 rebuild has nothing to lose, a move has live members, live writes and a domain in the middle.
 
