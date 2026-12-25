@@ -330,7 +330,15 @@ jobs:
           retention-days: 30
 
       - name: Publish the tarball as a release asset
-        if: ${{ inputs.publish && inputs.prove_red == 'none' }}
+        # ON A TAG PUSH BOTH HALVES OF THE OLD CONDITION WERE FALSE, and only one of them was
+        # noticed. `inputs.publish` is unset on a push, so it is falsy - that is the half that
+        # was found. The other half, `inputs.prove_red == 'none'`, is ALSO false on a push,
+        # because an input that does not exist is not the string 'none'. So writing
+        # `github.event_name == 'push' || inputs.publish` alone would still skip: the push would
+        # satisfy the first clause and fail the second. The event name is the only thing that is
+        # always present, so the push case is decided on it entirely, and the dispatch case keeps
+        # both of its own conditions unchanged.
+        if: ${{ github.event_name == 'push' || (inputs.publish && inputs.prove_red == 'none') }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -345,6 +353,25 @@ jobs:
           fi
           gh release upload "$TAG" "/tmp/release-$SHA.tar.gz" "/tmp/release-$SHA.tar.gz.sha256" --clobber
           gh release view "$TAG" --json tagName,assets --jq '{tag: .tagName, assets: [.assets[] | {name, size}]}'
+
+      - name: The release the box downloads must exist
+        # A conditional step that does not run fails nothing. That is how a tagged build of
+        # 7ae5462a finished green while the tarball it produced was never published: steps 1 to
+        # 17 succeeded, step 18 was skipped, and a skipped step is not a red one. This step makes
+        # the skip observable - it runs on exactly the runs that were supposed to publish, and
+        # fails if the release the box would download is not there.
+        if: ${{ github.event_name == 'push' || (inputs.publish && inputs.prove_red == 'none') }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          SHA="${{ steps.want.outputs.sha }}"
+          TAG="artifact-${SHA:0:12}"
+          if ! gh release view "$TAG" --json tagName --jq '.tagName' >/dev/null 2>&1; then
+            echo "::error::no published release for $SHA - the box has nothing to download (expected tag $TAG)"
+            exit 1
+          fi
+          echo "release $TAG exists for $SHA"
 
       - name: Stop the backend
         if: always()
