@@ -242,3 +242,28 @@ That is the guard working. The alternative it replaced was shipping a tree whose
 backend could not read, which starts uvicorn with whatever environment the caller happened to hold
 and says nothing about it. Fix the sudoers rule; do not remove the guard. A rebuilt box is where
 this bites first, because its sudoers file is written by hand.
+
+## 8. A check that runs before the thing it checks exists
+
+The preflight's **static** phase asserts that no release other than the current colour is bound to
+anything but loopback. That check is real, it runs, and it cannot catch the defect it is named for:
+**the new colour does not exist yet when the static phase runs.** On 2026-12-20 a front came up on
+`0.0.0.0` because its eco carried no `HOSTNAME` - reachable without Caddy, with no TLS, no headers
+and no `/api` routing - and it passed a phase whose whole purpose was to catch exactly that.
+
+The tree carried the check and the box carried the fix, because the person who hit the defect
+added a `check_loopback` call to the **post-start** phase, where the new colour is up and Caddy has
+not moved. That call existed only in the box's copy of `mv-preflight-flip.sh`; installing the
+tree's copy over it on 2026-12-25 deleted it, and nothing announced the loss.
+
+`check_loopback` now lives in `deploy/host/loopback-guard.sh`, sourced by the preflight, called
+twice in post-start (new front, new backend), and runnable on its own as
+`mv-preflight-flip.sh loopback <port> <what>`. `deploy/host/test-loopback-guard.sh` drives it with
+a fake `ss` and pins five cases, including the one that matters most: **a port with nothing
+listening is refused, not passed.** A guard that treats "nothing there" as "nothing wrong" is the
+shape that passes on the day the box is broken.
+
+THE RULE FOR WHOEVER WRITES THE NEXT PHASE: "the check exists" and "the check runs when the
+condition can occur" are two different claims, and this repository has already shipped the first
+without the second. Put a check in the phase where its subject is true, and if the subject only
+becomes true later, that is the phase it belongs in.
