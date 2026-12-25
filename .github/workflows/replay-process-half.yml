@@ -35,8 +35,12 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 25
     env:
-      ART_SHA: dd05420db4c15cffd1abdb229e7606616fbd9291
-      ART_TAG: artifact-dd05420d
+      # f1a84cf7, because it is the newest artefact that IS published and whose code replays the
+      # erasure ledger (3 occurrences). dd05420d, used before this, has 0 and cannot pass STEP G:
+      # that refusal is the point of the step, and it is recorded in the runbook.
+      ART_SHA: f1a84cf70e6d91d750d3851cd2c05f75d9bade54
+      ART_TAG: artifact-f1a84cf70e6d
+      ART_S8: f1a84cf7
     steps:
       - uses: actions/checkout@v4
 
@@ -174,13 +178,13 @@ jobs:
           curl -fsSL -o "release-$ART_SHA.tar.gz.sha256" \
             "https://github.com/${{ github.repository }}/releases/download/$ART_TAG/release-$ART_SHA.tar.gz.sha256"
           sha256sum -c "release-$ART_SHA.tar.gz.sha256"
-          mkdir -p release-dd05420d
-          tar -xzf "release-$ART_SHA.tar.gz" -C release-dd05420d --strip-components=1
-          test -s release-dd05420d/BUILD_ID
-          cat release-dd05420d/BUILD_ID release-dd05420d/BUILD_SHA
+          mkdir -p release-$ART_S8
+          tar -xzf "release-$ART_SHA.tar.gz" -C release-$ART_S8 --strip-components=1
+          test -s release-$ART_S8/BUILD_ID
+          cat release-$ART_S8/BUILD_ID release-$ART_S8/BUILD_SHA
           python3 -m venv venv
           ./venv/bin/pip install -q --upgrade pip
-          ./venv/bin/pip install -q -r release-dd05420d/backend/requirements.txt
+          ./venv/bin/pip install -q -r release-$ART_S8/backend/requirements.txt
           ./venv/bin/python -c 'import fastapi, uvicorn; print("deps ok", fastapi.__version__, uvicorn.__version__)'
 
       - name: STEP D2 - name every durable store the release itself reads, so the production gate can pass
@@ -189,7 +193,7 @@ jobs:
           python3 - <<'PY'
           import os, re
           R = os.environ['R']
-          rel = R + '/release-dd05420d/backend'
+          rel = R + '/release-' + os.environ['ART_S8'] + '/backend'
           names = set()
           # Read the resolvers, not a naming convention: a store is named on the line that assigns
           # a FILE/DIR/PATH/LOG/STATE/CSV constant, through getenv() or os.environ.get(). cms.py uses
@@ -234,8 +238,8 @@ jobs:
                     'MONEY_AUDIT', 'PAYPRO', 'PUBLISH_LOG', 'REFERRAL_FILE', 'REF_PARTNERS_CSV',
                     'REF_PARTNERS_FILE', 'RETENTION_LOG', 'SMART12', 'SPOTLIGHT', 'VENDOR_STATE',
                     'WA_STATE', 'WEEKLY_SHOWCASE']
-          RELEASE_SIDE = {'STANDALONE_DIR': '', 'RELEASE_DIR': '/release-dd05420d',
-                          'PREVIEW_DIR': '/release-dd05420d'}
+          RELEASE_SIDE = {'STANDALONE_DIR': '', 'RELEASE_DIR': '/release-' + os.environ['ART_S8'],
+                          'PREVIEW_DIR': '/release-' + os.environ['ART_S8']}
           for tail in FAMILY:
               names.add('MANA_VIVAHA_' + tail)
           # Not in a MANA_VIVAHA_ family and not on an assignment line: the gate reads these from
@@ -272,10 +276,10 @@ jobs:
         run: |
           set -euo pipefail
           npm install -g pm2 >/dev/null 2>&1
-          BACK="$R/manavivaha-back-dd05420d"; FRONT="$R/manavivaha-front-dd05420d"
+          BACK="$R/manavivaha-back-$ART_S8"; FRONT="$R/manavivaha-front-$ART_S8"
           mkdir -p "$BACK" "$FRONT"
-          cp -a "$R/release-dd05420d/." "$FRONT/"
-          cp -a "$R/release-dd05420d/backend" "$BACK/backend"
+          cp -a "$R/release-$ART_S8/." "$FRONT/"
+          cp -a "$R/release-$ART_S8/backend" "$BACK/backend"
           install -m 600 "$R/run-api.env" "$BACK/run-api.env"
           # The per-release launcher, byte for byte the shape build-release.sh writes
           # (deploy/build/build-release.sh:299-311). The operator's shell never sources the file;
@@ -365,7 +369,7 @@ jobs:
       - name: STEP F2 - the guard has teeth, proved on the same values written unquoted
         run: |
           set -euo pipefail
-          BACK="$R/manavivaha-back-dd05420d"
+          BACK="$R/manavivaha-back-$ART_S8"
           cp "$R/run-api.env.unquoted" "$BACK/run-api.env"
           chmod 600 "$BACK/run-api.env"
           pm2 restart mv-back >/dev/null
@@ -449,7 +453,7 @@ jobs:
           echo "=== /healthz (front)"; curl -sS --max-time 20 http://127.0.0.1:3401/healthz | tee /tmp/healthz.json; echo
           python3 -c "import json;d=json.load(open('/tmp/healthz.json'));assert d.get('service')=='manavivaha-web',d;print('FRONT OK')"
           echo "=== / (front)"; curl -s -o /dev/null -w 'code=%{http_code} bytes=%{size_download}\n' --max-time 30 http://127.0.0.1:3401/
-          BACK="$R/manavivaha-back-dd05420d"
+          BACK="$R/manavivaha-back-$ART_S8"
           echo "=== the last 30 lines of the backend's own log, unfiltered"
           pm2 logs mv-back --lines 30 --nostream 2>/dev/null | tail -30 || true
           echo "=== the boot's own erasure-replay line, which is the only thing that says it ran"
@@ -468,6 +472,8 @@ jobs:
           echo "    the file is only durable when the process flushes on shutdown. Reading the file with"
           echo "    the app still running reports the store as it was BEFORE the replay."
           pm2 stop mv-back >/dev/null; sleep 4; pm2 list
+          echo "=== which artefact this run restores, and whether its code replays the ledger"
+          echo "artefact: tag=$ART_TAG sha=$ART_SHA (BUILD_ID $(cat "$R/release-$ART_S8/BUILD_ID"))"
           echo "=== does the code being restored replay the ledger at all?"
           REPLAYS=$(grep -c 'ERASURE_LEDGER.replay' "$BACK/backend/main.py" || true); export REPLAYS
           echo "ERASURE_LEDGER.replay occurrences in the artefact's main.py: $REPLAYS"
@@ -483,8 +489,8 @@ jobs:
               print("  this artefact predates the erasure ledger entirely - main.py has no")
               print("  ERASURE_LEDGER.replay at all - so a restore of it brings every erased member")
               print("  back, and the site comes up green with them in it. The ledger file is carried")
-              print("  by hand at STEP C and nothing reads it. Measured: artefact dd05420d has 0")
-              print("  occurrences, live 7c789abd has 3.")
+              print("  by hand at STEP C and nothing reads it. Measured: dd05420d has 0 occurrences,")
+              print("  7c789abd and f1a84cf7 have 3 each.")
               raise SystemExit("the erased member is present because the release has no replay")
           assert 'TSAP90002' not in ids, "the erasure ledger was not replayed"
           assert 'TSAP90001' in ids, "the living member was removed"

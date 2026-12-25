@@ -961,6 +961,15 @@ to the phone-keyed and name-keyed traces, and then reports a clean store.
 | spotlight placements, referral payouts, success stories, ecosystem records, contact tokens | `tsap_id` | Yes |
 | media: photos, cards, voice, jathakam | **`tsap_id` in the filename** | Yes, but they are files outside the store, and nothing in the store read-back would show them |
 
+**Which of the two you are reading matters.** This table describes a **by-hand replay from the ledger
+file**, which knows one key. The **live routine** is not limited the same way: `_erase_account_now`
+holds the phone at erase time, because it reads it from the profile row before blanking it, and reaches
+every phone-keyed row with it. Measured by the erasure lane on 2026-12-25 with a planted member across
+every store the routine touches, and searched for the exact phone and name in every artefact: **the
+phone survives nowhere except the payment record, and the name survives in one place - a support ticket
+that blanks `member_name` and keeps the member's own words.** So the replay's gap is not the routine's
+gap, and an operator must not read this table as an accusation against the running code.
+
 **The verdict, as a list rather than a caveat:** a by-hand replay can clear the id-keyed stores and the
 id-named media files. It **cannot** clear `otps`, `verified_phones`, the phone-keyed half of the SQL
 artifacts, or a referrer's snapshot of the member's name - and if it removes profile rows first, it
