@@ -11,6 +11,12 @@
 # ours, so none of those can be proved on it.
 #
 # No production data: the archive is built in-job from invented members. The repository is public.
+#
+# What the production gates taught this file, one refusal per run: CORS_ORIGINS must name the live
+# origins; every durable store must be named in the env, and the names come from the resolvers
+# (cms.py uses MANA_VIVAHA_CMS_FILE, wa_pool.py uses WA_INSTANCE_STATE) rather than from a
+# convention; and CONTROL_AUDIT_FILE, VENDOR_POSTER_DIR and REFERRAL_POSTER_DIR are read from
+# main.py's own tuple list, where no walk over assignment lines can see them.
 name: replay-process-half
 
 on:
