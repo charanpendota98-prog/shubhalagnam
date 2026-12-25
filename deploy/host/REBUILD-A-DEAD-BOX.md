@@ -994,49 +994,98 @@ export PM2_HOME=/home/manavivaha/.pm2
 export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
 ```
 
-**Do not source the dump until you know it cannot run anything, and do not source it with
-`set -u`.** A value containing `$` is normal in this file - `CONTROL_ACCOUNTS_JSON` carries a
-`pbkdf2_sha256$600000$<salt>$<hex>` hash, and any secret may contain one - so a shell running
-with `nounset` aborts on the first `$6: unbound variable` before pm2 is ever reached. Measured
-on 2026-12-25 on a runner: the documented `set -a; . run-api.env; set +a` failed exactly that
-way. The block below disables nounset around the source and restores it afterwards. `run-api.env` is a pm2 process
-dump, and sourcing a file executes whatever is in it, including a `PATH=` that would hide `pm2`
-and `node` for the rest of the session:
+**Do not source this file in your own shell. The release's own launcher sources it, inside the
+process pm2 starts, and that is the only place the box has ever done it.** `build-release.sh`
+writes a per-release `run-api.sh` that does `set -a; . run-api.env; set +a; cd; exec uvicorn`
+(`deploy/build/build-release.sh:299-311`), and the flip relies on exactly that: "the per-release
+launcher sources its own run-api.env AFTER pm2 sets the eco environment, so the FILE wins"
+(`deploy/host/mv-flip.sh:561`). An operator who sources it by hand is doing something the box never
+does, in a shell that is not the one the app runs in.
+
+Two measurements from 2026-12-25, on a runner, of the `set -a; . run-api.env; set +a` line this
+document used to prescribe:
+
+- under `set -u` it aborts before pm2 is reached: `run-api.env: line 13: $6: unbound variable`,
+  because `CONTROL_ACCOUNTS_JSON` carries a `pbkdf2_sha256$600000$<salt>$<hex>` hash;
+- without `set -u` it does not abort, and that is worse. `$600000` expands as `$6` plus `00000`,
+  so the hash becomes `pbkdf2_sha25600000...`, and a JSON value containing spaces collapses to its
+  first word: `[{username:`. Measured on the same file, the value arrives in the process as 138
+  bytes where the file holds 174. `control_auth._accounts()` then gets unparseable JSON, returns
+  `{}`, and **fails closed**: the site is up, `/healthz` is green, and no owner can log in.
+
+So the file must be quoted before anything sources it. This rewrites every value single-quoted,
+keeping whatever `export ` prefix the line had, and saves the original beside it:
+
+```sh
+python3 - "$BACK/run-api.env" <<'QUOTEENV'
+import os, re, shutil, sys
+p = sys.argv[1]
+shutil.copy2(p, p + ".orig")
+out, changed = [], 0
+for raw in open(p, encoding='utf-8', errors='replace'):
+    line = raw.rstrip("\n")
+    m = re.match(r'^(\s*(?:export\s+)?)([A-Za-z_][A-Za-z0-9_]*)=(.*)$', line)
+    if not m:
+        out.append(line)
+        continue
+    lead, k, v = m.group(1), m.group(2), m.group(3)
+    if len(v) >= 2 and v[0] == v[-1] and v[0] in "'\"":
+        v = v[1:-1]
+    q = "'" + v.replace("'", "'\\''") + "'"
+    if q != m.group(3):
+        changed += 1
+    out.append("%s%s=%s" % (lead, k, q))
+tmp = p + ".new"
+open(tmp, "w", encoding='utf-8').write("\n".join(out) + "\n")
+os.chmod(tmp, 0o600)
+os.replace(tmp, p)
+print("quoted %d values in %s (original kept at %s.orig)" % (changed, p, p))
+QUOTEENV
+```
+
+Then a check that the file holds nothing but assignments, because a launcher that sources a file
+runs whatever is in it, including a `PATH=` that would hide `pm2` and `node` for that process:
 
 ```sh
 if grep -nEv '^[[:space:]]*(#|$|(export[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*=)' "$BACK/run-api.env"; then
   echo "REFUSED: the lines above are not KEY=value; sourcing them would run them"; exit 1
 fi
-set +u; set -a; . "$BACK/run-api.env"; set +a; set -u
-export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin    # in case the dump carried its own
-export PM2_HOME=/home/manavivaha/.pm2                       # same reason
+export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+export PM2_HOME=/home/manavivaha/.pm2
 command -v pm2 node python3                                 # three paths, not "not found"
 ```
 
-Then the backend, in the foreground first, so a boot failure is readable rather than a red
-status in `pm2 list`:
+Write the launcher and run it in the foreground once, so a boot failure is readable rather than a
+red status in `pm2 list`:
 
 ```sh
-cd "$BACK"
-"$R/venv/bin/python" -m uvicorn backend.main:app \
-  --app-dir "$BACK/backend" --host 127.0.0.1 --port 8401 --no-access-log
+cat > "$BACK/run-api.sh" <<LAUNCHER
+#!/bin/bash
+set -a
+. $BACK/run-api.env
+set +a
+cd $BACK || exit 1
+exec $R/venv/bin/python -m uvicorn backend.main:app \\
+  --app-dir $BACK/backend --host 127.0.0.1 --port 8401 \\
+  --no-access-log
+LAUNCHER
+chmod 755 "$BACK/run-api.sh"
+"$BACK/run-api.sh"
 ```
 
-**The `cd` is load-bearing, not tidiness.** The release ships a flat `backend/` directory:
-`main.py`, `ads.py` and the rest sit at its top, so `backend.main` only resolves when the working
-directory is the release root, which is its parent. That is why the launcher in the backend
-directory does its own `cd $BACK` before the exec, and why the lines below start from there. `--app-dir` on its own is not enough, and the
-failure is `ModuleNotFoundError: No module named 'backend'`. The live box works because pm2's
-`cwd` is the release directory, and nothing else in this repository says so. Run those four
-lines as one block, starting from the `cd`.
+**The `cd $BACK` in the launcher is load-bearing, not tidiness.** The release ships a flat
+`backend/` directory: `main.py`, `ads.py` and the rest sit at its top, so `backend.main` only
+resolves when the working directory is the release root, which is its parent. `--app-dir` on its
+own is not enough, and the failure is `ModuleNotFoundError: No module named 'backend'`. The live
+box works because pm2's `cwd` is the release directory, and nothing else in this repository says
+so.
 
 A good boot prints `[REFERRAL] N users ki unique codes ready`, the `[QUEUE]` line, and
-`Application startup complete`. Stop it with Ctrl-C and start both processes under pm2:
+`Application startup complete`. Stop it with Ctrl-C, then start both processes under pm2 - the
+backend through the launcher, which is what the box does:
 
 ```sh
-cd "$BACK" && pm2 start "$R/venv/bin/python" --name mv-back --interpreter none -- \
-  -m uvicorn backend.main:app --app-dir "$BACK/backend" \
-  --host 127.0.0.1 --port 8401 --no-access-log
+cd "$BACK" && pm2 start "$BACK/run-api.sh" --name mv-back
 
 cd "$FRONT" && PORT=3401 NODE_ENV=production HOSTNAME=127.0.0.1 \
   BACKEND_URL=http://127.0.0.1:8401 pm2 start server.js --name mv-front
@@ -1044,9 +1093,50 @@ cd "$FRONT" && PORT=3401 NODE_ENV=production HOSTNAME=127.0.0.1 \
 pm2 save
 ```
 
-`--interpreter none` is not optional: without it pm2 runs the file with node, because a binary
-with no extension looks like a script, and you get a node error about a syntax error in a file
-that is not javascript.
+Then prove the environment arrived intact. This reads the running process's own `/proc` and
+compares it with the file, by length and sha256 - never printing a secret:
+
+```sh
+BACKPID=$(pm2 pid mv-back | tr -d '[:space:]')
+python3 - "$BACK/run-api.env" "/proc/$BACKPID/environ" <<'ENVGUARD'
+import hashlib, json, re, sys
+def parse(path):
+    out = {}
+    for raw in open(path, encoding='utf-8', errors='replace'):
+        m = re.match(r'^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$', raw.rstrip("\n"))
+        if not m:
+            continue
+        v = m.group(2)
+        if len(v) >= 2 and v[0] == v[-1] and v[0] in "'\"":
+            v = v[1:-1]
+        out[m.group(1)] = v
+    return out
+want = parse(sys.argv[1])
+have = {}
+for item in open(sys.argv[2], 'rb').read().split(b'\0'):
+    if b'=' in item:
+        k, v = item.split(b'=', 1)
+        have[k.decode()] = v.decode('utf-8', 'replace')
+def h(s):
+    return hashlib.sha256(s.encode()).hexdigest()[:12] if s else '<absent>'
+bad = []
+for k in ('CONTROL_ACCOUNTS_JSON', 'TSAP_AUTH_SECRET', 'ADMIN_KEY'):
+    if k not in want:
+        continue
+    if want[k] != have.get(k):
+        bad.append(k)
+    print('  %-22s file %d bytes sha %s | process %d bytes sha %s'
+          % (k, len(want[k]), h(want[k]), len(have.get(k, '')), h(have.get(k))))
+if bad:
+    print('REFUSED: the launcher handed the app a different value for %s.' % ', '.join(bad))
+    sys.exit(1)
+json.loads(have['CONTROL_ACCOUNTS_JSON'])
+print('ENV INTACT: CONTROL_ACCOUNTS_JSON reached the process byte-identical to the file and parses')
+ENVGUARD
+```
+
+A mismatch here is a refusal, not a warning. The process will look healthy and the owner login will
+be dead, which is the one failure a rebuild must not hand back.
 
 **`BACKEND_URL` on the front line is not optional either, and this document used to say the
 opposite.** The Next build bakes an API proxy into `.next/routes-manifest.json` with a hard-coded

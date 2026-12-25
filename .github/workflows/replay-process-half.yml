@@ -106,31 +106,48 @@ jobs:
           salt = secrets.token_hex(16)
           h = hashlib.pbkdf2_hmac('sha256', b'replay-owner-password', bytes.fromhex(salt), 600000)
           control = json.dumps({"owner": {"username": "replay-owner",
-                   "password_hash": "pbkdf2_sha256$600000$%s$%s" % (salt, h.hex())}})
-          out = []
+                   "password_hash": "pbkdf2_sha256$600000$%s$%s" % (salt, h.hex())}},
+                   separators=(',', ':'))
+          rows = []
           for line in open(src):
               line = line.rstrip('\n')
-              if line.startswith('MANA_VIVAHA_PERSISTENT_ROOT='):
-                  line = 'MANA_VIVAHA_PERSISTENT_ROOT=' + R + '/restored/data'
-              elif line.startswith('MANA_VIVAHA_STATE_DIR='):
-                  line = 'MANA_VIVAHA_STATE_DIR=' + R + '/restored/data/state'
-              elif line.startswith('TSAP_DB_FILE='):
-                  line = 'TSAP_DB_FILE=' + R + '/restored/data/state/data_db.json'
-              elif line.startswith('TSAP_TOKEN_VERSIONS_FILE='):
-                  line = 'TSAP_TOKEN_VERSIONS_FILE=' + R + '/restored/data/state/token_versions.json'
-              elif line.startswith('MANA_VIVAHA_MEDIA_DIR='):
-                  line = 'MANA_VIVAHA_MEDIA_DIR=' + R + '/restored/data/media'
-              elif line.startswith('VENDOR_POSTER_DIR='):
-                  line = 'VENDOR_POSTER_DIR=' + R + '/restored/data/posters'
-              elif line.startswith('CONTROL_ACCOUNTS_JSON='):
-                  line = 'CONTROL_ACCOUNTS_JSON=' + control
-              elif line.startswith('RELEASE_ID='):
-                  line = 'RELEASE_ID=' + os.environ['ART_SHA']
-              out.append(line)
-          open(R + '/run-api.env', 'w').write('\n'.join(out) + '\n')
-          print('\n'.join(l.split('=')[0] for l in out))
+              m = None
+              for k in ('MANA_VIVAHA_PERSISTENT_ROOT', 'MANA_VIVAHA_STATE_DIR', 'TSAP_DB_FILE',
+                        'TSAP_TOKEN_VERSIONS_FILE', 'MANA_VIVAHA_MEDIA_DIR', 'VENDOR_POSTER_DIR',
+                        'CONTROL_ACCOUNTS_JSON', 'RELEASE_ID'):
+                  if line.startswith(k + '=') or line.startswith('export ' + k + '='):
+                      m = k
+              if m is None:
+                  if '=' in line:
+                      k, v = line.split('=', 1)
+                      rows.append((k, v))
+                  continue
+              prefix = 'export ' if line.startswith('export ') else ''
+              new = {
+                  'MANA_VIVAHA_PERSISTENT_ROOT': R + '/restored/data',
+                  'MANA_VIVAHA_STATE_DIR': R + '/restored/data/state',
+                  'TSAP_DB_FILE': R + '/restored/data/state/data_db.json',
+                  'TSAP_TOKEN_VERSIONS_FILE': R + '/restored/data/state/token_versions.json',
+                  'MANA_VIVAHA_MEDIA_DIR': R + '/restored/data/media',
+                  'VENDOR_POSTER_DIR': R + '/restored/data/posters',
+                  'CONTROL_ACCOUNTS_JSON': control,
+                  'RELEASE_ID': os.environ['ART_SHA'],
+              }[m]
+              rows.append((prefix + m, new))
+          def quote(v):
+              return "'" + v.replace("'", "'\\''") + "'"
+          # the file as an operator who knows the hazard writes it: every value single-quoted
+          open(R + '/run-api.env', 'w').write(
+              ''.join('%s=%s\n' % (k, quote(v)) for k, v in rows))
+          # the same file written the way it is easy to write it: bare values. Compact JSON, so it
+          # does not fail loudly - it mangles the hash and control_auth fails closed.
+          open(R + '/run-api.env.unquoted', 'w').write(
+              ''.join('%s=%s\n' % (k, v) for k, v in rows))
+          print('wrote %d keys, quoted and unquoted' % len(rows))
+          print('CONTROL_ACCOUNTS_JSON carries a pbkdf2 hash of length',
+                len([v for k, v in rows if k.endswith('CONTROL_ACCOUNTS_JSON')][0]))
           PY
-          chmod 600 "$R/run-api.env"
+          chmod 600 "$R/run-api.env" "$R/run-api.env.unquoted"
           grep -c "^RELEASE_ID=$ART_SHA$" "$R/run-api.env"
 
       - name: STEP E - the venv from the artefact's own requirements
@@ -151,7 +168,7 @@ jobs:
           ./venv/bin/pip install -q -r release-dd05420d/backend/requirements.txt
           ./venv/bin/python -c 'import fastapi, uvicorn; print("deps ok", fastapi.__version__, uvicorn.__version__)'
 
-      - name: STEP F - start both processes under pm2, from the artefact
+      - name: STEP F - start the backend through its own launcher, as the box does, and prove the env arrived intact
         run: |
           set -euo pipefail
           npm install -g pm2 >/dev/null 2>&1
@@ -160,12 +177,66 @@ jobs:
           cp -a "$R/release-dd05420d/." "$FRONT/"
           cp -a "$R/release-dd05420d/backend" "$BACK/backend"
           install -m 600 "$R/run-api.env" "$BACK/run-api.env"
+          # The per-release launcher, byte for byte the shape build-release.sh writes
+          # (deploy/build/build-release.sh:299-311). The operator's shell never sources the file;
+          # the child pm2 starts does, and the file wins over the eco env (mv-flip.sh:561).
+          cat > "$BACK/run-api.sh" <<LAUNCHER
+          #!/bin/bash
+          set -a
+          . $BACK/run-api.env
+          set +a
+          cd $BACK || exit 1
+          exec $R/venv/bin/python -m uvicorn backend.main:app \\
+            --app-dir $BACK/backend --host 127.0.0.1 --port 8401 \\
+            --no-access-log
+          LAUNCHER
+          chmod 755 "$BACK/run-api.sh"
+          head -3 "$BACK/run-api.sh"
           cd "$BACK"
-          # A value containing $ is normal here (a pbkdf2 hash does), so sourcing under
-          # `set -u` aborts on the first $6: disable nounset for the source, then restore it.
-          set +u; set -a; . "$BACK/run-api.env"; set +a; set -u
-          pm2 start "$R/venv/bin/python" --name mv-back --interpreter none -- \
-            -m uvicorn backend.main:app --app-dir "$BACK/backend" --host 127.0.0.1 --port 8401 --no-access-log
+          pm2 start "$BACK/run-api.sh" --name mv-back
+          sleep 12
+          cat > "$R/envguard.py" <<'PY'
+          import hashlib, json, re, sys
+          envp, procp = sys.argv[1], sys.argv[2]
+          def parse(path):
+              out = {}
+              for raw in open(path, encoding='utf-8', errors='replace'):
+                  m = re.match(r'^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$', raw.rstrip('\n'))
+                  if not m:
+                      continue
+                  v = m.group(2)
+                  if len(v) >= 2 and v[0] == v[-1] and v[0] in "'\"":
+                      v = v[1:-1]
+                  out[m.group(1)] = v
+              return out
+          want = parse(envp)
+          have = {}
+          for item in open(procp, 'rb').read().split(b'\0'):
+              if b'=' in item:
+                  k, v = item.split(b'=', 1)
+                  have[k.decode()] = v.decode('utf-8', 'replace')
+          def h(s):
+              return hashlib.sha256(s.encode()).hexdigest()[:12] if s else '<absent>'
+          bad = []
+          for k in ('CONTROL_ACCOUNTS_JSON', 'TSAP_AUTH_SECRET', 'ADMIN_KEY'):
+              if k not in want:
+                  continue
+              if want[k] != have.get(k):
+                  bad.append(k)
+              print('  %-22s file %d bytes sha %s | process %d bytes sha %s'
+                    % (k, len(want[k]), h(want[k]), len(have.get(k, '')), h(have.get(k))))
+          if bad:
+              print('REFUSED: the launcher handed the app a different value for %s.' % ', '.join(bad))
+              print('A pbkdf2 hash loses its $600000$ section to shell expansion, and a JSON value with')
+              print('spaces collapses to its first word. control_auth then fails closed: the box comes')
+              print('up green with no owner login. Quote the values in run-api.env and restart.')
+              sys.exit(1)
+          json.loads(have['CONTROL_ACCOUNTS_JSON'])
+          print('ENV INTACT: CONTROL_ACCOUNTS_JSON reached the process byte-identical to the file and parses')
+          PY
+          BACKPID=$(pm2 pid mv-back | tr -d '[:space:]')
+          echo "backend pid $BACKPID"
+          python3 "$R/envguard.py" "$BACK/run-api.env" "/proc/$BACKPID/environ"
           cd "$FRONT"
           PORT=3401 NODE_ENV=production HOSTNAME=127.0.0.1 BACKEND_URL=http://127.0.0.1:8401 \
             pm2 start server.js --name mv-front
@@ -173,6 +244,31 @@ jobs:
           sleep 20
           pm2 list
           pm2 logs mv-back --lines 60 --nostream || true
+
+      - name: STEP F2 - the guard has teeth, proved on the same values written unquoted
+        run: |
+          set -euo pipefail
+          BACK="$R/manavivaha-back-dd05420d"
+          cp "$R/run-api.env.unquoted" "$BACK/run-api.env"
+          chmod 600 "$BACK/run-api.env"
+          pm2 restart mv-back >/dev/null
+          sleep 12
+          BACKPID=$(pm2 pid mv-back | tr -d '[:space:]')
+          echo "backend pid $BACKPID on the unquoted env"
+          set +e
+          python3 "$R/envguard.py" "$BACK/run-api.env" "/proc/$BACKPID/environ"
+          rc=$?
+          set -e
+          echo "guard exit code on the unquoted env: $rc"
+          test "$rc" -eq 1 || { echo "the guard did not refuse a mangled env (rc=$rc); it has no teeth"; exit 1; }
+          echo "NEGATIVE CONTROL OK: the unquoted env boots without an error, and the guard catches the mangled value"
+          cp "$R/run-api.env" "$BACK/run-api.env"
+          chmod 600 "$BACK/run-api.env"
+          pm2 restart mv-back >/dev/null
+          sleep 12
+          BACKPID=$(pm2 pid mv-back | tr -d '[:space:]')
+          python3 "$R/envguard.py" "$BACK/run-api.env" "/proc/$BACKPID/environ"
+          echo "restored to the quoted env, guard green again"
 
       - name: STEP G - prove it, and say what is not proved
         run: |
