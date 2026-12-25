@@ -1009,6 +1009,12 @@ print("erased ids in the ledger:", sorted(ids))
 # nowhere but the profile row. Read them BEFORE anything is touched, or the replay destroys its
 # own pointers and reports a clean store.
 phones, names = {}, {}
+erased_at_by_id = {}
+for line in open(ledger_path):
+    if line.strip():
+        _row = json.loads(line)
+        if not _row.get("aborted"):
+            erased_at_by_id[str(_row.get("tsap_id") or "").strip().upper()] = str(_row.get("erased_at") or "")
 for row in store.get("users", []):
     if isinstance(row, dict) and str(row.get("tsap_id") or "").strip().upper() in ids:
         tid = str(row["tsap_id"]).strip().upper()
@@ -1032,17 +1038,31 @@ if isinstance(vphones, list):
         removed["verified_phones"] = len(vphones) - len(keep)
         store["verified_phones"] = keep
 
-# 2. every id-keyed row, blanked rather than deleted: the real erasure keeps the record
+# 2. the profile row and every other id-keyed row, BLANKED and not deleted. That is what the routine
+#    does: blank_profile keeps the identity and the lifecycle fields and removes the person. It also
+#    keeps created_at, which matters here - a later boot replay refuses a row it cannot date, because
+#    an undateable row may be a REISSUED id, so a hand-cleared row would be flagged as a conflict for
+#    ever and a row relabelled with another member's id is worse than the leak it tried to fix.
+KEEP = {"tsap_id", "created_at", "deleted_at", "deletion_reason", "status", "account_status",
+        "is_active", "is_approved", "approved", "erasure_state", "erasure_requested_at",
+        "erasure_due_at", "erased_at"}
+def blank(row, tid):
+    for k in [k for k in list(row) if k not in KEEP]:
+        row.pop(k, None)
+    row.update({"status": "deleted", "account_status": "erased", "is_active": False,
+                "is_approved": False, "approved": False, "erasure_state": "erased",
+                "erased_at": erased_at_by_id.get(tid) or "", "erased_by_hand": True})
+
 for key, value in list(store.items()):
     if key in ("otps", "verified_phones") or not isinstance(value, list):
         continue
     n = 0
     for row in value:
-        if isinstance(row, dict) and str(row.get("tsap_id") or "").strip().upper() in ids:
-            row.clear()
-            row["tsap_id"] = next(iter([t for t in ids if t]), "")
-            row["erased_by_hand"] = True
-            n += 1
+        if isinstance(row, dict):
+            tid = str(row.get("tsap_id") or "").strip().upper()
+            if tid in ids:
+                blank(row, tid)
+                n += 1
     if n:
         removed[key] = n
 
@@ -1057,30 +1077,47 @@ for id in $(python3 -c "import json,sys;[print(json.loads(l)['tsap_id']) for l i
 done
 ```
 
-**Prove it by counting, with the process stopped:** every id prints `0`. Then start the backend and
-read the store again after stopping it, because a running app reports the store as it was before its
-own boot - see the section above. A non-zero count is a rebuild that brought an erased member back,
-and the only honest answer at that point is to say so and stop.
+**Prove it by shape, not by counting.** Counting the erased id is not a test: the row keeps its id by
+design, so the count is 1 before the replay and 1 after it. The test is the row's shape - present,
+`account_status` `erased`, `erasure_state` `erased`, `status` `deleted`, `erased_at` set, and no
+`full_name`, `phone`, `email` or `password_hash` - plus the two literals absent from the file as
+bytes. Anything else is a rebuild that brought an erased member back, and the only honest answer at
+that point is to say so and stop.
 
 ## Reading the store after a boot: stop the process first
 
-A boot-time erasure replay changes the store **in memory**; the file is only durable when the process
-flushes, which is on a clean shutdown. Measured on 2026-12-25 on a runner: the backend answered
-`/api/health` with the right release, the front served 200 with 200KB, and the store file still held
-the member the ledger had erased, because the app had not flushed yet.
-
-So when you verify a rebuild by reading `data_db.json`:
+Stop the process before you read the store, so you are reading a settled file rather than one a
+running app is rewriting.
 
 ```sh
 pm2 logs "$BACK_APP" --lines 400 --nostream | grep -a 'ERASURE-LEDGER' | tail -5
 pm2 stop "$BACK_APP" && sleep 4
 python3 - "$R/restored/data/state/data_db.json" <<'CHK'
 import json, sys
-d = json.load(open(sys.argv[1]))
-print("users:", sorted(u.get("tsap_id") for u in d["users"]))
+raw = open(sys.argv[1], "rb").read()
+d = json.loads(raw)
+for u in d["users"]:
+    print(u.get("tsap_id"), u.get("account_status"), u.get("erasure_state"),
+          "person:", [k for k in ("full_name", "phone", "email", "password_hash") if k in u])
+print("literals still present:", [l for l in (b"Replay Erased", b"9000000102") if l in raw])
 CHK
 pm2 start "$BACK_APP"
 ```
+
+**Measured, run 51765750002 on 2026-12-25, artefact `f1a84cf7`:** after a clean `pm2 stop`, the store
+file held both rows and the erased one read `account_status=erased status=deleted
+erased_at=2026-12-25T09:51:25` with `full_name`, `phone`, `email` and `password_hash` gone, its keys
+down to `tsap_id`, `created_at`, `status`, `account_status`, `is_active`, `is_approved`, `approved`,
+`erasure_state`, `erased_at` and `referral_stats`; the living member kept its name and phone; neither
+`Replay Erased` nor `9000000102` appeared anywhere in the file. The routine persists the blanked row
+itself - `_persist_core_state()` runs before a single media file is unlinked - so the erasure is on
+disk as soon as the replay runs, not at shutdown.
+
+**Correction to an earlier version of this section.** It said the erasure lived in memory until a
+shutdown flush, and explained a store that still held the member that way. The artefact measured then
+was `dd05420d`, which has **no replay at all** (`ERASURE_LEDGER.replay` occurs 0 times): nothing was
+ever in memory to flush. The cause was the artefact, not the flush, and the fix is the artefact rule
+above, not a longer wait.
 
 The `[ERASURE-LEDGER] ... (entries=N replayed=N absent=N conflicts=N failed=N)` line is the only
 thing that says the replay ran, and it prints a zero rather than staying silent. A store read while
