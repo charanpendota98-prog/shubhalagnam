@@ -74,7 +74,7 @@ jobs:
       # before it asserts anything.
       APP_ENV: "test"
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # The release path's own guards, run here because this job works from the repository root and
       # is a required leg. Both need nothing but bash and a temporary directory: one builds a
       # release tree and changes one permission at a time, the other generates the launcher the
@@ -86,7 +86,7 @@ jobs:
         run: bash deploy/build/test-launcher-env-guard.sh
       - name: The backend port is carried forward, never defaulted
         run: bash deploy/build/test-release-port-guard.sh
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.11"
           cache: pip
@@ -218,7 +218,7 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Two commits, not one: the copy-pins gate below takes HEAD^ as its base on a
           # push to main, and a depth-1 checkout has no parent to diff against. A pull
@@ -226,7 +226,7 @@ jobs:
           # history between the branches; that cost is paid by the step that needs it
           # rather than by every job in the workflow.
           fetch-depth: 2
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
           cache: npm
@@ -384,8 +384,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
           cache: npm
@@ -539,7 +539,7 @@ jobs:
         # below so the aggregate job does not download four hundred megabytes to read four
         # numbers. Missing here is an error: it means the run produced no report at all.
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: browser-qa-${{ github.sha }}-shard-${{ matrix.shard }}-report
           path: frontend/artifacts/visual-results.json
@@ -547,7 +547,7 @@ jobs:
           retention-days: 3
       - name: Upload shard diagnostics
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: browser-qa-${{ github.sha }}-shard-${{ matrix.shard }}
           path: frontend/artifacts
@@ -565,8 +565,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
           cache: npm
@@ -628,7 +628,7 @@ jobs:
           PY
       - name: Upload accessibility diagnostics
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: browser-qa-${{ github.sha }}-axe
           path: frontend/artifacts
@@ -648,8 +648,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
           cache: npm
@@ -666,7 +666,7 @@ jobs:
         # only. A non-run action resolves its path against the workspace root, so the target
         # is named in full here: the check below runs in frontend/ and reads shard-reports
         # from there. Naming it in full keeps the two in step if the default ever changes.
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: browser-qa-${{ github.sha }}-shard-*-report
           path: ${{ github.workspace }}/frontend/shard-reports
@@ -835,7 +835,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Create non-production interpolation values
         run: |
           cat > ci.compose.env <<'EOF'
@@ -868,8 +868,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
           cache: npm
@@ -883,7 +883,7 @@ jobs:
         run: |
           set -euo pipefail
           npm audit --audit-level=high --json > ../npm-audit.json
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: npm-audit-${{ github.sha }}
@@ -974,12 +974,12 @@ jobs:
             exit 1
           fi
           echo "gate-completeness succeeded; recording the tree this run gated"
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # The record compares git trees, so the run's head commit has to be present as
           # an object. Full history is the cheap guarantee of that for a merge ref.
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
       - name: The refusals are tested, not just written
@@ -1019,7 +1019,7 @@ jobs:
             "${{ github.run_id }}" \
             --self-job "Gate record (tree identity)" \
             --out gate-record.json
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: gate-record-${{ github.event.pull_request.head.sha || github.sha }}
