@@ -297,3 +297,23 @@ WHERE THIS BITES FIRST**, because its sudoers file is written by hand during the
 passwordless rule the old box has is not carried over by anything. Add the rule, then build; do not
 weaken the guard. If the first build after the move refuses for this reason, read the message as the
 new box telling you its sudoers is incomplete.
+
+**6f. A release that refuses to start with exit 78 means the environment, not the code.** The
+launcher `build-release.sh` writes now checks its own `run-api.env` before starting anything and
+exits 78 when the file is missing, empty, or cannot be sourced - permissions, or a syntax error
+inside it. 78 is the configuration-error convention, chosen so a person looking at a pm2 restart
+loop sees a number that sends them to the environment rather than to the application.
+
+This is a change of behaviour and it is deliberate. Until it, a failed source printed
+`Permission denied`, carried on, and started uvicorn with whatever the parent environment held -
+which is why the live log carries fifteen of those lines next to nine `Application startup
+complete`. A backend that starts without its environment does not crash, it degrades: without
+`MANA_VIVAHA_STATE_DIR` the photo gate falls back to a uid-keyed lock in `/tmp`
+(`backend/photo_gate.py:43`, which is the shape of the 2026-12-01 outage where every photo upload
+failed) and without `TSAP_DB_FILE` the store falls back to a file inside the release directory
+(`backend/backup39.py:60`), which the next flip moves to `.prev`. Member data written there is one
+release away from being moved out from under the service.
+
+**So a box that starts refusing with 78 after this lands is not a regression.** It is a box whose
+environment is genuinely unreadable, and the previous behaviour was to serve from the wrong store
+without saying so. Fix the permissions or the file, do not bypass the check.
