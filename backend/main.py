@@ -4251,7 +4251,12 @@ def _persist_core_state():
         if saved:
             try:
                 IDENTITY_REPO.sync_from_users(DB_USERS, token_version_fn=token_version)
-                ESQL.sync_interests_and_blocks(DB_INTERESTS, DB_BLOCKS)
+                ESQL.sync_interests_and_blocks(
+                    DB_INTERESTS, DB_BLOCKS,
+                    erased_ids={str(u.get("tsap_id") or "").strip().upper()
+                                for u in DB_USERS
+                                if isinstance(u, dict)
+                                and str(u.get("erasure_state") or "") == ERASURE.STATE_ERASED})
                 ESQL.sync_payment_orders(DB_PAYMENTS)
                 ESQL.rebuild_search_projection(DB_USERS, ECOSYSTEM3.parse_salary_bounds_inr)
                 # The public status page reads a snapshot; a rebuild is the moment its
@@ -4381,6 +4386,219 @@ def _erasure_store_step(name: str, tid: str, phone: str = "") -> Any:
             raise RuntimeError("still in the search projection after a rebuild")
         return {"removed": True}
     raise KeyError("unknown erasure store: %s" % (name,))
+
+
+# ── Erasure read-back: is the person still in the store, or could we not look ──
+# Three answers, never two. Absent means the store was read and the person is not in it;
+# present means the store was read and they are still there; unreachable means the store could
+# not be read at all. Unreachable is NOT absent: a verifier that answers "gone" for a store it
+# could not open rebuilds, one layer up, the same lie the staff surface exists to undo.
+#
+# The readers open the store files themselves instead of going through the stores' own loaders.
+# ecosystem3._ensure_loaded, spotlight._load_spotlights, referral.load_state and advanced11._load
+# each turn "cannot read this" into "there are no rows", which is exactly the collapse this
+# verifier is for. A loader may do that for the app; the verifier may not.
+_ERASURE_READBACK_STORES = ("identity_sql", "enterprise_sql", "ecosystem",
+                            "spotlight", "referral_payouts", "stories")
+
+
+def _readback_json(path: str) -> Any:
+    """A store file's parsed content. Missing is empty; present but unreadable raises."""
+    if not os.path.exists(path):
+        return None
+    with open(path, "r", encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def _readback_rows(rows: Any) -> List[Dict[str, Any]]:
+    return [row for row in (rows or []) if isinstance(row, dict)]
+
+
+def _readback_identity_sql(tid: str, phone: str = "") -> List[str]:
+    """identity_sql: the row stays so the id joins; the person must not."""
+    conn = IDENTITY_REPO._connect()
+    try:
+        row = conn.execute(
+            "SELECT normalized_phone, email, full_name FROM identity_members WHERE tsap_id = ?",
+            (tid,)).fetchone()
+        credential = conn.execute(
+            "SELECT password_hash FROM identity_credentials WHERE tsap_id = ?", (tid,)).fetchone()
+        live_sessions = int(conn.execute(
+            "SELECT COUNT(*) FROM member_sessions WHERE tsap_id = ? AND revoked_at IS NULL",
+            (tid,)).fetchone()[0] or 0)
+        otp = 0
+        norm = IDENTITY_REPO.normalize_phone(phone)
+        if norm:
+            phone_hash = hashlib.sha256(norm.encode("utf-8")).hexdigest()
+            otp = int(conn.execute(
+                "SELECT COUNT(*) FROM otp_challenges WHERE phone_hash = ?",
+                (phone_hash,)).fetchone()[0] or 0)
+    finally:
+        conn.close()
+    held = []
+    if row is not None and (str(row["normalized_phone"] or "").strip()
+                            or str(row["email"] or "").strip()
+                            or str(row["full_name"] or "").strip()):
+        held.append("the mirror row still names the person")
+    if credential is not None and str(credential["password_hash"] or "").strip():
+        held.append("the password hash is still set")
+    if live_sessions:
+        held.append("%d live session row(s)" % live_sessions)
+    if otp:
+        held.append("%d phone-keyed OTP challenge(s)" % otp)
+    return held
+
+
+def _readback_enterprise_sql(tid: str, phone: str = "") -> List[str]:
+    """enterprise_sql: the four row sets the erase deletes, in the same sqlite file."""
+    ESQL.ensure_enterprise_schema()
+    norm = IDENTITY_REPO.normalize_phone(phone)
+    phone_hash = hashlib.sha256(norm.encode("utf-8")).hexdigest() if norm else ""
+    conn = IDENTITY_REPO._connect()
+    try:
+        if phone_hash:
+            idem = int(conn.execute(
+                "SELECT COUNT(*) FROM registration_idempotency WHERE tsap_id = ? OR phone_hash = ?",
+                (tid, phone_hash)).fetchone()[0] or 0)
+        else:
+            idem = int(conn.execute(
+                "SELECT COUNT(*) FROM registration_idempotency WHERE tsap_id = ?",
+                (tid,)).fetchone()[0] or 0)
+        quarantine = int(conn.execute(
+            "SELECT COUNT(*) FROM media_quarantine WHERE tsap_id = ?", (tid,)).fetchone()[0] or 0)
+        outbox = int(conn.execute(
+            "SELECT COUNT(*) FROM notification_outbox WHERE recipient_id = ?",
+            (tid,)).fetchone()[0] or 0)
+        grants = int(conn.execute(
+            "SELECT COUNT(*) FROM sql_contact_grants WHERE owner_id = ? OR viewer_id = ?",
+            (tid, tid)).fetchone()[0] or 0)
+    finally:
+        conn.close()
+    held = []
+    if idem:
+        held.append("%d registration draft row(s)" % idem)
+    if quarantine:
+        held.append("%d media quarantine row(s)" % quarantine)
+    if outbox:
+        held.append("%d notification outbox row(s)" % outbox)
+    if grants:
+        held.append("%d contact grant row(s)" % grants)
+    return held
+
+
+def _readback_ecosystem_rows(state: Any, tid: str) -> List[str]:
+    """The ecosystem reasons, from one state dict: the file's or the one being served."""
+    state = state if isinstance(state, dict) else {}
+    held = []
+    mine = [row for row in _readback_rows(state.get("verification_records"))
+            if str(row.get("tsap_id") or "").upper() == tid]
+    if mine:
+        held.append("%d verification record(s)" % len(mine))
+    for row in _readback_rows(state.get("photo_access_grants")):
+        if (str(row.get("tsap_id") or row.get("owner_id") or "").upper() == tid
+                or str(row.get("viewer_id") or "").upper() == tid):
+            held.append("a photo access grant")
+            break
+    for key in ("family_invites", "family_collaborators", "family_suggestions", "family_activity"):
+        if any(str(row.get("owner_tsap_id") or "").upper() == tid
+               for row in _readback_rows(state.get(key))):
+            held.append("a %s row" % key)
+    for key, fields in (("support_tickets", ("member_name",)),
+                        ("moderation_appeals", ("member_name", "full_name", "name"))):
+        for row in _readback_rows(state.get(key)):
+            if str(row.get("tsap_id") or "").upper() != tid:
+                continue
+            if any(str(row.get(field) or "").strip() for field in fields):
+                held.append("a %s row that still prints the name" % key)
+                break
+    return held
+
+
+def _readback_ecosystem(tid: str, phone: str = "") -> List[str]:
+    """ecosystem: the file, plus the state this process is serving from."""
+    held = _readback_ecosystem_rows(_readback_json(ECOSYSTEM3._resolve_state_file()), tid)
+    for reason in _readback_ecosystem_rows(ECOSYSTEM3._STATE, tid):
+        if reason not in held:
+            held.append(reason)
+    return held
+
+
+def _readback_spotlight(tid: str, phone: str = "") -> List[str]:
+    """spotlight: a placement keeps the money fields and must lose every field about the person."""
+    personal = ("full_name", "gender", "age", "caste", "subcaste", "district", "education",
+                "job", "height", "headline", "pitch_text", "photo_url", "video_url",
+                "badge_text", "badge_text_te")
+    held = []
+    for row in _readback_rows(_readback_json(spotlight.SPOTLIGHT_FILE)):
+        if str(row.get("tsap_id") or "").upper() != tid:
+            continue
+        named = [field for field in personal if str(row.get(field) or "").strip()]
+        if named:
+            held.append("a spotlight placement still carries %s" % ", ".join(named[:3]))
+            break
+    return held
+
+
+def _readback_referral_payouts(tid: str, phone: str = "") -> List[str]:
+    """referral_payouts: the money stays, the payee's identity goes."""
+    loaded = _readback_json(REFERRAL.STATE_FILE)
+    rows = _readback_rows(loaded.get("payouts") if isinstance(loaded, dict) else None)
+    held = []
+    for row in rows + _readback_rows(REFERRAL.PAYOUTS):
+        if str(row.get("tsap_id") or "").upper() != tid:
+            continue
+        # The store's own rule, mirrored rather than re-decided here: money that moved keeps the
+        # payee's name because a completed payment is a financial record, and money that has not
+        # moved does not. So a name on a paid row is the intended end state and reads absent; a
+        # name on a pending row is the failure. The destination and the name-derived code always go.
+        moved = bool(str(row.get("utr") or "").strip()) or str(row.get("status") or "").strip().lower() in {
+            "paid", "completed", "processed", "settled"}
+        named = [field for field in ("code", "upi_id") if str(row.get(field) or "").strip()]
+        if row.get("bank"):
+            named.append("bank")
+        if str(row.get("name") or "").strip() and not moved:
+            named.append("name")
+        if named:
+            held.append("a payout row still carries %s" % ", ".join(named))
+            break
+    return held
+
+
+def _readback_stories(tid: str, phone: str = "") -> List[str]:
+    """stories: the rows are deleted, not blanked, so any row for this id is a failure."""
+    for row in _readback_rows(_readback_json(A11.STORIES_FILE)) + _readback_rows(A11.STORIES):
+        if str(row.get("tsap_id") or "").upper() == tid:
+            return ["a published story row"]
+    return []
+
+
+_ERASURE_READBACK_READERS = {
+    "identity_sql": _readback_identity_sql,
+    "enterprise_sql": _readback_enterprise_sql,
+    "ecosystem": _readback_ecosystem,
+    "spotlight": _readback_spotlight,
+    "referral_payouts": _readback_referral_payouts,
+    "stories": _readback_stories,
+}
+
+
+def _erasure_store_readback(name: str, tid: str, phone: str = "") -> Dict[str, Any]:
+    """Ask one store whether it still holds this person: absent, present or unreachable."""
+    reader = _ERASURE_READBACK_READERS.get(str(name))
+    if reader is None:
+        raise KeyError("no read-back for erasure store: %s" % (name,))
+    try:
+        held = [str(reason) for reason in (reader(tid, phone) or [])]
+    except Exception as exc:
+        # The store could not be read. That is not the same answer as an empty store, and it is
+        # never allowed to become one: the erasure stays unfinished with this reason attached.
+        return {"answer": "unreachable",
+                "detail": "%s could not be read: %s: %s"
+                          % (name, type(exc).__name__, str(exc)[:100])}
+    if held:
+        return {"answer": "present",
+                "detail": "%s still holds the person: %s" % (name, "; ".join(held))}
+    return {"answer": "absent", "detail": "%s was read and the person is not in it" % (name,)}
 
 
 _ERASURE_ESCALATION_ATTEMPTS = 3
@@ -4517,11 +4735,25 @@ def _retry_erasure_failed_stores() -> list:
         for name in names:
             try:
                 _erasure_store_step(str(name), tid, phone)
-                done.append(str(name))
             except Exception as exc:
                 remaining.append(str(name))
                 last_errors[str(name)] = "%s: %s" % (type(exc).__name__, str(exc)[:120])
                 print("[ERASURE] retry %s for %s: %s" % (name, tid, str(exc)[:120]))
+                continue
+            # A step that did not raise is not a store that is empty: it can return without
+            # removing anything. So the retry asks the store, and only an absent answer drops
+            # the name. Unreachable keeps it too - the retry has no more right than the erase
+            # to call a store it could not read a store the person is gone from.
+            if str(name) in _ERASURE_READBACK_READERS:
+                verdict = _erasure_store_readback(str(name), tid, phone)
+                if verdict["answer"] == "absent":
+                    done.append(str(name))
+                    continue
+                remaining.append(str(name))
+                last_errors[str(name)] = str(verdict["detail"])
+                print("[ERASURE] retry %s for %s: %s" % (name, tid, str(verdict["detail"])[:120]))
+                continue
+            done.append(str(name))
         if remaining:
             user["erasure_failed_stores"] = sorted(set(remaining))
             for name in sorted(set(remaining)):
@@ -4803,6 +5035,29 @@ def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
         else:
             stores["search_projection"] = {"removed": True}
 
+    # 10. Read back, store by store, whether the person is still there. The steps above report
+    #     what they did; this reports what the store says afterwards, which is the only claim an
+    #     erasure can be held to. Three answers, and unreachable is not absent: a store that could
+    #     not be read leaves the erasure unfinished with its own reason instead of being counted
+    #     as a store the person is gone from. The projection check above is the model; the six
+    #     stores that hold a person are the scope.
+    readback: Dict[str, Any] = {}
+    for readback_name in _ERASURE_READBACK_STORES:
+        readback[readback_name] = _erasure_store_readback(readback_name, tid, phone)
+    stores["readback"] = readback
+    outstanding_readback = [name for name in _ERASURE_READBACK_STORES
+                            if readback[name]["answer"] != "absent"]
+    for readback_name in outstanding_readback:
+        if isinstance(stores.get(readback_name), dict):
+            stores[readback_name]["readback"] = readback[readback_name]["answer"]
+            stores[readback_name]["readback_detail"] = readback[readback_name]["detail"]
+        if readback_name not in failed_stores:
+            failed_stores.append(readback_name)
+    if outstanding_readback:
+        user["erasure_failed_stores"] = sorted(set(failed_stores))
+        # The list has to survive the process, or the retry only exists in this one.
+        stores["readback_saved"] = bool(_persist_core_state())
+
     # The durable half was written before the row changed. If that write failed, try once more
     # now, before the state is decided: an erasure with no ledger line is the gap a restore walks
     # through. Moved here from after the audit lines because the state has to see the answer.
@@ -4996,11 +5251,13 @@ def admin_erasure_detail(tsap_id: str, request: Request):
     worked, {"error": ...} for the ones that did not - and this route is the first thing that
     reads it. It says what the erase saw at the moment it ran.
 
-    IT CANNOT SAY WHETHER THE PERSON IS STILL READABLE FROM A STORE THAT FAILED. Nothing
-    re-reads a store after an erasure, so a failed identity step is indistinguishable here
-    between "the store was down for a minute and the rows were already blanked" and "the name,
-    phone and password hash are still there". That is the read-back verifier's job and it does
-    not exist yet; this route must not imply otherwise.
+    WHETHER THE PERSON IS STILL READABLE FROM A STORE THAT FAILED COMES FROM THE ERASE'S OWN
+    READ-BACK. After its steps the erase asks each of the six stores that hold a person whether
+    they still do, and records three answers: absent (read, and the person is not in it), present
+    (read, and they are still there), unreachable (could not be read). Unreachable is never
+    reported as absent. An erasure that ran before the read-back existed has none, and this route
+    says so rather than implying the stores were checked. This route reports what the erase
+    recorded; it does not re-read the stores now.
 
     It also does not say how long anything has been failing: there is no attempt count and no
     first-failed time (todo-01MAF64GQJZG9Y9WJGZMGPDZRD), so the response says so in words
@@ -5050,6 +5307,14 @@ def admin_erasure_detail(tsap_id: str, request: Request):
                        "failed_stores": audit.get("failed_stores") or [],
                        "stores": audit.get("stores") or {},
                        "outstanding_payouts_owner_erased": audit.get("outstanding_payouts_owner_erased", 0)},
+        "readback": {
+            "recorded": bool((audit.get("stores") or {}).get("readback")),
+            "stores": (audit.get("stores") or {}).get("readback") or {},
+            "note": ("absent / present / unreachable, as the erase read each store after its steps"
+                     if (audit.get("stores") or {}).get("readback") else
+                     "no read-back recorded: this erasure ran before the verifier existed, so "
+                     "nothing here says whether the person is still readable from a store that failed"),
+        },
         "attempts": {"known": True,
                      "entries": _erasure_attempt_entries(user or {}),
                      "escalated_at": str((user or {}).get("erasure_escalated_at") or ""),

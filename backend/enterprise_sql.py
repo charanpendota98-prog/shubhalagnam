@@ -16,7 +16,7 @@ import os
 import secrets
 import threading
 from datetime import datetime, timedelta, timezone
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from PIL import Image
 
@@ -291,8 +291,18 @@ def list_media_quarantine(status: str = "all", limit: int = 50) -> List[Dict[str
 # ============================================================================
 # PHASE 4 — INTERESTS, BLOCKS, CONTACT GRANTS & NOTIFICATION OUTBOX
 # ============================================================================
-def sync_interests_and_blocks(interests: List[Dict[str, Any]], blocks: Dict[str, Any]) -> Dict[str, int]:
+def sync_interests_and_blocks(interests: List[Dict[str, Any]], blocks: Dict[str, Any],
+                              erased_ids: Optional[Set[str]] = None) -> Dict[str, int]:
+    """Mirror interests, blocks and the contact grants they imply.
+
+    `erased_ids` are accounts whose erasure has completed. Their interest rows stay - the
+    counterparty's record of what happened is theirs - but no contact grant is created for a
+    pair that includes one of them. A grant is an access token, and this sync runs on every
+    core save: without the guard the erase deleted the grants and the next save rebuilt them
+    from the interest rows it deliberately keeps, which is a store the erase undoes itself in.
+    """
     ensure_enterprise_schema()
+    erased = {str(x or "").strip().upper() for x in (erased_ids or set())}
     now_iso = _utc_iso()
     int_count = blk_count = grant_count = 0
     with _LOCK:
@@ -344,6 +354,8 @@ def sync_interests_and_blocks(interests: List[Dict[str, Any]], blocks: Dict[str,
                     (rid, fid, tid, st, cat, now_iso),
                 )
                 int_count += 1
+                if fid in erased or tid in erased:
+                    continue
                 is_accepted = 1 if st == "accepted" else 0
                 for owner_id, viewer_id in ((tid, fid), (fid, tid)):
                     gid = f"CG-{rid}-{owner_id}-{viewer_id}"
