@@ -69,6 +69,14 @@ Check: write the answer down, with the archive's filename and age, before step 1
 
 A fresh Ubuntu 22.04, x86_64, with a public IPv4, and root through `sudo`.
 
+On Oracle Cloud's Always Free tier - where this box runs - the x86 shape is
+`VM.Standard.E2.1.Micro`: 1/8 OCPU and **1 GB of RAM**, two per tenancy, one availability domain
+only. That is the same shape as production, so a free rebuild is representative rather than a
+downgrade, and it is also the shape most likely to be killed during step 6's `pip install`. The Arm
+shape (`VM.Standard.A1.Flex`, 2 OCPU / 12 GB free) is `aarch64` and this document's Node and Caddy
+URLs do not fit it. "Out of host capacity" on the create is normal for Always Free and means retry
+another availability domain or later, not that anything is wrong with the account.
+
 Check, on the box:
 
 ```sh
@@ -779,8 +787,29 @@ test -x "$(sed -n 's/^ExecStart=\([^ ]*\).*/\1/p' /etc/systemd/system/pm2-manavi
 /home/ubuntu/shubhalagnam/deploy/host/test_deploy_parity.sh --box-root /home/ubuntu/bin
 ```
 
+**And check what you installed as the deploy path, because one guard lives in no tree.**
+The box's `build-release.sh` carried a `provenance_check()` that read the release from GitHub and
+refused to deploy when it could not, rather than trusting the bytes. `git log -S` finds that function
+on no branch: it was never in a tree. So installing the merged `build-release.sh` removes it, and
+nothing announces the removal. Whether a rebuild puts it back depends on one fact nobody has written
+down - whether the archive's `host/bin` carries the box's own copy:
+
+```sh
+for f in /home/ubuntu/bin/build-release.sh \
+         /home/ubuntu/shubhalagnam/deploy/build/build-release.sh; do
+  [ -f "$f" ] || { echo "$f: absent"; continue; }
+  printf '%s: %s provenance check(s), %s lines\n' "$f" "$(grep -c provenance "$f" || true)" "$(wc -l < "$f")"
+done
+```
+
 Check: the parity test exits 0, the pm2 unit's `ExecStart` is the pm2 `command -v pm2` prints,
-and `/home/ubuntu/bin` holds the archive's full set (37 on 2026-12-23), not the repo's 27.
+`/home/ubuntu/bin` holds the archive's full set (37 on 2026-12-23), not the repo's 27, and **at least
+one copy of `build-release.sh` on this box prints a provenance count above 0.** If every line prints
+`0`, this rebuild has installed a deploy path that trusts any tarball it is handed: say so in the
+handover in those words, because the box you rebuilt is not the box that was running - it is the box
+with the check removed. The repair belongs in the tree (the function restored to
+`deploy/build/build-release.sh` with a test that fails when the release cannot be read), not in this
+document, and it is recorded as todo-01MANYRH3SBQDWT3HG0NEBWCN7.
 
 **If it fails:** the archived `pm2-manavivaha.service` runs
 `/usr/lib/node_modules/pm2/bin/pm2`, which does not exist when pm2 came from the npm prefix under
