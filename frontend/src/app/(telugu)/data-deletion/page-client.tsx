@@ -114,6 +114,8 @@ export default function DataDeletionPageClient() {
               ? "మీ ఖాతా పేజీలో \"Hide profile\" లేదా \"Delete my account\" ఎంచుకోండి. Delete ఎంచుకుంటే, ఏమి తొలగించబడుతుంది, ఏమి ఉంటుంది, ఏ తేది నాడు తొలగింపు జరుగుతుంది అనేది చూపించి, తర్వాతే ఒప్పుకోమంటాం."
               : "On your account page choose \"Hide profile\" or \"Delete my account\". Delete shows you what is erased, what is kept and the exact date the erasure runs, and only then asks you to confirm."}
           </li>
+          {/* అభ్యర్థన is a data request to us, not an interest request between members; the
+              note at the top of the data-rights page says why it stays. */}
           <li>
             {te
               ? "లాగిన్ అవ్వలేకపోతే ఇమెయిల్ చెయ్యండి — మీ ప్రొఫైల్ ID తో అభ్యర్థన నమోదు చేస్తాం."
