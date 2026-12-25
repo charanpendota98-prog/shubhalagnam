@@ -402,8 +402,10 @@ was installed when it was taken, at `host/bin/mv-capture-process-env.sh`, so the
 answerable from the archive alone:
 
 ```sh
-tar -xzOf "$R/restored/data-...tar.gz" host/bin/mv-capture-process-env.sh \
-  | grep -c process_env_noise     # 0 = the pre-2026-12-25 script, 1+ = the one that splits
+# the archive is encrypted, so decrypt to a stream first - tar cannot read the .enc directly
+openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$KEY" -in "$R/backups/data-<stamp>.tar.gz.enc" \
+  | tar -xzO host/bin/mv-capture-process-env.sh | grep -c process_env_noise
+# 0 = the pre-2026-12-25 script; 1+ = the one that splits
 ```
 
 A capture with only `env` (102 keys on the live box) came from the pre-fix script; one with `env`
