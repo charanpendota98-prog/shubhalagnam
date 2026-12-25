@@ -892,6 +892,70 @@ Write the answers into the handover, and write down what you did not run.
 
 ---
 
+## When a step refuses, at 03:00, and what state you are in
+
+Every step above says what a failure does to the steps after it. This is the part a person actually
+reads when something refuses: what to do, and how to know what is true right now. **A refusal is only
+useful if the person meeting it knows the state they are now in.**
+
+**First: stop. Do not skip the step, do not hand-edit around it, do not "just start the front to see
+something".** Every refusal in this document is one of two shapes, and they are not the same state.
+
+### A. A rebuild, where nothing is serving yet
+
+The site is already down; you are not protecting a running service, you are stopping a half-built box
+from being mistaken for a working one. That is the whole risk: **a front that answers while the
+backend is dead looks like a recovery from every screen except the one nobody opens.**
+
+Confirm what is actually true, in this order:
+
+```sh
+ss -ltnp | grep -E ":(3401|8401)"                 # what is listening, and as which user
+pm2 jlist | python3 -c 'import json,sys;[print(a["name"],a["pm2_env"]["status"],"restarts",a["pm2_env"]["restart_time"]) for a in json.load(sys.stdin)]'
+curl -s -o /dev/null -w 'front  %{http_code}\n' localhost:3401/healthz
+curl -s -o /dev/null -w 'backend %{http_code}\n' localhost:8401/api/health
+curl -sS -o /dev/null -w 'public %{http_code}\n' https://manavivaha.in/healthz || echo "public: no answer"
+```
+
+- **`/healthz` is answered by the front and says nothing about the backend.** It stayed green through
+  the whole of a replay where the backend had exited on a production gate. A health signal that
+  cannot see the thing it is supposed to check is not a weak signal, it is a false one.
+- A front on 3401 and nothing on 8401 means the box is serving a site with no data behind it. Stop
+  here. The next step is the one that refused, not the one after it.
+- Nothing listening and no public answer is an honest down box: it is recoverable and it is not
+  lying to you. That state is better than the one above.
+- If the public name answers, something is serving: check which box you are on before touching
+  anything, because you may be looking at the old one.
+
+Then write down, before you fix anything: the step that refused, its exact message, and the four
+answers above. That is the handover if you have to stop for the night, and it is what tells the next
+person whether the box is half-built or untouched.
+
+### B. A flip, where the old colour is still serving
+
+This is the case the flip is designed around: it aborts **before** the point of no return, so a
+refusal leaves the old colour serving and Caddy untouched. Confirm that rather than assume it:
+
+```sh
+systemctl show -p ActiveState -p MainPID pm2-manavivaha
+pm2 pid | head -3                                  # MainPID must be among them
+curl -s https://manavivaha.in/api/health | grep -o '"release":"[^"]*"'   # the OLD release id
+grep -oE 'reverse_proxy localhost:[0-9]+' /etc/caddy/Caddyfile | sort -u  # the old pair
+```
+
+- The release id in that answer must be the **old** one. If it is the new one, the flip got further
+  than the refusal claims and the question changes from "did it abort" to "what is live now".
+- The Caddyfile must still name the old ports. A pre-stop abort restores it; an abort after the stop
+  does not, and the difference matters more than the error message.
+- If `MainPID` is not among the pm2 pids, systemd is not running the daemon that serves the site, and
+  every `systemctl` answer about pm2 is theatre.
+
+**In both cases the same rule holds: the state you report is the state you measured, not the state the
+last successful step implies.** A rebuild that stopped at step 12 is not "mostly rebuilt"; it is a box
+that serves nothing, and saying so is what gets it finished.
+
+---
+
 ## Appendix A. The three checks that need their own block
 
 ### A.1 The front actually reaches the backend
