@@ -278,10 +278,10 @@ export default function SupportBot() {
             {showTicket && (
               <div className="rounded-xl border border-gray-300 p-2">
                 <p className="text-xs">
-                  {te ? "మీ ప్రశ్నను మా team కి పంపుతాం. మీరు sign in చేసి ఉంటే, మీ profile లో నమోదు చేసిన phone లేదా email కి reply వస్తుంది." : "We pass your question to our team. If you are signed in, they reply on the phone or email registered on your profile."}
+                  {te ? "మీ ప్రశ్నను మా team కి పంపుతాం. మీరు sign in చేసి ఉంటే, మా answer మీ account లో చూడవచ్చు; email ఇస్తే, దానికి కూడా పంపుతాం." : "We pass your question to our team. If you are signed in, our answer appears in your account under Support; leave an email and we will email it to you as well."}
                 </p>
                 <label htmlFor="sb-contact" className="mt-2 block text-xs font-semibold text-gray-700">
-                  {te ? "మీకు reply ఇవ్వడానికి phone లేదా email (optional)" : "Phone or email so we can reply to you (optional)"}
+                  {te ? "మీకు reply ఇవ్వడానికి email (optional)" : "Email so we can reply to you (optional)"}
                 </label>
                 <input
                   id="sb-contact"
@@ -292,12 +292,12 @@ export default function SupportBot() {
                   onChange={(e) => setContact(e.target.value)}
                   maxLength={120}
                   className="focus-brand mt-1 min-h-11 w-full rounded border border-gray-300 px-2 text-sm"
-                  placeholder={te ? "ఉదా. 98765 43210" : "e.g. 98765 43210"}
+                  placeholder={te ? "ఉదా. name@example.com" : "e.g. name@example.com"}
                 />
                 <p className="mt-1 text-[11px] text-gray-500">
                   {te
-                    ? "ఇచ్చిన contact ను ఈ ticket కి reply ఇవ్వడానికి మాత్రమే వాడతాం. ఖాళీగా వదిలేస్తే ticket record అవుతుంది, కానీ మేము మిమ్మల్ని సంప్రదించలేము."
-                    : "We use this only to reply about this ticket. If you leave it blank the ticket is still recorded, but we have no way to reach you."}
+                    ? "ఇచ్చిన email ను ఈ ticket కి reply ఇవ్వడానికి మాత్రమే వాడతాం. ఖాళీగా వదిలేస్తే కూడా ticket record అవుతుంది; మీరు sign in చేసి ఉంటే answer మీ account లో కనిపిస్తుంది."
+                    : "We use this only to reply about this ticket. If you leave it blank the ticket is still recorded, and if you are signed in the answer appears in your account."}
                 </p>
                 <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
                   <input tabIndex={-1} aria-label="Leave this field empty" autoComplete="off" name="website" value={trap} onChange={(e) => setTrap(e.target.value)} />
