@@ -360,11 +360,13 @@ export const HOME_HERO_SCENES: WeddingSceneKey[] = ["band-hindu", "band-christia
 /** The home editorial note ("a good introduction starts with a conversation"). */
 export const HOME_NOTE_SCENE: WeddingSceneKey = "home-note-pelli-choopulu";
 
-/** One scene per registration step, in step order. */
+/** One scene per registration step, in step order.
+ *  `register-jewellery` was removed on 2026-12-26: its frame carries a goddess pendant and deity
+ *  figures on the waist belt, so it must not be served to any community. The file stays in the
+ *  repo and in the scene map, and its provenance record says why it is retired. */
 export const REGISTER_STEP_SCENES: WeddingSceneKey[] = [
   "register-haldi",
   "register-mehndi",
-  "register-jewellery",
   "register-garland",
 ];
 

@@ -31,7 +31,7 @@ suits every community and is the safe default for a page that serves all three.
 | `vendors-nikah-hall` | Decorated banquet hall before a nikah, emerald and gold, white flowers | Muslim | /vendors/[id] | 1800x771 | 240 KB |
 | `register-haldi` | Turmeric being applied at a haldi ceremony, bangles and marigold | Hindu | /register step 1 | 1100x825 | 122 KB |
 | `register-mehndi` | Mehndi being drawn on a bride's palm | Hindu | /register step 2 | 1100x825 | 114 KB |
-| `register-jewellery` | Bridal gold temple jewellery and jasmine on red silk | Hindu | /register step 3 | 1100x825 | 135 KB |
+| `register-jewellery` | Bridal gold temple jewellery and jasmine on red silk. RETIRED 2026-12-26: goddess pendant and deity figures on the waist belt, so it is not served to any community | Hindu | not served (was /register step 3) | 1100x825 | 135 KB |
 | `register-garland` | Couple seated at the mandapam with jasmine garlands, side view | Hindu | /register step 4 | 1100x825 | 107 KB |
 | `compare-tea` | Tea and sweets on a lace tablecloth in a family home, no people | All | /matches compare studio | 1100x825 | 121 KB |
 | `detail-requests` | Betel leaves, turmeric and a small brass box on red silk | All | /requests | 1600x900 | 161 KB |
@@ -125,7 +125,7 @@ and reading the image requests (`frontend/tests/scene-uniqueness.spec.ts`):
 | `/muhurtham` | `muhurtham-cinema` |
 | `/porutham` | `porutham-cinema` |
 | `/vendors/[id]` | `vendors-nikah-hall` |
-| `/register` steps 1-4 | `register-haldi`, `register-mehndi`, `register-jewellery`, `register-garland` |
+| `/register` steps 1-4 | `register-haldi`, `register-mehndi`, `register-garland` (rotating; `register-jewellery` retired 2026-12-26 for deity imagery) |
 | `/register` page heading | `neutral-hero` (the default: it passes no scene) |
 | `/compare` | `compare-tea` |
 | `/requests` | `detail-requests` |
