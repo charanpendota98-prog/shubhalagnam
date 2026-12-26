@@ -96,3 +96,11 @@ def test_a_record_without_a_usable_dob_keeps_its_stored_age_on_the_teaser():
 
     plain = {"tsap_id": "MVAGE0002", "age": 31, "full_name": "No Dob", "gender": "Groom"}
     assert main._public_teaser(plain)["age"] == 31
+
+
+def test_safe_user_empty_name_and_birth_detail_contract():
+    record = {"tsap_id": "SYNTHETIC-PUBLIC-PROFILE", "dob": "1998-03-14", "age": 28}
+    public = interest.safe_user(record)
+    assert public["full_name"] == ""
+    assert public["age"] == interest.member_age(record)
+    assert "dob" not in public

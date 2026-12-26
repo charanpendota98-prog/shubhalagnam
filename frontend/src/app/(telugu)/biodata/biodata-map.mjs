@@ -9,10 +9,17 @@
  */
 export function biodataProfileFields(profile, stateLabel) {
   const p = profile || {};
+  const rawName = String(p.full_name || "").trim();
+  const rawAge = String(p.age ?? "").trim();
   return {
-    fullName: p.full_name || "",
+    // The API's historical empty-name marker is not a person's name.
+    fullName: rawName === "—" ? "" : rawName,
     gender: p.gender || "Bride",
-    dob: p.dob || "",
+    // A loaded profile contributes age only. Exact DOB is a separate per-viewer
+    // birth-details grant and is not consent to print it in a shareable biodata.
+    // The editor's manual DOB field remains available for the person preparing it.
+    age: /^\d{1,3}$/.test(rawAge) ? rawAge : "",
+    dob: "",
     height: p.height || "",
     caste: p.caste || "",
     subCaste: p.sub_caste || "",
