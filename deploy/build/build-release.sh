@@ -411,6 +411,19 @@ fi
 say "app-user guard: $PM2_USER can read run-api.env (owner $(stat -c '%U:%G' "$BACK_DIR.new/run-api.env"), mode $(stat -c '%a' "$BACK_DIR.new/run-api.env")) and execute run-api.sh"
 say "launcher written for $S8 on port $BACK_PORT (port and env carried over from $(basename "$PREV_BACK"))"
 
+# 6d. THE ERASURE-LEDGER FLOOR. The boot guard refuses to start a build that cannot replay a
+#     non-empty erasure ledger, and that refusal is right - but at boot the old colour has
+#     already been stopped, so it is an outage. Asked HERE, before the trees are swapped, it
+#     costs a deploy and leaves the operator with options. An absent or empty ledger is safe.
+. "$(dirname "$0")/../host/mv-ledger-floor.sh"
+FLOOR_STATE_DIR=${MANA_VIVAHA_STATE_DIR:-}
+if [ -z "$FLOOR_STATE_DIR" ] && [ -f "$PREV_BACK/run-api.env" ]; then
+  FLOOR_STATE_DIR=$(sed -n 's/^\(export[[:space:]]*\)\{0,1\}MANA_VIVAHA_STATE_DIR=//p' "$PREV_BACK/run-api.env" | head -1 | tr -d '"')
+fi
+FLOOR_STATE_DIR=${FLOOR_STATE_DIR:-$DEPLOY_ROOT/manavivaha-data/state}
+ledger_floor_check "$BACK_DIR.new/backend" "$FLOOR_STATE_DIR" "shipping $SHA" "$SHA" \
+  || die "the erasure-ledger floor refused this release: $SHA cannot replay the deletions recorded under $FLOOR_STATE_DIR. Nothing was swapped into place."
+
 # 7. swap the trees into place, keeping the previous ones until the flip is done
 rm -rf "$FRONT_DIR.prev" "$BACK_DIR.prev"
 [ -d "$FRONT_DIR" ] && mv "$FRONT_DIR" "$FRONT_DIR.prev"
