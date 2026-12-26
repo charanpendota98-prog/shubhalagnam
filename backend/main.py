@@ -7274,6 +7274,71 @@ def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict
     return True, checks
 
 
+# A choice that removes nobody is indistinguishable, from the member's side, from a
+# choice the site ignored. This measures the first so the panel can say it.
+PREFERENCE_EFFECT_POOL_CAP = 2000
+
+
+def _preference_choice_effects(user: dict, prefs: dict) -> List[Dict[str, Any]]:
+    """How many profiles each CONFIRMED choice of this member's removes.
+
+    Measured over the pool the matches page would draw from: approved, not the member,
+    and the opposite gender where that rule can be applied at all (the same fallback
+    the search uses, so a member whose stored gender the rule cannot read is measured
+    against the wider pool rather than against nobody).
+
+    ``excludes`` is how many of those profiles this one choice alone would remove -
+    a value that differs, or, for a must-have, a profile that leaves the field blank.
+    ``inactive`` is True when that number is zero: the choice is saved and honest and
+    it excludes nobody yet. Nothing here changes what any route returns; it is a
+    description of the member's own choices.
+
+    Above the pool cap the answer would cost more than the page is worth, so it is
+    withheld rather than guessed at - an empty list means "not measured", never "no
+    choice excludes anybody".
+    """
+    import match_fit as _MATCH_FIT
+    prefs = prefs if isinstance(prefs, dict) else {}
+    confirmed = prefs.get("confirmed") if isinstance(prefs.get("confirmed"), list) else []
+    if not confirmed:
+        return []
+    must = prefs.get("must_have") if isinstance(prefs.get("must_have"), list) else []
+    viewer_id = str(user.get("tsap_id") or "").strip().upper()
+    pool = [u for u in DB_USERS if _is_approved_profile(u)
+            and str(u.get("tsap_id") or "").strip().upper() != viewer_id]
+    narrowed = topmatch.audience_profiles(user, pool)
+    if narrowed:
+        pool = narrowed
+    if len(pool) > PREFERENCE_EFFECT_POOL_CAP:
+        return []
+    excludes: Dict[str, int] = {}
+    for candidate in pool:
+        try:
+            fit = _MATCH_FIT.evaluate_fit(prefs, candidate, viewer_religion=user.get("religion"),
+                                          viewer=user, confirmed=confirmed, must_have=must,
+                                          report_gates=True)
+        except Exception:
+            continue
+        for check in fit.get("checks") or []:
+            if check.get("status") == "differs":
+                key = str(check.get("key") or "")
+                if key:
+                    excludes[key] = excludes.get(key, 0) + 1
+            elif check.get("status") == "unknown" and check.get("key") in must:
+                # A must-have the profile leaves blank hides it just as a difference does.
+                key = str(check.get("key") or "")
+                excludes[key] = excludes.get(key, 0) + 1
+    effects = []
+    for key in confirmed:
+        if not isinstance(key, str) or not key:
+            continue
+        if not _MATCH_FIT._has_choice(key, prefs):
+            continue          # a confirmed key with no usable value is not a choice
+        count = excludes.get(key, 0)
+        effects.append({"key": key, "excludes": count, "inactive": count == 0})
+    return effects
+
+
 @app.get("/api/profile/preferences")
 def get_partner_preferences(tsap_id: str, request: Request):
     """Fetches user's saved partner preferences, default smart suggestions, and live match count."""
@@ -7313,6 +7378,9 @@ def get_partner_preferences(tsap_id: str, request: Request):
         "preferences": prefs,
         "matching_count": len(matching_candidates),
         "preview_matches": preview_matches,
+        # Which of the member's own choices exclude nobody. Named rather than scored:
+        # no percentage, no advice, and no statement about the pool being wrong.
+        "choice_effects": _preference_choice_effects(user, prefs),
         "ranking_basis": "creation_time_after_explicit_hard_filters",
         "compatibility_score_calculated": False,
     }
@@ -7570,6 +7638,7 @@ def save_partner_preferences(payload: dict, request: Request):
         "preferences": prefs,
         "matching_count": len(matching_candidates),
         "preview_matches": [row for _, row in matching_candidates[:6]],
+        "choice_effects": _preference_choice_effects(user, prefs),
         "ranking_basis": "creation_time_after_explicit_hard_filters",
         "compatibility_score_calculated": False,
     }

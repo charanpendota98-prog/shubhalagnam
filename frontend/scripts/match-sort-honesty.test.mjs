@@ -102,3 +102,15 @@ test("a row's fit summary survives the page parser untouched", () => {
   const parsed = readMatchPage({ success: true, results: [row], total: 1, count: 1, offset: 0, limit: 24 }, 0, 24);
   assert.deepEqual(parsed.rows[0].fit, row.fit);
 });
+
+test("a choice that excludes nobody is named on the preferences panel", () => {
+  const me = fs.readFileSync("src/app/(telugu)/me/page-client.tsx", "utf8");
+  assert.ok(me.includes("choice_effects"), "the panel reads the server's measurement");
+  assert.equal((me.match(/setChoiceEffects\(data\.choice_effects/g) || []).length, 2, "read on load and after a save");
+  assert.ok(me.includes("do not exclude anyone yet"));
+  assert.ok(me.includes("fitKeyLabel(effect.key"), "choice names come from the site's own vocabulary");
+  // English only: no Telugu sentence is invented in this change.
+  assert.ok(/choiceEffects\.some\(.*?\)\s*&&\s*!te/.test(me), "the line is English until copy review supplies Telugu");
+  // It names a choice; it never judges one.
+  assert.ok(!/do not exclude anyone yet[^"]*(bad|wrong|poor|too wide|should)/i.test(me));
+});
