@@ -142,15 +142,14 @@ def test_copy_email_present_names_the_address_it_will_email():
     assert m["te"] == "Ticket SB-TEST-1 తయారైంది. మా team member@example.com కి email లో answer పంపుతాం."
 
 
-def test_copy_signed_in_with_no_email_gives_the_next_step():
+def test_copy_signed_in_with_no_email_points_at_the_account():
     m = _msg(True, False)
     assert m["en"] == (
-        "Ticket SB-TEST-1 created. There is no email address on this ticket, so we cannot send you an "
-        "answer. Your question is recorded and our team can read it. Add an email on your account page "
-        "and raise it again to get a reply.")
+        "Ticket SB-TEST-1 created. There is no email address on this ticket, so we cannot email you. "
+        "Our answer will appear in your account under Support.")
     assert m["te"] == (
-        "Ticket SB-TEST-1 తయారైంది. ఈ ticket కి email లేదు, కాబట్టి మేము answer పంపలేము. మీ ప్రశ్న "
-        "record అయింది, మా team చూడగలరు. Account page లో email add చేసి, మళ్ళీ raise చేయండి.")
+        "Ticket SB-TEST-1 తయారైంది. ఈ ticket కి email లేదు, కాబట్టి మేము email పంపలేము. "
+        "మా answer మీ account లో చూడవచ్చు.")
 
 
 def test_copy_visitor_with_no_email_gives_the_next_step():
@@ -176,8 +175,10 @@ def test_copy_phone_only_never_offers_the_phone():
     m = _msg(True, True, "+919876543210", "")
     assert "phone" not in m["en"].lower()
     assert m["en"].startswith("Ticket SB-TEST-1 created. There is no email address on this ticket")
-    assert "record అయింది" in m["te"]
-    assert m["te"].endswith("raise చేయండి.")
+    # A phone-only member is signed in, so the answer is in their account whether or not any mail
+    # can leave. The copy says that instead of the dead end it used to end on.
+    assert m["en"].endswith("Our answer will appear in your account under Support.")
+    assert "మీ account లో చూడవచ్చు" in m["te"]
 
 
 def test_copy_and_send_use_the_same_predicate(monkeypatch):
