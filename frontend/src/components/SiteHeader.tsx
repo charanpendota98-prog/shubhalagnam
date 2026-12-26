@@ -520,7 +520,7 @@ export default function SiteHeader() {
               ref={helpButtonRef}
               onClick={() => support.setOpen(true)}
               aria-label={te ? "హెల్ప్ chat తెరవండి" : "Open help chat"}
-              className="header-auth-pill focus-brand inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-maroon/25 px-2 text-[13px] font-bold text-maroon hover:bg-maroon-soft transition"
+              className="header-help-inline header-auth-pill focus-brand inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-maroon/25 px-2 text-[13px] font-bold text-maroon hover:bg-maroon-soft transition"
             >
               <HelpCircle className="w-[15px] h-[15px]" strokeWidth={2.25} aria-hidden="true" />
               <span className="hidden min-[1366px]:inline">{te ? "సహాయం" : "Help"}</span>
