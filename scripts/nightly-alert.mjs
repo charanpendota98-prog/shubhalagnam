@@ -43,7 +43,7 @@ export function parseArgs(argv) {
 }
 
 /** What to do, given the two job results and whether an issue is already open. */
-export function decide({ served, repo, runUrl = "", openIssue = null }) {
+export function decide({ served, repo, runUrl = "", openIssue = null, orphans = [] }) {
   const failed = [
     ["served", served],
     ["repo", repo],
@@ -51,7 +51,7 @@ export function decide({ served, repo, runUrl = "", openIssue = null }) {
     .filter(([, result]) => result !== "success")
     .map(([name, result]) => `${name}=${result}`);
 
-  if (failed.length === 0) {
+  if (failed.length === 0 && orphans.length === 0) {
     return openIssue ? { action: "close", number: openIssue, comment: "Green again; closing." } : { action: "none" };
   }
 
@@ -70,6 +70,16 @@ export function decide({ served, repo, runUrl = "", openIssue = null }) {
     "  is depth 2 and would answer with the wrong dates.",
     "",
     "The failing job's log is the detail; this issue is the pointer.",
+    orphans.length
+      ? [
+          "",
+          "**Rule batches on a branch with no pull request.** Nothing will gate or merge these, and a ref cleanup would take them:",
+          "",
+          ...orphans.map(
+            (o) => `- \`${o.name}\` - ${o.ageDays === null ? "age unknown" : `${o.ageDays} day(s) old`}, no open or merged pull request`,
+          ),
+        ].join("\n")
+      : "",
     runUrl ? `\nRun: ${runUrl}` : "",
   ]
     .filter(Boolean)
@@ -78,6 +88,29 @@ export function decide({ served, repo, runUrl = "", openIssue = null }) {
   return openIssue
     ? { action: "update", number: openIssue, title: TITLE, body }
     : { action: "open", title: TITLE, body, labels: [LABEL] };
+}
+
+/**
+ * Branches that carry a rule batch and no pull request.
+ *
+ * A rule file that only exists on a ref is not a rule file: nothing gates it, nothing
+ * merges it, and a cleanup that deletes refs takes it without a trace. Three of the last
+ * four daily batches went this way on 2026-12-26 - two merged, one closed unmerged, one
+ * never opened - so the check reports the branch by name and age rather than trusting
+ * that someone remembers.
+ */
+export function orphanBranches({ branches = [], pulls = [], now = Date.now(), pattern = /^docs\/027/ }) {
+  const hasPr = new Set(
+    pulls.filter((p) => p.state === "open" || p.merged_at).map((p) => p.head && p.head.ref).filter(Boolean),
+  );
+  return branches
+    .filter((b) => pattern.test(b.name) && !hasPr.has(b.name))
+    .map((b) => {
+      const iso = b.commit && b.commit.commit && b.commit.commit.committer && b.commit.commit.committer.date;
+      const ageDays = iso ? Math.max(0, Math.floor((now - Date.parse(iso)) / 86400000)) : null;
+      return { name: b.name, sha: b.commit && b.commit.sha, ageDays };
+    })
+    .sort((a, b) => (b.ageDays ?? -1) - (a.ageDays ?? -1));
 }
 
 async function api(method, path, payload) {
@@ -100,11 +133,36 @@ async function api(method, path, payload) {
   return response.json();
 }
 
+/** Every page of a list endpoint, because a first page is a sample and an orphan can be on page 3. */
+async function apiAll(path) {
+  const out = [];
+  for (let page = 1; page <= 10; page += 1) {
+    const batch = await api("GET", `${path}${path.includes("?") ? "&" : "?"}per_page=100&page=${page}`);
+    if (!Array.isArray(batch) || batch.length === 0) break;
+    out.push(...batch);
+    if (batch.length < 100) break;
+  }
+  return out;
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const open = await api("GET", `/issues?labels=${LABEL}&state=open&per_page=1`);
   const openIssue = Array.isArray(open) && open.length ? open[0].number : null;
-  const plan = decide({ served: args.served, repo: args.repo, runUrl: args["run-url"] || process.env.GITHUB_RUN_URL, openIssue });
+  const [branches, pulls] = await Promise.all([apiAll("/branches"), apiAll("/pulls?state=all")]);
+  const orphans = orphanBranches({ branches: Array.isArray(branches) ? branches : [], pulls: Array.isArray(pulls) ? pulls : [] });
+  // /branches carries the commit sha but not its date, so the few orphans get one extra read each.
+  for (const orphan of orphans) {
+    if (orphan.ageDays !== null || !orphan.sha) continue;
+    try {
+      const commit = await api("GET", `/commits/${orphan.sha}`);
+      const iso = commit && commit.commit && commit.commit.committer && commit.commit.committer.date;
+      if (iso) orphan.ageDays = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 86400000));
+    } catch (error) {
+      console.error(`nightly-alert: could not date ${orphan.name}: ${error.message}`);
+    }
+  }
+  const plan = decide({ served: args.served, repo: args.repo, runUrl: args["run-url"] || process.env.GITHUB_RUN_URL, openIssue, orphans });
 
   if (plan.action === "none") {
     console.log("nightly-alert: green, and no open issue to close");

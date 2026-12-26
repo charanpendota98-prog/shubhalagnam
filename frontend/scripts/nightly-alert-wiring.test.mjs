@@ -17,7 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
-import { decide, parseArgs } from "../../scripts/nightly-alert.mjs";
+import { decide, orphanBranches, parseArgs } from "../../scripts/nightly-alert.mjs";
 
 const WORKFLOW = fs.readFileSync(
   path.resolve(import.meta.dirname, "..", "..", ".github", "workflows", "nightly-live.yml"),
@@ -78,4 +78,64 @@ test("the two checks the nightly exists for are still in it", () => {
 test("parseArgs refuses a flag with no value instead of sending 'undefined' to GitHub", () => {
   assert.throws(() => parseArgs(["--served"]), /needs a value/);
   assert.deepEqual(parseArgs(["--served", "failure", "--repo", "success"]), { served: "failure", repo: "success" });
+});
+
+// ---------------------------------------------------------------------------------------------
+// A rule file that only exists on a ref is not a rule file. Three of the last four daily batches
+// went that way on 2026-12-26: two merged, one closed unmerged, one never opened. The check names
+// the branch and its age, and it keeps the issue open while one exists, because a green nightly
+// that says nothing about an orphaned batch is the same silence the batch fell into.
+
+const DAY = 86400000;
+const NOW = Date.parse("2026-12-26T10:00:00Z");
+const branch = (name, daysAgo) => ({
+  name,
+  commit: { commit: { committer: { date: new Date(NOW - daysAgo * DAY).toISOString() } } },
+});
+
+test("a docs/027 branch with no pull request is reported, oldest first", () => {
+  const out = orphanBranches({
+    now: NOW,
+    branches: [branch("docs/027-rules-57-62", 1), branch("docs/027-entries-41-44", 9), branch("main", 0)],
+    pulls: [],
+  });
+  assert.deepEqual(
+    out.map((o) => [o.name, o.ageDays]),
+    [
+      ["docs/027-entries-41-44", 9],
+      ["docs/027-rules-57-62", 1],
+    ],
+  );
+});
+
+test("an open or merged pull request makes the branch not an orphan", () => {
+  const out = orphanBranches({
+    now: NOW,
+    branches: [branch("docs/027-rules-57-62", 1), branch("docs/027-rules-57-61", 2), branch("docs/027-rules-45-50", 3)],
+    pulls: [
+      { state: "open", merged_at: null, head: { ref: "docs/027-rules-57-62" } },
+      { state: "closed", merged_at: "2026-12-25T01:18:45Z", head: { ref: "docs/027-rules-57-61" } },
+      { state: "closed", merged_at: null, head: { ref: "docs/027-rules-45-50" } },
+    ],
+  });
+  assert.deepEqual(out.map((o) => o.name), ["docs/027-rules-45-50"], "closed unmerged is still an orphan");
+});
+
+test("a green nightly with an orphaned batch is not a green issue", () => {
+  const orphans = [{ name: "docs/027-rules-57-62", ageDays: 1 }];
+  const fresh = decide({ served: "success", repo: "success", orphans });
+  assert.equal(fresh.action, "open");
+  assert.match(fresh.body, /docs\/027-rules-57-62/);
+  assert.match(fresh.body, /1 day\(s\) old/);
+  const existing = decide({ served: "success", repo: "success", orphans, openIssue: 12 });
+  assert.equal(existing.action, "update", "an open issue is updated, not closed, while the orphan exists");
+});
+
+test("green with no orphan still closes the issue", () => {
+  assert.deepEqual(decide({ served: "success", repo: "success", orphans: [], openIssue: 12 }), {
+    action: "close",
+    number: 12,
+    comment: "Green again; closing.",
+  });
+  assert.equal(decide({ served: "success", repo: "success", orphans: [] }).action, "none");
 });
