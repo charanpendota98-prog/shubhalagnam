@@ -24,6 +24,7 @@ export default function PhotoFlow({ tsapId, onUploaded }: { tsapId: string; onUp
   const [st, setSt] = useState<Status | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [note, setNote] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
@@ -53,6 +54,7 @@ export default function PhotoFlow({ tsapId, onUploaded }: { tsapId: string; onUp
     if (!file || busy) return;
     setBusy(true);
     setErr("");
+    setNote("");
     try {
       const prepared = await prepareProfilePhoto(file);
       const fd = new FormData();
@@ -65,6 +67,19 @@ export default function PhotoFlow({ tsapId, onUploaded }: { tsapId: string; onUp
         body: fd,
       });
       const d = await readApiJson<ApiError>(r).catch(() => ({} as ApiError));
+      if (r.ok && (d as Record<string, unknown>).unchanged === true) {
+        // The server kept the member's existing photo because its face check could not
+        // run. That is not a failure and must not read as one: the photo is still in
+        // place, and the copy comes from the server so both languages say the same
+        // thing. Without this branch the member sees a silent no-op and cannot tell
+        // whether the upload worked.
+        const kept = d as Record<string, unknown>;
+        setNote(te
+          ? String(kept.message_telugu || "ఇప్పుడు మా ఫోటో తనిఖీ అమలు కాలేదు, కాబట్టి మీ ప్రస్తుత ఫోటో అలాగే ఉంది. కొన్ని నిమిషాల తర్వాత మళ్లీ ప్రయత్నించండి.")
+          : String(kept.message_en || "Our photo check could not run just now, so your current photo has been kept. Please try again in a few minutes."));
+        await load();
+        return;
+      }
       if (!r.ok) {
         setErr(apiDisplayMessage(d, te, te
           ? "ఫోటో అప్‌లోడ్ కాలేదు. ఫైల్‌ను చెక్ చేసి మళ్లీ ప్రయత్నించండి."
@@ -177,6 +192,7 @@ export default function PhotoFlow({ tsapId, onUploaded }: { tsapId: string; onUp
           </button>
         ) : null}
         {err ? <p role="alert" className={`text-xs font-semibold text-rose-700 ${te ? "telugu" : ""}`}>{err}</p> : null}
+        {note ? <p role="status" data-testid="photo-upload-note" className={`text-xs font-semibold text-amber-800 ${te ? "telugu" : ""}`}>{note}</p> : null}
       </div>
     </section>
   );
