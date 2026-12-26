@@ -15,7 +15,8 @@
   "login-typed-value-survives-capabilities.spec.ts",
   "login-credential-fields.spec.ts",
   "register-prehydration-values.spec.ts",
-  "register-summary-links.spec.ts"
+  "register-summary-links.spec.ts",
+  "photo-frame-hint-review.spec.ts"
  ],
  "file_seconds": {
   "a11y.spec.ts": 16.3,
@@ -130,6 +131,7 @@
   "payment-panel.spec.ts": 8.3,
   "pending-photo-replacement.spec.ts": 4.1,
   "photo-face-eligibility.spec.ts": 34.4,
+  "photo-frame-hint-review.spec.ts": 4.0,
   "photo-permission-read.spec.ts": 17.7,
   "photo-quality-rejections.spec.ts": 39.6,
   "photo-review-revision.spec.ts": 4.5,
@@ -249,7 +251,7 @@
   "4": 521.4,
   "5": 521.4,
   "6": 521.3,
-  "7": 521.3,
+  "7": 525.3,
   "8": 540.7
  },
  "buckets": {
@@ -446,6 +448,7 @@
    "partner-preferences-lifecycle.spec.ts",
    "partner-referral-preview.spec.ts",
    "payment-panel.spec.ts",
+   "photo-frame-hint-review.spec.ts",
    "porutham-click-after-blur.spec.ts",
    "pwa-guidance-presentation.spec.ts",
    "queue-age-visibility.spec.ts",
@@ -493,5 +496,5 @@
    "whatsapp-claims.spec.ts"
   ]
  },
- "total_seconds": 4256.4
+ "total_seconds": 4260.4
 }

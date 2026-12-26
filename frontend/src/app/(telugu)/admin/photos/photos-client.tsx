@@ -180,6 +180,23 @@ export default function AdminPhotosPage() {
           const checks = it.checks || {};
           const source = asRecord(checks.photo_source);
           const dup = asRecord(checks.photo_duplicate);
+          // A photo carrying a frame hint is here BECAUSE a whole-frame or density measure
+          // flagged it and the face check could not settle it.  Naming that reason is the
+          // only thing that turns the hint into a decision; without it the reviewer sees a
+          // blur number and no reason why this photo is in front of them.
+          const frameHint = asRecord(checks.photo_frame_hint);
+          const frameReason = text(frameHint?.reason).toUpperCase();
+          const frameCheck = frameHint
+            ? (frameReason === "SKIPPED"
+                ? (te ? "ఒకే ముఖం కనిపించలేదు — ఒక వ్యక్తి నిర్ణయించాలి." : "No single face found - a person must decide.")
+                : frameReason === "FACE_TOO_SMALL"
+                  ? (te ? "ముఖం నిర్ణయించడానికి చాలా చిన్నది — ఒక వ్యక్తి నిర్ణయించాలి." : "Face too small to judge - a person must decide.")
+                  : frameReason === "FACE_CHECK_UNAVAILABLE"
+                    ? (te ? "ముఖ తనిఖీ జరగలేదు — ఒక వ్యక్తి నిర్ణయించాలి." : "Face check could not run - a person must decide.")
+                    : (te ? `ముఖ ఫలితం: ${frameReason}` : `Face result: ${frameReason}`))
+            : (checks.soft_frame || checks.compression_suspect)
+              ? (te ? "ముఖం స్పష్టంగా ఉంది (ఫ్రేమ్ మృదువుగా లేదా తక్కువ వివరాలతో ఉంది, ముఖం స్పష్టం)." : "Face judged clear (soft frame or low detail, the face itself is sharp).")
+              : (te ? "ఈ ఫోటోకు ఫ్రేమ్ తనిఖీ జరగలేదు." : "Frame check did not run for this photo.");
           const sourceBand = text(source?.band).toLowerCase();
           // CAMERA_EXIF and NO_EXIF are restraint, not findings: printing them would read as suspicion.
           const sourceReasons = Array.isArray(source?.reasons)
@@ -208,6 +225,10 @@ export default function AdminPhotosPage() {
                     {text(checks.w) || "-"}×{text(checks.h) || "-"} · {text(checks.kb) || "-"}KB · blur {text(checks.blur_score) || "-"} · bright {text(checks.brightness) || "-"}
                   </div>
                   <dl className="mt-1 space-y-0.5 text-[11px] text-gray-600">
+                    <div>
+                      <dt className="inline font-semibold text-gray-700">{te ? "ఫ్రేమ్ తనిఖీ" : "Frame check"}:{" "}</dt>
+                      <dd className="inline">{frameCheck}</dd>
+                    </div>
                     <div>
                       <dt className="inline font-semibold text-gray-700">{te ? "మూలం" : "Source"}:{" "}</dt>
                       <dd className="inline">
