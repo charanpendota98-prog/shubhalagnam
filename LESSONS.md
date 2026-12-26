@@ -271,3 +271,23 @@ the page settles") and the dropped claim (shard 1 failing on the retrying
 **Symptom.** `e0a70dd0` ("Stop publishing a support address that does not exist") says the five surfaces that carried the bounced address "now point at `/complaint`, which stores a ticket in the staff queue and shows the visitor a reference number". There is no `/complaint` route in the tree, and on live both `/complaint` and `/en/complaint` return 404. What those surfaces actually point at is `SUPPORT_ROUTE = /help`, where the ticket form lives inside the support panel. Nothing links to `/complaint`, so it is not a live defect - it is a false record.
 **Cause.** The message was written from the intent of the change rather than from its diff, and the route was renamed or never built. A commit message cannot be corrected after it lands, so the wrong description survives every later reader.
 **Rule.** Name routes and files in a commit message from the diff, not from the plan - `git show --stat` and the changed lines are the evidence. When a message is already wrong, do not rewrite history to fix it: add the correction where a person will read it, as this entry does. This is the same failure as a stale header comment: `frontend/src/app/(telugu)/data-rights/page-client.tsx` said every line pointed at a route that exists and named the support email as one of them, long after the address was removed - the comment was the residue of a true premise, and it would have written the same page again.
+
+### 24. Two merges reported clean and the tree did not parse
+
+**Symptom.** At 3ed0461a, `frontend/src/app/(telugu)/register/page-client.tsx` line 44
+was `import {`, line 45 a complete import statement, line 46 `BLOOD_GROUPS,`. `next
+build` died, and eleven of the twelve gate checks were that one parse error wearing
+eleven names: eight responsive shards, WCAG, real-browser QA and the container contract
+each reported "Playwright did not produce a JSON report, so this shard's coverage is
+unknown" - unmeasured, not failing on merits.
+**Cause.** Two branches each added a line at the same anchor (6dc305a0, then 711a95d3)
+and both three-way merges reported clean. git's merge is a text operation with no
+knowledge of the language, and the only resolvers that ran were on visual-shards.json,
+so nothing in the routine asked whether the result parses.
+**Rule.** A clean merge is evidence about text, not about the tree. Any claim the batch
+treats as proof - "both merges clean", "two runs produced the same tree" - is a claim
+about bytes; the claim about the tree is a parse or a build.
+`frontend/scripts/check-imports.mjs` is that check over every source file under `src` by
+default - and it exits 2 when a full run scans nothing, so a run that proves nothing cannot
+read as clean. Given an explicit list it checks exactly that list. Wired into `test:static`,
+so nobody has to remember it.
