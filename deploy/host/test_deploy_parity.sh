@@ -36,33 +36,39 @@ BOX_ROOT="/home/ubuntu/bin"
 # A box name beginning with / is an absolute path on the box, for scripts that do not live in bin:
 # build-release.sh is one, and it is the script that decides which tree a flip gets.
 #
-# THE CLASS IS WHY A ROLLBACK STILL WORKS. A flip-class pair is a script the flip itself runs, so a
-# difference means the flip would be driven by code the release does not carry, and the flip
-# refuses. A build-class pair is a script a BUILD runs and a flip never touches: it is compared and
-# printed, but it does not refuse a flip. Without that split, installing a newer build-release.sh
-# ahead of a release would block the emergency rollback to the older one, which is the worst moment
-# to block.
+# THE CLASS IS THE WHOLE POLICY, AND IT IS ONE RULE: a file the flip EXECUTES refuses a flip when it
+# differs, and a file it does not execute is compared, printed and reported without refusing. An
+# `exec` pair is code the flip is about to run, so a difference means the flip would be driven by
+# bytes the release does not carry - that is worth stopping for. Everything else (a script systemd
+# runs, a command an operator runs after the flip, a build script) is worth SEEING and not worth
+# blocking a release over, and refusing there would make the gate something people learn to route
+# around. Without the split, installing a newer build-release.sh would block the emergency rollback
+# to an older release, which is the worst possible moment to block.
 PAIRS="
-deploy/oci/mv-backup.sh|mv-backup.sh
-deploy/host/mv-flip.sh|mv-flip.sh
-deploy/host/mv-flip-refusals.sh|mv-flip-refusals.sh
-deploy/host/mv-capture-routes.sh|mv-capture-routes.sh
-deploy/host/mv-pm2.sh|mv-pm2.sh
-deploy/host/mv-postflip-checks.sh|mv-postflip-checks.sh
-deploy/host/mv-postflip-pages.py|mv-postflip-pages.py
-deploy/host/mv-release-drift.sh|mv-release-drift.sh
-deploy/host/mv-store-count.py|mv-store-count.py
-deploy/host/mv-verify-tree.sh|mv-verify-tree.sh
-deploy/host/store_subset.py|store_subset.py
-deploy/host/mv-flip-finish.sh|mv-flip-finish.sh
-deploy/host/mv-migrate-apply.py|mv-migrate-apply.py
-deploy/host/mv-migration-gate.py|mv-migration-gate.py
-deploy/host/migrations.manifest.json|migrations.manifest.json
-deploy/build/build-release.sh|/home/ubuntu/build-release.sh|build
+deploy/host/mv-flip.sh|mv-flip.sh|exec
+deploy/host/mv-flip-refusals.sh|mv-flip-refusals.sh|exec
+deploy/host/mv-capture-routes.sh|mv-capture-routes.sh|exec
+deploy/host/mv-pm2.sh|mv-pm2.sh|exec
+deploy/host/mv-postflip-checks.sh|mv-postflip-checks.sh|exec
+deploy/host/mv-postflip-pages.py|mv-postflip-pages.py|exec
+deploy/host/mv-release-drift.sh|mv-release-drift.sh|exec
+deploy/host/mv-store-count.py|mv-store-count.py|exec
+deploy/host/mv-verify-tree.sh|mv-verify-tree.sh|exec
+deploy/host/store_subset.py|store_subset.py|exec
+deploy/host/mv-migrate-apply.py|mv-migrate-apply.py|exec
+deploy/host/mv-migration-gate.py|mv-migration-gate.py|exec
+deploy/host/migrations.manifest.json|migrations.manifest.json|exec
 # The checker itself is paired, because a checker the box does not carry cannot refuse anything and
-# a checker whose box copy has drifted is a check of the wrong rules. The flip's --rev call fails
-# closed when this file is missing from the box.
-deploy/host/test_deploy_parity.sh|test_deploy_parity.sh
+# a checker whose box copy has drifted is a check of the wrong rules. The flip runs it, so it is exec.
+deploy/host/test_deploy_parity.sh|test_deploy_parity.sh|exec
+# WARN CLASS. These are compared and printed, and a difference is reported, but it does not refuse a
+# flip, because the flip does not run them: mv-backup.sh is run by systemd, mv-flip-finish.sh is a
+# command an operator runs AFTER the flip, and build-release.sh is run by a build. Refusing a release
+# over a file the release does not execute would make the gate something people learn to bypass, and
+# a newer build script would block the emergency rollback to an older release.
+deploy/oci/mv-backup.sh|mv-backup.sh|warn
+deploy/host/mv-flip-finish.sh|mv-flip-finish.sh|warn
+deploy/build/build-release.sh|/home/ubuntu/build-release.sh|warn
 "
 
 while [ $# -gt 0 ]; do
@@ -115,6 +121,17 @@ report_and_compare() {
   return 1
 }
 
+# THE RULE, IN ONE PLACE. Only a file the flip EXECUTES can refuse a flip; everything else is
+# compared, printed and reported. The default is warn on purpose: a pair added without a class is
+# more likely to be a file nobody thought about than one the flip runs, and a gate that refuses on a
+# guess is the gate people route around.
+severity_of() { # severity_of <class> -> "exec" or "warn"
+  case "${1:-}" in
+    exec) echo "exec" ;;
+    *)    echo "warn" ;;
+  esac
+}
+
 selftest() {
   local fails=0 tmp
   tmp=$(mktemp -d /tmp/mv-parity-selftest-XXXXXX)
@@ -145,6 +162,32 @@ selftest() {
   t "--rev reads the file as it was at that sha" 'p=$(REPO_ROOT="$tmp/g" REV="$S1" REV_TMP="$tmp/rev" repo_copy_at_rev f) && [ "$(cat "$p")" = one ]'
   t "--rev refuses a path that does not exist at that sha" 'REPO_ROOT="$tmp/g" REV="$S1" REV_TMP="$tmp/rev" repo_copy_at_rev absent >/dev/null 2>&1; [ $? -eq 2 ]'
   t "--rev refuses a sha the repository does not hold" 'bash "${BASH_SOURCE[0]}" --rev 0000000000000000000000000000000000000000 --repo-root "$tmp/g" --box-root "$tmp/b" >/dev/null 2>&1; [ $? -eq 2 ]'
+  # THE SEVERITY RULE ITSELF. Only `exec` is fatal, and the default is warn, so a pair added without
+  # a class cannot silently start refusing a release.
+  t "an exec pair is fatal" 'severity_of exec | grep -qx exec'
+  t "a warn pair is not" 'severity_of warn | grep -qx warn'
+  t "an unclassified pair defaults to warn" 'severity_of "" | grep -qx warn'
+  t "an unknown class is not silently fatal" 'severity_of flip | grep -qx warn'
+  # And the end-to-end shape: a diverged exec pair exits 1 while a diverged warn pair exits 0 with a
+  # NOTE, both through the real table. The box fixture carries every name in the table, all identical
+  # to the repo except the two under test.
+  mkdir -p "$tmp/rt/deploy/host" "$tmp/rt/deploy/oci" "$tmp/rt/deploy/build" "$tmp/rb"
+  sed -n '/^PAIRS="/,/^"$/p' "${BASH_SOURCE[0]}" | sed '1d;$d' | grep -v '^#' > "$tmp/table"
+  while IFS='|' read -r rel bname cls; do
+    [ -n "$rel" ] || continue
+    mkdir -p "$tmp/rt/$(dirname "$rel")"
+    printf 'same\n' > "$tmp/rt/$rel"
+    case "$bname" in
+      /*) mkdir -p "$tmp/abs$(dirname "$bname")"; printf 'same\n' > "$tmp/abs$bname" ;;
+      *)  printf 'same\n' > "$tmp/rb/$(basename "$bname")" ;;
+    esac
+  done < "$tmp/table"
+  printf 'drift\n' > "$tmp/rt/deploy/host/mv-store-count.py"
+  t "a diverged exec pair refuses (exit 1)" 'MV_PARITY_ABS_ROOT="$tmp/abs" bash "${BASH_SOURCE[0]}" --repo-root "$tmp/rt" --box-root "$tmp/rb" >/dev/null 2>&1; [ $? -eq 1 ]'
+  printf 'same\n' > "$tmp/rt/deploy/host/mv-store-count.py"
+  printf 'drift\n' > "$tmp/rt/deploy/oci/mv-backup.sh"
+  t "a diverged warn pair does NOT refuse (exit 0)" 'MV_PARITY_ABS_ROOT="$tmp/abs" bash "${BASH_SOURCE[0]}" --repo-root "$tmp/rt" --box-root "$tmp/rb" >/dev/null 2>&1; [ $? -eq 0 ]'
+  t "and it still says so out loud" 'MV_PARITY_ABS_ROOT="$tmp/abs" bash "${BASH_SOURCE[0]}" --repo-root "$tmp/rt" --box-root "$tmp/rb" 2>&1 | grep -q "does not refuse the flip"'
   rm -rf "$tmp"
   if [ "$fails" -eq 0 ]; then echo "SELFTEST PASSED"; return 0; else echo "SELFTEST FAILED ($fails)"; return 1; fi
 }
@@ -167,8 +210,12 @@ while IFS='|' read -r repo_rel box_name pair_class; do
   echo "--- $repo_rel"
   # A box name that begins with / is an absolute path on the box, for scripts that do not live in
   # bin - build-release.sh is one. Anything else is a file name under BOX_ROOT.
+  # MV_PARITY_ABS_ROOT is a TEST HOOK, the same kind as API_HEALTH_URL in mv-flip.sh: it prefixes an
+  # absolute box path so the selftest can exercise the one row that names a real path outside
+  # BOX_ROOT (/home/ubuntu/build-release.sh) without writing to /home/ubuntu. Unset everywhere else,
+  # and with it unset the absolute path is used exactly as written.
   case "$box_name" in
-    /*) box_path="$box_name" ;;
+    /*) box_path="${MV_PARITY_ABS_ROOT:-}$box_name" ;;
     *)  box_path="$BOX_ROOT/$box_name" ;;
   esac
   if [ -n "${REV:-}" ]; then
@@ -183,10 +230,11 @@ while IFS='|' read -r repo_rel box_name pair_class; do
   fi
   report_and_compare "$repo_path" "$box_path"
   r=$?
-  if [ "${pair_class:-}" = "build" ] && [ -n "${REV:-}" ]; then
-    if [ "$r" -ne 0 ]; then
-      echo "NOTE: $repo_rel is a build script, not one this flip runs, so its difference does not refuse the flip."
-    fi
+  # An unreadable copy (2) always refuses, in either class: "cannot tell" is not "the same", and a
+  # file this box cannot read is a fact worth stopping for. Only a DIFFERENCE in a warn-class file is
+  # downgraded, and it is never downgraded to silence - the DIVERGED lines above and this NOTE stay.
+  if [ "$r" -eq 1 ] && [ "$(severity_of "${pair_class:-}")" = "warn" ]; then
+    echo "NOTE: $repo_rel is not a file this flip runs, so its difference is reported and does not refuse the flip."
     r=0
   fi
   [ "$r" -gt "$rc" ] && rc=$r
