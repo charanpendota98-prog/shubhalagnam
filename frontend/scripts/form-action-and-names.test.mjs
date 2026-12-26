@@ -195,3 +195,17 @@ test("login keeps its credentials out of a URL, and a visitor without JavaScript
   assert.match(client, /Signing in needs JavaScript/, "with scripting off the guard cannot run, so the bytes must explain it");
   assert.match(client, /సైన్ ఇన్ చేయడానికి JavaScript అవసరం/);
 });
+
+test("the address the register form posts to is a route that exists, not a 404", () => {
+  const client = read(REGISTER);
+  const targets = [
+    ["/register/needs-javascript", "src/app/(telugu)/register/needs-javascript/route.ts"],
+    ["/en/register/needs-javascript", "src/app/(english)/en/register/needs-javascript/route.ts"],
+  ];
+  for (const [action, file] of targets) {
+    assert.ok(client.includes(`"${action}"`), `the form must post to ${action}`);
+    const full = path.join(ROOT, file);
+    assert.ok(fs.existsSync(full), `${action} has no route handler at ${file}: a backstop that 404s is worse than the reload it replaced`);
+    assert.match(read(file), /export function POST/, `${file} must answer the POST the form sends`);
+  }
+});
