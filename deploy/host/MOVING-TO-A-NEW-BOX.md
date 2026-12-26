@@ -1,6 +1,6 @@
 # Moving the running site to a new box
 
-`REBUILD-A-DEAD-BOX.md` starts from nothing and reconstructs a site. This starts from a site that
+`REBUILD-ORDERED.md` starts from nothing and reconstructs a site. This starts from a site that
 is serving and moves it to a different machine. The steps are similar and the risk is not: a
 rebuild has nothing to lose, a move has live members, live writes and a domain in the middle.
 
@@ -281,3 +281,20 @@ sha256sum -c "release-$SHA.tar.gz.sha256" && sha256sum "release-$SHA.tar.gz"
 The numbers in this section are the values to *verify against*, not a history of what ran: if the
 release you are flipping to is not `9d622e88`, take its own digest from the asset you downloaded and
 record it in the same log line.
+
+**6e. The release must carry `route-captures/expectations-<build>.txt`.** From the release that
+carries #846 the flip runs the route comparison itself, and it reads a per-release expectations file
+named for the build id it is flipping to. If the file is absent every route change counts as
+undeclared, and `/pricing` always churns - 130,567 bytes at capture, 130,390 ten minutes later on the
+same colour on 2026-12-21 - so the flip aborts there on a page nobody changed on purpose. Each line
+is route, TAB, reason: a route with no reason is treated as undeclared and the exclusion is refused,
+so a line holding only a path declares nothing. `REBUILD-ORDERED.md` step 14 carries the two lines
+`/pricing` and `/en/pricing` need, and what the separate price check does and does not prove.
+
+**6f. Confirm the dispatch and the tag by their run id, not by the screen.** A dispatch is confirmed
+by finding a run whose created time is after the click; a run's state is read by its own id and its
+sha and event checked before anything is reported about it; a tag is confirmed by reading it back and
+comparing the sha, and a tag whose sha has no completed successful gate will produce no artefact. On
+24 Dec a dispatch that never happened showed the previous run's "successfully requested" text and was
+read as confirmation for hours. `REBUILD-ORDERED.md` step 14, "Confirming a dispatch, a run and a
+tag", carries the commands and the three incidents behind the rule.

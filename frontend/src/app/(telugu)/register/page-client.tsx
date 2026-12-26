@@ -2809,7 +2809,12 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 <span className="block mt-0.5 text-[10px] font-medium">{T("వివరాలు ఈ పరికరంలో మాత్రమే సేవ్ అవుతాయి. ఫోటో ఫైల్, పాస్‌వర్డ్, సమ్మతి సేవ్ కావు; కొనసాగించేటప్పుడు ఫోటోను మళ్లీ ఎంచుకుని అనుమతిని నిర్ధారించండి.", "Details are saved on this device only. Photo files, passwords, and consent are not saved; reselect your photo and confirm permission when you resume.")}</span>
               </span>
             </div>
-            <div className="flex items-center gap-2">
+            {/* The row claims its max-content width: the amber bar is 1120px wide at 1280 and
+                used 165.67 of them, so the space was there and the row was the thing giving it
+                up. Without shrink-0 the row is a shrinkable flex item whose buttons carry
+                min-width:0 and overflow-wrap:anywhere, so a label broke mid-word instead of the
+                row widening. One cause, one rule - the buttons keep their own sizing. */}
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={resumeDraft}

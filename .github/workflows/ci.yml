@@ -46,25 +46,14 @@ jobs:
     # which failed the job with exit 100 before a single test ran.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    # MEMBER COOKIE SESSIONS OFF FOR THIS JOB, TEMPORARILY, AND THIS LINE IS THE EXPIRY.
+    # MEMBER COOKIE SESSIONS ARE ON FOR THIS JOB, THE SAME AS PRODUCTION.
     #
-    # b53b11e turned member cookie sessions on in every environment, not only in
-    # production, which is right for staging and preview builds: they used to issue
-    # no session cookie at all and so looked signed out wherever production looked
-    # signed in. This backend suite was written against the legacy header mode, so a
-    # script that registers or logs in and then performs a member write now carries
-    # mv_member_session and is refused 403 csrf_required unless it also sends the
-    # double-submit header. Nineteen harnesses state their mode explicitly; the rest
-    # inherit it, and adapting all of them is a batch of its own rather than an edit
-    # that rides a release.
-    #
-    # So CI is pinned to the legacy mode for one cycle. THE FOLLOW-UP BATCH DELETES
-    # THIS BLOCK: it restores the default, adapts the harnesses (including a
-    # genuinely cookie-free client for the anonymous assertions), and adds the
-    # aggregating loop from #451 so the next discovery names every failing script in
-    # one run instead of one per gate cycle.
+    # The pin that held this job on the legacy header mode is gone: the harnesses it
+    # was hiding are fixed (the welcome-pack resend sends the double-submit header, and
+    # the anonymous legs in test_audit_remediations.py use a genuinely cookie-free
+    # client instead of one that had already signed in), so every member write in this
+    # suite now runs the way it runs for a member.
     env:
-      MEMBER_COOKIE_SESSIONS: "0"
       # The boot gate refuses to start a process that cannot say what kind of
       # deployment it is, which is the point of it. CI is a test box, so it says so.
       # "test" and not "ci": the isolated payment-fixture path accepts only an empty
@@ -74,7 +63,7 @@ jobs:
       # before it asserts anything.
       APP_ENV: "test"
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # The release path's own guards, run here because this job works from the repository root and
       # is a required leg. Both need nothing but bash and a temporary directory: one builds a
       # release tree and changes one permission at a time, the other generates the launcher the
@@ -86,7 +75,7 @@ jobs:
         run: bash deploy/build/test-launcher-env-guard.sh
       - name: The backend port is carried forward, never defaulted
         run: bash deploy/build/test-release-port-guard.sh
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.11"
           cache: pip
@@ -132,7 +121,18 @@ jobs:
       - name: Run every backend test script in an isolated process
         working-directory: backend
         shell: bash
-        run: bash ../scripts/run-backend-scripts.sh
+        # WRAPPED IN `timeout` SO A STALL CONCLUDES FAILURE, NOT CANCELLED.
+        #
+        # A job that reaches its timeout-minutes concludes CANCELLED, and "cancelled" is
+        # indistinguishable in the word from a superseded run. On 2026-12-25 shard 3 hit
+        # exactly this: it ran 37 minutes, listed 578 tests, reported 0, and made the gate
+        # unpassable for hours while people fixed tests that were not the problem.
+        #
+        # A step-level `timeout` exits 124 and the job concludes FAILURE, which is the true
+        # word: the run did not finish. 900s is 15 minutes, inside the job's 30, and the
+        # phase it died in is the step's own name. The per-file cap inside the script stays
+        # where it is; this is the deadline for the step as a whole.
+        run: timeout 900 bash ../scripts/run-backend-scripts.sh
       # Every tests/test_*.py runs here, one process each, so this loop is the gate
       # for the member-endpoint guard suite (tests/test_member_endpoint_guards.py):
       # it fails the PR if any member-scoped route answers a stranger, or if a
@@ -143,15 +143,21 @@ jobs:
       - name: Run pytest suites in isolated processes
         working-directory: backend
         shell: bash
+        # Same reason as the step above: a step that hits its own deadline exits 124 and
+        # the job concludes FAILURE rather than CANCELLED. 600s is 10 minutes, and the two
+        # backend steps together (15 + 10) sit inside the job's 30-minute cap with the
+        # setup steps' measured few minutes to spare.
         run: |
-          set -euo pipefail
-          passed=0
-          for test_file in tests/test_*.py; do
-            echo "=== ${test_file} ==="
-            python -m pytest "${test_file}" -q
-            passed=$((passed + 1))
-          done
-          echo "${passed} pytest suites passed"
+          timeout 600 bash -c '
+            set -euo pipefail
+            passed=0
+            for test_file in tests/test_*.py; do
+              echo "=== ${test_file} ==="
+              python -m pytest "${test_file}" -q
+              passed=$((passed + 1))
+            done
+            echo "${passed} pytest suites passed"
+          '
       - name: Verify tests did not mutate tracked runtime fixtures
         run: git diff --exit-code -- backend/weekly_showcase.json
       - name: Run the backup script's self-test (fail-closed on a missing key)
@@ -189,6 +195,8 @@ jobs:
           echo "OK: refused without a key and left no archive"
       - name: Run the migration gate's self-test
         run: bash deploy/host/test_migration_gate.sh
+      - name: Run the flip-abort self-test
+        run: bash deploy/host/test-mv-flip-abort.sh
 
 
   frontend:
@@ -199,7 +207,7 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Two commits, not one: the copy-pins gate below takes HEAD^ as its base on a
           # push to main, and a depth-1 checkout has no parent to diff against. A pull
@@ -207,12 +215,42 @@ jobs:
           # history between the branches; that cost is paid by the step that needs it
           # rather than by every job in the workflow.
           fetch-depth: 2
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
+      # A PATH TWO BRANCHES CREATE IS REFUSED BEFORE ANYTHING ELSE RUNS.
+      #
+      # Two same-path collisions in one day - docs/telugu-term-decisions.json and
+      # frontend/tests/fixed-element-text-cover.spec.ts - and both were caught by a tool
+      # refusing rather than by a review. The second branch to merge does not conflict: it
+      # overwrites the first one's file and git reports success, so the gate licenses a
+      # tree in which one branch's work is simply gone.
+      #
+      # FAIL-CLOSED ON PURPOSE. If the open branches cannot be listed, this step fails
+      # rather than passing: a check that cannot run must not read as a check that passed.
+      # The message says which half could not run so the reader is not sent to the script.
+      - name: A path two branches create is refused
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --quiet origin '+refs/heads/*:refs/remotes/origin/*'
+          base="origin/${{ github.base_ref || 'main' }}"
+          others_raw=$(gh pr list --state open --limit 200 --json headRefName --jq '.[].headRefName') || {
+            echo "::error title=Created path gate::could not list open pull requests, so the created-path gate did not run"
+            exit 1
+          }
+          args=()
+          for b in ${others_raw}; do
+            [ "${b}" = "${{ github.head_ref }}" ] && continue
+            git rev-parse --verify --quiet "origin/${b}" >/dev/null || continue
+            args+=(--other "origin/${b}")
+          done
+          node frontend/scripts/created-path-collision.mjs --base "${base}" --head HEAD "${args[@]}"
       # The static guards get their own named step rather than riding inside
       # `npm run lint`, which chains eslint, check:links and test:security: a red
       # eslint would otherwise mask whether the guards ran at all.
@@ -335,8 +373,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
           cache: npm
@@ -490,7 +528,7 @@ jobs:
         # below so the aggregate job does not download four hundred megabytes to read four
         # numbers. Missing here is an error: it means the run produced no report at all.
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: browser-qa-${{ github.sha }}-shard-${{ matrix.shard }}-report
           path: frontend/artifacts/visual-results.json
@@ -498,7 +536,7 @@ jobs:
           retention-days: 3
       - name: Upload shard diagnostics
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: browser-qa-${{ github.sha }}-shard-${{ matrix.shard }}
           path: frontend/artifacts
@@ -516,8 +554,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
           cache: npm
@@ -579,7 +617,7 @@ jobs:
           PY
       - name: Upload accessibility diagnostics
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: browser-qa-${{ github.sha }}-axe
           path: frontend/artifacts
@@ -599,8 +637,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
           cache: npm
@@ -617,7 +655,7 @@ jobs:
         # only. A non-run action resolves its path against the workspace root, so the target
         # is named in full here: the check below runs in frontend/ and reads shard-reports
         # from there. Naming it in full keeps the two in step if the default ever changes.
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: browser-qa-${{ github.sha }}-shard-*-report
           path: ${{ github.workspace }}/frontend/shard-reports
@@ -786,7 +824,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Create non-production interpolation values
         run: |
           cat > ci.compose.env <<'EOF'
@@ -819,8 +857,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
           cache: npm
@@ -834,7 +872,7 @@ jobs:
         run: |
           set -euo pipefail
           npm audit --audit-level=high --json > ../npm-audit.json
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: npm-audit-${{ github.sha }}
@@ -925,12 +963,12 @@ jobs:
             exit 1
           fi
           echo "gate-completeness succeeded; recording the tree this run gated"
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # The record compares git trees, so the run's head commit has to be present as
           # an object. Full history is the cheap guarantee of that for a merge ref.
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
       - name: The refusals are tested, not just written
@@ -970,7 +1008,7 @@ jobs:
             "${{ github.run_id }}" \
             --self-job "Gate record (tree identity)" \
             --out gate-record.json
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: gate-record-${{ github.event.pull_request.head.sha || github.sha }}

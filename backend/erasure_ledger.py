@@ -139,6 +139,21 @@ def entries() -> List[Dict[str, Any]]:
     return list(seen.values())
 
 
+def line_for(tsap_id: str) -> Optional[Dict[str, Any]]:
+    """The ledger line for one account, or None.
+
+    entries() already applies the abort semantics - a withdrawn line does not claim an
+    erasure - so this asks it rather than parsing the file a second way.
+    """
+    tid = str(tsap_id or "").strip().upper()
+    if not tid:
+        return None
+    for row in entries():
+        if row.get("tsap_id") == tid:
+            return row
+    return None
+
+
 def abort(tsap_id: str, reason: str = "") -> bool:
     """Withdraw an erasure whose intent was recorded and whose work did not happen.
 
@@ -235,12 +250,42 @@ def replay(users: List[Dict[str, Any]], erase_fn: Callable[..., Dict[str, Any]],
     return out
 
 
+def unreadable_lines() -> int:
+    """How many ledger lines cannot be parsed into an erasure.
+
+    entries() skips a line it cannot read, which is right: one bad byte must not make the
+    whole ledger unusable. But a skipped line is an erasure that has stopped existing, and a
+    count that is short with no signal is indistinguishable from a count that is small. This
+    is the signal, and it goes wherever the count goes.
+    """
+    path = ledger_path()
+    if not os.path.exists(path):
+        return 0
+    dropped = 0
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    row = json.loads(line)
+                except ValueError:
+                    dropped += 1
+                    continue
+                if not isinstance(row, dict) or not str(row.get("tsap_id") or "").strip():
+                    dropped += 1
+    except OSError:
+        return 0
+    return dropped
+
+
 def describe() -> Dict[str, Any]:
     """One line for an operator, the same shape duplicate_pairs uses at boot."""
     path = ledger_path()
     root = os.path.abspath(os.getenv("MANA_VIVAHA_STATE_DIR", "").strip() or "")
     inside_top_level = bool(root) and os.path.dirname(os.path.abspath(path)) == root
-    return {"path": path, "entries": len(entries()),
+    return {"path": path, "entries": len(entries()), "unreadable": unreadable_lines(),
             "outside_backup": not inside_top_level,
             "note": ("a subdirectory of the state root: backup39.state_files globs only the top level, "
                      "so this file is not exported and a restore does not overwrite it"
