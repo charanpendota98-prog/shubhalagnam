@@ -41,7 +41,7 @@ interface.
 | `mv-preflight.sh` | small pre-deploy checks (disk, listeners, store presence) | before a deploy |
 | `mv-caddy-install.sh` | install/replace the Caddy site config with a live check either side | box setup |
 | `mv-plaintext-sweep.sh` | find and remove plaintext copies of the store after a backup has been verified | after each backup |
-| `mv-restore.sh` | restore a backup archive to a target directory, refusing a truncated archive | drills, disasters |
+| `mv-restore.sh` | a POINTER to `ops/restore/mv-restore.sh`, which holds the only copy of the restore logic; it runs that script, and refuses loudly if it cannot find it | drills, disasters |
 | `mv-restore-drill.sh` | restore into `/srv/drills`, serve it on an idle port, verify, tear down | scheduled drills |
 
 ## Rules the scripts encode
