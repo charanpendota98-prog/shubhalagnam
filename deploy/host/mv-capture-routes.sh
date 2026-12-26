@@ -191,6 +191,12 @@ HTML3
   OUT=$(EXPECT_FILE="$tmp/caps/expectations-noreason.txt" bash "$0" compare "http://127.0.0.1:$port_b" testbuild /page.html 2>&1); rc=$?
   run_case "a change listed with NO reason still fails closed" 1 "$rc" "UNDECLARED"
 
+  # THE STALE DECLARATION: the same expectations file that passed above, compared against a page
+  # that did NOT change. Nothing is wrong with the page; the LIST is wrong, and it must fail rather
+  # than pass quietly, because a list that declares changes nobody made is a list nobody reads.
+  OUT=$(EXPECT_FILE="$tmp/caps/expectations-testbuild.txt" bash "$0" compare "http://127.0.0.1:$port_a" testbuild /page.html 2>&1); rc=$?
+  run_case "a declared change that did NOT happen fails as STALE" 1 "$rc" "STALE /page.html"
+
   OUT=$(bash "$0" prices "http://127.0.0.1:$port_a" /page.html 2>&1); rc=$?
   run_case "prices mode passes a page that still carries a price" 0 "$rc" "PRICES OK"
 
@@ -203,7 +209,7 @@ HTML3
   run_case "prices mode FAILS a page that lost its prices but still says Free" 1 "$rc" "PRICES FAIL"
 
   if [ "$fails" -eq 0 ]; then
-    say "SELFTEST PASS: 8 of 8 cases"
+    say "SELFTEST PASS: 9 of 9 cases"
     return 0
   fi
   say "SELFTEST FAIL: $fails case(s) failed"
@@ -296,6 +302,11 @@ fi
 load_expectations
 diff_count=0
 total=0
+# Which declarations actually happened. A declared route that turns out NOT to have changed is a
+# stale declaration - somebody maintained the list without looking at the diff - and it fails in
+# the same way, and for the same reason, as an undeclared change. Tracked here, judged after the
+# loop, because only then is it known which declarations were used.
+declare -A DECLARED_HIT=()
 while IFS=$'\t' read -r c_status c_bytes c_tlen c_thash c_route; do
   total=$((total+1))
   safe=$(printf '%s' "$c_route" | tr '/' '_')
@@ -308,6 +319,7 @@ while IFS=$'\t' read -r c_status c_bytes c_tlen c_thash c_route; do
         "$c_route" "${EXPECT_FILE:-the expectations file}" "${EXPECTED[$c_route]}"
       printf '        status %s -> %s, visible text %s -> %s chars; text written to %s\n' \
         "$c_status" "$n_status" "$c_tlen" "$n_tlen" "$CAPTURE_DIR/mismatch-$BUILD-$safe.now.txt"
+      DECLARED_HIT[$c_route]=1
       continue
     fi
     diff_count=$((diff_count+1))
@@ -323,6 +335,20 @@ while IFS=$'\t' read -r c_status c_bytes c_tlen c_thash c_route; do
     rm -f "$CAPTURE_DIR/mismatch-$BUILD-$safe.now.txt"
   fi
 done < "$FILE"
+# A DECLARATION THAT DID NOT HAPPEN IS ALSO A FAILURE, and for the same reason as an undeclared
+# change: it means the list was maintained without reading the diff. It also covers a route declared
+# in the file but not captured at all, which is a claim nobody measured.
+stale_count=0
+for r in "${!EXPECTED[@]}"; do
+  [ -n "${DECLARED_HIT[$r]:-}" ] && continue
+  stale_count=$((stale_count+1))
+  printf 'STALE %s: declared in %s (%s) but nothing changed on it\n' \
+    "$r" "${EXPECT_FILE:-the expectations file}" "${EXPECTED[$r]}"
+done
+if [ "$stale_count" -gt 0 ]; then
+  echo "COMPARE FAILED: $stale_count declared change(s) did not happen; a declaration that did not happen is a stale list, not a safe one"
+  exit 1
+fi
 if [ "$diff_count" -gt 0 ]; then
   echo "COMPARE FAILED: $diff_count of $total routes changed in what a reader sees"
   exit 1

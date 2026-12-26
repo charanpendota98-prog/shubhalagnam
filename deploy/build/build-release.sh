@@ -411,6 +411,30 @@ fi
 say "app-user guard: $PM2_USER can read run-api.env (owner $(stat -c '%U:%G' "$BACK_DIR.new/run-api.env"), mode $(stat -c '%a' "$BACK_DIR.new/run-api.env")) and execute run-api.sh"
 say "launcher written for $S8 on port $BACK_PORT (port and env carried over from $(basename "$PREV_BACK"))"
 
+# 6b. THE ROUTE DECLARATION FILE, generated from THIS release's commits rather than written by hand
+# afterwards. The flip's route gate asks for expectations-<full 40>.txt and treats every visible-text
+# change it was not told about as undeclared. A hand-written file is missing exactly when a release
+# has something to declare, and the box is the thing a rebuild loses - so it is produced here, from
+# the commits, and a rebuild reproduces it from the same sha.
+# The generator is taken FROM $SHA, not from whatever the repo's working tree happens to hold: a
+# release must be described by the code it ships.
+PREV_FRONT="/home/ubuntu/manavivaha-front-$PREV_S8"
+PREV_SHA40=$(tr -d '[:space:]' < "$PREV_FRONT/BUILD_SHA" 2>/dev/null)
+if [ "${#PREV_SHA40}" -ne 40 ]; then
+  say "WARN no 40-character build sha in $PREV_FRONT/BUILD_SHA (read '${PREV_SHA40}'); every declaration in the tree will count for this release"
+  PREV_SHA40=none
+fi
+EXPECT_GEN=$(mktemp) || die "mktemp failed for the expectations generator"
+git -C "$REPO" show "$SHA:deploy/host/route-expectations.sh" > "$EXPECT_GEN" 2>/dev/null \
+  || { rm -f "$EXPECT_GEN"; die "commit $SHA does not carry deploy/host/route-expectations.sh, so this release cannot declare its route changes. Nothing was moved into place."; }
+mkdir -p /home/ubuntu/route-captures || { rm -f "$EXPECT_GEN"; die "could not create /home/ubuntu/route-captures"; }
+if ! bash "$EXPECT_GEN" "$SHA" "$PREV_SHA40" "$REPO" "/home/ubuntu/route-captures/expectations-$SHA.txt"; then
+  rm -f "$EXPECT_GEN"
+  die "the route expectations generator refused (see above). Nothing was moved into place."
+fi
+rm -f "$EXPECT_GEN"
+say "route declarations: /home/ubuntu/route-captures/expectations-$SHA.txt"
+
 # 7. swap the trees into place, keeping the previous ones until the flip is done
 rm -rf "$FRONT_DIR.prev" "$BACK_DIR.prev"
 [ -d "$FRONT_DIR" ] && mv "$FRONT_DIR" "$FRONT_DIR.prev"
