@@ -13072,6 +13072,26 @@ async def _check_password_async(pw: str, stored: str) -> bool:
     return await asyncio.get_running_loop().run_in_executor(_PW_HASH_POOL, _check_password, pw, stored)
 
 
+# The throttle's counters are also written durably, and that write is not free. Measured in
+# process: _pw_save_state_locked() costs 0.33 ms with a handful of pairs and 57 ms median /
+# 99 ms max at the table's cap, because it serialises the whole table and rewrites a 2 MB
+# file. The cap is not an edge case - it is the state a password flood creates - so a
+# synchronous call from the async login route put the durability on the event loop exactly
+# when the throttle mattered most, and a flood both triggered the throttle and degraded the
+# server absorbing it. These two wrappers move the WHOLE call, not just the write, so
+# mutation and write stay one step under _PW_LOCK exactly as they were and only the thread
+# changes. They share the pw-hash pool because it is already the app's pool for blocking
+# per-request work; the cost of that choice is a write competing with a hash for a slot.
+async def _pw_fail_async(phone: str, client: str = "") -> int:
+    """Count one wrong password without holding the event loop (async routes)."""
+    return await asyncio.get_running_loop().run_in_executor(_PW_HASH_POOL, _pw_fail, phone, client)
+
+
+async def _pw_clear_async(phone: str, client: str = "") -> None:
+    """Clear a pair's failures after a correct password, off the event loop."""
+    return await asyncio.get_running_loop().run_in_executor(_PW_HASH_POOL, _pw_clear, phone, client)
+
+
 def _login_throttled(locked_until: str, u: Optional[Dict[str, Any]]) -> HTTPException:
     """The 429 for a throttled (phone, client) pair, written for THIS member.
 
@@ -13183,7 +13203,7 @@ async def auth_login_password(payload: dict, request: Request, response: Respons
     if locked_until:
         raise _login_throttled(locked_until, u)
     if not u or not u.get("password_hash") or not (await _check_password_async(pw, u["password_hash"])):
-        remaining = max(0, PW_FAIL_LIMIT - _pw_fail(phone, client))
+        remaining = max(0, PW_FAIL_LIMIT - (await _pw_fail_async(phone, client)))
         # Same rule as the 429 below: say what to do, not what is missing. Naming the
         # verified email and then ruling out phone OTP told a phone-only member only
         # what they cannot use; Help is the route every member has. And when the
@@ -13191,7 +13211,10 @@ async def auth_login_password(payload: dict, request: Request, response: Respons
         if remaining == 0:
             raise HTTPException(401, f"❌ నంబర్ లేదా పాస్‌వర్డ్ తప్పు. {PW_FAIL_LIMIT} సార్లు తప్పు అయ్యాయి — ఈ నంబర్‌కి ఇక్కడ 15 నిమిషాలు ఆగాలి. పాస్‌వర్డ్ గుర్తులేకపోతే 'Help' పేజీలో సహాయం తీసుకోండి.")
         raise HTTPException(401, f"❌ నంబర్ లేదా పాస్‌వర్డ్ తప్పు (మిగిలిన ప్రయత్నాలు: {remaining}). పాస్‌వర్డ్ గుర్తులేకపోతే 'Help' పేజీలో సహాయం తీసుకోండి.")
-    _pw_clear(phone, client)
+    # The branch's change: the durable clear runs off the event loop. Main added the
+    # closed-account block below it in the meantime; both belong, and this is the one
+    # line where they met.
+    await _pw_clear_async(phone, client)
     # A closed account keeps the way back and nothing else. The credential below is
     # scoped so it opens no member route at all - not the profile, not search, not
     # contacts - and the closed screen is the only place that reads it. No profile
