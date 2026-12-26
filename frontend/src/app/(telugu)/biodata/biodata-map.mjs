@@ -55,3 +55,18 @@ export function biodataProfileFields(profile, stateLabel) {
     photoUrl: p.photo_url || "",
   };
 }
+
+/**
+ * The download's file name, built from the name rather than from the gate.
+ *
+ * A name that is empty, or only spaces, produced "_ManaVivaha_Biodata.jpg" - a leading
+ * underscore that travels with the file into whatever the family forwards. Trim,
+ * collapse whitespace, drop the characters a file name cannot carry, and fall back to
+ * the plain product name when nothing is left. The gate refuses an empty name before
+ * this runs, and this stays correct anyway: a gate and a file-name builder are two
+ * places, and one of them will drift.
+ */
+export function biodataFileName(fullName) {
+  const base = String(fullName ?? "").trim().replace(/\s+/g, "_").replace(/[\\/:*?"<>|]+/g, "");
+  return base ? `${base}_ManaVivaha_Biodata.jpg` : "ManaVivaha_Biodata.jpg";
+}

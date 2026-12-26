@@ -4,7 +4,7 @@ import "@/components/wedding-tools-workspace.css";
 
 
 import { apiDisplayMessage, readApiJson } from "@/lib/api";
-import { biodataProfileFields } from "./biodata-map.mjs";
+import { biodataFileName, biodataProfileFields } from "./biodata-map.mjs";
 /**
  * 🎴 MANA VIVAHA — FREE TELUGU MARRIAGE BIODATA HD JPG STUDIO
  * ====================================================================
@@ -155,20 +155,6 @@ const pairText = (first: unknown, second: unknown): string => {
 /** A fixed slot holding two values, or the marker when both are empty. */
 const fixedPair = (first: unknown, second: unknown): string => pairText(first, second) || EMPTY_FIELD;
 
-/**
- * The download's file name, built from the name rather than from the gate.
- *
- * A name that is empty, or only spaces, produced "_ManaVivaha_Biodata.jpg" - a leading
- * underscore that travels with the file into whatever the family forwards. Trim,
- * collapse whitespace, drop the characters a file name cannot carry, and fall back to
- * the plain product name when nothing is left. The gate refuses an empty name before
- * this runs, and this stays correct anyway: a gate and a file-name builder are two
- * places, and one of them will drift.
- */
-const exportFileName = (fullName: string): string => {
-  const base = String(fullName ?? "").trim().replace(/\s+/g, "_").replace(/[\\/:*?"<>|]+/g, "");
-  return base ? `${base}_ManaVivaha_Biodata.jpg` : "ManaVivaha_Biodata.jpg";
-};
 
 const RELIGION_HEADERS: Record<Religion, LanguageCopy> = {
   Hindu: {
@@ -487,7 +473,7 @@ export default function BiodataPage() {
         style: { margin: "0", transform: "none" },
       });
       const link = document.createElement("a");
-      link.download = exportFileName(data.fullName);
+      link.download = biodataFileName(data.fullName);
       link.href = dataUrl;
       link.click();
       setDownloadDone(true);
