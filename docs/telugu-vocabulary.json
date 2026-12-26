@@ -184,7 +184,7 @@
       "english": "We could not confirm your sign-in just now.",
       "where": "frontend/src/app/(telugu)/requests/page-client.tsx - the unconfirmed-session card (SessionCheckShell)",
       "status": "proposed - awaiting review, no sourced wording found",
-      "note": "Approved as proposed by Cherry on 2026-12-26 so the card is not left without a headline. Reuses మళ్లీ ప్రయత్నించండి and సహాయ కేంద్రం verbatim; only this sentence is composed.",
+      "note": "Approved as PROPOSED by Instinct on 2026-12-26, under the design authority the member delegated, and awaiting his review: no source has settled this wording, and no Telugu reader has passed it. This entry exists because nothing sourced covers the sentence; shipping it is safe only because the gate refuses composed Telugu the vocabulary file does not carry, so an edit to the sentence forces an edit here. It must not be read as a decided form. Reuses the two sourced strings verbatim.",
       "since": "2026-12-26"
     }
   ]
