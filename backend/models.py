@@ -498,6 +498,11 @@ class RegisterResponse(BaseModel):
     auth_token: str = ""
     phone_masked: str = ""
     phone_verified: bool = False
+    # Whether this deployment can verify a phone at all. The result screen shows the
+    # unverified chip only where the member could act on it, and asking a second endpoint
+    # for that answer left a window where a flaky call hid a true fact. Same expression as
+    # /api/auth/capabilities (main.py), so the two cannot disagree.
+    phone_otp: bool = False
     is_approved: bool = False
     duplicate_phone: bool = False
     quality: Optional[Dict[str, Any]] = None

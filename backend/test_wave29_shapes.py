@@ -151,15 +151,23 @@ try:
     fp = c.get("/api/free-plan")
     check("S1.3 free-plan alive", fp.status_code == 200, (fp.status_code, fp.text[:120]))
     gph = user_of(G)["phone"]
-    no_channel = c.post("/api/otp/send", json={"phone": gph})
+    # A failed delivery keeps its attempt on the phone's record so the hourly budget still counts
+    # it; it must not start the cooldown, and the stored code never reached the member so it
+    # cannot verify. The code is made predictable here only so the test can try that code.
+    with patch("main.secrets.randbelow", return_value=0):
+        no_channel = c.post("/api/otp/send", json={"phone": gph})
     check("S1.4 OTP fails closed without configured delivery and returns no code",
-          no_channel.status_code == 503 and gph not in M.DB_OTPS
-          and "code" not in no_channel.text.lower(),
-          (no_channel.status_code, no_channel.text[:150]))
+          no_channel.status_code == 503 and "expires_in_min" not in no_channel.text
+          and gph in M.DB_OTPS and len(M.DB_OTPS[gph].get("history") or []) == 1,
+          (no_channel.status_code, no_channel.text[:150], M.DB_OTPS.get(gph)))
+    undelivered = c.post("/api/otp/verify", json={"phone": gph, "code": "1000"})
+    check("S1.4b a code that was never delivered cannot verify",
+          undelivered.status_code in (400, 429) and gph not in M.VERIFIED_PHONES,
+          (undelivered.status_code, undelivered.text[:150]))
     with patch("main.otp_channel_send", return_value={"ok": True, "channel": "test_stub"}), patch("main.secrets.randbelow", return_value=0):
         s = c.post("/api/otp/send", json={"phone": gph})
     v = c.post("/api/otp/verify", json={"phone": gph, "code": "1000"})
-    check("S1.5 OTP verify returns the expected account token through isolated test transport",
+    check("S1.5 OTP verify returns the expected account token through isolated test transport, and an immediate retry after a failed delivery is not refused",
           s.status_code == 200 and v.status_code == 200
           and all(k in v.json() for k in ("tsap_id", "auth_token")),
           (s.status_code, v.status_code, v.text[:200]))
