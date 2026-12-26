@@ -512,6 +512,16 @@ def _confirmed_choice_count(prefs: Dict[str, Any], conf: set, faith: str,
     return n
 
 
+def has_choice(key: str, prefs: Dict[str, Any]) -> bool:
+    """Public name for "does the member have a usable value for this choice".
+
+    Used by the routes that have to tell a saved choice from a stored default: the
+    question is the same one the count and the gate already ask, so it is asked in
+    one place rather than re-derived per caller.
+    """
+    return _has_choice(key, prefs)
+
+
 def _has_choice(key: str, prefs: Dict[str, Any]) -> bool:
     field = BY_KEY.get(key)
     if field is None:

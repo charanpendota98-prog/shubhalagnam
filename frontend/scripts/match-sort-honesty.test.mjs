@@ -109,8 +109,12 @@ test("a choice that excludes nobody is named on the preferences panel", () => {
   assert.equal((me.match(/setChoiceEffects\(data\.choice_effects/g) || []).length, 2, "read on load and after a save");
   assert.ok(me.includes("do not exclude anyone yet"));
   assert.ok(me.includes("fitKeyLabel(effect.key"), "choice names come from the site's own vocabulary");
-  // English only: no Telugu sentence is invented in this change.
-  assert.ok(/choiceEffects\.some\(.*?\)\s*&&\s*!te/.test(me), "the line is English until copy review supplies Telugu");
+  // Both languages, from the string the main agent approved for shipping; the choice
+  // names come from the site's own vocabulary, so nothing new is coined.
+  assert.ok(me.includes("ఈ ఎంపికలు ఇప్పుడు ఎవరినీ తొలగించడం లేదు"), "the Telugu sentence ships");
+  assert.ok(me.includes('fitKeyLabel(effect.key, te ? "te" : "en")'), "names follow the page language");
+  // A member with one or two choices sees no count anywhere, so the panel says why.
+  assert.ok(me.includes("FIT_COPY.te.needThree") && me.includes("FIT_COPY.en.needThree"));
   // It names a choice; it never judges one.
   assert.ok(!/do not exclude anyone yet[^"]*(bad|wrong|poor|too wide|should)/i.test(me));
 });

@@ -7332,7 +7332,7 @@ def _preference_choice_effects(user: dict, prefs: dict) -> List[Dict[str, Any]]:
     for key in confirmed:
         if not isinstance(key, str) or not key:
             continue
-        if not _MATCH_FIT._has_choice(key, prefs):
+        if not _MATCH_FIT.has_choice(key, prefs):
             continue          # a confirmed key with no usable value is not a choice
         count = excludes.get(key, 0)
         effects.append({"key": key, "excludes": count, "inactive": count == 0})
@@ -7489,7 +7489,12 @@ def save_partner_preferences(payload: dict, request: Request):
             raise HTTPException(400, f"{field} must be a list.")
         return [str(x).strip()[:60] for x in raw[:10] if str(x).strip()]
 
-    confirmed_choices = _choice_list("confirmed", _MF.NICE_KEYS)
+    # The choices a member may assert include the gates (age, community, marital
+    # status). They were excluded when "confirmed" meant "points in the panel count",
+    # but the card and the order both answer the member's own choices now, and a
+    # member who sets an age band has made a choice like any other. Nothing about
+    # eligibility changes: a gate still gates.
+    confirmed_choices = _choice_list("confirmed", _MF.ALL_KEYS)
     must_have_choices = _choice_list("must_have", _MF.MUST_HAVE_ALLOWED)
     # A must-have that no candidate can satisfy would hide every match, and the
     # member would only find out after saving and reloading. Refuse the save and
@@ -7581,6 +7586,40 @@ def save_partner_preferences(payload: dict, request: Request):
             prefs["dropped_community_choices"] = _foreign[:10]
 
     missing = object()
+    # PRESSING SAVE IS A CONFIRMATION.
+    #
+    # `confirmed` used to be written only when the payload carried it, and the one
+    # editor a member can reach never sent it. So a member saved choices, the page
+    # showed a match count built from a gate evaluator that does not read `confirmed`,
+    # and the ranking - which counts only confirmed choices - used none of them. The
+    # act that would confirm was not offered anywhere they could reach.
+    #
+    # A key this request actually set, and that ended up with a usable value, is the
+    # member's choice: they typed it and pressed Save. The server-generated defaults
+    # stay unconfirmed, because the server wrote those and not the member. A key whose
+    # value this save cleared is dropped, so a removed choice stops being counted. An
+    # explicit `confirmed` in the payload still wins outright, so the confirm panel
+    # keeps its own meaning.
+    if "confirmed" not in payload:
+        def _payload_sets(key: str) -> bool:
+            """Whether THIS request carried the fields that hold this choice.
+
+            A range choice (age, height) is carried as <key>_min / <key>_max, so a
+            plain `key in payload` test would never see it and the age band - the one
+            choice every member sees on the form - would never be confirmed.
+            """
+            field = _MF.BY_KEY.get(key)
+            if field is None:
+                return False
+            if field.kind == "range":
+                return (key + "_min") in payload or (key + "_max") in payload
+            return key in payload
+
+        _prev_confirmed = _prev_prefs.get("confirmed") if isinstance(_prev_prefs.get("confirmed"), list) else []
+        _set_now = [k for k in _MF.ALL_KEYS if _payload_sets(k) and _MF.has_choice(k, prefs)]
+        _kept = [k for k in _prev_confirmed if _MF.has_choice(k, prefs)]
+        prefs["confirmed"] = [k for k in _MF.ALL_KEYS if k in _set_now or k in _kept]
+
     previous = {key: user.get(key, missing) for key in ("partner_preferences", "exp_filters")}
     user["partner_preferences"] = prefs
     user["exp_filters"] = {
