@@ -138,7 +138,7 @@ for (const { lang, path } of PAGES) {
           if (!raw) continue;
           // A fragment-only href is an in-page anchor, not a navigation: new URL("#x", here)
           // resolves to the pathname of the page itself, so it is reported as a link to itself.
-          if (raw.startsWith("#")) continue;
+          if (raw.trim().startsWith("#")) continue;
           let pathname: string;
           try {
             pathname = new URL(raw, window.location.href).pathname.replace(/\/+$/, "") || "/";
