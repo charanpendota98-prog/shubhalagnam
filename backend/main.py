@@ -6442,7 +6442,7 @@ async def register(
     email_verify = {"required": bool(email), "sent": False}
     if email and email_channel.EMAIL_MODE != "off":
         try:
-            _ev = _email_otp_issue(email, "email_verify")
+            _ev = _email_otp_issue(email, "email_verify", request)
             email_verify["sent"] = bool(_ev.get("ok"))
         except HTTPException as _e:
             # Server-crafted messages only (cooldown/429/503): safe to echo.
@@ -13410,27 +13410,34 @@ def _email_daily_allow() -> None:
     DB_OTPS["_email_global"] = grec
 
 
-def _email_otp_issue(addr: str, purpose: str) -> Dict[str, Any]:
+def _email_otp_issue(addr: str, purpose: str, request=None) -> Dict[str, Any]:
     """Issue an 8-digit email code with 60s cooldown + 5/hour per address.
     Delivery failure rolls the record back (fail closed). Serialized so two
     concurrent issues cannot both pass the same cooldown check."""
     with _EMAIL_SEND_LOCK:
-        return _email_otp_issue_locked(addr, purpose)
+        return _email_otp_issue_locked(addr, purpose, request)
 
 
-def _email_otp_issue_locked(addr: str, purpose: str) -> Dict[str, Any]:
+def _email_otp_issue_locked(addr: str, purpose: str, request=None) -> Dict[str, Any]:
     addr = (addr or "").strip().lower()
     if not addr or not _EMAIL_RE.fullmatch(addr):
         raise HTTPException(400, "📧 Email address సరిగా లేదు")
     _email_daily_allow()
     key = _EMAIL_KEY_PREFIX + addr
     now = datetime.utcnow()
+    client = _otp_client_key(request)
     prev = DB_OTPS.get(key)
     rec_before = copy.deepcopy(prev) if prev else None
-    sent_at = str((prev or {}).get("sent_at", ""))
-    if sent_at:
+    # The cooldown belongs to the client that sent, not to the address: a stranger who knows a
+    # member's address must not be able to hold that member's own recovery mail for a minute.
+    sends_map = (prev or {}).get("sends_by_client")
+    if isinstance(sends_map, dict):
+        last_sent = str((sends_map.get(client) or [""])[-1] or "")
+    else:
+        last_sent = str((prev or {}).get("sent_at", "") or "")   # record written before per-client sends
+    if last_sent:
         try:
-            if (now - datetime.fromisoformat(sent_at)).total_seconds() < 60:
+            if (now - datetime.fromisoformat(last_sent)).total_seconds() < 60:
                 raise HTTPException(429, "OTP already పంపించాం — 1 నిమిషం ఆగి మళ్లీ ప్రయత్నించండి")
         except HTTPException:
             raise
@@ -13442,13 +13449,20 @@ def _email_otp_issue_locked(addr: str, purpose: str) -> Dict[str, Any]:
     if len(hist) >= 5:
         raise HTTPException(429, "చాలా సార్లు ప్రయత్నించారు — 1 గంట ఆగి మళ్లీ ప్రయత్నించండి")
     code = f"{secrets.randbelow(10 ** _EMAIL_CODE_LEN):0{_EMAIL_CODE_LEN}d}"
+    issued_at = now.isoformat()
+    sends_by_client = {k: list(v) for k, v in (sends_map or {}).items()} if isinstance(sends_map, dict) else {}
     DB_OTPS[key] = {
         "code_hash": _otp_digest(code),
         "expires": (now + timedelta(minutes=10)).isoformat(),
         "tries": 0,
-        "sent_at": now.isoformat(),
+        "tries_total": 0,
+        "tries_by_client": {},
+        "sent_at": issued_at,
         "purpose": purpose,
-        "history": hist + [now.isoformat()],
+        "history": hist + [issued_at],
+        "sends_by_client": sends_by_client,
+        "issued_to": client,
+        "delivered": False,
         "channel": "email",
     }
     if not _persist_core_state():
@@ -13465,27 +13479,32 @@ def _email_otp_issue_locked(addr: str, purpose: str) -> Dict[str, Any]:
         subject = email_channel.APP_NAME + " OTP"
     sent = email_channel.send_email(addr, subject, text)
     if not sent.get("ok"):
-        # Fail closed: rollback the issued record so a retry is not blocked by
-        # the cooldown of a code that never left the server.
-        if rec_before:
-            DB_OTPS[key] = rec_before
-        else:
-            DB_OTPS.pop(key, None)
-        if not _persist_core_state():
-            raise HTTPException(503, "Email service state could not be saved safely. Please try again.")
+        # A delivery that never happened must NOT clear the attempt history: the record stays, so
+        # the hourly budget counts this attempt too. The cooldown does not start (no stamp yet) and
+        # the stored code cannot verify because `delivered` stays False.
+        DB_OTPS[key]["delivery_failed_at"] = issued_at
+        _persist_core_state()
+        abuse_log("email_otp_delivery_failed", addr.split("@")[0][:3], {"client": client, "purpose": purpose})
         raise HTTPException(503, "📧 Email ఇప్పుడు పంపలేకపోయాం — కొద్దిసేపు ఆగి మళ్లీ ప్రయత్నించండి")
+    DB_OTPS[key]["delivered"] = True
+    DB_OTPS[key]["delivered_at"] = issued_at
+    sends_by_client[client] = (sends_by_client.get(client) or []) + [issued_at]
+    DB_OTPS[key]["sends_by_client"] = sends_by_client
+    if not _persist_core_state():
+        # The code may already be in the inbox: say that instead of claiming nothing was sent.
+        raise HTTPException(503, "A code was sent, but it could not be saved safely. If it arrives it may already work; otherwise request another shortly.")
     return {"ok": True, "channel": "email"}
 
 
-def _email_otp_check(key: str, code: str, purpose: str) -> None:
+def _email_otp_check(key: str, code: str, purpose: str, request=None) -> None:
     """Verify an email code (expiry, 5 tries, digest). Pops the record on success.
     Raises HTTPException on any failure; counter changes are persisted.
     Serialized: concurrent retries cannot both consume the same code."""
     with _EMAIL_VERIFY_LOCK:
-        _email_otp_check_locked(key, code, purpose)
+        _email_otp_check_locked(key, code, purpose, request)
 
 
-def _email_otp_check_locked(key: str, code: str, purpose: str) -> None:
+def _email_otp_check_locked(key: str, code: str, purpose: str, request=None) -> None:
     rec = DB_OTPS.get(key)
     if not rec or rec.get("purpose") != purpose:
         raise HTTPException(400, "ముందు email కి code పంపించండి")
@@ -13499,18 +13518,30 @@ def _email_otp_check_locked(key: str, code: str, purpose: str) -> None:
     except (KeyError, TypeError, ValueError):
         DB_OTPS.pop(key, None)
         raise HTTPException(400, "Code invalid లేదా expire అయ్యింది — మళ్లీ పంపించండి")
-    rec["tries"] = int(rec.get("tries", 0)) + 1
-    if rec["tries"] > 5:
-        DB_OTPS.pop(key, None)
-        if not _persist_core_state():
-            DB_OTPS[key] = rec_before
-            raise HTTPException(503, "OTP lock state could not be saved safely. Please try again.")
-        raise HTTPException(429, "చాలా సార్లు ప్రయత్నించారు — కొత్త code తీసుకోండి")
+    client = _otp_client_key(request)
+    label = key[len(_EMAIL_KEY_PREFIX):].split("@")[0]
+    if rec.get("delivered") is False:
+        # The record survives a failed delivery so the hourly budget counts the attempt, but the
+        # code it holds never reached the inbox: whatever is stored, it cannot verify. Stated here
+        # rather than only in the shared helper because this branch must stand on its own; when the
+        # phone contract lands, the helper refuses these too and this check simply answers first.
+        abuse_log("email_otp_undelivered_refused", label, {"client": client, "purpose": purpose})
+        raise HTTPException(400, "That code was never delivered. Request a new one.")
+    # The same refusal set as the phone code: spent, or this client out of attempts. Neither
+    # touches the code, and neither deletes the record.
+    _otp_refuse_if_spent(rec, client, purpose, label)
     expected = str(rec.get("code_hash", ""))
     if not expected or not hmac.compare_digest(_otp_digest(code), expected):
+        # The guess is charged to THIS client and the code survives it. Only the total ceiling
+        # marks the code spent, and even then the record stays so the member can reissue.
+        _otp_spend_attempt(rec, client)
+        if _otp_total_tries(rec) > _OTP_TOTAL_ATTEMPTS:
+            rec["spent"] = True
+            abuse_count("otp_code_spent")
         if not _persist_core_state():
             DB_OTPS[key] = rec_before
             raise HTTPException(503, "OTP attempt could not be saved safely. Please try again.")
+        abuse_log("otp_bad_code", label, {"client": client, "purpose": purpose})
         raise HTTPException(400, "❌ Code తప్పు లేదా invalid — మళ్లీ ప్రయత్నించండి")
     DB_OTPS.pop(key, None)
 
@@ -13573,7 +13604,7 @@ def send_verify_email(payload: dict, request: Request):
     if u.get("email_verified"):
         return {"success": True, "already_verified": True,
                 "message_telugu": "✅ ఈ email already verify అయ్యింది"}
-    _email_otp_issue(addr, "email_verify")
+    _email_otp_issue(addr, "email_verify", request)
     return {"success": True, "sent": True,
             "message_telugu": "📧 మీ email కి verification code పంపించాం (10 min valid)"}
 
@@ -13617,11 +13648,9 @@ def add_email(payload: dict, request: Request):
     with _ADD_EMAIL_LOCK:
         if str(u.get("email", "")).strip():
             raise HTTPException(409, "ఈ account కి ఇప్పటికే email ఉంది — మార్చడానికి support కి చెప్పండి")
-        key = _EMAIL_KEY_PREFIX + addr
-        otp_before = copy.deepcopy(DB_OTPS.get(key))
         had_email, had_verified = ("email" in u), ("email_verified" in u)
         prev_email, prev_verified = u.get("email"), u.get("email_verified")
-        _email_otp_issue(addr, "email_verify")  # persists only the code; raises (and rolls its own record back) on failure
+        _email_otp_issue(addr, "email_verify", request)  # raises (and rolls only its own persist) on failure
         u["email"] = addr
         u["email_verified"] = False
         if not _persist_core_state():
@@ -13633,10 +13662,6 @@ def add_email(payload: dict, request: Request):
                 u["email_verified"] = prev_verified
             else:
                 u.pop("email_verified", None)
-            if otp_before is None:
-                DB_OTPS.pop(key, None)
-            else:
-                DB_OTPS[key] = otp_before
             _persist_core_state()
             raise HTTPException(503, "Email could not be saved safely. Please try again.")
     return {"success": True, "sent": True,
@@ -13670,7 +13695,7 @@ def verify_email(payload: dict, request: Request):
         # Never let one verified email bind to two accounts (recovery ambiguity).
         raise HTTPException(409, "ఈ email already మరో account కి verified — support కి చెప్పండి")
     user_before = copy.deepcopy(u)
-    _email_otp_check(key, code, "email_verify")
+    _email_otp_check(key, code, "email_verify", request)
     u["email_verified"] = True
     if not _persist_core_state():
         u.clear()
@@ -13693,7 +13718,7 @@ def forgot_email(payload: dict, request: Request):
         raise HTTPException(400, "📧 Email address సరిగా లేదు")
     u = _recovery_user(addr)
     if u:
-        _email_otp_issue(addr, "reset_email")
+        _email_otp_issue(addr, "reset_email", request)
     return {"success": True,
             "message_telugu": "రికవరీ రిక్వెస్ట్ స్వీకరించాం. ఈ ఈమెయిల్ ఏదైనా ఖాతాకు ఉంటే, కోడ్ కోసం ఇన్‌బాక్స్ చూడండి (10 min valid).",
             "message_en": "Recovery requested. If this email belongs to an account, check your inbox for a code (valid for 10 minutes)."}
@@ -13720,7 +13745,7 @@ def reset_email(payload: dict, response: Response, request: Request):
         raise HTTPException(400, "❌ Code తప్పు లేదా invalid — మళ్లీ ప్రయత్నించండి")
     key = _EMAIL_KEY_PREFIX + addr
     user_before = copy.deepcopy(u)
-    _email_otp_check(key, code, "reset_email")
+    _email_otp_check(key, code, "reset_email", request)
     u["password_hash"] = _hash_password_blocking(new_pw)
     # A code that arrived at this address and came back proves the member holds it, so a
     # completed recovery verifies an address that was only stored. The audit line says where the

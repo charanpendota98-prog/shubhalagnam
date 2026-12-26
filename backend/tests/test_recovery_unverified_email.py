@@ -63,7 +63,7 @@ def _code_for(addr):
 def test_an_unverified_address_can_recover_and_ends_verified(monkeypatch):
     u = _member("unverified@example.com", verified=False)
     issued = []
-    monkeypatch.setattr(M, "_email_otp_issue", lambda addr, purpose: issued.append((addr, purpose))
+    monkeypatch.setattr(M, "_email_otp_issue", lambda addr, purpose, request=None: issued.append((addr, purpose))
                         or {"success": True})
 
     r = client.post("/api/auth/forgot-email", json={"email": "unverified@example.com"})
@@ -91,7 +91,7 @@ def test_a_completed_recovery_verifies_the_address_and_says_where_it_came_from(m
 
 def test_a_member_with_no_address_gets_the_same_answer_and_no_code(monkeypatch):
     issued = []
-    monkeypatch.setattr(M, "_email_otp_issue", lambda addr, purpose: issued.append(addr) or {"success": True})
+    monkeypatch.setattr(M, "_email_otp_issue", lambda addr, purpose, request=None: issued.append(addr) or {"success": True})
     r = client.post("/api/auth/forgot-email", json={"email": "nobody@example.com"})
     assert r.status_code == 200
     assert issued == []
