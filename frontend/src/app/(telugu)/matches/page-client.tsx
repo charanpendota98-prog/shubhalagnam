@@ -61,7 +61,7 @@ import { apiDisplayMessage, apiFetch, apiGet, apiPost, authHeaders, readApiJson 
 import { firstName } from "@/lib/names";
 import TopPicks from "@/components/TopPicks";
 import FitMatchesPanel from "@/components/FitMatchesPanel";
-import { fitPanelEnabled } from "@/lib/match-fit-copy.mjs";
+import { FIT_COPY, fitPanelEnabled } from "@/lib/match-fit-copy.mjs";
 import { Duo, duo } from "@/lib/duo";
 import { useLang } from "@/lib/lang";
 import SceneStage from "@/components/SceneStage";
@@ -127,6 +127,10 @@ function salaryAmountLabel(amount: number, te: boolean): string {
 
 const SORTS = [
   { v: "new", l: "Recently added", lTe: "ఇటీవల జోడించినవి" },
+  // The compatibility order the search can already produce. It was reachable only by
+  // calling the API by hand, so a member who set preferences never saw them at work.
+  // Newest stays first and stays the default: nobody's list reorders without asking.
+  { v: "score", l: FIT_COPY.en.sortBestFit, lTe: FIT_COPY.te.sortBestFit },
   { v: "age", l: "Age (low to high)", lTe: "వయస్సు (తక్కువ నుండి)" },
   { v: "boosted", l: "Promoted", lTe: "ప్రమోట్ చేసినవి" },
 ];
@@ -175,6 +179,10 @@ export default function MatchesPage() {
   const [personalFilterNote, setPersonalFilterNote] = useState("");
   const [heightAdjusted, setHeightAdjusted] = useState(false);
   const [sort, setSort] = useState<string>("new");
+  // True when the member asked for an order this deployment cannot produce. The
+  // response says so; without this the page would render newest-first and the
+  // control would keep claiming the order it never got.
+  const [orderUnavailable, setOrderUnavailable] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const [signinRequired, setSigninRequired] = useState(false);
   // The signed-out envelope carries real public teaser rows. They were parsed and
@@ -789,6 +797,7 @@ export default function MatchesPage() {
       const data = readMatchPage(raw, offset, MATCH_PAGE_SIZE);
       if (curId === reqId.current) {
         if (!append) setPersonalFilterNote(data.personalFilterNote);
+        setOrderUnavailable(sort === "score" && data.scoreSortIgnored === true);
         setRows((previous) => append ? mergeMatchPages(previous, data.rows) : data.rows);
         setTotal(data.total);
         setNextOffset(data.nextOffset);
@@ -802,6 +811,7 @@ export default function MatchesPage() {
           setRows([]);
           setTotal(0);
           setNextOffset(0);
+          setOrderUnavailable(false);
           setRequestError(true);
         }
       }
@@ -1771,6 +1781,11 @@ export default function MatchesPage() {
                         ? (te ? `${total} ప్రొఫైల్స్‌లో ${rows.length} చూపిస్తున్నాం` : `Showing ${rows.length} of ${total} matching profiles`)
                         : (te ? `${total} సరిపోలే ప్రొఫైల్స్ లభించాయి` : `${total} matching profiles found`)}
                 </h2>
+                {orderUnavailable && (
+                  <p role="status" className="mt-1 text-xs font-bold text-amber-900">
+                    {te ? FIT_COPY.te.unavailable : FIT_COPY.en.unavailable}
+                  </p>
+                )}
                 <p className="text-xs text-slate-500">
                   {filters.verified_only
                     ? (te ? "ఫోన్ OTP, ఫోటో రివ్యూ లేదా గవర్నమెంట్ ID రివ్యూలో మినిమమ్ ఒకటి నమోదు అయింది" : "At least one phone OTP, photo review or government-ID review is recorded")
