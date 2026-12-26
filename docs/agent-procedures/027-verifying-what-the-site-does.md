@@ -834,6 +834,8 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 
 **2026-12-25: ten entries, one family.** Rules 144 to 153 of that day are ten variations on one defect: a measurement narrower than the claim attached to it. An empty grep read as an absent object (65, 67, 69); a message read as the property it is evidence of (66); a defect description read as a measurement (63); one ref read as a state (70); a run-to-run number read as a delta (72); a log line present in the passing runs read as the cause (68); a check's presence read as its effect (71); an edge nobody built read as a route (64). A reader who absorbs the family will avoid most of the ten without memorising any: before attaching a claim to a measurement, ask what that measurement could not have seen.
 
+**Amendment, 2026-12-26: four more instances.** A scan reported six control_* routes as unguarded because it never looked for CONTROL_AUTH.require; a fixture passed because the runner's sudo chose root (entry 75); the release-env completeness check printed a green over an unreadable file (entry 74); and a single-run layout comparison was one sentence away from being quoted as a finding (entry 73). The eight entries of 2026-12-26 sit under the same question: what would this measurement have returned if the thing had been there.
+
 ## 63. A filed defect description is the charitable reading, and measuring before fixing shows it is worse
 
 **Rule.** "A FILED DEFECT DESCRIPTION IS THE CHARITABLE READING, AND MEASURING BEFORE FIXING SHOWS IT IS WORSE." Reproduce the defect with the real shape before fixing it and write the measured sentence into the item, not to re-prove that it is red but to find out what red actually says. A description containing "or", "probably", "either ... or" or "says nothing" is its author guessing between possibilities, and that is the moment to run it: "says nothing" is what a missing branch looks like, "says the opposite" is what a wrong comparison looks like, and the two are indistinguishable by reading.
@@ -953,3 +955,101 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 **Enforced by:** YES, and the arithmetic is trivial, which is why the missing part is a decision rather than a tool: a delta script that takes both sides' runs, prints the count and the range beside every number, and refuses the word improvement when the delta is smaller than the observed spread. `scripts/` holds the perf harness the lane used and no such refusal. The second half, that a controlled comparison outranks a cross-night one, is a ranking a report can state and a test cannot see.
 
 **Status, 2026-12-25, read against main `a8e3b14`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+**2026-12-26: eight entries.** Five are the same family as the block above, an instrument answering confidently and wrongly (73, 74, 75, 77, 78), and three are about what travels between lanes (76's assertion, 79's patch, 80's verb).
+
+## 73. A single run per arm is not a comparison
+
+**Rule.** "A SINGLE RUN PER ARM IS NOT A COMPARISON." Layout pass counts and Layout milliseconds are draws from a distribution wider than the differences usually claimed. Three runs per arm at minimum, and a delta inside the arms' own spread is reported as no measurement rather than as an improvement.
+
+**Incident.** 2026-12-26, main's first rule of that day. The speed lane's control arm varied 6, 9 and 11 passes across three identical runs on one build and one rig, so "9 against 6" was one draw from a distribution nearly twice as wide as the gap it was being used to claim. Layout milliseconds carried a 176ms spread in that same control and is the only measure stable enough to use even then.
+
+**Check.** A comparison states runs per arm and the spread of each, and refuses the word improvement when the delta is inside it.
+
+**Enforced by:** YES. `scripts/layout-delta.mjs` with `scripts/layout-delta.test.mjs`, 3 green: fewer than three runs per arm returns INSUFFICIENT_RUNS, tonight's 9/9/9 against 6/9/11 returns NO_MEASUREMENT with noise 5, and a delta wider than both spreads returns FINDING. Entry 72 is the same rule for a single measure; this is the version with two arms.
+
+**Status, 2026-12-26, read against the tree of `5de15c8` (main `a8e3b14` plus docs). MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 74. A check that cannot run must not report a pass
+
+**Rule.** "A CHECK THAT CANNOT RUN MUST NOT REPORT A PASS." When a check reads nothing, it says so and refuses; a green over an empty set is a claim about the instrument that reads as a claim about the subject.
+
+**Incident.** 2026-12-26, main's second rule of that day. The release-env completeness check read names with sed and asserted both directions. Run as a user who could not read a mode-600 file, sed returned nothing and it printed "every one of the 0 names is declared" in green beside a wall of false failures. It now refuses with the reason named when it can read no names at all. The lane nearly shipped that as "the template does not match the live environment", which would have been false and alarming in the wrong direction.
+
+**Check.** A check that can read zero inputs prints the zero and exits non-zero, and never prints a pass.
+
+**Enforced by:** YES in form, and the assertion is the fixture rather than the product: an unreadable names file must make the checker exit non-zero with the reason named. The checker now does; the fixture does not exist, so nothing stops the next rewrite from returning to a green over zero. Entry 69 is the same defect read the other way, a tool that could not reach something reported as an empty result.
+
+**Status, 2026-12-26, read against the tree of `5de15c8`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 75. A test whose premise is a permission state must create that state
+
+**Rule.** "A TEST WHOSE PREMISE IS A PERMISSION STATE MUST CREATE THAT STATE, OR PRINT UNTESTED." A fixture that inherits the runner's privilege tests the runner, not the guard; where the state cannot be created, the case reports UNTESTED rather than passing.
+
+**Incident.** 2026-12-26, main's third rule of that day. PR 884's T4 asserted that a user who cannot act as the owner is refused. On the runner the process had passwordless sudo, so it chose root, root could act as anyone, and the assertion correctly passed: the case failed by construction. It passed locally only because that environment has no sudo at all, which is the same defect with the sign flipped.
+
+**Check.** A permission-shaped test says how it obtained the identity it tests with, and a run that could not obtain it reports UNTESTED.
+
+**Enforced by:** YES, narrow: the case creates the state (a non-sudo identity, or an explicit refusal when it cannot), asserts the refusal and asserts that the identity was not privileged; a run that cannot obtain the state prints UNTESTED, and the gate counts UNTESTED as neither pass nor failure. Entry 4 is the neighbour, a harness that cannot authenticate proving nothing.
+
+**Status, 2026-12-26, read against the tree of `5de15c8`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 76. WCAG 2.5.3 label in name says contain, not equal
+
+**Rule.** "WCAG 2.5.3 LABEL IN NAME SAYS THE ACCESSIBLE NAME CONTAINS THE VISIBLE LABEL, NOT THAT IT EQUALS IT." A prefix keeps the full label as the name; a rename makes the painted word the name; an instruction to keep the full label on a renamed control fails the criterion from the other side.
+
+**Incident.** 2026-12-26, main's fourth rule of that day. Main told a lane the accessible name must still be the full label. Taken literally that gives a screen reader "Requests" for a tab that visibly says "Inbox", which is the criterion failing in the direction nobody was looking. The shipped rule is the right one and it is the contain form.
+
+**Check.** The accessible name contains the visible text verbatim, and the visible text is what a sighted reader sees.
+
+**Enforced by:** YES, and it is an assertion in the existing axe/Playwright pass: per control, normalise whitespace and require the visible text to be a substring of the accessible name. It fails "Inbox" against "Requests" and passes "Inbox, 3 unread". Not written; the rule it replaces was a sentence in a brief, which is how the wrong version survived.
+
+**Status, 2026-12-26, read against the tree of `5de15c8`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 77. A todo written from a measurement keeps describing it after the code moves
+
+**Rule.** "A TODO WRITTEN FROM A MEASUREMENT KEEPS DESCRIBING THAT MEASUREMENT AFTER THE CODE HAS MOVED PAST IT." Re-measure before acting on a stale item, and give the item the command and the date of the measurement that produced it.
+
+**Incident.** 2026-12-26, main's fifth rule of that day. The bottom-nav item still said the labels break mid-word at 200 percent text. Live measurement found no break and nothing covered, and the compact set had merged three days earlier, so step two as written would have rebuilt shipped work. Entry 42 is the same rule about a description standing in for a measurement; this is the version where the description was once true.
+
+**Check.** An item's step carries the measurement it came from with its date, and the first action on an old item is to re-run that measurement.
+
+**Enforced by:** ATTENTION, with one buildable half that reports rather than decides: a staleness stamp over the queue that flags any item whose measurement is older than a stated age or whose named files have changed since. Re-measuring is an act, and no test performs it.
+
+**Status, 2026-12-26, read against the tree of `5de15c8`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 78. A report can drop a finding its own data contains
+
+**Rule.** "A REPORT DESCRIBES WHAT THE DATA SAYS, AND THE DATA IS THE ARTEFACT A SECOND READER CAN RE-OPEN." A finding present in the jsonl and absent from the write-up is a dropped finding; the data surviving is not the same as the finding surviving.
+
+**Incident.** 2026-12-26, main's sixth rule of that day. The page healer's 200 percent pass recorded the castes card truncation in its jsonl and then left it out of the write-up, describing three other shapes and stopping. The finding was recoverable only because the data survived.
+
+**Check.** Every finding row in the data appears by id in the write-up, and the write-up names the data file.
+
+**Enforced by:** YES. `scripts/missing-findings.mjs` with `scripts/missing-findings.test.mjs`, 3 green: rows carrying a finding whose id is absent from the write-up are returned, rows without a finding are not required in the prose, and a complete write-up drops nothing. It is a check on the report, not on the page, which is where the loss happened.
+
+**Status, 2026-12-26, read against the tree of `5de15c8`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 79. A patch cut in one lane's workspace is invisible to another
+
+**Rule.** "A PATCH CUT IN ONE LANE'S WORKSPACE IS INVISIBLE TO ANOTHER." /downloads is per-agent, so a path means nothing outside the lane that wrote it. Patches travel as attachments, with a sha256 of the patch and of each file as committed, and the receiver reconstructs the new-file hashes from the hunk lines rather than trusting the report.
+
+**Incident.** 2026-12-26, main's seventh rule of that day. A patch reported at /downloads/x.patch did not exist in the receiving lane. Entry 56 is the same defect from 2026-12-24, in the same words, so this is the second night it has cost a handover.
+
+**Check.** A patch handover says attached, carries the hashes, and the receiver recomputes them from the hunks before applying.
+
+**Enforced by:** YES, buildable and small: a verifier that takes the attachment plus the expected hashes and recomputes each new file's hash from its hunk lines, failing on a mismatch. Entry 58 is its neighbour, the tree rather than the file hash as the identity of a change. The attachment half is the transport's, and is not a test.
+
+**Status, 2026-12-26, read against the tree of `5de15c8`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 80. An instruction to a lane that cannot carry it out is a stall that looks like progress
+
+**Rule.** "AN INSTRUCTION SENT TO A LANE THAT CANNOT CARRY IT OUT IS A STALL THAT LOOKS LIKE PROGRESS." Know which lane owns which verb, push, open a PR, merge, install on the box, and check the recipient before sending. On this repo a pushed branch with no PR produces no run at all.
+
+**Incident.** 2026-12-26, main's eighth rule of that day. Main told the push lane to open a PR. Its token 403s on POST /pulls, and the lane sat for an hour on an instruction it could not execute, while the branch it had pushed produced nothing. Entry 64 is the same shape in the transport; this one is in capability, which is harder to see because the lane looks busy.
+
+**Check.** A brief names the verb and the lane that owns it, and a lane that cannot perform a verb says so in its first line rather than waiting.
+
+**Enforced by:** ATTENTION, with a buildable half: a capability table of lane to verbs, checked by whatever sends the brief, failing a brief whose verb the recipient does not own. No such table exists, and entry 64's lint is its sibling.
+
+**Status, 2026-12-26, read against the tree of `5de15c8`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
