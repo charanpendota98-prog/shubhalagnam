@@ -13095,25 +13095,29 @@ async def _pw_clear_async(phone: str, client: str = "") -> None:
 def _login_throttled(locked_until: str, u: Optional[Dict[str, Any]]) -> HTTPException:
     """The 429 for a throttled (phone, client) pair, written for THIS member.
 
-    Email recovery needs a verified email, which registration does not require, and
-    phone OTP is unavailable in production, so offering a reset by email to a member
-    who has neither sends them to a door that does not open. The wait is the real
-    number of minutes left, in both languages. A member with a verified email is
-    offered that route; a member without one is offered only what exists for them.
-    Neither message states whether the account has an email, so the refusal tells a
-    caller with the phone number nothing about the account behind it.
+    Email recovery no longer requires a VERIFIED address (26 Dec: any address on record
+    can receive the reset code, and a completed recovery marks it verified), and phone
+    OTP is unavailable in production. So the email route is offered to anyone with an
+    address on their record, verified or not; only a member with no address at all is
+    sent to the Help page, because for them the email door does not open. The wait is
+    the real number of minutes left, in both languages.
+
+    The two messages therefore differ, and the refusal does reveal whether an address
+    is on file for the number. That is accepted deliberately: the alternative is
+    telling a locked-out member to knock on a door that does not open. Neither message
+    states the address itself, and both require the phone number to reach at all.
     """
     try:
         wait_min = max(1, int((datetime.fromisoformat(locked_until) - datetime.utcnow()).total_seconds() // 60) + 1)
     except (TypeError, ValueError):
         wait_min = int(PW_FAIL_WINDOW.total_seconds() // 60)
-    has_verified_email = bool(u and str(u.get("email") or "").strip() and u.get("email_verified"))
-    if has_verified_email:
+    has_email = bool(u and str(u.get("email") or "").strip())
+    if has_email:
         message_te = (f"🔒 ఈ నంబర్‌కి ఇక్కడ 5 సార్లు తప్పు పాస్‌వర్డ్ వచ్చింది — ఇంకా {wait_min} నిమిషాలు "
-                      f"ఆగి మళ్లీ ప్రయత్నించండి, లేదా మీ వెరిఫై చేసిన ఈమెయిల్‌తో 'పాస్‌వర్డ్ మర్చిపోయారా?' "
+                      f"ఆగి మళ్లీ ప్రయత్నించండి, లేదా మీ ఈమెయిల్‌తో 'పాస్‌వర్డ్ మర్చిపోయారా?' "
                       f"ద్వారా రీసెట్ చేసుకోండి.")
         message_en = (f"Too many wrong passwords on this number here. Wait {wait_min} more minute(s) and "
-                      f"try again, or reset the password with your verified email.")
+                      f"try again, or reset the password with the email on your account.")
     else:
         message_te = (f"🔒 ఈ నంబర్‌కి ఇక్కడ 5 సార్లు తప్పు పాస్‌వర్డ్ వచ్చింది — ఇంకా {wait_min} నిమిషాలు "
                       f"ఆగి మళ్లీ ప్రయత్నించండి. పాస్‌వర్డ్ గుర్తులేకపోతే 'Help' పేజీలో సహాయం తీసుకోండి.")
@@ -13197,7 +13201,8 @@ async def auth_login_password(payload: dict, request: Request, response: Respons
     if len(phone) != 10 or not pw:
         raise HTTPException(400, "10-digit number + password ఇవ్వండి")
     # The member is looked up before the lock check so the refusal can be written for
-    # them: an email reset is offered only when that member really has a verified email.
+    # them: an email reset is offered whenever that member has an address on record
+    # (26 Dec: recovery no longer needs it verified), and Help only when they have none.
     u = next((x for x in DB_USERS if x.get("phone") == phone), None)
     locked_until = _pw_locked(phone, client)
     if locked_until:
@@ -13570,8 +13575,10 @@ def add_email(payload: dict, request: Request):
     Same guard as send-verify-email: fresh password re-auth is REQUIRED, never a session
     alone. Scope is deliberately narrow: only an account with NO email on file can add one
     here. Replacing an existing email changes the recovery channel and stays a support
-    action. Until the code is verified the email is stored unverified, so it never grants
-    email login or password recovery (_email_user needs email_verified)."""
+    action. Until the code is verified the email is stored unverified. That no longer
+    blocks password recovery: recovery accepts any address on record, and a completed
+    recovery marks it verified. It still grants no email login (_email_user requires
+    email_verified)."""
     ip = client_ip(request)
     _email_ip_guard(ip)
     d = payload or {}

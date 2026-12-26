@@ -99,7 +99,13 @@ def test_a_member_with_no_address_gets_the_same_answer_and_no_code(monkeypatch):
     assert "check your inbox" in r.json()["message_en"]
 
 
-def test_login_still_requires_a_verified_address():
-    """The recovery relaxation must not open email LOGIN to an unverified address."""
+def test_email_user_helper_still_requires_a_verified_address():
+    """_email_user's own rule: an unverified address does not resolve.
+
+    This asserts the HELPER, not a route. _email_user has no call site in main.py since
+    recovery moved to _recovery_user (26 Dec) - recovery was its only caller - so nothing
+    in the product currently exercises this rule. It stays as the guard for email login
+    should that exist, and the name says so rather than claiming a route behaviour.
+    """
     _member("unverified@example.com", verified=False)
     assert M._email_user("unverified@example.com") is None
