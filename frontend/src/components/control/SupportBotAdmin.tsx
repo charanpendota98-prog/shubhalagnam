@@ -22,9 +22,84 @@ type Overview = {
   tickets: {
     id: string; at: string; topic: string; status: string;
     tsap_id?: string; reachable?: boolean; staff_visible?: boolean; contact?: string;
+    replies?: { at: string; author: string; text: string }[];
+    reply_accepted?: boolean; reply_to?: string; reply_detail?: string; reply_at?: string;
     email_accepted?: boolean; email_to?: string; notified?: boolean;
   }[];
 };
+
+function ReplyBox({ ticketId, disabled, unreachable, lastReply, delivered, detail }: {
+  ticketId: string;
+  disabled: boolean;
+  unreachable: boolean;
+  lastReply: { at: string; author: string; text: string } | null;
+  delivered?: boolean;
+  detail?: string;
+}) {
+  const te = useLang().lang === "te";
+  const tr = (a: string, b: string) => (te ? a : b);
+  const [text, setText] = useState("");
+  const [result, setResult] = useState<string>("");
+  const [busy, setBusy] = useState(false);
+
+  const send = async () => {
+    if (!text.trim()) return;
+    setBusy(true);
+    setResult("");
+    try {
+      const r = await fetch(`/api/control/support-bot/ticket/${encodeURIComponent(ticketId)}/reply`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reply: text }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
+      setResult(
+        d.delivered
+          ? `${tr("పంపింది", "sent")} → ${d.to}`
+          : `${tr("పంపలేదు", "NOT delivered")}: ${d.reason || "unknown"}`,
+      );
+      setText("");
+    } catch (e) {
+      setResult(`${tr("పంపలేదు", "NOT delivered")}: ${e instanceof Error ? e.message : "error"}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <span className="flex w-full flex-wrap items-center gap-2">
+      <label className="sr-only" htmlFor={`rp-${ticketId}`}>{tr("Reply", "Reply")} {ticketId}</label>
+      <textarea
+        id={`rp-${ticketId}`}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        disabled={disabled || busy}
+        rows={2}
+        maxLength={2000}
+        placeholder={tr("మెంబర్ కి reply రాయండి", "Write the reply the member will receive")}
+        className="focus-brand min-h-11 w-full rounded border border-gray-300 px-2 py-1 text-sm"
+      />
+      <button type="button" onClick={() => void send()} disabled={disabled || busy || !text.trim()}
+              className="focus-brand min-h-11 rounded bg-[#7a1f3d] px-3 text-xs font-bold text-white disabled:opacity-60">
+        {tr("Reply పంపండి", "Send reply")}
+      </button>
+      {unreachable && (
+        <span className="text-amber-700">
+          {tr("ఈ ticket కి address లేదు - reply deliver అవ్వదు", "no address on this ticket - the reply will NOT be delivered")}
+        </span>
+      )}
+      {lastReply && (
+        <span className="text-gray-600">
+          {tr("చివరి reply", "last reply")}: {lastReply.text.slice(0, 60)}
+          {delivered === false && ` · ${tr("deliver కాలేదు", "not delivered")}${detail ? ` (${detail})` : ""}`}
+        </span>
+      )}
+      {result && <span role="status" className="text-sm font-bold">{result}</span>}
+    </span>
+  );
+}
 
 export default function SupportBotAdmin({ me }: { me: Me }) {
   const te = useLang().lang === "te";
@@ -140,6 +215,17 @@ export default function SupportBotAdmin({ me }: { me: Me }) {
                     ? `${tr("provider తీసుకుంది", "provider accepted")} → ${t.email_to}`
                     : tr("staff email పంపలేదు", "no staff email sent")}
                 </span>
+                {/* A reply is recorded on the ticket whether or not it can be sent, and the
+                    staff member is told which it was. Typing an answer into a void is the defect
+                    this line exists to make impossible. */}
+                <ReplyBox
+                  ticketId={t.id}
+                  disabled={busy}
+                  unreachable={!(t.contact && t.contact.includes("@")) && !t.reachable}
+                  lastReply={t.replies && t.replies.length > 0 ? t.replies[t.replies.length - 1] : null}
+                  delivered={t.reply_accepted}
+                  detail={t.reply_detail}
+                />
                 <label className="sr-only" htmlFor={`st-${t.id}`}>{tr("Status", "Status")} {t.id}</label>
                 <select
                   id={`st-${t.id}`}
