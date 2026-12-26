@@ -207,7 +207,7 @@ export default function PrivacyPage() {
               <li><b>చూడటం / సరిచేయడం:</b> మీ profile ఎప్పుడైనా edit చెయ్యొచ్చు (support తో లేదా admin తో).</li>
               <li><b>మూసివేత:</b> ప్రొఫైల్ మూసివేస్తే అది వెంటనే public search నుంచి, directories నుంచి తొలగిపోతుంది, మీరు పంపిన లేదా అందుకున్న requests వెనక్కి తీసుకోబడతాయి, ఇచ్చిపుచ్చుకున్న సంప్రదింపులు ముగుస్తాయి; మీ రికార్డ్, మీరు అప్‌లోడ్ చేసిన ఫోటో ఫైళ్లు, చెల్లింపు మరియు audit రికార్డులు ఉంచబడతాయి. మళ్లీ sign in చేసి, ప్రొఫైల్‌ను తిరిగి చూపించుకోవచ్చు; ముగిసిన సంప్రదింపులు తిరిగి రావు.</li>
               {erasureSelfService !== true ? (
-                <li><b>Erasure:</b> డేటాను పూర్తిగా తొలగించాలంటే క్రింది privacy సంప్రదింపుకు <b>erasure request</b> పంపండి — మా support గుర్తింపు నిర్ధారించి, చట్టం ప్రకారం ప్రాసెస్ చేస్తుంది. ఇప్పుడు self-service erasure అందుబాటులో లేదు; erasure తర్వాత వెనక్కి తీసుకోలేరు.</li>
+                <li><b>Erasure:</b> డేటాను పూర్తిగా తొలగించాలంటే క్రింది privacy సంప్రదింపుకు <b>erasure request</b> పంపండి — మా support గుర్తింపు నిర్ధారించి, చట్టం ప్రకారం ప్రాసెస్ చేస్తుంది. erasure తర్వాత వెనక్కి తీసుకోలేరు.</li>
               ) : (
                 <li><b>Delete (erasure):</b> మీ ఖాతా పేజీలో <b>Delete my account</b> ఉంది. ఇది డేటాను తొలగిస్తుంది — మూసివేత (Close) లాగా రికార్డ్ ఉంచదు; మూసివేత కంటే ఇది వేరే, శాశ్వతమైన పని. ఏమి తొలగించబడుతుంది, ఏమి ఉంటుంది, మరియు ఏ ఖచ్చితమైన తేది నాడు తొలగింపు జరుగుతుంది (మీరు ఒప్పుకున్న 14 రోజుల తర్వాత) అనేది ఒప్పుకునే ముందే చూపిస్తాం. ఆ తేది వరకు sign in చేసి ఖాతాను తిరిగి పొందవచ్చు; ఆ తర్వాత తొలగింపు జరిగాక ఆ డేటాను తిరిగి పొందడం సాధ్యం కాదు. Sign in అవ్వలేకపోతే క్రింది privacy contact కి <b>erasure request</b> పంపండి — మా support identity verify చేసి, చట్టం ప్రకారం process చేస్తుంది.</li>
               )}
@@ -220,7 +220,7 @@ export default function PrivacyPage() {
               <li><b>View / correct:</b> you can edit your profile anytime (with support or admin help).</li>
               <li><b>Close:</b> closing your profile takes it out of public search and the directories immediately, withdraws requests you had open, and ends contacts you had accepted; your record, the photo files you uploaded, and your payment and audit records are kept. You can sign in again and show your profile again; contacts that were ended do not come back.</li>
               {erasureSelfService !== true ? (
-                <li><b>Erase:</b> to have the data itself erased, send an <b>erasure request</b> to the privacy contact below. Our support verifies your identity and processes it under applicable law, and erasure cannot be undone. Self-service erase is switched off at the moment.</li>
+                <li><b>Erase:</b> to have the data itself erased, send an <b>erasure request</b> to the privacy contact below. Our support verifies your identity and processes it under applicable law, and erasure cannot be undone.</li>
               ) : (
                 <>
                 {/* THE 14-DAY WINDOW IS A PROMISE ONLY TO A MEMBER WHO CAN SIGN IN.
