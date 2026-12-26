@@ -86,6 +86,8 @@ jobs:
         run: bash deploy/build/test-launcher-env-guard.sh
       - name: The backend port is carried forward, never defaulted
         run: bash deploy/build/test-release-port-guard.sh
+      - name: The release env example is a complete list and carries no values
+        run: bash deploy/build/test-release-env-example.sh
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
