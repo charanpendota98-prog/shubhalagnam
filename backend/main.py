@@ -13283,7 +13283,7 @@ def _auth_reset_locked(payload: dict, response: Response = None):
         raise HTTPException(400, _pw_err)
     rec = DB_OTPS.get(phone)
     if not rec or rec.get("purpose") != "reset":
-        raise HTTPException(400, "மుందు password reset OTP పంపండి")
+        raise HTTPException(400, "ముందు password reset OTP పంపండి")
     rec_before = copy.deepcopy(rec)
     try:
         if datetime.fromisoformat(rec["expires"]) < datetime.utcnow():
