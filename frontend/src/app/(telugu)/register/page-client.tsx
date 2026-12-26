@@ -1507,8 +1507,17 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
   };
 
   /**
-   * The registrant answer only drives labels and, where the relationship
-   * implies it, the profile gender. It never reaches the submitted payload.
+   * The registrant answer drives labels, the profile gender where the relationship
+   * implies one, and it IS submitted with the form: "registrant" is in the strings
+   * list below, it is appended to the FormData, and the backend stores it beside a
+   * gender_source of derived, chosen, mismatch or unknown.
+   *
+   * Until 26 Dec 2026 this comment said the answer "never reaches the submitted
+   * payload". That was true before d0d6f8f9 and false after it, and the sentence was
+   * not updated when the field was added. A lane read it, concluded the answer was
+   * never recorded, and began planning a rebuild of something already shipped. The
+   * guard is tests/registration-profile-for.spec.ts, which asserts the submitted
+   * value for all six answers and fails if it stops travelling.
    */
   const setRegistrant = (value: string) => {
     const option = REGISTRANT_OPTIONS.find((item) => item.v === value);
