@@ -18,7 +18,8 @@
   "register-summary-links.spec.ts",
   "castes-hub-card-reflow.spec.ts",
   "text-wrap-everywhere.spec.ts",
-  "home-hero-text-scale.spec.ts"
+  "home-hero-text-scale.spec.ts",
+  "privacy-erasure-copy.spec.ts"
  ],
  "file_seconds": {
   "a11y.spec.ts": 16.3,
@@ -246,12 +247,13 @@
   "register-summary-links.spec.ts": 45.0,
   "castes-hub-card-reflow.spec.ts": 12.0,
   "text-wrap-everywhere.spec.ts": 10.0,
-  "home-hero-text-scale.spec.ts": 8.0
+  "home-hero-text-scale.spec.ts": 8.0,
+  "privacy-erasure-copy.spec.ts": 1.0
  },
  "declared_seconds": {
   "1": 521.5,
   "2": 587.4,
-  "3": 521.4,
+  "3": 522.4,
   "4": 521.4,
   "5": 531.4,
   "6": 533.3,
@@ -348,7 +350,8 @@
    "service-worker-private-cache.spec.ts",
    "shortlist-write-integrity.spec.ts",
    "support-bot-launcher-arrival.spec.ts",
-   "visual.spec.ts"
+   "visual.spec.ts",
+   "privacy-erasure-copy.spec.ts"
   ],
   "4": [
    "a11y.spec.ts",
@@ -502,5 +505,5 @@
    "whatsapp-claims.spec.ts"
   ]
  },
- "total_seconds": 4286.4
+ "total_seconds": 4287.4
 }
