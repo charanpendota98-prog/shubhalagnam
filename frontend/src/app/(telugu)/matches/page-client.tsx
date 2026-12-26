@@ -180,6 +180,9 @@ export default function MatchesPage() {
   // Saved choices exist but this order does not use them: say so rather than let the
   // page look curated. Set from the response, never inferred from a flag in the page.
   const [prefsNotUsed, setPrefsNotUsed] = useState(false);
+  // Which of the three community states the server says this member is in. "No bar"
+  // and "never answered" both arrive as an empty filter, so the page cannot infer it.
+  const [communityState, setCommunityState] = useState("");
   const [heightAdjusted, setHeightAdjusted] = useState(false);
   const [sort, setSort] = useState<string>("new");
   // True when the member asked for an order this deployment cannot produce. The
@@ -371,6 +374,7 @@ export default function MatchesPage() {
           children: "",
         }));
         setPrefApplied(true);
+        setCommunityState(String(data.community_state || ""));
       } else {
         setSaveNotice({ tone: "error", text: te ? "సేవ్ చేసిన ప్రాధాన్యతలు లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Saved preferences could not be loaded. Please retry." });
       }
@@ -1821,6 +1825,16 @@ export default function MatchesPage() {
                 {orderUnavailable && (
                   <p role="status" className="mt-1 text-xs font-bold text-amber-900">
                     {te ? FIT_COPY.te.unavailable : FIT_COPY.en.unavailable}
+                  </p>
+                )}
+                {communityState === "no_bar" && (
+                  <p role="status" className="mt-1 text-xs text-slate-600">
+                    {te ? FIT_COPY.te.communityNoBar : FIT_COPY.en.communityNoBar}
+                  </p>
+                )}
+                {communityState === "not_answered" && (
+                  <p role="status" className="mt-1 text-xs text-slate-600">
+                    {te ? FIT_COPY.te.communityNotAnswered : FIT_COPY.en.communityNotAnswered}
                   </p>
                 )}
                 {prefsNotUsed && !prefApplied && (

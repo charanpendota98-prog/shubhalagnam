@@ -7040,7 +7040,10 @@ def _generate_default_preferences(user: dict) -> dict:
         "height_max": h_max,
         "castes": castes,
         "sub_castes": subcastes,
-        "caste_no_bar": False if castes else True,
+        # A DEFAULT MUST NOT ANSWER A QUESTION. This used to write True whenever the
+        # member had no caste on her profile, which declared "no bar" for someone who
+        # was never asked - and made her indistinguishable from a member who chose it.
+        "caste_no_bar": False,
         "educations": edus,
         "jobs": jobs,
         "min_salary": min_sal,
@@ -7377,6 +7380,14 @@ def get_partner_preferences(tsap_id: str, request: Request):
         "tsap_id": clean_id,
         "preferences": prefs,
         "matching_count": len(matching_candidates),
+        # THREE STATES, TOLD RATHER THAN LEFT TO BE INFERRED. "No bar" and "never
+        # answered" both produce an empty community filter, so the page cannot tell them
+        # apart from the list - it has to be told. Derived from the two fields that
+        # already exist, so nothing stored changes and nothing needs backfilling.
+        "community_state": (
+            "filtered" if prefs.get("castes") else
+            ("no_bar" if prefs.get("caste_no_bar") else "not_answered")
+        ),
         "preview_matches": preview_matches,
         # Which of the member's own choices exclude nobody. Named rather than scored:
         # no percentage, no advice, and no statement about the pool being wrong.

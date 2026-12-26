@@ -22,6 +22,9 @@ export const FIT_COPY = {
     unavailable: "ఈ క్రమం ఇప్పుడు అందుబాటులో లేదు",
     needThree: "కనీసం 3 ఎంపికలు నిర్ధారించండి, అప్పుడు లెక్క కనిపిస్తుంది",
     matchingPreferences: "మీ ప్రాధాన్యతలకు సరిపోయే ప్రొఫైల్స్",
+    // The three community states. Everyday spoken Telugu, pending a native read.
+    communityNoBar: "మీరు కులం బార్ పెట్టలేదు, అందుకే అన్ని కులాల వాళ్లూ ఈ జాబితాలో ఉన్నారు.",
+    communityNotAnswered: "మీరు కులం గురించి ఇంకా చెప్పలేదు, అందుకే ఈ జాబితాలో కులం ఫిల్టర్ లేదు.",
     // Wording PENDING a native check (see NEEDS_TELUGU_REVIEW). One word for
     // preferences throughout, and it is the site's word: ప్రాధాన్యత appears 36 times
     // across 13 files; the English-derived word appeared twice, both in this page's
@@ -42,6 +45,8 @@ export const FIT_COPY = {
     unavailable: "This ordering is not available right now",
     needThree: "Confirm at least 3 choices to see the count",
     matchingPreferences: "Profiles matching your preferences",
+    communityNoBar: "You picked no community bar, so people from every community are included.",
+    communityNotAnswered: "You have not answered the community question, so this list is not filtered by community.",
     preferencesNotUsed: "Your saved preferences are not used to order this list. Press Apply saved preferences to narrow it.",
   },
 };

@@ -158,3 +158,21 @@ test("the page says so, in both languages, and only while they are unused", () =
   assert.ok(page.includes("prefsNotUsed && !prefApplied"), "hidden once the member applies them");
   assert.ok(page.includes("data.preferencesSaved && !data.preferencesUsedInRanking"), "the state comes from the response");
 });
+
+test("the three community states are told, not inferred by the page", () => {
+  // "No bar" and "never answered" both arrive as an empty community filter, so a page
+  // that works them out from the filter alone gets it wrong by construction.
+  assert.ok(page.includes("data.community_state"), "the state comes from the response");
+  assert.ok(page.includes('communityState === "no_bar"'));
+  assert.ok(page.includes('communityState === "not_answered"'));
+  assert.ok(FIT_COPY.en.communityNoBar && FIT_COPY.te.communityNoBar, "both languages");
+  assert.ok(FIT_COPY.en.communityNotAnswered && FIT_COPY.te.communityNotAnswered, "both languages");
+  // The one sentence a member in the unanswered state reads must not accuse her.
+  assert.ok(!/fail|miss|incomplete|forgot/i.test(FIT_COPY.en.communityNotAnswered));
+  // The filter mapping is unchanged: "no bar" and "not answered" still send no filter,
+  // because in both of them nothing is being excluded.
+  assert.ok(page.includes('caste: p.caste_no_bar ? "" : (p.castes || []).join(",")'));
+  // Jathakam, never Porutham, anywhere in this area's copy.
+  const strings = JSON.stringify(FIT_COPY);
+  assert.ok(!strings.includes("పొరుత"));
+});
