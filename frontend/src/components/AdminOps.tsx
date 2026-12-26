@@ -114,7 +114,9 @@ export function ModerationQueue() {
             <div className="mt-2 flex flex-wrap gap-1.5">
               <input value={note[r.report_id] || ""} onChange={(e) => setNote({ ...note, [r.report_id]: e.target.value })}
                 placeholder={te ? "నిర్వాహక గమనిక (ఆడిట్ కోసం)" : "Admin note (for audit)"} className="min-w-[140px] flex-1 rounded-lg border px-2 py-2 text-base sm:text-sm" aria-label={te ? "నిర్వాహక గమనిక" : "Admin note"} />
-              {actions.map((a) => (
+              {(r.target?.member_state === "departed"
+                ? actions.filter((a) => a === "ban" || a === "dismiss")
+                : actions).map((a) => (
                 <button type="button" key={a} onClick={() => void resolve(r.report_id, a)}
                   className={`rounded-full px-3 py-1.5 font-bold ${a === r.suggested_action ? "bg-[#7A0C2E] text-white" : a === "ban" ? "bg-red-100 text-red-700" : "bg-gray-100"}`}>
                   {actionLabel(a, te)}

@@ -3646,8 +3646,16 @@ export default function Dashboard() {
                       </p>
                     </div>
                     <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
-                      <button type="button" onClick={() => resolveReport(reportId, "warn")} disabled={busyId === reportId} className="rounded-xl border border-amber-300 px-3 py-2 text-xs font-bold text-amber-900 disabled:opacity-50">Warn</button>
-                      <button type="button" onClick={() => resolveReport(reportId, "hide")} disabled={busyId === reportId} className="rounded-xl border border-rose-300 px-3 py-2 text-xs font-bold text-rose-800 disabled:opacity-50">Hide profile</button>
+                      {/* A departed member cannot receive a warning and their profile is not served,
+                          so warn and hide are not offered on that target; the server refuses them
+                          too. Ban stays (it is on the identity) and so does dismiss (the report
+                          still has to be closed). */}
+                      {r.target?.member_state !== "departed" && (
+                        <button type="button" onClick={() => resolveReport(reportId, "warn")} disabled={busyId === reportId} className="rounded-xl border border-amber-300 px-3 py-2 text-xs font-bold text-amber-900 disabled:opacity-50">Warn</button>
+                      )}
+                      {r.target?.member_state !== "departed" && (
+                        <button type="button" onClick={() => resolveReport(reportId, "hide")} disabled={busyId === reportId} className="rounded-xl border border-rose-300 px-3 py-2 text-xs font-bold text-rose-800 disabled:opacity-50">Hide profile</button>
+                      )}
                       {owner && <button type="button" onClick={() => resolveReport(reportId, "ban")} disabled={busyId === reportId} className="rounded-xl bg-rose-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Ban</button>}
                       <button type="button" onClick={() => resolveReport(reportId, "dismiss")} disabled={busyId === reportId} className="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-50">Dismiss</button>
                     </div>

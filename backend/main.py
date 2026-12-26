@@ -557,6 +557,36 @@ def is_closed_member(user: Dict[str, Any]) -> bool:
     return str(user.get("status") or "").strip().lower() in _CLOSED_MEMBER_STATUSES
 
 
+def _refuse_closed_report_action(target_id: str, action: str) -> None:
+    """Refuse a moderation action that a departed member cannot receive.
+
+    Two of the four report actions mean nothing once the member has left:
+
+    * warn - a warning is a message to the member. There is nobody to receive it, and a
+      recorded warning would tell the owner a notice was delivered when nothing was.
+    * hide - the profile is not being served, so hiding it again records that something
+      happened which did not.
+
+    Ban and dismiss stay. A ban is on the identity, and an identity can come back with the
+    same documents and photos; dismiss closes the report, which still has to be closed
+    whatever state the target is in. The refusal is per action because the two routes that
+    carry these four actions are not one behaviour.
+    """
+    if action not in {"warn", "hide"}:
+        return
+    target = _find_user(str(target_id or ""))
+    if not target or not is_departed_member(target):
+        return
+    raise HTTPException(409, {
+        "reason": "REPORT_TARGET_CLOSED",
+        "member_state": member_state(target),
+        "message_en": ("This member has left. A warning cannot reach them and their profile is already "
+                       "not served, so %s is not recorded. Ban the identity, or dismiss the report." % action),
+        "message_te": ("ఈ సభ్యుడు వెళ్ళిపోయారు. హెచ్చరిక వారికి చేరదు, ప్రొఫైల్ ఇప్పటికే చూపబడదు — %s నమోదు "
+                       "చేయము. గుర్తింపును బ్యాన్ చేయండి లేదా ఫిర్యాదును మూసేయండి." % action),
+    })
+
+
 def _refuse_closed_member(user: Dict[str, Any], action_en: str, action_te: str) -> None:
     """Refuse an action whose only effect is on a member who is not there.
 
@@ -1673,6 +1703,7 @@ def control_report_resolve(report_id: str, payload: dict, request: Request):
     selected = next((report for report in DB_REPORTS if isinstance(report, dict)
                      and str(report.get("id", "")) == str(report_id)), {})
     target_id = str(selected.get("target_id", ""))
+    _refuse_closed_report_action(target_id, action)
     users_before = [(user, copy.deepcopy(user)) for user in DB_USERS
                     if target_id and str(user.get("tsap_id", "")) == target_id]
     reports_before = [(report, copy.deepcopy(report)) for report in DB_REPORTS
@@ -1691,7 +1722,9 @@ def control_report_resolve(report_id: str, payload: dict, request: Request):
         raise HTTPException(503, "Report resolution could not be saved safely. Please retry.")
     CONTROL_AUTH.audit("control_report_resolve", item["username"], request,
                        report_id=report_id, moderation_action=action, note=note)
-    return {"success": True, "action": msg, "report": rec}
+    _target = _find_user(target_id)
+    return {"success": True, "action": msg, "report": rec,
+            "target_member_state": member_state(_target) if _target else ""}
 
 
 @app.get("/api/control/spotlight/queue")
@@ -15441,6 +15474,7 @@ def api_moderation_resolve(report_id: str, payload: dict = None, request: Reques
     selected = next((report for report in DB_REPORTS if isinstance(report, dict)
                      and str(report.get("id", "")) == str(report_id)), {})
     target_id = str(selected.get("target_id", ""))
+    _refuse_closed_report_action(target_id, action)
     users_before = [(user, copy.deepcopy(user)) for user in DB_USERS
                     if target_id and str(user.get("tsap_id", "")) == target_id]
     reports_before = [(report, copy.deepcopy(report)) for report in DB_REPORTS
@@ -15458,7 +15492,9 @@ def api_moderation_resolve(report_id: str, payload: dict = None, request: Reques
         raise HTTPException(503, "Report resolution could not be saved safely. Please retry.")
     CONTROL_AUTH.audit("legacy_report_resolve", session.get("username", role) if session else role,
                        request, report_id=report_id, moderation_action=action, note=note)
-    return {"success": True, "action": msg, "report": rec, "queue": safety.report_stats(DB_REPORTS)}
+    _target = _find_user(target_id)
+    return {"success": True, "action": msg, "report": rec, "queue": safety.report_stats(DB_REPORTS),
+            "target_member_state": member_state(_target) if _target else ""}
 
 
 @app.post("/api/block")
