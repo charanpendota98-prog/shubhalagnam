@@ -95,6 +95,7 @@ except Exception:  # fonts/PIL lekapoyina server padipodu
 
 import growth
 import publisher as PUBLISHER
+import reach
 import wa_antiban as WA_ANTIBAN
 import vendors as VENDOR_STORE
 import quality as QUALITY
@@ -11327,18 +11328,26 @@ async def interest_send(payload: dict, request: Request = None):
     notify_text = interest_notify_text(frm, to, rec)
     owner_phone = to.get("phone", "")
     frm_phone = frm.get("phone", "")
-    wa_plan = enqueue_whatsapp([owner_phone], owner_text, image_id=from_id, priority=0,
-                               kind="interest_to_owner")
+    # The recipient's side goes through reach.deliver, not straight to the WhatsApp queue: with
+    # WHATSAPP_MODE off the queue takes nothing, and until this change the person the request was
+    # FOR heard about it by no channel at all - they found it only by opening /requests.
+    wa_mode = publish_config()["wa_mode"]
+    owner_reach = reach.deliver(to, owner_text, wa_mode=wa_mode, priority=0, kind="interest_to_owner",
+                                image_id=from_id,
+                                subject="%s మీకు interest పంపారు - %s" % (frm.get("full_name", ""), rec.get("request_id", "")))
     wa_plan2 = enqueue_whatsapp([frm_phone], notify_text, image_id=to_id, priority=0,
                                 kind="interest_confirm")
     rec["notification_queue"] = {
-        "owner_queued": bool(wa_plan.get("queued")),
+        "owner_queued": owner_reach.get("channel") == "whatsapp",
+        "owner_channel": owner_reach.get("channel", ""),
+        "owner_sent": bool(owner_reach.get("sent")),
+        "owner_channels_available": owner_reach.get("channels", []),
         "requester_queued": bool(wa_plan2.get("queued")),
         "delivery_confirmed": False,
         "recorded_at": datetime.utcnow().isoformat(),
     }
     _persist_core_state()
-    if not wa_plan.get("queued"):
+    if not owner_reach.get("sent") and not wa_plan2.get("queued"):
         start_wa_worker()
 
     return {
@@ -11357,7 +11366,9 @@ async def interest_send(payload: dict, request: Request = None):
         "sent_to": safe_user(to),
         "whatsapp": {
             "mode": publish_config()["wa_mode"],
-            "owner_queued": wa_plan.get("queued", False),
+            "owner_queued": owner_reach.get("channel") == "whatsapp",
+            "owner_channel": owner_reach.get("channel", ""),
+            "owner_sent": bool(owner_reach.get("sent")),
             "requester_queued": wa_plan2.get("queued", False),
             # Never return a click-to-chat URL containing the recipient's phone before consent.
             "owner_link_manual": "",
@@ -13095,25 +13106,29 @@ async def _pw_clear_async(phone: str, client: str = "") -> None:
 def _login_throttled(locked_until: str, u: Optional[Dict[str, Any]]) -> HTTPException:
     """The 429 for a throttled (phone, client) pair, written for THIS member.
 
-    Email recovery needs a verified email, which registration does not require, and
-    phone OTP is unavailable in production, so offering a reset by email to a member
-    who has neither sends them to a door that does not open. The wait is the real
-    number of minutes left, in both languages. A member with a verified email is
-    offered that route; a member without one is offered only what exists for them.
-    Neither message states whether the account has an email, so the refusal tells a
-    caller with the phone number nothing about the account behind it.
+    Email recovery no longer requires a VERIFIED address (26 Dec: any address on record
+    can receive the reset code, and a completed recovery marks it verified), and phone
+    OTP is unavailable in production. So the email route is offered to anyone with an
+    address on their record, verified or not; only a member with no address at all is
+    sent to the Help page, because for them the email door does not open. The wait is
+    the real number of minutes left, in both languages.
+
+    The two messages therefore differ, and the refusal does reveal whether an address
+    is on file for the number. That is accepted deliberately: the alternative is
+    telling a locked-out member to knock on a door that does not open. Neither message
+    states the address itself, and both require the phone number to reach at all.
     """
     try:
         wait_min = max(1, int((datetime.fromisoformat(locked_until) - datetime.utcnow()).total_seconds() // 60) + 1)
     except (TypeError, ValueError):
         wait_min = int(PW_FAIL_WINDOW.total_seconds() // 60)
-    has_verified_email = bool(u and str(u.get("email") or "").strip() and u.get("email_verified"))
-    if has_verified_email:
+    has_email = bool(u and str(u.get("email") or "").strip())
+    if has_email:
         message_te = (f"🔒 ఈ నంబర్‌కి ఇక్కడ 5 సార్లు తప్పు పాస్‌వర్డ్ వచ్చింది — ఇంకా {wait_min} నిమిషాలు "
-                      f"ఆగి మళ్లీ ప్రయత్నించండి, లేదా మీ వెరిఫై చేసిన ఈమెయిల్‌తో 'పాస్‌వర్డ్ మర్చిపోయారా?' "
+                      f"ఆగి మళ్లీ ప్రయత్నించండి, లేదా మీ ఈమెయిల్‌తో 'పాస్‌వర్డ్ మర్చిపోయారా?' "
                       f"ద్వారా రీసెట్ చేసుకోండి.")
         message_en = (f"Too many wrong passwords on this number here. Wait {wait_min} more minute(s) and "
-                      f"try again, or reset the password with your verified email.")
+                      f"try again, or reset the password with the email on your account.")
     else:
         message_te = (f"🔒 ఈ నంబర్‌కి ఇక్కడ 5 సార్లు తప్పు పాస్‌వర్డ్ వచ్చింది — ఇంకా {wait_min} నిమిషాలు "
                       f"ఆగి మళ్లీ ప్రయత్నించండి. పాస్‌వర్డ్ గుర్తులేకపోతే 'Help' పేజీలో సహాయం తీసుకోండి.")
@@ -13197,7 +13212,8 @@ async def auth_login_password(payload: dict, request: Request, response: Respons
     if len(phone) != 10 or not pw:
         raise HTTPException(400, "10-digit number + password ఇవ్వండి")
     # The member is looked up before the lock check so the refusal can be written for
-    # them: an email reset is offered only when that member really has a verified email.
+    # them: an email reset is offered whenever that member has an address on record
+    # (26 Dec: recovery no longer needs it verified), and Help only when they have none.
     u = next((x for x in DB_USERS if x.get("phone") == phone), None)
     locked_until = _pw_locked(phone, client)
     if locked_until:
@@ -13514,6 +13530,29 @@ def _email_user(addr: str) -> Optional[Dict[str, Any]]:
     return matches[0] if matches else None
 
 
+def _recovery_user(addr: str) -> Optional[Dict[str, Any]]:
+    """Find the user whose email matches for PASSWORD RECOVERY, verified or not.
+
+    The old rule required email_verified before a recovery code could be sent to an address,
+    which is circular: sending a code to an address and requiring that code back IS the
+    verification of the address. Requiring the address to be verified first meant the only
+    accounts that could be recovered were the ones that never needed recovering - 14 of 21
+    members here had a password hash and no verified address, so forgetting a password meant
+    asking an operator to edit the store by hand.
+
+    Ambiguity is still refused rather than guessed at, exactly as before: two records sharing an
+    address must not become a coin flip about whose password is reset.
+    """
+    addr = (addr or "").strip().lower()
+    if not addr:
+        return None
+    matches = [u for u in DB_USERS if str(u.get("email", "")).strip().lower() == addr]
+    if len(matches) > 1:
+        abuse_log("email_ambiguous", addr.split("@")[0][:3])
+        return None
+    return matches[0] if matches else None
+
+
 @app.post("/api/auth/send-verify-email")
 def send_verify_email(payload: dict, request: Request):
     """(Re)send the email verification code. Fresh password re-auth REQUIRED —
@@ -13547,8 +13586,10 @@ def add_email(payload: dict, request: Request):
     Same guard as send-verify-email: fresh password re-auth is REQUIRED, never a session
     alone. Scope is deliberately narrow: only an account with NO email on file can add one
     here. Replacing an existing email changes the recovery channel and stays a support
-    action. Until the code is verified the email is stored unverified, so it never grants
-    email login or password recovery (_email_user needs email_verified)."""
+    action. Until the code is verified the email is stored unverified. That no longer
+    blocks password recovery: recovery accepts any address on record, and a completed
+    recovery marks it verified. It still grants no email login (_email_user requires
+    email_verified)."""
     ip = client_ip(request)
     _email_ip_guard(ip)
     d = payload or {}
@@ -13641,20 +13682,21 @@ def verify_email(payload: dict, request: Request):
 
 @app.post("/api/auth/forgot-email")
 def forgot_email(payload: dict, request: Request):
-    """Start password recovery via a VERIFIED email. Always a generic response —
-    never reveals whether the email belongs to an account."""
+    """Start password recovery via any email on a member record. Always a generic response -
+    never reveals whether the email belongs to an account, and never reveals whether it is
+    verified either."""
     ip = client_ip(request)  # F2: honor TRUSTED_PROXY_CIDRS; bare client.host buckets all users behind Caddy
     _email_ip_guard(ip)
     d = payload or {}
     addr = str(d.get("email", "")).strip().lower()
     if not addr or not _EMAIL_RE.fullmatch(addr):
         raise HTTPException(400, "📧 Email address సరిగా లేదు")
-    u = _email_user(addr)
+    u = _recovery_user(addr)
     if u:
         _email_otp_issue(addr, "reset_email")
     return {"success": True,
-            "message_telugu": "రికవరీ రిక్వెస్ట్ స్వీకరించాం. అర్హత ఉన్న వెరిఫై చేసిన ఖాతా ఉంటే ఈమెయిల్ కోడ్ కోసం ఇన్‌బాక్స్ చూడండి (10 min valid).",
-            "message_en": "Recovery requested. If this email belongs to an eligible verified account, check your inbox for a code (valid for 10 minutes)."}
+            "message_telugu": "రికవరీ రిక్వెస్ట్ స్వీకరించాం. ఈ ఈమెయిల్ ఏదైనా ఖాతాకు ఉంటే, కోడ్ కోసం ఇన్‌బాక్స్ చూడండి (10 min valid).",
+            "message_en": "Recovery requested. If this email belongs to an account, check your inbox for a code (valid for 10 minutes)."}
 
 
 @app.post("/api/auth/reset-email")
@@ -13672,7 +13714,7 @@ def reset_email(payload: dict, response: Response, request: Request):
     _pw_err = _password_policy_error(new_pw)
     if _pw_err:
         raise HTTPException(400, _pw_err)
-    u = _email_user(addr)
+    u = _recovery_user(addr)
     if not u:
         # Generic: account existence must not leak through a different error.
         raise HTTPException(400, "❌ Code తప్పు లేదా invalid — మళ్లీ ప్రయత్నించండి")
@@ -13680,6 +13722,15 @@ def reset_email(payload: dict, response: Response, request: Request):
     user_before = copy.deepcopy(u)
     _email_otp_check(key, code, "reset_email")
     u["password_hash"] = _hash_password_blocking(new_pw)
+    # A code that arrived at this address and came back proves the member holds it, so a
+    # completed recovery verifies an address that was only stored. The audit line says where the
+    # verification came from, because "verified by recovery" and "verified by the binding flow"
+    # are different facts and a later reader must be able to tell them apart.
+    if not u.get("email_verified"):
+        u["email_verified"] = True
+        u["email_verified_at"] = datetime.utcnow().isoformat()
+        u["email_verified_source"] = "password_recovery"
+        MAUD.audit("email_verified_by_recovery", "member", {"tsap_id": u.get("tsap_id", "")})
     # A password reset is a security event — every token issued before this
     # moment stops working immediately; the fresh token below is signed after
     # the bump so it carries the new version.
