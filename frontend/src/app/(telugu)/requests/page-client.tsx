@@ -452,7 +452,7 @@ export default function RequestsPage({ initialSession }: { initialSession?: Init
                   {te ? "మీ డాష్‌బోర్డ్, రిక్వెస్ట్‌లు, క్రెడిట్లు చూడాలంటే లాగిన్ అవ్వండి."
                       : "Sign in to see your dashboard, requests and credits."}
                 </p>
-                <div className="min-w-0">
+                <div className="mv-profile-id min-w-0">
                   <label htmlFor="requests-profile-id" className="text-[11px] font-bold text-slate-600">{te ? "మీ ప్రొఫైల్ ID" : "Your Profile ID"}</label>
                   <input
                     id="requests-profile-id"
@@ -460,7 +460,7 @@ export default function RequestsPage({ initialSession }: { initialSession?: Init
                     onChange={(e) => setIdDraft(e.target.value.toUpperCase())}
                     placeholder={te ? "రిజిస్టర్ చేసుకున్న మీ ప్రొఫైల్ ID" : "Your registered Profile ID"}
                     autoComplete="off"
-                    className="mt-1 min-h-11 w-full max-w-[224px] rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-[#1a1a1a] outline-none focus-brand sm:w-56" aria-label={te ? "మీ ప్రొఫైల్ ID" : "Your Profile ID"} />
+                    className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-[#1a1a1a] outline-none focus-brand" aria-label={te ? "మీ ప్రొఫైల్ ID" : "Your Profile ID"} />
                 </div>
                 <button type="button" onClick={() => saveId(idDraft)} className="mv-btn mv-btn--primary">
                   {te ? "నా రిక్వెస్ట్‌లు చూడండి" : "Load my dashboard"}

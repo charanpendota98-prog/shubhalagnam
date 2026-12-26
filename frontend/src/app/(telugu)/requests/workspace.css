@@ -21,3 +21,21 @@
 .mv-requests-workspace .requests-intro.mv-hero-strip h1{color:#fff6ea;text-shadow:0 2px 18px rgba(0,0,0,.5)}
 .mv-requests-workspace .requests-intro.mv-hero-strip p:last-of-type{color:#f1e1d2}
 @media (max-width:767px){.mv-requests-workspace .requests-intro.mv-hero-strip>.hero-bd .hero-bd__glow{display:none}}
+
+/* The Profile ID field must have room for its own placeholder. It carried a 224px cap
+   while "Your registered Profile ID" needs 250px of text room, so it was cut mid-word
+   in the field a signed-out member is meant to type into - 200px available against
+   250px needed at 390, and still 200 against 218 at 1280, because the cap did not move
+   with the viewport. Below 480px the label takes its own line and the field takes the
+   row; above it the label keeps its place beside the field and the field is sized by
+   the row instead of by a cap its own placeholder never fitted.
+   tests/requests-profile-id-fits.spec.ts measures both numbers at five widths and
+   prints them, so a different fix that widens the field also passes. */
+.mv-profile-id { display: flex; flex-direction: column; align-items: stretch; flex: 1 1 100%; min-width: 0; }
+.mv-profile-id label { display: block; }
+.mv-profile-id input { width: 100%; max-width: none; }
+@media (min-width: 480px) {
+  .mv-profile-id { display: block; flex: 0 1 auto; }
+  .mv-profile-id label { display: inline; }
+  .mv-profile-id input { display: inline-block; width: 18rem; max-width: none; }
+}
