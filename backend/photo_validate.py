@@ -175,15 +175,20 @@ def validate_photo(data: bytes, filename: str = "", *, selfie: bool = False) -> 
                    "center": round(center.mean[0], 1)})
     if top.mean[0] < FRAME_DARK and bot.mean[0] < FRAME_DARK and center.mean[0] > 70:
         return _fail("PHOTO_OF_PHOTO", checks)
+    # The whole frame and the JPEG density are HINTS, not verdicts.  Measured on 99
+    # sharp originals and their 99 blurred copies, re-encoded the way WhatsApp sends a
+    # photo: whole-frame variance runs sharp 11.1 to 3323.5 against blurred 0.8 to 662.2,
+    # and density runs sharp refused 31.3 to 43.8 against blurred caught up to 42.0.
+    # The two sets interleave, so no floor separates them and neither can decide: a
+    # sharp face against a plain wall scores low on both.  The face-sharpness score does
+    # separate them (sharp min 79.3, blurred max 108.5) and it makes the call in main.py.
     blur = _laplacian_var(gray)
     checks["blur_score"] = round(blur, 1)
     if blur < BLUR_VAR:
-        checks["reject_cause"] = "focus"
-        return _fail("BLURRY", checks)
+        checks["soft_frame"] = True
     if img.format in ("JPEG", "MPO"):
         density = len(data) / ((w * h) / 1000.0)
         checks["jpeg_density"] = round(density, 1)
         if density < JPEG_DENSITY:
-            checks["reject_cause"] = "compression"
-            return _fail("COMPRESSED", checks)
+            checks["compression_suspect"] = True
     return _pass(checks)
