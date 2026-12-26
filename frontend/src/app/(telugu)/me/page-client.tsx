@@ -143,14 +143,14 @@ function RecoveryEmailPrompt({ myId, te, onOpenEmail }: { myId: string; te: bool
   return (
     <div role="status" className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-stone-800">
       <p className="font-bold">
-        {te ? "మీకు ఇంకా email లేదు. Password మర్చిపోతే account కి తిరిగి రాలేరు." : "You have no verified email. If you forget your password, there is no way back into your account."}
+        {te ? "ఈ account కి వెరిఫై చేసిన email లేదు. పాస్‌వర్డ్ గుర్తులేకపోతే account కి తిరిగి రాలేరు." : "You have no verified email. If you forget your password, there is no way back into your account."}
       </p>
       <p className="mt-1">
-        {te ? "ఒక email add చేసి verify చేయండి — అప్పుడు password మర్చిపోయినా తిరిగి రావచ్చు." : "Add one and verify it, so you can get back in if you forget your password."}
+        {te ? "ఒక email verify చేయండి — అప్పుడు పాస్‌వర్డ్ గుర్తులేకపోయినా తిరిగి రావచ్చు." : "Verify an email so you can get back in if you forget your password."}
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
         <button type="button" onClick={onOpenEmail} className="focus-brand min-h-11 rounded-xl bg-[#7A0C2E] px-4 text-sm font-bold text-white">
-          {te ? "Email add చేయండి" : "Add an email"}
+          {te ? "Email verify చేయండి" : "Verify an email"}
         </button>
         <button type="button" onClick={dismiss} className="focus-brand min-h-11 rounded-xl border border-stone-300 px-4 text-sm font-bold">
           {te ? "తర్వాత" : "Later"}
