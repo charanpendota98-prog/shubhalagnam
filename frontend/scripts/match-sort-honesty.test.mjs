@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { readMatchPage } from "../src/lib/match-response.ts";
-import { FIT_COPY } from "../src/lib/match-fit-copy.mjs";
+import { FIT_COPY, fitCardLine } from "../src/lib/match-fit-copy.mjs";
 
 const page = fs.readFileSync("src/app/(telugu)/matches/page-client.tsx", "utf8");
 
@@ -82,4 +82,23 @@ test("a wider list is labelled in both languages, and never left as a bare list"
   assert.ok(page.includes("not limited to the opposite gender"));
   assert.ok(page.includes("includes every profile you may see"));
   assert.ok(page.includes("NEEDS_TELUGU_REVIEW"));
+});
+
+test("the card shows the member's own count, and a blank field reads as not listed", () => {
+  assert.ok(page.includes("fitCardLine(row.fit, lang)"));
+  assert.ok(page.includes("import { FIT_COPY, fitCardLine, fitPanelEnabled }"));
+  const line = FIT_COPY.en.cardLine(2, 3, 1);
+  assert.equal(line, "2 matched of 3 checked, 1 not listed");
+  assert.ok(!/does not match|mismatch|no match/i.test(line), "a blank field is unknown, never a refusal");
+  // Under three confirmed choices, or with nothing checked, the card renders nothing
+  // at all - the guard lives in fitCardLine, which is what the page calls, so a member
+  // never reads "0 matched of 0 checked".
+  assert.equal(fitCardLine({ matched: 0, checked: 0, unknown: 0, show_count: true }, "en"), "");
+  assert.equal(fitCardLine({ matched: 2, checked: 3, unknown: 1, show_count: false }, "en"), "");
+});
+
+test("a row's fit summary survives the page parser untouched", () => {
+  const row = { tsap_id: "MV0002", fit: { matched: 2, checked: 3, unknown: 1, differs: 0, show_count: true, percent: 66, checks: [] } };
+  const parsed = readMatchPage({ success: true, results: [row], total: 1, count: 1, offset: 0, limit: 24 }, 0, 24);
+  assert.deepEqual(parsed.rows[0].fit, row.fit);
 });
