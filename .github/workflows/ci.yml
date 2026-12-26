@@ -243,10 +243,17 @@ jobs:
           # parsing it, and quoting would not help: a quoted interpolation is still an
           # interpolation. actionlint 1.7.7 flagged this line on 2026-12-26.
           HEAD_REF: ${{ github.head_ref }}
+          # The base ref is the same class and is fixed here rather than left for the
+          # next pass: it reaches the shell as script text too, and the only reason it
+          # is a smaller risk today - that a PR's base branch is a branch in this
+          # repository rather than one a contributor names - is a risk judgement about
+          # who can open a PR, not a property of the code. A guard that starts by
+          # leaving one instance of its own class in the file it fixed has a hole in it.
+          BASE_REF: ${{ github.base_ref || 'main' }}
         run: |
           set -euo pipefail
           git fetch --no-tags --quiet origin '+refs/heads/*:refs/remotes/origin/*'
-          base="origin/${{ github.base_ref || 'main' }}"
+          base="origin/${BASE_REF}"
           others_raw=$(gh pr list --state open --limit 200 --json headRefName --jq '.[].headRefName') || {
             echo "::error title=Created path gate::could not list open pull requests, so the created-path gate did not run"
             exit 1
