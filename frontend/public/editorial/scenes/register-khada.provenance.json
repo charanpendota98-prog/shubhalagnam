@@ -1,0 +1,23 @@
+{
+  "commissioned_for": "Mana Vivaha",
+  "created": "2026-12-26",
+  "source": "Original image made for this project from a written brief by Instinct's image tool. No downloaded, stock or reference imagery; no member photo; no text, label, caption, logo or watermark anywhere in the frame.",
+  "derivation": "Cropped and resized to 1100x825, WebP quality 72, compression level 6 (quality 80 was 127,384 B; q72 keeps the set inside the page budget)",
+  "styling_rule": "The tells that make a frame read Hindu are marigold, the brass bowl, the red-and-gold Kanjivaram, the bangle stack, the mandapam and the homam, not the rite.",
+  "people": "No member profile, testimonial or specific real wedding is depicted; no face or hand in the frame.",
+  "source_filename": "muslim-khada-v1.png",
+  "subject": "A Hyderabadi bride's khada dupatta in deep crimson with gold zardozi, draped over head and shoulder over an ivory kurta, with a seven-strand satlada of pearls and emerald drops",
+  "faith": "Muslim",
+  "used_on": "Five-step registration step headers, once the member has chosen Muslim",
+  "note": "Briefed so the dupatta reads unmistakably as a khada dupatta and not as a sari drape: no Kanjivaram border, no zari temple border, no bangle stack, no jasmine in the hair. No face, no script, no lamp. Top 3.5 percent cropped to remove a jawline sliver.",
+  "derivative": "register-khada.webp",
+  "sources": {
+    "Telugu Christian nalugu": "https://www.andhraonline.in/guide/telugu-christians-of-andhra-pradesh",
+    "Two Telugu Christian weddings, garlands and a groom's haldi": "https://www.thebigdaybychai.com/blog/christian-wedding-photography-two-weddings/",
+    "Catholic Telugu practice": "https://www.reddit.com/r/ask_Bondha/comments/1is46hx/telugu_christian_weddings/",
+    "Denominational variation": "https://www.reddit.com/r/DesiWeddings/comments/1is47wj/telugu_christian_weddings/",
+    "Hyderabadi manjha, khada dupatta, nikah, jalwa, walima": "https://velvetknot.in/hyderabadi-muslim-wedding-traditions/",
+    "Hyderabadi nikah and dress": "https://hellobiodata.com/blog/wedding-traditions/hyderabadi-muslim-wedding",
+    "Nikah and khada dupatta detail": "https://itsmy.wedding/blog/hyderabadi-muslim-nikah-wedding"
+  }
+}

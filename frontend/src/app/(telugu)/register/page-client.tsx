@@ -27,7 +27,7 @@ import SceneStage from "@/components/SceneStage";
 import CompletionStep from "./CompletionStep";
 import PrefsAgeCard from "@/components/PrefsAgeCard";
 import HeroBackdrop from "@/components/HeroBackdrop";
-import { REGISTER_STEP_SCENES } from "@/lib/wedding-scenes";
+import { registerStepScene } from "@/lib/wedding-scenes";
 import { apiDisplayMessage, getCsrfToken, readApiJson } from "@/lib/api";
 import { registerPasskey } from "@/lib/webauthn-client";
 import { fetchAuthCapabilities } from "@/lib/auth";
@@ -3467,7 +3467,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               <div className="bg-white rounded-3xl border border-gold/30 shadow-md p-4 sm:p-6 space-y-5">
                 {/* Step Header */}
                 <div className="mv-register-step-header border-b border-slate-100 pb-3 flex items-center justify-between gap-3">
-                  <HeroBackdrop scene={REGISTER_STEP_SCENES[(step - 1) % REGISTER_STEP_SCENES.length]} />
+                  <HeroBackdrop scene={registerStepScene(String(f.religion || ""), step)} />
                   <div>
                     <h2 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
                       <stepMeta.icon aria-hidden="true" className="mv-registration-result-icon" />

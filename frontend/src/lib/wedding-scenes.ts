@@ -22,6 +22,10 @@
 
 export type WeddingSceneKey =
   | "neutral-hero"
+  | "register-church"
+  | "register-altar"
+  | "register-khada"
+  | "register-nikah"
   | "home-cinema"
   | "home-cinema-mobile"
   | "home-note-pelli-choopulu"
@@ -70,6 +74,46 @@ export type WeddingScene = {
 };
 
 export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
+  "register-church": {
+    src: "/editorial/scenes/register-church.webp",
+    width: 1100,
+    height: 825,
+    faith: "Christian",
+    alt: {
+      en: "A bride's shoulder and veil in ivory silk, a low bouquet of white roses and jasmine, a church aisle behind",
+      te: "\u0c10\u0c35\u0c30\u0c40 \u0c2a\u0c1f\u0c4d\u0c1f\u0c41\u0c32\u0c4b \u0c35\u0c27\u0c41\u0c35\u0c41 \u0c2d\u0c41\u0c1c\u0c02, \u0c24\u0c46\u0c32\u0c4d\u0c32\u0c28\u0c3f \u0c30\u0c4b\u0c1c\u0c3e, \u0c2e\u0c32\u0c4d\u0c32\u0c46\u0c2a\u0c41\u0c35\u0c4d\u0c35\u0c41\u0c32 \u0c2c\u0c4a\u0c15\u0c46, \u0c35\u0c46\u0c28\u0c41\u0c15 \u0c1a\u0c30\u0c4d\u0c1a\u0c3f \u0c28\u0c21\u0c35",
+    },
+  },
+  "register-altar": {
+    src: "/editorial/scenes/register-altar.webp",
+    width: 1100,
+    height: 825,
+    faith: "Christian",
+    alt: {
+      en: "A plain white altar cloth with a closed book, a gold ring, white roses and jasmine, one lit candle behind",
+      te: "\u0c24\u0c46\u0c32\u0c4d\u0c32\u0c28\u0c3f \u0c2c\u0c1f\u0c4d\u0c1f\u0c46 \u0c2e\u0c40\u0c26 \u0c2e\u0c42\u0c38\u0c3f\u0c28 \u0c2a\u0c41\u0c38\u0c4d\u0c24\u0c15\u0c02, \u0c2c\u0c02\u0c17\u0c3e\u0c30\u0c41 \u0c09\u0c02\u0c17\u0c30\u0c02, \u0c24\u0c46\u0c32\u0c4d\u0c32\u0c28\u0c3f \u0c2a\u0c42\u0c35\u0c41\u0c32\u0c41, \u0c35\u0c46\u0c28\u0c41\u0c15 \u0c35\u0c46\u0c32\u0c3f\u0c17\u0c47 \u0c15\u0c46\u0c2c\u0c4d\u0c30\u0c3e\u0c32\u0c41",
+    },
+  },
+  "register-khada": {
+    src: "/editorial/scenes/register-khada.webp",
+    width: 1100,
+    height: 825,
+    faith: "Muslim",
+    alt: {
+      en: "A Hyderabadi bride's crimson khada dupatta with gold embroidery, draped over the head and shoulder, with a seven-strand pearl and emerald necklace",
+      te: "\u0c2c\u0c02\u0c17\u0c3e\u0c30\u0c41 \u0c0e\u0c02\u0c2c\u0c4d\u0c30\u0c3e\u0c2f\u0c3f\u0c21\u0c30\u0c40 \u0c15\u0c4d\u0c30\u0c3f\u0c2e\u0c4d\u0c38\u0c28\u0c4d \u0c16\u0c21\u0c3e \u0c26\u0c41\u0c2a\u0c24\u0c4d\u0c24\u0c3e, \u0c24\u0c32, \u0c2d\u0c41\u0c1c\u0c02 \u0c2e\u0c40\u0c26, \u0c0f\u0c21\u0c41 \u0c2a\u0c1f\u0c4d\u0c1f\u0c46\u0c32 \u0c2e\u0c41\u0c24\u0c4d\u0c2f\u0c3e\u0c32 \u0c39\u0c3e\u0c30\u0c02",
+    },
+  },
+  "register-nikah": {
+    src: "/editorial/scenes/register-nikah.webp",
+    width: 1100,
+    height: 825,
+    faith: "Muslim",
+    alt: {
+      en: "A blank nikahnama sheet and a fountain pen on ivory cloth, a small tray of dates, folded green silk behind",
+      te: "\u0c10\u0c35\u0c30\u0c40 \u0c35\u0c38\u0c4d\u0c24\u0c4d\u0c30\u0c02 \u0c2e\u0c40\u0c26 \u0c16\u0c3e\u0c32\u0c40 \u0c15\u0c3e\u0c17\u0c3f\u0c24\u0c02, \u0c2a\u0c46\u0c28\u0c4d\u0c28\u0c41, \u0c1a\u0c3f\u0c28\u0c4d\u0c28 \u0c1f\u0c4d\u0c30\u0c47\u0c2f\u0c3f\u0c32\u0c4b \u0c16\u0c30\u0c4d\u0c1c\u0c42\u0c30\u0c3e\u0c32\u0c41, \u0c35\u0c46\u0c28\u0c41\u0c15 \u0c2e\u0c21\u0c1a\u0c3f\u0c28 \u0c2a\u0c1a\u0c4d\u0c1a\u0c28\u0c3f \u0c2a\u0c1f\u0c4d\u0c1f\u0c41",
+    },
+  },
   "neutral-hero": {
     src: "/editorial/scenes/neutral-hero-wide.webp",
     srcPhone: "/editorial/scenes/neutral-hero-tall.webp",
@@ -360,15 +404,36 @@ export const HOME_HERO_SCENES: WeddingSceneKey[] = ["band-hindu", "band-christia
 /** The home editorial note ("a good introduction starts with a conversation"). */
 export const HOME_NOTE_SCENE: WeddingSceneKey = "home-note-pelli-choopulu";
 
-/** One scene per registration step, in step order.
- *  `register-jewellery` was removed on 2026-12-26: its frame carries a goddess pendant and deity
- *  figures on the waist belt, so it must not be served to any community. The file stays in the
- *  repo and in the scene map, and its provenance record says why it is retired. */
+/** One scene per registration step, per community.
+ *
+ *  The five-step form asks religion at step one, so the step headers follow the answer: a member
+ *  who has chosen a community gets that community's frames rotating across the four steps, and a
+ *  member who has not answered yet gets DEFAULT_HERO_SCENE (neutral-hero), which carries no
+ *  ritual object of any community. Only the active step's frame is ever mounted, so the page
+ *  costs one image, not four.
+ *
+ *  `register-jewellery` was removed from every list on 2026-12-26: its frame carries a goddess
+ *  pendant and deity figures on the waist belt, so it must not be served to any community. The
+ *  file stays in the repo and in the scene map, and its provenance record says why it is retired.
+ */
 export const REGISTER_STEP_SCENES: WeddingSceneKey[] = [
   "register-haldi",
   "register-mehndi",
   "register-garland",
 ];
+
+export const REGISTER_STEP_SCENES_BY_FAITH: Record<"Hindu" | "Christian" | "Muslim", WeddingSceneKey[]> = {
+  Hindu: REGISTER_STEP_SCENES,
+  Christian: ["register-church", "register-altar"],
+  Muslim: ["register-khada", "register-nikah"],
+};
+
+/** The step header for a step and a religion answer. No answer means the neutral default. */
+export function registerStepScene(religion: string, step: number): WeddingSceneKey {
+  const list = (REGISTER_STEP_SCENES_BY_FAITH as Record<string, WeddingSceneKey[] | undefined>)[religion];
+  if (!list || list.length === 0) return DEFAULT_HERO_SCENE;
+  return list[(step - 1) % list.length];
+}
 
 /**
  * Neutral scene for a page that has not picked one: no ritual object, suits every community.
