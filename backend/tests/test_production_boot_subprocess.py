@@ -62,6 +62,7 @@ def _store_files(root: Path) -> dict:
         "MANA_VIVAHA_CMS_FILE": "cms15.json",
         "MANA_VIVAHA_CHANMAP_FILE": "chanmap15.json",
         "MANA_VIVAHA_MONEY_AUDIT_FILE": "money_audit26.jsonl",
+        "MANA_VIVAHA_MEMBER_AUDIT_FILE": "member_audit.jsonl",
         "MANA_VIVAHA_PUBLISH_LOG_FILE": "publish_log.jsonl",
         "MANA_VIVAHA_REFERRAL_FILE": "referral_state.json",
         "MANA_VIVAHA_REFERRAL_LEDGER_FILE": "referral_ledger.sqlite3",
