@@ -15,6 +15,7 @@ PHOTO_CHECK_LOCK to a custom path to relocate the lock file.
 """
 import errno
 import fcntl
+import time
 import logging
 import os
 from pathlib import Path
@@ -45,6 +46,11 @@ _LOCK_PATH = Path(_LOCK_ENV) if _LOCK_ENV else None
 
 
 _LAST_ERROR = None
+
+# How often a waiting caller re-tries the lock. Small enough that the handover costs
+# milliseconds against a child that runs for a quarter of a second, large enough that a
+# waiter is not spinning on the filesystem.
+_POLL_S = 0.02
 
 
 def last_error():
@@ -89,8 +95,13 @@ def _record_failure(exc):
     return None
 
 
-def acquire_photo_gate():
+def acquire_photo_gate(wait_s=0.0):
     """Return an open fd holding the exclusive lock, or None if busy.
+
+    wait_s is the longest this call will wait for the lock before giving up; the default of
+    0.0 keeps the old non-blocking contract for every existing caller. A caller that waits
+    still runs one child at a time - the lock is not weakened, only the loser's answer
+    changes from "our photo check failed" to "I waited my turn".
     Returns -1 (always acquired, release-safe) when the lock is disabled."""
     if _LOCK_PATH is None:
         return -1
@@ -98,12 +109,16 @@ def acquire_photo_gate():
         fd = os.open(_LOCK_PATH, os.O_CREAT | os.O_RDWR, 0o600)
     except OSError as exc:
         return _record_failure(exc)
-    try:
-        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
-        os.close(fd)
-        return None
-    return fd
+    deadline = time.monotonic() + max(0.0, float(wait_s))
+    while True:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return fd
+        except OSError:
+            if time.monotonic() >= deadline:
+                os.close(fd)
+                return None
+            time.sleep(_POLL_S)
 
 
 def release_photo_gate(fd):
