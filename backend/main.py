@@ -7855,7 +7855,10 @@ def _update_user_profile(payload: dict, request: Request):
         # The religion ones matter most: the page asked a Muslim member for firqa and
         # jamat and a Christian member for their church, and stored neither.
         "properties", "contact_person", "address", "house_name",
-        "islamic_sect", "islamic_jamath", "namaz_status", "christian_denomination", "church_name"
+        "islamic_sect", "islamic_jamath", "namaz_status", "christian_denomination", "church_name",
+        # The panel also asks a Christian member for the baptism / faith status, and that
+        # one had no key either, so it was the last religion answer the store threw away.
+        "baptism_status"
     ]
     # Normalize before mutating the profile so an invalid string cannot leave a
     # partially changed in-memory record behind a 400 response.
@@ -7896,7 +7899,7 @@ def _update_user_profile(payload: dict, request: Request):
         "country": 60,
         "properties": 160, "contact_person": 80, "address": 160, "house_name": 60,
         "islamic_sect": 40, "islamic_jamath": 40, "namaz_status": 40,
-        "christian_denomination": 40, "church_name": 60,
+        "christian_denomination": 40, "church_name": 60, "baptism_status": 40,
         "citizenship": 40, "visa_status": 40, "blood_group": 8, "complexion": 30, "body_type": 30,
     }
     cleaned_text = {}

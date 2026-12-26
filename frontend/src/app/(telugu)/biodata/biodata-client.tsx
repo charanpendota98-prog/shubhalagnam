@@ -5,6 +5,7 @@ import "@/components/wedding-tools-workspace.css";
 
 import { apiDisplayMessage, readApiJson } from "@/lib/api";
 import { biodataProfileFields } from "./biodata-map.mjs";
+import { religionFieldsVisible } from "../me/me-religion-fields.mjs";
 /**
  * 🎴 MANA VIVAHA — FREE TELUGU MARRIAGE BIODATA HD JPG STUDIO
  * ====================================================================
@@ -746,6 +747,24 @@ export default function BiodataPage() {
                   { key: "native_place", dataKey: "nativePlace", te: "సొంత ఊరు", en: "Native place" },
                   { key: "properties", dataKey: "properties", te: "స్థిరాస్తులు / భూములు", en: "Property / land" },
                   { key: "address", dataKey: "address", te: "చిరునామా", en: "Address" },
+                  { key: "house_name", dataKey: "houseName", te: "ఇంటిపేరు", en: "House / family name" },
+                  { key: "contact_person", dataKey: "contactPerson", te: "సంప్రదింపు వ్యక్తి", en: "Contact person" },
+                  // The religion fields belong here too, but only for the member whose
+                  // religion they are: a link is still the page asking for the answer.
+                  ...(religionFieldsVisible(religion, data).muslim
+                    ? [
+                        { key: "islamic_sect", dataKey: "islamicSect", te: "ఫిర్కా / శాఖ", en: "Sect" },
+                        { key: "islamic_jamath", dataKey: "islamicJamath", te: "జమాత్", en: "Jamath" },
+                        { key: "namaz_status", dataKey: "namazStatus", te: "నమాజ్ / దీన్ ఆచరణ", en: "Prayer / faith practice" },
+                      ]
+                    : []),
+                  ...(religionFieldsVisible(religion, data).christian
+                    ? [
+                        { key: "christian_denomination", dataKey: "christianDenomination", te: "క్రైస్తవ తెగ", en: "Denomination" },
+                        { key: "church_name", dataKey: "churchName", te: "చర్చి పేరు", en: "Church name" },
+                        { key: "baptism_status", dataKey: "baptismStatus", te: "బాప్టిజం స్థితి", en: "Baptism status" },
+                      ]
+                    : []),
                 ].filter((link) => !String((data as Record<string, unknown>)[link.dataKey] || "").trim());
                 if (!links.length) return null;
                 return <p className="text-amber-900">

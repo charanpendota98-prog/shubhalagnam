@@ -35,6 +35,7 @@ FIELDS = {
     'church_name': 'St. Pauls Lutheran Church',
     'christian_denomination': 'Lutheran',
     'namaz_status': 'Five times daily',
+    'baptism_status': 'Baptised 2019, St. Pauls',
 }
 
 
