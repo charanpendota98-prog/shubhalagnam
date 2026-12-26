@@ -95,9 +95,6 @@ main.py	record["note_at"] = datetime.utcnow().isoformat()
 main.py	token = safe_owner + "-" + datetime.utcnow().strftime("%y%m%d%H%M%S") + "-" + secrets.token_hex(6)
 main.py	_owner["photo_uploaded_at"] = datetime.utcnow().isoformat()
 main.py	name = f"{u['tsap_id']}-selfie-" + datetime.utcnow().strftime("%y%m%d%H%M%S") + "-" + secrets.token_hex(6) + ".jpg"
-main.py	u["password_changed_at"] = datetime.utcnow().isoformat()
-main.py	u["email_verified_at"] = datetime.utcnow().isoformat()
-main.py	u["password_changed_at"] = datetime.utcnow().isoformat()
 main.py	f"actor={actor_id} action={action} at={datetime.utcnow().isoformat()} "
 main.py	today = datetime.utcnow().strftime("%Y-%m-%d")
 main.py	entry = {"at": datetime.utcnow().isoformat(), "brides": len(brides), "grooms": len(grooms)}

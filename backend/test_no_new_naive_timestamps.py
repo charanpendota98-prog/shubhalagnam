@@ -67,6 +67,23 @@ def load_baseline():
     return rows
 
 
+def test_the_baseline_records_no_row_the_tree_has_left_behind():
+    """A frozen row that matches nothing is a hole, not tidiness.
+
+    The baseline is keyed by (file, source text), so a row whose line no longer exists in the tree
+    still exempts that exact line if someone writes it again. Two rows were in that state when this
+    check was added - `u["password_changed_at"] = datetime.utcnow().isoformat()` and
+    `u["email_verified_at"] = ...` in main.py - so re-introducing either would have passed a guard
+    written to stop exactly that. Removing them is the fix; this check is what keeps the record
+    honest, because otherwise the baseline can only ever get looser.
+    """
+    baseline = load_baseline()
+    present = {(name, source) for (name, _number, source) in scan()}
+    stale = sorted(baseline - present)
+    assert not stale, "baseline rows that no longer match anything in the tree:\n" + "\n".join(
+        "  %s\t%s" % (name, source) for (name, source) in stale)
+
+
 def test_no_new_naive_timestamp_serialisation():
     baseline = load_baseline()
     new = [(f, n, s) for (f, n, s) in scan() if (f, s) not in baseline]
@@ -119,6 +136,7 @@ if __name__ == "__main__":
         ("2 the guard does not fire on a zoned serialisation", test_the_guard_does_not_fire_on_a_zoned_serialisation),
         ("3 the guard can fail", test_the_guard_can_fail),
         ("4 no zoned serialisation in the tree is flagged", test_no_zoned_serialisation_in_the_tree_is_flagged),
+        ("5 the baseline records no row the tree has left behind", test_the_baseline_records_no_row_the_tree_has_left_behind),
     ]
     _fail = []
     for _name, _fn in _tests:
@@ -130,10 +148,27 @@ if __name__ == "__main__":
             _fail.append(_name)
     _rows = list(scan())
     _baseline = load_baseline()
-    # The count is printed because a guard that says PASS without saying how many
-    # rows it examined cannot be told from a guard that examined nothing.
-    print("  naive serialisations found: %d, frozen in the baseline: %d" % (len(_rows), len(_baseline)))
+    # The counts are printed because a guard that says PASS without saying how many rows it
+    # examined cannot be told from a guard that examined nothing.
+    #
+    # AND THEY ARE PRINTED IN COMPARABLE UNITS, which they were not before. The old line put
+    # OCCURRENCES next to BASELINE ROWS and so printed "146 found, 131 frozen" on a green run,
+    # which reads as fifteen new naive serialisations that nobody failed on. The two numbers were
+    # never the same quantity: the baseline is keyed by (file, source text), so repeated identical
+    # lines collapse into one row. At the time this was fixed the real figures were 146
+    # occurrences, 129 distinct (file, source) rows, and 131 baseline rows of which 2 matched
+    # nothing in the tree at all - so the guard was correct and its own output was not.
+    _distinct = {(name, source) for (name, _number, source) in _rows}
+    _present = _distinct
+    _stale = sorted(_baseline - _present)
+    print("  naive serialisations: %d occurrences, %d distinct (file, source) rows" % (len(_rows), len(_distinct)))
+    print("  frozen in the baseline: %d rows, %d of them matching nothing in the tree"
+          % (len(_baseline), len(_stale)))
+    if _stale:
+        print("  baseline rows the tree has left behind: %s"
+              % ", ".join("%s %r" % (name, source[:60]) for (name, source) in _stale))
     if _fail:
         print("RESULT: FAILED %d of %d :: %s" % (len(_fail), len(_tests), _fail))
         _sys.exit(1)
-    print("RESULT: %d checks passed, %d naive rows examined against a %d-row baseline" % (len(_tests), len(_rows), len(_baseline)))
+    print("RESULT: %d checks passed, %d naive occurrences over %d distinct rows against a %d-row baseline"
+          % (len(_tests), len(_rows), len(_distinct), len(_baseline)))
