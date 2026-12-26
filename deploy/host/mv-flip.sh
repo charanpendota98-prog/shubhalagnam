@@ -79,6 +79,7 @@ dry_run(){
   dry "marker clear (scratch)" priv "rm -f '$R/FLIP-IN-PROGRESS'"
   dry "copy the live Caddyfile to a scratch backup" priv "cp /etc/caddy/Caddyfile '$R/caddy/Caddyfile.bak'"
   dry "port substitution on a scratch copy" sh -c "cp /etc/caddy/Caddyfile '$R/caddy/Caddyfile' && sed -i 's|reverse_proxy localhost:$OB_PORT|reverse_proxy localhost:$NB_PORT|g; s|reverse_proxy localhost:$OF_PORT|reverse_proxy localhost:$NF_PORT|g' '$R/caddy/Caddyfile'"
+  dry "pre-move caddy-ports against the LIVE Caddyfile: every upstream must be the old pair" env CADDYFILE=/etc/caddy/Caddyfile bash /home/ubuntu/bin/mv-postflip-checks.sh caddy-ports "$OF_PORT" "$OB_PORT"
   dry "caddy validate the scratch copy" priv "caddy validate --config '$R/caddy/Caddyfile'"
   dry "postflip caddy-ports against the MOVED scratch copy" env CADDYFILE="$R/caddy/Caddyfile" bash /home/ubuntu/bin/mv-postflip-checks.sh caddy-ports "$NF_PORT" "$NB_PORT"
   dry "restore the scratch copy from its backup" priv "cp '$R/caddy/Caddyfile.bak' '$R/caddy/Caddyfile'"
@@ -523,6 +524,19 @@ if ! only_live_pair_resident; then
   result "did_not_flip" "another instance or a build is resident beside the live pair; nothing started, old colour serving, Caddy untouched (named in the log)" ""
   say "ABORT resident gate"; exit 2
 fi
+# >>> pre-move-caddy: the file this flip is about to edit must carry the old pair and nothing else
+# The substitution further down replaces two known ports by STRING MATCH. A third upstream, or a
+# handler written in another form, would leave Caddy serving a colour this flip believes it has
+# moved away from - and the post-move check would only find that after a reload, by which time the
+# old colour is already unreachable through Caddy and the rollback is the only way back. So the
+# live file is checked here, before anything is written: every upstream in it must be the old pair.
+# Same instrument as the post-move check, pointed at the other end of the move, with the OLD pair as
+# its allowed set. It runs read-only, so a refusal costs nothing but the wait.
+if ! CADDYFILE=/etc/caddy/Caddyfile bash /home/ubuntu/bin/mv-postflip-checks.sh caddy-ports "$OF_PORT" "$OB_PORT"; then
+  result "did_not_flip" "before the move, the live Caddyfile did not carry exactly the old pair ${OF_PORT}/${OB_PORT} (refusal above); nothing was substituted, Caddy and its file untouched, nothing started, old colour still serving" ""
+  say "ABORT pre-move Caddy assertion"; exit 2
+fi
+say "pre-move: every upstream in the live Caddyfile is on the old pair ($OF_PORT/$OB_PORT)"
 take_swap_baseline
 
 STORE_PROOF_PRE=$(store_proof pre)
