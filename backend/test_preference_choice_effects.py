@@ -136,5 +136,43 @@ class ChoiceEffects(unittest.TestCase):
         self.assertLessEqual(by_key["age"]["excludes"], len(CANDIDATES))
 
 
+class TheThreeCommunityStates(unittest.TestCase):
+    """A default must not answer the community question, and the member is told which
+    state she is in.
+
+    "No bar" and "never answered" both send an empty community filter, so the page
+    cannot tell them apart from the list; it has to be told. The state is derived from
+    the two fields that already exist, so nothing stored changes.
+    """
+
+    def state_for(self, prefs):
+        seed(prefs)
+        _response, _by_key, body = effects()
+        return body.get("community_state")
+
+    def test_a_set_community_choice_reads_as_filtered(self):
+        self.assertEqual(self.state_for(dict(PREFS)), "filtered")
+
+    def test_a_chosen_no_bar_reads_as_no_bar(self):
+        self.assertEqual(self.state_for({"castes": [], "caste_no_bar": True}), "no_bar")
+
+    def test_an_unanswered_community_question_reads_as_not_answered(self):
+        # Empty castes with the flag off is what a save that never mentioned the
+        # community field produces. It used to be indistinguishable from "no bar".
+        self.assertEqual(self.state_for({"castes": [], "caste_no_bar": False}), "not_answered")
+
+    def test_the_default_does_not_answer_the_community_question(self):
+        # THE REGRESSION GUARD. Put `"caste_no_bar": False if castes else True` back in
+        # _generate_default_preferences and this fails: a member with no caste on her
+        # profile would once again be declared "no bar" without ever being asked, which
+        # is the state that made every registered member's answer unknowable.
+        no_caste = member("MVDEF00001", "Bride", caste="", age=26, dob="2000-01-01")
+        generated = main._generate_default_preferences(no_caste)
+        self.assertIs(generated["caste_no_bar"], False)
+        # And a member who DOES have a caste is not declared a bar either.
+        with_caste = member("MVDEF00002", "Bride", caste="Kamma", age=26, dob="2000-01-01")
+        self.assertIs(main._generate_default_preferences(with_caste)["caste_no_bar"], False)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
