@@ -26,6 +26,7 @@ const COPY: Record<string, string> = {
   eyebrow: ".wedding-editorial .wedding-eyebrow",
   lead: ".wedding-editorial__lead",
   terms: ".wedding-editorial__terms",
+  "brand eyebrow": ".wedding-editorial__brand-eyebrow",
 };
 
 async function sizesAt(page: import("@playwright/test").Page, standard: number | null) {
@@ -43,8 +44,11 @@ async function sizesAt(page: import("@playwright/test").Page, standard: number |
         out[name] = null;
         continue;
       }
-      const style = getComputedStyle(element);
-      out[name] = style.display === "none" ? null : parseFloat(style.fontSize);
+      // "Renders" means it has a box. A child of a display:none ancestor still reports its
+      // own computed display and font size, which is how this test first read a hidden
+      // caption as a rendered 16px one at 390.
+      const box = element.getBoundingClientRect();
+      out[name] = box.width < 1 || box.height < 1 ? null : parseFloat(getComputedStyle(element).fontSize);
     }
     out.root = parseFloat(getComputedStyle(document.documentElement).fontSize);
     out.overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
@@ -76,21 +80,20 @@ test.describe("the home hero at the browser's 200% text setting", () => {
   });
 
   test("390: the hero copy grows and nothing overflows", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 900 });
+    await page.setViewportSize({ width: 390, height: 844 });
     const base = await sizesAt(page, null);
     const doubled = await sizesAt(page, 32);
 
     const detail = JSON.stringify({ base, doubled });
-    // The caption is display:none below 768px, so it is absent at both settings here.
+    // At 390 the phone composition renders the name and the headline, and keeps the caption,
+    // the eyebrow, the lead and the terms out of the box. The name is the copy that has to
+    // follow the setting there; the h1 stays on its vw clamp by design.
+    expect(base["brand eyebrow"], `the brand eyebrow is not rendered at 390: ${detail}`).not.toBeNull();
+    expect(
+      doubled["brand eyebrow"]! / base["brand eyebrow"]!,
+      `the brand eyebrow did not follow the text-size setting at 390: ${detail}`,
+    ).toBeGreaterThanOrEqual(1.8);
     expect(base["caption span"], `the caption renders at 390, which the layout says it should not: ${detail}`).toBeNull();
-
-    for (const name of ["eyebrow", "lead", "terms"]) {
-      expect(base[name], `${name} is missing at 390: ${detail}`).not.toBeNull();
-      expect(
-        doubled[name]! / base[name]!,
-        `${name} did not follow the text-size setting at 390: ${detail}`,
-      ).toBeGreaterThanOrEqual(1.8);
-    }
     expect(doubled.overflow, `the hero overflows horizontally at 390 / 200% text: ${detail}`).toBeLessThanOrEqual(0);
   });
 });
