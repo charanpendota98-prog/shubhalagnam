@@ -53,7 +53,10 @@ test('Telugu sub-caste label carries exactly one optional marker and no English 
    clone.querySelectorAll('span').forEach((n)=>{ if(String(n.className||'').includes('text-gray-400')) n.remove(); });
    return (clone.textContent||'').replace(/\s+/g,' ').trim();
  });
- expect(block).toContain('ఉపకులం (Sub-caste)');
+ // 26 Dec: the label renders in Telugu only. The Latin gloss in brackets was removed by the
+ // gloss work, which is what this test's own title asks for; the label itself is still there.
+ expect(block).toContain('ఉపకులం');
+ expect(block,`field block text: ${block}`).not.toMatch(/\((Sub-caste|Sub-community|Denomination)/);
  expect(block,`field block text: ${block}`).not.toMatch(/optional/i);
  expect(block,`field block text: ${block}`).not.toMatch(/ఐచ్ఛిక/);
  expect(block,`field block text: ${block}`).not.toMatch(/ఐచ్చిక/);
