@@ -49,9 +49,12 @@ who owns the product needs that number before you start, not after.
 3. Subtract it from now. That difference is the data you are about to lose.
 
 On 2026-12-22 06:33Z the newest archive was `data-20261221T121820Z`, which was **18 hours 15
-minutes old**. Archives are made hourly on the box and uploaded only when the courier is
-allowed to run, so a gap of this size is normal and is the number that matters to the owner.
-Say it out loud before you rebuild anything.
+minutes old**. That is a measurement from one morning, not a normal size. Archives are made on the
+box on a timer (the unit in this repository, `deploy/oci/mana-vivaha-backup.timer`, fires every 15
+minutes) and uploaded when the carry runs, and the gap between the two varies with both: on
+2026-12-26 an archive stamped `05:17:44Z` was already off the box at `05:50:36Z`, thirty-three
+minutes. **Measure yours and write down the number you measured.** Say it out loud before you
+rebuild anything.
 
 ### The one file in that folder you must not use
 
@@ -384,6 +387,57 @@ of them as of 2026-12-23), `host/localbin` (`mv-log-rotate.sh`) and `host/system
 ships it on purpose (`deploy/oci/mv-backup.sh:382-410`, archive members at `mv-backup.sh:686`),
 and section 7b installs from it. Nothing else in this document mentions it, and a restorer who
 does not know it is there copies a partial set of scripts from the repository instead.
+
+### The carried erasure ledger, before anything starts
+
+`state/erasure/ledger.jsonl` is the only record that a member asked to be erased. While the carrier
+is not installed it is excluded from the archive, and it travels as its own encrypted object instead
+(`deploy/host/mv-erasure-ledger-carry.sh`, and `deploy/host/ONLY-ON-THE-BOX.md` item 1). Either way,
+**the ledger you boot with must be the newest ledger that exists, and it must not be older than the
+database beside it.** That is not automatic, so ask:
+
+```sh
+R=/home/ubuntu/rebuild
+mkdir -p "$R/carried"     # the erasure-<stamp>* objects go here
+bash /home/ubuntu/shubhalagnam/deploy/host/mv-ledger-fresh.sh \
+  --archive "$R/data-<stamp>.tar.gz.enc" \
+  --objects "$R/carried" \
+  --key     "$R/backup-key"
+```
+
+It verifies the sidecar, opens the object with the key, counts its lines, reads the archive's own
+member list, and compares the two stamps. The last line of a pass says what to do:
+
+- `use=object:<path>` - install that object. It is newer than the archive, so it holds everything
+  the archive's ledger holds plus the erasures recorded after it.
+- `use=archive` - **install nothing.** The archive carries its own ledger and it is newer than the
+  object beside it; installing that object would replace a newer ledger with an older one and
+  un-record every erasure in between. This is the one way the pair can do harm, and it is why the
+  check answers with which ledger rather than only whether.
+
+To install an object, extract it into the state root's `erasure/` directory. Its members are at the
+object's root: `ledger.jsonl`, `replay_conflicts.jsonl`, and an `EMPTY-LEDGER.jsonl` marker when the
+ledger was empty at carry time.
+
+```sh
+openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$R/backup-key" \
+  -in "$R/carried/erasure-<stamp>.tar.gz.enc" \
+  | tar -xzf - -C "$R/restored/data/state/erasure"
+test -s "$R/restored/data/state/erasure/ledger.jsonl" \
+  || echo "STOP: the ledger did not land (an EMPTY-LEDGER marker is legitimate only if the ledger was empty)"
+```
+
+**What a refusal means.** Exit 66 is the case where the archive carries no ledger of its own and the
+newest object is older than the archive: an erasure recorded in that window is in the archive's
+state and not in the ledger you would boot with, so that member comes back live and nothing in the
+restore says so. The replay cannot catch it either - the ledger it is given is not malformed, it is
+short. The two ways out are a newer object, or an archive stamped at or before the newest object;
+the refusal names both, the window, and the line count of the object it rejected. Exit 70 is no
+object at all and no ledger in the archive: restore nothing until the objects are here.
+
+**A pass is not the end of it.** Whatever ledger you boot with, every erasure recorded after the
+archive's snapshot is in neither the archive nor an object taken before it. That window is the one
+the carrier closes, and the pass output names it as `THE WINDOW`.
 
 ## 3. The release artefact, the release id, and the repository
 

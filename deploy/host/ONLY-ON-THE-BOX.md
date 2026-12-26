@@ -18,10 +18,29 @@ only thing that stops a restore of an older snapshot from bringing an erased mem
 
 **Why it is missing.** Two independent mechanisms exclude it, and the exclusion is deliberate:
 `backend/backup39.py:state_files()` globs only top-level `*.json` / `*.jsonl` of the state root, and
-`deploy/oci/mv-backup.sh:360` stages the state directory with `find -maxdepth 1 -type f`. The
-module's own docstring gives the reason: the ledger "must not be restorable, and a restore must not
-be able to delete it either". Nothing else in the repository copies it: the only other mention of
-`erasure` under `deploy/` is a comment about the privacy page's retention wording.
+`deploy/oci/mv-backup.sh` stages the state directory recursively with `erasure/` excluded by name
+(`--exclude='./erasure' --exclude='*/erasure'`, with the reason written beside it). Until
+2026-12-26 the second mechanism was a `find -maxdepth 1 -type f`, which kept the directory out as an
+accident of its depth rather than on purpose; #882 replaced it with the recursive copy, and the drop
+guard beside it now fails the run when a live state entry is neither staged nor named. The module's
+own docstring gives the reason: the ledger "must not be restorable, and a restore must not be able to
+delete it either".
+
+**The carrier exists, on a branch, and it does not upload.** `mv-erasure-ledger-carry.sh` is on
+`feat/backup-carries-alert-record` (head `9817c9ed`, 275 lines, self-test with tamper cases), not on
+`main` and not installed on the box. It does what this document recommended: one encrypted object
+per run named `erasure-<stamp>.tar.gz.enc` with a `.sha256`, one chain line per run of
+`<stamp> <object_sha256> <chain_sha256>` chaining from `GENESIS`, a snapshot of the chain written as
+its own object, a round-trip decrypt before the object counts as carried, and an
+`EMPTY-LEDGER.jsonl` marker when there was no ledger file at all.
+
+**What it does not do is leave the box.** Its output directory defaults to
+`/home/ubuntu/erasure-carry`, it writes nothing anywhere else, and its own last line says the object
+"must be copied back by hand before a rebuild's first boot". So a successful carry moves the ledger
+from one path on the dying disk to another path on the same dying disk. The write is verified - the
+round trip proves the object is a copy of the ledger - and the copy is not off-box, and nothing
+notices the difference. A transport, and a check that the destination has the object, is the part
+still missing.
 
 **What is lost.** The whole ledger, on the disk that died.
 
@@ -51,9 +70,24 @@ order I would rank them:
   resurrect erased members, which is the same as saying the promise is conditional on the disk
   surviving.
 
-**Recommended:** the first option, with the chain from the second, on the timer that already runs.
-It costs no money and no new access, and the residual risk is one upload interval, the same window
-the data itself already has.
+**Settled on 2026-12-26:** the first option, with the chain from the second. The object is
+`erasure-YYYYMMDDTHHMMSSZ.tar.gz.enc` with its `.sha256` and its `.chain` beside it, encrypted with
+the backup key, holding `state/erasure/` at its root. The chain is not optional: a new object per run
+cannot be rewritten, but a box with root can simply **omit** lines from the next object, and only a
+chain shows that. Tamper evidence is the whole point of shipping the lines off the box.
+
+**One correction to the paragraph above.** It says "uploaded by the existing backup timer", and
+there is no such unit: nothing in this repository uploads anything to Drive. The archive carry is
+done today by a lane, and the only timer in version control makes the local archive. Whatever
+carries these objects has to run without someone choosing to run it, or the copy is a best effort
+and the promise is still conditional on a person being awake.
+
+**And the copy alone is not enough, because the archive and the object are two different moments.**
+If the newest object is older than the archive being restored, an erasure recorded in between is in
+the archive's state and not in the ledger, and the rebuilt box brings that member back while every
+other check stays green. So a rebuild refuses that pair: `deploy/host/mv-ledger-fresh.sh` compares
+the two stamps and exits 66 with the window, and `REBUILD-A-DEAD-BOX.md` section 2 runs it before
+the first boot. That refusal is what turns "a copy exists" into "the copy is the right copy".
 
 ---
 
