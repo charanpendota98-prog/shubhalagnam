@@ -2504,7 +2504,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
             <div className="rounded-2xl border border-gold/40 bg-gradient-to-r from-amber-50 via-rose-50 to-amber-50 p-4">
               <div className="font-bold text-slate-900"><ChartNoAxesCombined aria-hidden="true" className="mv-registration-result-icon" /> {T("ప్రొఫైల్ వివరాలు తర్వాత కూడా పూర్తి చేయవచ్చు", "You can complete profile details later")}</div>
               <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
-                {T("నమోదు తర్వాత మీ ప్రొఫైల్‌లో వివరాలను ఎప్పుడైనా సవరించవచ్చు. ఎక్కువ వివరాలు ఇచ్చినంత మాత్రాన వెతుకుడులో స్థానం లేదా స్పందనలు వస్తాయని హామీ లేదు.", "After registration, update your details any time in My Profile. Adding details does not guarantee search placement or responses.")}
+                {T("నమోదు తర్వాత మీ ఖాతా పేజీలో వివరాలను ఎప్పుడైనా సవరించవచ్చు. ఎక్కువ వివరాలు ఇచ్చినంత మాత్రాన వెతుకుడులో స్థానం లేదా స్పందనలు వస్తాయని హామీ లేదు.", "After registration, update your details any time on the Account page. Adding details does not guarantee search placement or responses.")}
               </p>
             </div>
 
@@ -3350,7 +3350,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 <span>{T("ప్రొఫైల్ వివరాలు ఎప్పుడు పూర్తి చేయాలి?", "When can I complete my profile details?")}</span>
               </div>
               <p className="text-slate-600 leading-relaxed">
-                {T(<>ఇప్పుడే ప్రాథమిక నమోదు పూర్తి చేయండి. తర్వాత మీ ఖాతాలో <strong className="text-maroon">&ldquo;My Profile&rdquo;</strong> ద్వారా చదువు, ఉద్యోగం, కుటుంబ వివరాలు పూర్తి చేయవచ్చు. మీ ఫోటో ఇప్పుడు సమర్పిస్తున్నాం; చూపించే ముందు రివ్యూ చేస్తారు.</>, <>Complete the basic registration now. Later, use <strong className="text-maroon">&ldquo;My Profile&rdquo;</strong> to add education, work, and family details. Your photo is submitted now and reviewed before it may be shown.</>)}
+                {T(<>ఇప్పుడే ప్రాథమిక నమోదు పూర్తి చేయండి. తర్వాత <strong className="text-maroon">ఖాతా పేజీలో</strong> చదువు, ఉద్యోగం, కుటుంబ వివరాలు పూర్తి చేయవచ్చు. మీ ఫోటో ఇప్పుడు సమర్పిస్తున్నాం; చూపించే ముందు రివ్యూ చేస్తారు.</>, <>Complete the basic registration now. Later, use the <strong className="text-maroon">Account page</strong> to add education, work, and family details. Your photo is submitted now and reviewed before it may be shown.</>)}
               </p>
             </div>
 
@@ -3696,7 +3696,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 {step === 2 && (
                   <div className="space-y-4">
                     {f.religion === "Hindu" && (<p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-950">
-                      {T("ఇక్కడి నక్షత్రం, రాశి, గోత్రం మరియు దోషం వివరాలు మీరు నమోదు చేసే ఐచ్ఛిక ప్రొఫైల్ వివరాలు మాత్రమే; ఇవి వెరిఫై చేసిన జాతకం లేదా పొందిక ఫలితం కాదు. అసలైన జాతక పత్రం కోసం నా ప్రొఫైల్‌లో పత్ర పరిశీలన ఉపయోగించండి.", "Nakshatram, rasi, gothram, and dosham here are optional member-entered profile references only; they are not a verified horoscope or compatibility result. Use document review from My Profile for a real horoscope document.")}
+                      {T("ఇక్కడి నక్షత్రం, రాశి, గోత్రం మరియు దోషం వివరాలు మీరు నమోదు చేసే ఐచ్ఛిక ప్రొఫైల్ వివరాలు మాత్రమే; ఇవి వెరిఫై చేసిన జాతకం లేదా పొందిక ఫలితం కాదు. అసలైన జాతక పత్రం కోసం ఖాతా పేజీలోని జాతక పత్రాల రివ్యూ ఉపయోగించండి.", "Nakshatram, rasi, gothram, and dosham here are optional member-entered profile references only; they are not a verified horoscope or compatibility result. Use the Jathakam document review on the Account page for a real horoscope document.")}
                     </p>)}
                     <SearchSelect
                       label={community.field}
