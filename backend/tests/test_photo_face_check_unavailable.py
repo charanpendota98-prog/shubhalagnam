@@ -199,3 +199,72 @@ def test_refusal_log_line_carries_numbers_and_no_identity(M, caplog):
     assert "reason=FACE_BLURRY" in line and "face_sharp=44.2" in line and "face_w_frac=0.28" in line
     for forbidden in ("tsap_", "@", ".jpg", "/media/"):
         assert forbidden not in line
+
+
+# --- a replacement must not degrade an approved photo --------------------------
+
+def test_replacement_with_approved_photo_keeps_it_when_check_unavailable(M, monkeypatch):
+    """The two cases are not one case: a first upload has no photo to keep, so an
+    unjudged one may land pending. A replacement has an approved photo, and our worker
+    failing must not take it out of service."""
+    monkeypatch.delenv("PHOTO_QUALITY_V2", raising=False)
+    monkeypatch.setattr(M, "check_photo_face", lambda data: _face_ok())
+    from fastapi.testclient import TestClient
+    c = TestClient(M.app)
+    users_before = list(M.DB_USERS)
+    photos_before = set(Path(M.PHOTO_MEDIA_DIR).glob("*"))
+    try:
+        data = dict(_REG, full_name="Approved Photo Fixture", phone="9911002983")
+        r = c.post("/api/register", data=data, files={"photo_file": ("fixture.jpg", PORTRAIT, "image/jpeg")})
+        assert r.status_code == 200, r.text
+        tsap_id, token = r.json()["tsap_id"], r.json()["auth_token"]
+        u = M._find_user(tsap_id)
+        u["photo_status"] = "approved"          # the member's live, reviewed photo
+        live_photo = u["photo_url"]
+        files_before = set(Path(M.PHOTO_MEDIA_DIR).glob("*"))
+        monkeypatch.setattr(M, "check_photo_face", lambda data: _unavailable())
+        r2 = c.post("/api/photo/upload", data={"tsap_id": tsap_id},
+                    files={"file": ("fixture.jpg", PORTRAIT, "image/jpeg")},
+                    headers={"X-Tsap-Token": token})
+        assert r2.status_code == 200, r2.text
+        body = r2.json()
+        assert body.get("unchanged") is True and body.get("status") == "approved"
+        assert "kept" in body.get("message_en", "").lower() and body.get("message_telugu")
+        # Nothing changed: same photo, still approved, and no new file was stored.
+        assert u["photo_url"] == live_photo and u["photo_status"] == "approved"
+        assert set(Path(M.PHOTO_MEDIA_DIR).glob("*")) == files_before
+        # ...and the gate would still have held it if it HAD been stored.
+        assert M._photo_approval_gate(u)["ok"] is True
+    finally:
+        _restore_stores(M, users_before, photos_before)
+
+
+# --- the admin route, over HTTP ------------------------------------------------
+
+def test_admin_profile_approval_over_http_is_refused_for_an_unjudged_photo(M, monkeypatch):
+    """The property is "an admin approving a profile over HTTP is refused". Auth itself is
+    stubbed here (require_admin/_control_write_guard), so what this proves is the route,
+    the response mapping and the 409 body - not the authentication in front of them."""
+    monkeypatch.delenv("PHOTO_QUALITY_V2", raising=False)
+    monkeypatch.setattr(M, "check_photo_face", lambda data: _unavailable())
+    monkeypatch.setattr(M, "_control_write_guard", lambda request=None, roles=None: {"role": "owner"})
+    from fastapi.testclient import TestClient
+    c = TestClient(M.app)
+    users_before = list(M.DB_USERS)
+    photos_before = set(Path(M.PHOTO_MEDIA_DIR).glob("*"))
+    try:
+        data = dict(_REG, full_name="Admin Refusal Fixture", phone="9911002984")
+        r = c.post("/api/register", data=data, files={"photo_file": ("fixture.jpg", PORTRAIT, "image/jpeg")})
+        assert r.status_code == 200, r.text
+        tsap_id = r.json()["tsap_id"]
+        u = M._find_user(tsap_id)
+        assert (u.get("photo_checks") or {}).get("face_check") == "unavailable"
+        r2 = c.post(f"/api/control/profile/{tsap_id}/action", json={"action": "approve"})
+        assert r2.status_code == 409, r2.text
+        detail = r2.json()["detail"]
+        assert detail["reason"] == "PHOTO_FACE_CHECK_UNAVAILABLE"
+        assert "own review" in detail["message_en"] and detail["message_te"]
+        # and the refusal did not half-approve anything
+        assert u.get("is_approved") is not True and u["photo_status"] == "pending"
+    finally:
+        _restore_stores(M, users_before, photos_before)
