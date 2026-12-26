@@ -5072,3 +5072,21 @@ html[data-lang="en"] .brand-name-telugu {
   }
   .mobile-bottom-nav__row[data-nav-rows="wrap"] .mv-bnav-label { overflow-wrap: normal; }
 }
+
+/*
+ * The community directory search placeholder.
+ *
+ * One English string served every width, and at 390 CSS px "Search hubs, options, or
+ * sub-communities" measured 322.8px of rendered text in a 324px content box - it fitted by
+ * 1.2px on paper and was clipped mid-word by the field's own icon and padding, with
+ * text-overflow computing to clip so the tail simply vanished. No automated check can see
+ * that: the DOM is right, the field works, nothing overflows the page.
+ *
+ * The English string is shortened as well. Both, not either: the shorter string fixes today,
+ * and the ellipsis means the next long placeholder degrades visibly instead of disappearing
+ * mid-word.
+ */
+#community-directory-search,
+#community-directory-search::placeholder {
+  text-overflow: ellipsis;
+}

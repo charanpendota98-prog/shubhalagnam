@@ -309,7 +309,7 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
                 id="community-directory-search"
                 type="search"
                 autoComplete="off"
-                placeholder={te ? "🔍 సమాజం / ఉపసమాజం పేరు" : "🔍 Search hubs, options, or sub-communities"}
+                placeholder={te ? "🔍 సమాజం / ఉపసమాజం పేరు" : "🔍 Search hubs or communities"}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="min-h-12 min-w-0 flex-1 rounded-2xl border border-white/30 bg-white/15 px-4 py-3 text-sm text-white placeholder:text-white/70 shadow-inner transition focus:bg-white/25 focus:outline-none focus:ring-2 focus:ring-gold"
