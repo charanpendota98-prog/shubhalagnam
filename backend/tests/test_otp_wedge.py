@@ -235,3 +235,19 @@ def test_the_hourly_cap_answers_with_a_number_and_both_languages():
     assert isinstance(body.get('retry_after'), int) and body['retry_after'] > 0, body
     assert body.get('message_en'), f'the hourly cap answers in Telugu only: {body}'
     assert body.get('message_telugu'), body
+
+
+def test_five_failed_deliveries_still_spend_the_hourly_budget():
+    """The cap is reached by failing delivery, not only by succeeding at it.
+
+    The record surviving a failure is asserted above at the store; this asserts the same
+    property where a caller can see it. On the pre-fix tree the pop made the hourly cap fail
+    open: measured with this file against main at 0e08aba8, six failing sends answered
+    [503, 503, 503, 503, 503, 503], because every failure deleted the history it should have
+    counted. Here the history is kept, so the sixth attempt is the cap rather than a fresh send.
+    """
+    seed()
+    M.otp_channel_send = lambda phone, code, users: {'ok': False, 'detail': 'no_channel'}
+    codes = [send_code(MEMBER).status_code for _ in range(6)]
+    assert codes[:5] == [503] * 5, codes
+    assert codes[5] == 429, f'a failed delivery must still spend the hourly budget: {codes}'
