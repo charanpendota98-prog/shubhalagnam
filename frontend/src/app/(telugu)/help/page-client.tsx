@@ -61,8 +61,8 @@ export default function HelpPageClient() {
         </h2>
         <p className="mt-2">
           {te
-            ? "ఇక్కడ హెల్ప్ chat తెరవండి. ఇది అఫీషియల్ help సమాచారం నుంచి మాత్రమే సమాధానం ఇస్తుంది."
-            : "Open the help chat here. It answers from approved help information."}{" "}
+            ? "ఇక్కడ హెల్ప్ chat తెరవండి. ఇది అఫీషియల్ help సమాచారం నుంచి మాత్రమే సమాధానం ఇస్తుంది. మీకు ఒక వ్యక్తి కావాలంటే, chat లో మీ ప్రశ్నను మా team కి టికెట్ గా పంపుతాం."
+            : "Open the help chat here. It answers from approved help information. If you need a person, the chat passes your question to our team as a ticket."}{" "}
           {/* This sentence promises a ticket "right here", and until now the only control in it
               was a link to /help - the page the visitor is already on, so following it reloaded
               the same page and no ticket could be raised. The panel behind the header launcher
