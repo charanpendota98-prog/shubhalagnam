@@ -14240,6 +14240,15 @@ def advanced_search(
     items = [u for u in DB_USERS if _is_approved_profile(u)]
     if viewer_id:
         items = [u for u in items if not safety.is_blocked(viewer_id, u.get("tsap_id", ""), DB_BLOCKS)]
+        # A member is never one of her own matches. Every other list route drops the
+        # caller before it builds a pool (topmatch.audience_profiles, /api/matches,
+        # partner-preferred, top-matches); this one did not, so the page whose whole
+        # job is to show her other people showed her own profile and counted it in
+        # "N profiles found". One exclusion here covers every way this route returns
+        # a pool - the signed-in page, the profession rerank and the score order all
+        # read this same list - and it makes total_matched the number of OTHER
+        # members, because the total is this list's length, not a count of rows.
+        items = [u for u in items if str(u.get("tsap_id") or "").strip().upper() != viewer_id]
     else:
         items = [u for u in items if not u.get("is_banned")]
     if gender:
