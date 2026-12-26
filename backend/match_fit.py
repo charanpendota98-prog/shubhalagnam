@@ -98,6 +98,9 @@ BY_KEY: Dict[str, Field] = {field.key: field for field in FIELDS}
 
 # Compatibility names the routes and the confirm panel already import.
 NICE_KEYS = tuple(field.key for field in FIELDS if not field.gate)
+# Every field, gates included. A label answers every choice the member confirmed;
+# eligibility stays the gate's separate answer.
+ALL_KEYS = tuple(field.key for field in FIELDS)
 HINDU_ONLY_KEYS = tuple(field.key for field in FIELDS if field.faiths == (HINDU,))
 MUST_HAVE_ALLOWED = tuple(field.key for field in FIELDS if field.must_have)
 
@@ -367,7 +370,8 @@ def _check(key: str, prefs: Dict[str, Any], cand: Dict[str, Any]) -> Optional[st
 def evaluate_fit(prefs: Dict[str, Any], candidate: Dict[str, Any], *,
                  viewer_religion: Any, viewer: Optional[Dict[str, Any]] = None,
                  confirmed: Iterable[str] = (), must_have: Iterable[str] = (),
-                 allow_other_religions: Optional[bool] = None) -> Dict[str, Any]:
+                 allow_other_religions: Optional[bool] = None,
+                 report_gates: bool = False) -> Dict[str, Any]:
     """Fit of one candidate against one viewer's CONFIRMED choices.
 
     Religion first: both sides must state it, and only the member's own faith is
@@ -376,6 +380,14 @@ def evaluate_fit(prefs: Dict[str, Any], candidate: Dict[str, Any], *,
     ``other_religion`` so the screen can put it in its own labelled section, and
     only the faith-neutral choices are counted for it: one faith's fields are
     never scored against a member of another faith.
+
+    ``report_gates`` is for a label, not for eligibility. With it False (every
+    existing caller) a candidate that fails a gate returns before the checks are
+    counted, which is right when the answer decides who may be shown. A label needs
+    the opposite: "outside your age band" is a difference to print, not a blank, and
+    a card that showed nothing for a gated profile would look unassessed. So with it
+    True the checks are counted anyway and ``eligible`` still says False. It never
+    changes who is eligible - that is the gate's answer either way.
     """
     prefs = prefs if isinstance(prefs, dict) else {}
     candidate = candidate if isinstance(candidate, dict) else {}
@@ -398,21 +410,59 @@ def evaluate_fit(prefs: Dict[str, Any], candidate: Dict[str, Any], *,
     out["other_religion"] = not same_faith
     passes, missing, reason = _gate(prefs, candidate, must_have)
     out["stale_community_choices"] = foreign_community_choices(prefs, viewer_religion)
-    if not passes:
-        out["hidden_not_listed"] = missing
-        out["reason"] = reason
-        return out
-    out["eligible"] = True
     # A cross-faith pair is scored on the fields both faiths share, and on
     # nothing else: an unstated faith borrows no faith's rule.
     scoring_faith = viewer_class if same_faith else ""
     conf = set(confirmed)
-    for key in NICE_KEYS:
+    if not passes:
+        out["hidden_not_listed"] = missing
+        out["reason"] = reason
+        if report_gates:
+            # A label counts every choice the member confirmed, gates included: the
+            # member asked three questions and the card should answer three. This
+            # decides nothing about eligibility - that answer is already "no" here.
+            _count_checks(out, prefs, candidate, viewer, conf, scoring_faith,
+                          keys=ALL_KEYS, label=True)
+        return out
+    out["eligible"] = True
+    # A label answers every confirmed choice, gates included, in both directions:
+    # a card that counted only the non-gate keys would say "1 of 1" to a member who
+    # asked three questions. Eligibility itself is already decided above.
+    _count_checks(out, prefs, candidate, viewer, conf, scoring_faith,
+                  keys=ALL_KEYS if report_gates else NICE_KEYS, label=report_gates)
+    return out
+
+
+def _label_detail(key: str, prefs: Dict[str, Any], cand: Dict[str, Any],
+                  viewer: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """One confirmed choice as a label row.
+
+    ``_check_detail`` reads a range field's candidate value as a height, which is
+    right for height and wrong for age, so age is built here from the same band the
+    gate uses. Every other key goes through the one comparison function.
+    """
+    if key == "age":
+        lo = _int(prefs.get("age_min")) or 18
+        hi = _int(prefs.get("age_max")) or 70
+        age = _int(cand.get("age"))
+        if not age:
+            return {"key": "age", "status": "unknown", "chose": [lo, hi], "listed": ""}
+        return {"key": "age", "status": "met" if lo <= age <= hi else "differs",
+                "chose": [lo, hi], "listed": str(age)}
+    return _check_detail(key, prefs, cand, viewer)
+
+
+def _count_checks(out: Dict[str, Any], prefs: Dict[str, Any], candidate: Dict[str, Any],
+                  viewer: Optional[Dict[str, Any]], conf: set, scoring_faith: str,
+                  keys: Tuple[str, ...] = NICE_KEYS, label: bool = False) -> None:
+    """Fill ``out`` with the counted checks and the count fields. One loop, so the
+    eligible path and the label path cannot count differently."""
+    for key in keys:
         if not field_applies(key, scoring_faith):
             continue           # never read, never shown
         if key not in conf:
             continue           # starting values do not count
-        detail = _check_detail(key, prefs, candidate, viewer)
+        detail = _label_detail(key, prefs, candidate, viewer) if label else _check_detail(key, prefs, candidate, viewer)
         if detail is None:
             continue
         out["checks"].append(detail)
@@ -423,11 +473,13 @@ def evaluate_fit(prefs: Dict[str, Any], candidate: Dict[str, Any], *,
             out["differs"] += 1
         else:
             out["unknown"] += 1
-    out["confirmed_choices"] = _confirmed_choice_count(prefs, conf, scoring_faith)
+    # The count the card shows must answer the same questions the card counted:
+    # in label mode that includes the gates, so "2 of 3" cannot mean three choices
+    # of which only one was answered. The panel path is unchanged.
+    out["confirmed_choices"] = _confirmed_choice_count(prefs, conf, scoring_faith, keys=keys)
     out["show_count"] = out["confirmed_choices"] >= MIN_CONFIRMED_FOR_COUNT
     if out["checked"]:
         out["pct"] = (100 * out["matched"]) // out["checked"]
-    return out
 
 
 def verdict(user: Dict[str, Any], prefs: Dict[str, Any], candidate: Dict[str, Any]) -> Dict[str, Any]:
@@ -447,11 +499,12 @@ def verdict(user: Dict[str, Any], prefs: Dict[str, Any], candidate: Dict[str, An
     )
 
 
-def _confirmed_choice_count(prefs: Dict[str, Any], conf: set, faith: str) -> int:
+def _confirmed_choice_count(prefs: Dict[str, Any], conf: set, faith: str,
+                            keys: Tuple[str, ...] = NICE_KEYS) -> int:
     """How many confirmed choices the MEMBER has (independent of the candidate),
     so the count rule cannot flip per profile."""
     n = 0
-    for key in NICE_KEYS:
+    for key in keys:
         if not field_applies(key, faith):
             continue
         if key in conf and _has_choice(key, prefs):

@@ -14523,6 +14523,42 @@ def advanced_search(
     rerank_profession = bool(profession_first and viewer and not score_by_id)
     target_slice = items if rerank_profession else items[offset:offset + limit]
 
+    # WHAT THIS MEMBER'S OWN SAVED CHOICES SAY ABOUT EACH ROW ON THIS PAGE.
+    #
+    # The reader is match_fit.evaluate_fit - the same one the "By your preferences"
+    # list ranks by - so the number on a card is the number that list sorted by.
+    # The gate evaluator (_evaluate_partner_preferences_match) answers a DIFFERENT
+    # question: may this profile be shown at all. It is not merged into this and
+    # must not be: one decides eligibility, the other counts the member's choices.
+    #
+    # Nothing is hidden by this and no order changes. A profile that misses one of
+    # the member's choices, or states nothing for it, keeps its place and says so.
+    # A blank field is "not listed" - never "does not match", because a value that
+    # was never stated is unknown, not a refusal. That is the same rule that keeps
+    # a preference from emptying the list.
+    #
+    # Computed for the page slice only, so the cost is linear in `limit` (at most
+    # 100 rows) rather than in the pool, and only for a member who has confirmed
+    # choices: a member with none gets no summary at all rather than "0 of 0".
+    fit_by_id: Dict[str, dict] = {}
+    if viewer is not None:
+        _fit_prefs = viewer.get("partner_preferences") if isinstance(viewer.get("partner_preferences"), dict) else {}
+        _fit_confirmed = _fit_prefs.get("confirmed") if isinstance(_fit_prefs.get("confirmed"), list) else []
+        if _fit_confirmed:
+            import match_fit as _MATCH_FIT
+            _fit_must = _fit_prefs.get("must_have") if isinstance(_fit_prefs.get("must_have"), list) else []
+            for _fit_candidate in target_slice:
+                try:
+                    _fit_result = _MATCH_FIT.evaluate_fit(
+                        _fit_prefs, _fit_candidate, viewer_religion=viewer.get("religion"),
+                        viewer=viewer, confirmed=_fit_confirmed, must_have=_fit_must,
+                        report_gates=True)
+                except Exception:
+                    continue
+                if not _fit_result.get("checks"):
+                    continue
+                fit_by_id[str(_fit_candidate.get("tsap_id") or "").upper()] = _fit_result
+
     def _serialize_search_row(u: dict) -> dict:
         row = safe_user(u)
         row["phone_verified"] = bool(u.get("phone_verified"))
@@ -14558,6 +14594,15 @@ def advanced_search(
         pair_score = score_by_id.get(str(u.get("tsap_id") or "").upper()) if score_by_id else None
         if pair_score is not None:
             row["match_score"] = _MS.public_block(pair_score)
+        # The member's own choices, counted against this profile. Same key and
+        # shape as the "By your preferences" list's rows, so one renderer reads
+        # both and the two cannot show different numbers for the same pair.
+        _fit = fit_by_id.get(str(u.get("tsap_id") or "").upper())
+        if _fit is not None:
+            row["fit"] = {"matched": _fit.get("matched", 0), "checked": _fit.get("checked", 0),
+                          "unknown": _fit.get("unknown", 0), "differs": _fit.get("differs", 0),
+                          "show_count": bool(_fit.get("show_count")), "percent": _fit.get("pct"),
+                          "checks": _fit.get("checks") or []}
         return row
 
     serialized = [_serialize_search_row(u) for u in target_slice]
