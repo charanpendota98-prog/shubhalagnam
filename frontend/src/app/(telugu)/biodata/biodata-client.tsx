@@ -4,7 +4,7 @@ import "@/components/wedding-tools-workspace.css";
 
 
 import { apiDisplayMessage, readApiJson } from "@/lib/api";
-import { biodataFileName, biodataProfileFields } from "./biodata-map.mjs";
+import { biodataFieldText, biodataFileName, biodataProfileFields } from "./biodata-map.mjs";
 /**
  * 🎴 MANA VIVAHA — FREE TELUGU MARRIAGE BIODATA HD JPG STUDIO
  * ====================================================================
@@ -375,7 +375,8 @@ export default function BiodataPage() {
         return;
       }
 
-      const mStatus = p.marital_status || "";
+      // The API writes an em dash where a member has no value; it is not a status.
+      const mStatus = biodataFieldText(p.marital_status);
       const normalizedStatus = String(mStatus).toLowerCase();
       const isRemarriage = ["divorced", "widow", "remarriage", "second"].some((term) => normalizedStatus.includes(term));
       const pRel = religionFromProfile(p.religion);

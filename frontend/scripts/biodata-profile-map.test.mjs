@@ -8,7 +8,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { biodataProfileFields } from '../src/app/(telugu)/biodata/biodata-map.mjs';
+import { biodataFileName, biodataProfileFields } from '../src/app/(telugu)/biodata/biodata-map.mjs';
 
 const profile = {
   full_name: 'Ravi Kumar',
@@ -87,4 +87,34 @@ test('the religion-specific answers reach the document instead of being dropped'
 
 test('diet reaches the document instead of being collected and dropped', () => {
   assert.equal(mapped.diet, 'Vegetarian');
+});
+
+/**
+ * The profile API renders an absent value as an em dash, so a record with no stored name
+ * arrives as full_name "—". That is a value, not an absence: the mapping passed it on,
+ * the name gate saw a non-empty string, and the file downloaded as
+ * "—_ManaVivaha_Biodata.jpg". These two assertions are the same defect seen at the two
+ * places it matters - what the mapper holds, and what the file is called.
+ */
+test('a record the API renders nameless reaches the document as no name', () => {
+  const nameless = biodataProfileFields({ ...profile, full_name: '—' }, 'Andhra Pradesh');
+  assert.equal(nameless.fullName, '');
+});
+
+test('a nameless record does not reach the file name', () => {
+  const nameless = biodataProfileFields({ ...profile, full_name: '—' }, 'Andhra Pradesh');
+  assert.equal(biodataFileName(nameless.fullName), 'ManaVivaha_Biodata.jpg');
+});
+
+test('the marker is empty in every field the payload uses it for', () => {
+  const dashed = biodataProfileFields(
+    { ...profile, full_name: '—', caste: '—', education: '—', job: '—', salary: '—', height: '—', district: '—' },
+    'Andhra Pradesh',
+  );
+  assert.equal(dashed.caste, '');
+  assert.equal(dashed.education, '');
+  assert.equal(dashed.job, '');
+  assert.equal(dashed.salary, '');
+  assert.equal(dashed.height, '');
+  assert.equal(dashed.workLocation, 'Andhra Pradesh');
 });
