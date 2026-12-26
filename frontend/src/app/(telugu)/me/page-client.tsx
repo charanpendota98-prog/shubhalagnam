@@ -11,6 +11,7 @@ import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import ProfileReviewPanel from "@/components/ProfileReviewPanel";
 import { memberVisibility } from "@/lib/member-visibility";
+import { recoveryPromptDismissUntil, recoveryPromptKey, shouldShowRecoveryPrompt } from "@/lib/recovery-email.mjs";
 import TrustBadge from "@/components/TrustBadge";
 import PhotoFlow from "@/components/PhotoFlow";
 import dynamic from "next/dynamic";
@@ -94,6 +95,70 @@ const TABS: [Tab, string, string][] = [
 
 const TAB_ICONS = { preferences: Target, edit: Pencil, family: Users, ledger: CreditCard, privacy: LockKeyhole, devices: KeyRound, support: Ticket, streak: Flame, unlocks: ClipboardList, boost: Zap, voice: Mic, jathakam: Orbit, share: Share2, alerts: Bell };
 function AccountTabLabel({ tab, children }: { tab: Tab; children: React.ReactNode }) { const Icon = TAB_ICONS[tab]; return <span className="flex items-center gap-2"><Icon aria-hidden="true" className="h-4 w-4 shrink-0" /><span>{children}</span></span>; }
+
+/**
+ * One prompt, once, for a member who could not recover a forgotten password.
+ *
+ * A member with no verified address has no way back into their account if they forget the
+ * password: recovery needs an address to send a code to. Until now nothing ever asked anyone
+ * to add one, so the only way to become unrecoverable was to never be asked.
+ *
+ * This asks on the page a member opens about themselves, and then gets out of the way: nothing
+ * for a member with a verified address, nothing for seven days after a dismissal, nothing that
+ * blocks any part of the page. It points at the existing form in the privacy tab rather than
+ * repeating it, so there is one place that handles the credential, not two.
+ */
+function RecoveryEmailPrompt({ myId, te, onOpenEmail }: { myId: string; te: boolean; onOpenEmail: () => void }) {
+  const [show, setShow] = useState(false);
+  const key = recoveryPromptKey(myId);
+  useEffect(() => {
+    let active = true;
+    let dismissedUntil: number | undefined;
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw !== null) dismissedUntil = Number(raw);
+    } catch {
+      /* storage unavailable: read the profile, the prompt is dismissible for this visit */
+    }
+    // A live dismissal saves the profile read; the decision below re-checks it with the profile.
+    if (!shouldShowRecoveryPrompt({ tsap_id: myId }, dismissedUntil, Date.now())) return;
+    void apiGet<Record<string, any>>(`/api/profile/${encodeURIComponent(myId)}`).then((res) => {
+      if (!active) return;
+      const p = res.ok && res.data && res.data.success === true ? res.data.profile : null;
+      setShow(shouldShowRecoveryPrompt(p, dismissedUntil, Date.now()));
+    });
+    return () => {
+      active = false;
+    };
+  }, [myId, key]);
+  if (!show) return null;
+  const dismiss = () => {
+    try {
+      localStorage.setItem(key, String(recoveryPromptDismissUntil(Date.now())));
+    } catch {
+      /* nothing to store; it will simply show again next visit */
+    }
+    setShow(false);
+  };
+  return (
+    <div role="status" className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-stone-800">
+      <p className="font-bold">
+        {te ? "ఈ account కి వెరిఫై చేసిన email లేదు. పాస్‌వర్డ్ గుర్తులేకపోతే account కి తిరిగి రాలేరు." : "You have no verified email. If you forget your password, there is no way back into your account."}
+      </p>
+      <p className="mt-1">
+        {te ? "ఒక email verify చేయండి — అప్పుడు పాస్‌వర్డ్ గుర్తులేకపోయినా తిరిగి రావచ్చు." : "Verify an email so you can get back in if you forget your password."}
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button type="button" onClick={onOpenEmail} className="focus-brand min-h-11 rounded-xl bg-[#7A0C2E] px-4 text-sm font-bold text-white">
+          {te ? "Email verify చేయండి" : "Verify an email"}
+        </button>
+        <button type="button" onClick={dismiss} className="focus-brand min-h-11 rounded-xl border border-stone-300 px-4 text-sm font-bold">
+          {te ? "తర్వాత" : "Later"}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export default function MePage() {
   // A stored profile ID is a convenience, not a session: only a verified one
@@ -495,6 +560,7 @@ export default function MePage() {
             {tab === "share" && <SharePanel />}
             {tab === "alerts" && <Phase2MemberWorkspace key={`${myId}:alerts`} myId={myId} mode="alerts" />}
           </div>
+          <RecoveryEmailPrompt myId={myId} te={te} onOpenEmail={() => setTab("privacy")} />
           {/* Outside #account-task-panel: its own load/error state must not leak into the task panel's. */}
           {tab === "privacy" && <AccountEmailPanel key={`${myId}:email`} myId={myId} />}
 
