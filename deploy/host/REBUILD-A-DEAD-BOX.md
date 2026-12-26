@@ -1285,8 +1285,8 @@ systemctl show -p MainPID --value pm2-manavivaha   # unchanged, non-zero
 ```
 
 **Then prove the copies agree with the repository, because a copy nobody compared is a copy you
-are guessing about.** `deploy/host/test_deploy_parity.sh` compares fourteen pairs and takes the
-archive as its box side:
+are guessing about.** `deploy/host/test_deploy_parity.sh` compares every pair in its table
+(seventeen today) and takes the archive as its box side:
 
 ```sh
 /home/ubuntu/shubhalagnam/deploy/host/test_deploy_parity.sh --box-root /home/ubuntu/bin
@@ -1296,6 +1296,14 @@ Exit 0 means every pair is byte-identical, 1 means at least one differs (both si
 means a box copy could not be read, which is not the same as agreeing. If a pair differs, the
 archive is older than the repo or the repo is older than the box: decide which one you are
 installing, and say so in the deploy record, because the next person will hit the same line.
+
+**And the flip refuses on the same comparison, so this is a rebuild step and not the only gate.**
+`mv-flip.sh` calls `test_deploy_parity.sh --rev <sha>` in its static preflight, before anything is
+started and before Caddy is touched: the box's host scripts must be the bytes that sha carries, or
+the flip stops with `did_not_flip`. It refuses when the checker itself is missing from
+`/home/ubuntu/bin`, because a check that cannot run is not a check that passed. `build-release.sh`
+is the one build-class pair: compared and printed, never fatal to a flip, so a box with a newer
+build script can still roll back to an older release.
 
 ### The dependency set, read from the scripts rather than from a list someone wrote down
 

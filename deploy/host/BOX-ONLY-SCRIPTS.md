@@ -86,10 +86,13 @@ saying so in the runbook.
 
 `mv-flip.sh`, which was the worst of them and is now closed. The repo held 122 lines against the
 box's 992; the flip-parity merge brought the box's copy in at 1104 lines together with every file it
-calls, and `deploy/host/test_deploy_parity.sh` compares fourteen pairs so the next drift is caught by
-a run instead of by reading both files. It still cannot run in a merge gate (the box copies are only
-on the box, or in an archive), which is why it is a box-side step in `frontend/scripts/gate-parity.json`
-and nothing in CI runs it.
+calls, and `deploy/host/test_deploy_parity.sh` compares every pair in its table (seventeen today)
+so the next drift is caught by a run instead of by reading both files. **Since 2026-12-25 the flip
+itself runs it and refuses on a mismatch**, which is the part that matters: a check a document asks
+a person to run is exactly what let a day pass on 2026-12-25 with the box's `build-release.sh` a
+merge behind the repository. It still cannot run in a merge gate (the box copies are only on the box,
+or in an archive), which is why it is a box-side step in `frontend/scripts/gate-parity.json` and
+nothing in CI runs it.
 
 Re-measured 2026-12-24: the repo's copy is 1,104 lines (`sha256 10f15203...`) and the box's is
 1,115, so the parity merge's copy has drifted again, in the box's favour, by eleven lines. The

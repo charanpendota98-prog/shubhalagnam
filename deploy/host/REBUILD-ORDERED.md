@@ -848,6 +848,12 @@ with the check removed. The repair belongs in the tree (the function restored to
 `deploy/build/build-release.sh` with a test that fails when the release cannot be read), not in this
 document, and it is recorded as todo-01MANYRH3SBQDWT3HG0NEBWCN7.
 
+**The flip runs the same comparison itself, so this line is a second opinion rather than the only
+one.** `mv-flip.sh` calls `test_deploy_parity.sh --rev <sha>` in its static preflight, before
+anything is started and before Caddy is touched, and refuses when the box's host scripts are not
+the bytes that sha carries. That means `/home/ubuntu/bin/test_deploy_parity.sh` must be installed
+with the other host scripts - if it is missing, the flip refuses rather than skipping the check.
+
 **If it fails:** the archived `pm2-manavivaha.service` runs
 `/usr/lib/node_modules/pm2/bin/pm2`, which does not exist when pm2 came from the npm prefix under
 `/opt`; copying it over the unit step 12 generated gives a box that boots with nothing running.
