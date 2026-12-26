@@ -64,9 +64,18 @@ test('the neutral shell claims nothing about the viewer', () => {
   const end = client.indexOf('\n}\n', at);
   const body = client.slice(at, end);
   assert.doesNotMatch(body, /Profile ID/, 'the neutral shell must not ask for a profile id');
-  assert.doesNotMatch(body, /AuthGate|<Link/, 'the neutral shell must not offer sign-in or register');
+  assert.doesNotMatch(body, /AuthGate/, 'the neutral shell must not mount a sign-in gate');
+  // The shell may link out, but never to a credential route: the header already owns
+  // sign-in, and a second one inside a card that claims nothing about the viewer would
+  // be a claim. Named by target rather than by element, so a help link is not a breach.
+  assert.doesNotMatch(body, /href="\/login"|href="\/register"|href="\/auth/, 'the neutral shell must not link to sign-in or register');
   assert.doesNotMatch(body, /myId/, 'the neutral shell must not name a member');
-  assert.match(body, /aria-busy="true"/, 'the neutral shell must say it is working');
+  assert.match(body, /role="status"/, 'the neutral shell must announce itself');
+  assert.match(body, /aria-live="polite"/, 'the neutral shell must be announced when it changes');
+  // Busy is true only while a retry is in flight. A card that is aria-busy forever tells
+  // a screen reader the answer is still coming when nothing is running.
+  assert.match(body, /aria-busy=\{checking \? true : undefined\}/, 'the neutral shell must be busy only while it is checking');
+  assert.doesNotMatch(body, /aria-busy="true"/, 'the neutral shell must not claim to be working while it is idle');
 });
 
 test('a visitor the server found signed out still gets the prompt and the field', () => {
@@ -96,4 +105,37 @@ test('the ?id= fallback still applies when the session is signed out', () => {
   assert.ok(url > at, 'the ?id= branch must follow the signed-out clear');
   const between = client.slice(at, url);
   assert.doesNotMatch(between, /return;/, 'clearing the seeded id must not skip the ?id= fallback');
+});
+
+test('the unresolved session offers a way forward', () => {
+  // The defect this guards: a cookie was presented, the verify call did not answer, and
+  // the member was left with a card that was honest and completely inert - no retry, no
+  // support route, no timeout - under a header that was simultaneously offering Login
+  // and Register. The card told them it did not mean they were signed out and the header
+  // told them the opposite, and the header is the one that looks like a control.
+  const client = read(CLIENT);
+  const at = client.indexOf('function SessionCheckShell(');
+  assert.ok(at > 0, 'the neutral shell must exist');
+  const end = client.indexOf('\n}\n', at);
+  const body = client.slice(at, end);
+
+  // A retry that re-runs the check itself, not a link to a page that would make the
+  // same unanswered call again.
+  assert.match(body, /const retry = async \(\) =>/, 'the card must carry a retry');
+  assert.match(body, /apiGet<\{ valid\?: boolean \}>\(\"\/api\/auth\/verify\"\)/, 'the retry must re-run the session check');
+  assert.match(body, /res\.ok \|\| res\.status === 401/, 'only a definitive answer may be acted on');
+  assert.match(body, /window\.location\.reload\(\)/, 'a definitive answer must re-render the page from the server, which re-reads the cookie');
+  assert.match(body, /disabled=\{checking\}/, 'the retry must not fire twice');
+  assert.match(body, /onClick=\{\(\) => void retry\(\)\}/, 'the retry must be wired to the button');
+
+  // Support means the help centre that exists, not a channel nobody answers.
+  assert.match(body, /href=\{SUPPORT_ROUTE\}/, 'the card must link to the help centre');
+  assert.match(client, /import \{ SUPPORT_ROUTE \} from "@\/lib\/policy-facts"/, 'the help route must be the shared constant, not a typed path');
+
+  // The copy acknowledges the header instead of denying it.
+  assert.match(body, /log in from the top of the page/, 'the copy must name the route the header already offers');
+  assert.doesNotMatch(body, /does not mean you are signed out/, 'the copy must stop denying a claim the header is making');
+
+  // A placeholder that does not read as loading is not a placeholder.
+  assert.doesNotMatch(body, /animate-pulse/, 'no blank skeleton bars in a card that is not loading a list');
 });
