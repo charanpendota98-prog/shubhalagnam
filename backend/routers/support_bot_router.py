@@ -111,11 +111,13 @@ def _ticket_reply(tid: str, signed_in: bool, reachable: bool, contact: str,
         en = ("Ticket %s created. We will email our answer to %s." % (tid, reply_email))
         te = ("Ticket %s తయారైంది. మా team %s కి email లో answer పంపుతాం." % (tid, reply_email))
     elif signed_in:
-        en = ("Ticket %s created. There is no email address on this ticket, so we cannot send you an "
-              "answer. Your question is recorded and our team can read it. Add an email on your "
-              "account page and raise it again to get a reply." % tid)
-        te = ("Ticket %s తయారైంది. ఈ ticket కి email లేదు, కాబట్టి మేము answer పంపలేము. మీ ప్రశ్న "
-              "record అయింది, మా team చూడగలరు. Account page లో email add చేసి, మళ్ళీ raise చేయండి." % tid)
+        # A signed-in member's ticket carries their tsap_id, so the answer is in their account
+        # whether or not any mail can leave: /me -> Support lists it. Saying only "we cannot send
+        # you an answer" would now be false in the other direction.
+        en = ("Ticket %s created. There is no email address on this ticket, so we cannot email you. "
+              "Our answer will appear in your account under Support." % tid)
+        te = ("Ticket %s తయారైంది. ఈ ticket కి email లేదు, కాబట్టి మేము email పంపలేము. "
+              "మా answer మీ account లో చూడవచ్చు." % tid)
     else:
         en = ("Ticket %s created. There is no email address on this ticket, so we cannot send you an "
               "answer. Your question is recorded and our team can read it. Sign in with an email on "
@@ -127,7 +129,9 @@ def _ticket_reply(tid: str, signed_in: bool, reachable: bool, contact: str,
             "message": {"en": en, "te": te}}
 
 
-_NOSTORE_PREFIXES = ("/api/control/support-bot", "/api/admin/support-bot")
+_NOSTORE_PREFIXES = ("/api/control/support-bot", "/api/admin/support-bot",
+                     # a member's own tickets are per-session content, never a cacheable page
+                     "/api/support-bot/my-tickets")
 
 
 def _nostore_dep(request: Request, response: Response) -> None:
@@ -219,6 +223,20 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
     def _need_enabled():
         if not enabled():
             raise HTTPException(404, "Not found")
+
+    def _overview(limit: int = 50) -> Dict[str, Any]:
+        """overview() plus the one fact the panel must not work out for itself.
+
+        reply_email is _member_reply_address - the function _send_ticket_reply uses to choose its
+        recipient - so the "this reply will not be delivered" warning and the send cannot disagree.
+        The panel used to derive it from `reachable`, which is phone OR email while the send is
+        email only, so the ordinary ticket here (signed-in member, phone on file, no email, nothing
+        typed) carried no warning at all: staff typed, and only the result line said NOT delivered.
+        """
+        data = STORE.overview(limit)
+        for t in data.get("tickets") or []:
+            t["reply_email"] = _member_reply_address(t, member_lookup)
+        return data
 
     @router.get("/api/support-bot/config")
     def api_bot_config():
@@ -329,11 +347,33 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
         return _ticket_reply(ticket["id"], bool(tsap_id), reachable, contact,
                              _member_reply_address(ticket, member_lookup))
 
+    # ------------------------------------------------------------------ the member's own view
+    @router.get("/api/support-bot/my-tickets")
+    def api_my_bot_tickets(request: Request):
+        """The member's own help-chat tickets: their question, and the answer to it.
+
+        Identity is the session token and only that. The path carries no tsap_id and no query
+        parameter is read, so there is no key here for a caller to swap; the store filters on the
+        tsap_id the token proves. A family or collaborator token is refused rather than filtered,
+        because its tsap_id is the family scope and not a member's.
+
+        Deliberately NOT behind enabled(): a ticket already raised has to stay readable when the
+        bot is switched off or killed, which is exactly when a member goes looking for the answer.
+        """
+        who = token_from_request(request) or {}
+        tid = str(who.get("tsap_id") or "").strip().upper()
+        scope = str(who.get("scope") or "")
+        if not tid or scope == "family" or tid.startswith("FAMILY:"):
+            raise HTTPException(401, "Sign in to see your support requests",
+                                headers={"Cache-Control": "no-store"})
+        rows = STORE.tickets_for(tid)
+        return {"success": True, "count": len(rows), "tickets": rows}
+
     # ------------------------------------------------------------------ admin
     @router.get("/api/admin/support-bot/overview")
     def api_admin_bot_overview(request: Request = None):
         require_admin(request, staff_ok=False)
-        return {"success": True, "enabled_env": os.environ.get(ENABLED_ENV, "").strip() == "1", **STORE.overview()}
+        return {"success": True, "enabled_env": os.environ.get(ENABLED_ENV, "").strip() == "1", **_overview()}
 
     @router.get("/api/admin/support-bot/ticket/{ticket_id}")
     def api_admin_bot_ticket(ticket_id: str, request: Request = None):
@@ -375,11 +415,22 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
                 "reason": sent.get("reason", ""), "to": sent.get("to", ""),
                 "ticket": STORE.get_ticket(tid)}
 
+    @router.post("/api/admin/support-bot/ticket/{ticket_id}/called")
+    def api_admin_bot_ticket_called(ticket_id: str, payload: dict = None, request: Request = None):
+        """A person rang this member. The only route that exists when the ticket has no address."""
+        role = require_admin(request, staff_ok=False)
+        tid = ticket_id[:40]
+        ok = STORE.mark_called(tid, str((payload or {}).get("by") or role or "staff"))
+        if not ok:
+            raise HTTPException(404, "Ticket not found")
+        _audit("support_bot_ticket_called", request, ticket=tid, via="admin")
+        return {"success": True, "ticket": STORE.get_ticket(tid)}
+
     # ------------------------------------------------------------------ /control (owner session cookie + CSRF)
     @router.get("/api/control/support-bot/overview")
     def api_control_bot_overview(request: Request):
         _guarded(control_guard, request, False)
-        return {"success": True, "enabled_env": os.environ.get(ENABLED_ENV, "").strip() == "1", **STORE.overview()}
+        return {"success": True, "enabled_env": os.environ.get(ENABLED_ENV, "").strip() == "1", **_overview()}
 
     @router.get("/api/control/support-bot/ticket/{ticket_id}")
     def api_control_bot_ticket(ticket_id: str, request: Request):
@@ -420,5 +471,16 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
         return {"success": True, "delivered": bool(sent.get("delivered")),
                 "reason": sent.get("reason", ""), "to": sent.get("to", ""),
                 "ticket": STORE.get_ticket(tid)}
+
+    @router.post("/api/control/support-bot/ticket/{ticket_id}/called")
+    def api_control_bot_ticket_called(ticket_id: str, payload: dict, request: Request):
+        """A person rang this member. The only route that exists when the ticket has no address."""
+        _guarded(control_guard, request, True)
+        tid = ticket_id[:40]
+        ok = STORE.mark_called(tid, str((payload or {}).get("by") or "control"))
+        if not ok:
+            raise HTTPException(404, "Ticket not found")
+        _audit("support_bot_ticket_called", request, ticket=tid, via="control")
+        return {"success": True, "ticket": STORE.get_ticket(tid)}
 
     return router
