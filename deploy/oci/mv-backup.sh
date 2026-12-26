@@ -265,6 +265,23 @@ if [ "${1:-}" = "--self-test" ]; then
   printf '{"pairs":{}}\n' > "$root/w/data/state/pw_fails.json"
   printf 'half' > "$root/w/data/state/scratch.tmp"
   mkdir -p "$root/w/data/state/erasure" && printf '{"ledger":1}\n' > "$root/w/data/state/erasure/ledger.jsonl"
+  # The three shapes a flat `find | xargs cp -t DIR` staging got wrong, planted here so the archive
+  # listing below has to answer them: a file one level down, two files with the SAME basename in
+  # different subdirectories (which used to collide and lose one), and a half-written .tmp.
+  mkdir -p "$root/w/data/state/erasure/nested" "$root/w/data/state/erasure/a" "$root/w/data/state/erasure/b"
+  printf '{"ledger":2}\n' > "$root/w/data/state/erasure/nested/old-ledger.jsonl"
+  printf 'A\n' > "$root/w/data/state/erasure/a/ledger.jsonl"
+  printf 'B\n' > "$root/w/data/state/erasure/b/ledger.jsonl"
+  printf '{"ledger":3}\n' > "$root/w/data/state/erasure/ledger.jsonl.tmp"
+  # A real database, so the sqlite exclusion is MEASURED rather than asserted: the raw file is left
+  # out of the tar and the backup-API snapshot goes in under the same name.
+  python3 - "$root/w/data/state/proof.sqlite3" <<'PYDB'
+import sqlite3, sys
+con = sqlite3.connect(sys.argv[1])
+con.execute("create table t(x integer, y text)")
+con.executemany("insert into t values(?,?)", [(1, "a"), (2, "b")])
+con.commit(); con.close()
+PYDB
   printf 'KEY' > "$root/w/outside.key"
   out=$(DATA="$root/w/data" DEST="$root/w/backups" WORKROOT="$root/w" ENC_KEY_FILE="$root/w/outside.key" "$SELF" 2>&1); rc=$?
   [ $rc -eq 0 ] && r=1 || r=0
@@ -280,12 +297,39 @@ if [ "${1:-}" = "--self-test" ]; then
   check "a state SUBDIRECTORY and its contents are carried" $r
   if grep -qx "data/state/pw_fails.json" "$root/w/listing" || grep -qx "data/state/scratch.tmp" "$root/w/listing"; then r=0; else r=1; fi
   check "throttle state and tmp scratch are still not carried" $r
-  if grep -q "erasure" "$root/w/listing"; then r=0; else r=1; fi
-  check "the erasure ledger is still not carried (it has its own encrypted carry)" $r
+  # INVERTED ON 2026-12-26. This case used to require the ledger to be ABSENT, on the grounds that
+  # the carrier gave it its own copy. The carrier was never installed, so absence meant no copy
+  # anywhere. The case now requires the ledger to be PRESENT, and it is the case that will fail if
+  # somebody reinstates the exclusion without installing the carrier.
+  if grep -qx "data/state/erasure/ledger.jsonl" "$root/w/listing"; then r=1; else r=0; fi
+  check "the erasure ledger is an ARCHIVE MEMBER at data/state/erasure/ledger.jsonl" $r
+  grep -qx "data/state/erasure/nested/old-ledger.jsonl" "$root/w/listing" && r=1 || r=0
+  check "a ledger file one level down keeps its PATH in the archive" $r
+  if grep -qx "data/state/erasure/a/ledger.jsonl" "$root/w/listing" && grep -qx "data/state/erasure/b/ledger.jsonl" "$root/w/listing"; then r=1; else r=0; fi
+  check "two files with the same basename in different subdirectories BOTH survive" $r
+  if grep -qx "data/state/erasure/ledger.jsonl.tmp" "$root/w/listing"; then r=0; else r=1; fi
+  check "a *.tmp under erasure is dropped, which is the behaviour the comment names" $r
+  # THE SQLITE EXCLUSION, MEASURED. It is excluded from the tar because it is snapshotted through the
+  # sqlite backup API further down, and the snapshot lands under the SAME NAME - so a restore reader
+  # gets a consistent database at the path they expect, not a differently named file they must know
+  # about. Both halves are asserted: the member exists, and what comes out of the archive opens and
+  # still holds its rows.
+  if grep -qx "data/state/proof.sqlite3" "$root/w/listing"; then r=1; else r=0; fi
+  check "a sqlite database is carried, under its own name, as a snapshot" $r
+  openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$root/w/outside.key" -in "$wenc" > "$root/w/plain.tar" 2>/dev/null || true
+  tar -xOf "$root/w/plain.tar" data/state/proof.sqlite3 > "$root/w/proof.out" 2>/dev/null || true
+  if python3 - "$root/w/proof.out" <<'PYDB'
+import sqlite3, sys
+c = sqlite3.connect(sys.argv[1])
+assert c.execute("select count(*) from t").fetchone()[0] == 2
+assert c.execute("pragma integrity_check").fetchone()[0] == "ok"
+PYDB
+  then r=1; else r=0; fi
+  check "the sqlite member extracted from the archive opens, integrity ok, rows intact" $r
   wman=$(manifest_of "$root/w/backups" "$root/w/outside.key")
   echo "$wman" | grep -qx "state.profile_grants=present" && r=1 || r=0
   check "the manifest says the grants store was present" $r
-  echo "$wman" | grep -Fqx "state.excluded=pw_fails.json,*.tmp,*.sqlite3,*.db,erasure/" && r=1 || r=0
+  echo "$wman" | grep -Fqx "state.excluded=pw_fails.json,*.tmp,*.sqlite3,*.db" && r=1 || r=0
   check "the manifest names every exclusion" $r
 
   echo "case V: the manifest says absent when no member has ever saved a setting"
@@ -312,6 +356,20 @@ if [ "${1:-}" = "--self-test" ]; then
   uenc=$(find "$root/u/backups" -name '*.enc' 2>/dev/null | wc -l)
   [ "$uenc" -eq 0 ] && r=1 || r=0
   check "the refusal leaves no archive behind" $r
+
+  echo "case AA: a symlink under the erasure directory refuses the run"
+  mkdir -p "$root/aa/data/state/erasure" "$root/aa/data/media"
+  cp "$root/a/data/state/data_db.json" "$root/aa/data/state/data_db.json"
+  printf '{"ledger":1}\n' > "$root/aa/data/state/erasure/ledger.jsonl"
+  ln -s ledger.jsonl "$root/aa/data/state/erasure/ledger-link.jsonl"
+  echo z > "$root/aa/data/media/x.jpg"
+  printf 'KEY' > "$root/aa/outside.key"
+  out=$(DATA="$root/aa/data" DEST="$root/aa/backups" WORKROOT="$root/aa" ENC_KEY_FILE="$root/aa/outside.key" "$SELF" 2>&1); rc=$?
+  [ $rc -ne 0 ] && echo "$out" | grep -q "a symlink exists under" && r=1 || r=0
+  check "a symlinked ledger refuses the backup and says why" $r
+  aenc=$(find "$root/aa/backups" -name '*.enc' 2>/dev/null | wc -l)
+  [ "$aenc" -eq 0 ] && r=1 || r=0
+  check "the symlink refusal leaves no archive behind" $r
 
   set -e
   echo "self-test: $pass passed, $failn failed"
@@ -436,13 +494,53 @@ for d in state stores app-state posters runtime-env media; do
     #                     tried each one. No rebuild value, and this archive is the one place it would
     #                     sit in clear.
     #   *.tmp             half-written scratch copies
-    #   erasure/          the erasure ledger. Deliberately NOT in this archive: it has its own encrypted
-    #                     off-box copy with a hash chain (mv-erasure-ledger-carry.sh), and folding it in
-    #                     here would give it a second, differently protected copy.
+    #   (nothing else)    the erasure ledger IS carried here, deliberately, since 2026-12-26, and it
+    #                     is the ONLY copy - not a redundant one to be tidied away later.
+    #                     What it used to say: erasure/ was excluded because mv-erasure-ledger-carry.sh
+    #                     gave it "its own encrypted off-box copy with a hash chain". Check that claim
+    #                     before trusting it again. The script lives on branch
+    #                     feat/backup-carries-alert-record (deploy/host/mv-erasure-ledger-carry.sh), is
+    #                     NOT on main, NOT installed on the box, and nothing has ever produced
+    #                     erasure-*.tar.gz.enc. Worse, it has no transport even where it does run: it
+    #                     writes to /home/ubuntu/erasure-carry, on the same disk, with no rclone, no
+    #                     Drive call, no destination and no retry, and its own last line says the object
+    #                     must be copied back by hand before a rebuild. A successful carry there moves
+    #                     the ledger from one path on the dying disk to another path on the same dying
+    #                     disk.
+    #                     So: the ledger was in NO copy at all, a restore lost the record of every
+    #                     erasure after the backup point - the one record that stops erased data coming
+    #                     back - and this archive is now the primary protection. The exclusion may
+    #                     return only when something moves the ledger OFF the box and that has been
+    #                     verified, and the comment then names where the copy lives and what proves it.
+    # WHAT INCLUDING IT OBLIGES, and it is not free: A RESTORE MUST NOT REPLACE THE LEDGER WITH THE
+    # ARCHIVE'S COPY. The union is the only safe direction. An erasure ledger is additive; re-applying
+    # an erasure deletes data we might have been allowed to keep, while un-applying one keeps data we
+    # were obligated to delete and brings the member back with every check green. So a restore merges
+    # the archive's ledger with the box's by stamp, deduplicates by line, and re-verifies the chain
+    # from GENESIS over the merged result before anything is served - a merged chain that does not
+    # verify is a refusal, not a warning, because tamper evidence that covers one file at a time is
+    # not tamper evidence. A member erased and later re-registered is re-erased by the union, which is
+    # the safe side, and the runbook must say so in one sentence. That work is owed now that this
+    # archive carries the ledger.
+    # TWO DECISIONS THE TAR WOULD OTHERWISE MAKE SILENTLY, and both were found by running the staging
+    # on a scratch tree rather than by reading it:
+    #   A SYMLINK UNDER erasure/ REFUSES THE RUN. tar stores a link, not its target, so the archive
+    #   would carry a ledger member that cannot be read while every listing still showed it present.
+    #   Refusing is the only behaviour that cannot be mistaken for a complete backup. The ledger must
+    #   be a regular file. This is checked for erasure/ only: a symlink elsewhere in state is stored
+    #   as a link, which is this script's behaviour before and after this change.
+    #   A *.tmp UNDER erasure/ IS DROPPED, deliberately, by the *.tmp exclusion above. A .tmp is a
+    #   write that has not been renamed into place, so it is not a committed record, and carrying a
+    #   torn line would put a record into the archive that the chain verification must then reject.
+    #   Named here because an unnamed drop is exactly how the erasure exclusion this comment replaced
+    #   began.
+    if [ -d "$DATA/state/erasure" ]; then
+      erasure_links=$(find "$DATA/state/erasure" -type l 2>/dev/null | head -3 | tr '\n' ' ')
+      [ -z "$erasure_links" ] || fail "refusing to back up: a symlink exists under $DATA/state/erasure ($erasure_links); tar would carry the link and not the ledger, and the archive would look complete. Make the ledger a regular file."
+    fi
     ( cd "$DATA/state" && tar -cf - \
         --exclude='*.sqlite3' --exclude='*.db' \
         --exclude='pw_fails.json' --exclude='*.tmp' \
-        --exclude='./erasure' --exclude='*/erasure' \
         . ) | tar -xf - -C "$WORK/data/state"
   else
     cp -a "$DATA/$d/." "$WORK/data/$d/"
@@ -465,7 +563,7 @@ import os, sys
 live, staged = sys.argv[1], sys.argv[2]
 EXCL_NAMES = {"pw_fails.json"}
 EXCL_SUFFIX = (".tmp", ".sqlite3", ".db")
-EXCL_DIRS = {"erasure"}
+EXCL_DIRS = set()  # the erasure ledger is carried since 2026-12-26 and is the only copy; see the staging comment
 
 def excluded(rel, is_dir):
     base = os.path.basename(rel)
@@ -816,8 +914,8 @@ for _root, _dirs, _files in os.walk(_st):
     _sd += len(_dirs)
 lines.append(f"state.files={_sf}")
 lines.append(f"state.dirs={_sd}")
-lines.append("state.excluded=pw_fails.json,*.tmp,*.sqlite3,*.db,erasure/")
-lines.append("state.erasure=excluded: it has its own encrypted off-box carry with a hash chain")
+lines.append("state.excluded=pw_fails.json,*.tmp,*.sqlite3,*.db")
+lines.append("state.erasure=carried: it is IN this archive and is the only copy; the off-box carrier (branch feat/backup-carries-alert-record) is not installed and has no transport off the box")
 try:
     jl = json.load(open(os.path.join(work, "env", "pm2-jlist.json")))
     for app in jl:
