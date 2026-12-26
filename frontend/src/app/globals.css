@@ -17,7 +17,10 @@
   --navy: #0f1f3c;
   --peacock: #0f766e;
   --peacock-dark: #075e54;
-  --header-h: 64px;
+  /* The header box, not the header rule: 64px of header plus its 1px bottom
+     border. SiteHeader.tsx publishes the measured height into this variable, so a
+     default that is a pixel short moves the first screen on every load. */
+  --header-h: 65px;
 }
 
 *, *::before, *::after {
@@ -851,7 +854,7 @@ body:has([data-testid="pwa-install-bar"]) {
   padding-bottom: max(var(--bottom-nav-h, 0px), var(--pwa-bar-reserve, 0px));
 }
 @media (min-width: 1024px) {
-  :root { --header-h: 56px; }
+  :root { --header-h: 57px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -4227,7 +4230,7 @@ html[data-lang="te"] .wedding-motion__caption p{font-family:inherit;font-size:18
 .wedding-editorial__intro>h1,.wedding-editorial__lead,.wedding-editorial__actions{animation:none;opacity:1;transform:none;}
 @media(min-width:768px){.wedding-editorial__intro{padding-top:30px;padding-bottom:32px;min-height:610px;}.wedding-editorial__edition{margin-bottom:26px;}.wedding-editorial h1{margin-bottom:15px;}.wedding-editorial__actions{margin-top:18px;}}
 @media(min-width:768px) and (max-width:1023px){.wedding-motion__scene--1{width:85%;right:0;top:17%;}.wedding-motion__scene--2{width:59%;bottom:22%;}.wedding-motion__caption{bottom:35px;}.wedding-motion__toggle{bottom:137px;}}
-@media(max-width:767px){.wedding-editorial>.wedding-editorial__intro{order:0;}.wedding-editorial>.wedding-motion{order:1;}.wedding-editorial>.wedding-editorial__search{order:2;}.wedding-motion{min-height:0;height:320px;margin:0 -1px 20px;}.wedding-motion__scene--1{width:85%;right:0;top:0;border-radius:75px 75px 4px 4px;}.wedding-motion__scene--2{width:37%;left:1%;bottom:21%;}.wedding-motion__caption{left:4%;right:4%;bottom:0;}.wedding-motion__caption p{font-size:15px;max-width:none;margin-top:4px;}.wedding-motion__caption>span{font-size:8px;}.wedding-motion__toggle{right:3%;bottom:53px;padding:9px 12px;}html[data-lang="te"] .wedding-motion__caption p{font-size:14px;}}
+@media(max-width:767px){.wedding-editorial>.wedding-editorial__intro,.wedding-editorial>.wedding-first-screen>.wedding-editorial__intro{order:0;}.wedding-editorial>.wedding-motion{order:1;}.wedding-editorial>.wedding-editorial__search{order:2;}.wedding-motion{min-height:0;height:320px;margin:0 -1px 20px;}.wedding-motion__scene--1{width:85%;right:0;top:0;border-radius:75px 75px 4px 4px;}.wedding-motion__scene--2{width:37%;left:1%;bottom:21%;}.wedding-motion__caption{left:4%;right:4%;bottom:0;}.wedding-motion__caption p{font-size:15px;max-width:none;margin-top:4px;}.wedding-motion__caption>span{font-size:8px;}.wedding-motion__toggle{right:3%;bottom:53px;padding:9px 12px;}html[data-lang="te"] .wedding-motion__caption p{font-size:14px;}}
 @media(prefers-reduced-motion:reduce){.wedding-motion video{display:none;}}
 
 /* Proposal modal controls stay readable at narrow phone widths. */
@@ -4813,7 +4816,7 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
 
 /* One column: the copy sits over the scene, and the band and search follow it. */
 .wedding-editorial--cinema { grid-template-columns: minmax(0, 1fr); }
-.wedding-editorial--cinema > .wedding-editorial__intro {
+.wedding-editorial--cinema > .wedding-editorial__intro, .wedding-editorial--cinema > .wedding-first-screen > .wedding-editorial__intro {
   max-width: 690px;
   min-height: 560px;
   padding: 56px 0 64px;
@@ -4876,7 +4879,7 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
   }
 }
 @media (min-width: 1280px) {
-  .wedding-editorial--cinema > .wedding-editorial__intro { max-width: 560px; }
+  .wedding-editorial--cinema > .wedding-editorial__intro, .wedding-editorial--cinema > .wedding-first-screen > .wedding-editorial__intro { max-width: 560px; }
   /* The h1 is inside the element that carries both classes, so the selector is
      .wedding-editorial--cinema h1, not a descendant .wedding-editorial h1. */
   .wedding-editorial--cinema h1 { font-size: clamp(52px, 5.4vw, 84px); }
@@ -4894,8 +4897,13 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
 
 @media (max-width: 1023px) and (min-width: 768px) {
   .faith-band--desktop { padding-inline: 28px; }
-  .wedding-editorial--cinema > .wedding-editorial__intro { padding-left: 0; }
+  .wedding-editorial--cinema > .wedding-editorial__intro, .wedding-editorial--cinema > .wedding-first-screen > .wedding-editorial__intro { padding-left: 0; }
 }
+
+/* The first-screen box only exists on phones. Everywhere else it is not a box at all:
+   the intro, the caption and the band stay direct children of the hero grid, exactly as
+   they were before, because display:contents removes the element from the layout. */
+.wedding-first-screen { display: contents; }
 
 @media (max-width: 767px) {
   /* Phones: the three communities come before the search, so the first screen says all
@@ -4903,16 +4911,31 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
      third, because three thumbnails across 390px stop reading as three worlds. */
   .wedding-editorial--cinema { padding-bottom: 26px; }
   .wedding-editorial--cinema > .hero-bd { inset: 0 0 232px 0; }
-  .wedding-editorial--cinema > .wedding-editorial__intro { min-height: 0; padding: 26px 2px 24px; }
+  .wedding-editorial--cinema > .wedding-editorial__intro, .wedding-editorial--cinema > .wedding-first-screen > .wedding-editorial__intro { min-height: 0; padding: 26px 2px 24px; }
 
   /* The first phone screen ends at the tab bar: the hero fills the viewport above it, so no control in the first screen sits under the bar. */
 
-  .home-page .wedding-editorial--cinema > .wedding-editorial__intro { min-height: calc(100svh - var(--bottom-nav-h, 0px) - var(--header-h, 65px) - var(--hero-photo-h, 190px)); }
+  /* The first phone screen ends at the tab bar, and it is laid out rather than
+     subtracted. The box below is the viewport minus the two chrome heights; the intro
+     takes the free row and the faith band keeps its own height. Nothing here reads
+     --hero-photo-h any more: that variable is the band's rendered height, published by
+     FaithBand.tsx from a ResizeObserver, and a measured number cannot be known at first
+     paint - which is what moved the intro by the band's height on every load. The band
+     keeps its 16px breathing room below the screen by moving that margin onto the box. */
+  .home-page .wedding-first-screen {
+    height: calc(100svh - var(--header-h, 65px) - var(--bottom-nav-h, calc(65px + env(safe-area-inset-bottom))));
+    display: grid;
+    grid-template-rows: 1fr auto;
+    min-height: 0;
+    margin-bottom: 16px;
+  }
+  .home-page .wedding-first-screen > .wedding-editorial__intro { min-height: 0; }
+  .home-page .wedding-first-screen > .faith-band--phones { margin-bottom: 0; }
   .wedding-editorial--cinema > .wedding-editorial__search { margin-top: 18px; }
   .faith-band--desktop { display: none; }
   /* All three at once, upright crops: a sideways scroller would put the third community
      behind a swipe, and a scrolling region is another thing keyboard users cannot reach. */
-  .wedding-editorial--cinema > .faith-band--phones {
+  .wedding-editorial--cinema > .faith-band--phones, .wedding-editorial--cinema > .wedding-first-screen > .faith-band--phones {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
@@ -4921,8 +4944,8 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
     position: relative;
     z-index: 3;
   }
-  .wedding-editorial--cinema > .faith-band--phones .faith-band__card img { aspect-ratio: 3 / 4; border-radius: 8px; }
-  .wedding-editorial--cinema > .faith-band--phones .faith-band__card figcaption { color: #f6e6c9; font-size: 0.5625rem; letter-spacing: .12em; padding-top: 7px; }
+  .wedding-editorial--cinema > .faith-band--phones .faith-band__card img, .wedding-editorial--cinema > .wedding-first-screen > .faith-band--phones .faith-band__card img { aspect-ratio: 3 / 4; border-radius: 8px; }
+  .wedding-editorial--cinema > .faith-band--phones .faith-band__card figcaption, .wedding-editorial--cinema > .wedding-first-screen > .faith-band--phones .faith-band__card figcaption { color: #f6e6c9; font-size: 0.5625rem; letter-spacing: .12em; padding-top: 7px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

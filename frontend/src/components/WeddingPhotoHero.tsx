@@ -28,6 +28,10 @@ export default function WeddingPhotoHero() {
     <>
       <section className="wedding-editorial wedding-editorial--cinema" aria-label={te ? "మన వివాహ పరిచయ ప్లాట్ఫారమ్" : "Mana Vivaha matrimony introductions"}>
         <HeroBackdrop scene={HOME_HERO_SCENE} />
+        {/* The first phone screen: the intro takes the free row of a box whose height
+            comes from the viewport and the two chrome heights, and the band keeps its
+            own height. See .wedding-first-screen in globals.css. */}
+        <div className="wedding-first-screen">
         <div className="wedding-editorial__intro">
           <div className="wedding-editorial__edition" aria-hidden="true">
             <span>01 /</span>
@@ -76,6 +80,7 @@ export default function WeddingPhotoHero() {
         </p>
         {/* The first-screen copy: in view at 390, so its thumbnails are not lazy. */}
         <FaithBand className="faith-band--phones" priority />
+        </div>
         <div className="wedding-editorial__search">
           <span className="wedding-editorial__search-number" aria-hidden="true">
             02
