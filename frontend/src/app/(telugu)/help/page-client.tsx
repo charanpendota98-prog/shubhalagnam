@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "@/components/LocaleLink";
+import { useSupportBot } from "@/components/SupportBotProvider";
 import { useLang } from "@/lib/lang";
 
 /**
@@ -24,6 +25,7 @@ const TOPICS: { href: string; te: string; en: string; teNote: string; enNote: st
 export default function HelpPageClient() {
   const { lang } = useLang();
   const te = lang === "te";
+  const support = useSupportBot();
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 space-y-6">
@@ -58,17 +60,41 @@ export default function HelpPageClient() {
         </h2>
         <p className="mt-2">
           {te
-            ? "మీ ప్రొఫైల్ ID తో ఇక్కడే ticket పెట్టండి. Ticket అందిన 24 గంటల్లో స్పందిస్తాం."
-            : "Raise a ticket with your profile ID right here. We reply within 24 hours of your ticket."}{" "}
-          <Link href="/help" className="font-bold text-emerald-700 underline">
-            {te ? "సహాయ కేంద్రం" : "Help centre"}
-          </Link>
+            ? "ఇక్కడ హెల్ప్ chat తెరవండి. ఇది అఫీషియల్ help సమాచారం నుంచి మాత్రమే సమాధానం ఇస్తుంది."
+            : "Open the help chat here. It answers from approved help information."}{" "}
+          {/* This sentence promises a ticket "right here", and until now the only control in it
+              was a link to /help - the page the visitor is already on, so following it reloaded
+              the same page and no ticket could be raised. The panel behind the header launcher
+              is where a ticket is actually raised, so the control opens that instead.
+
+              The sentence now describes what the tap does and stops promising a ticket on it.
+              The old sentence promised a reply within 24 hours; nothing on the ticket path
+              honours a 24-hour commitment - the only one in the product is in ecosystem3.py
+              for complaints - so it is gone rather than carried over.
+
+              Both strings are the launcher's own, so the sentence and the button say the same
+              thing: "Open help chat" / "హెల్ప్ chat తెరవండి" from SiteHeader.tsx:532. The
+              second sentence reuses the panel's own disclosure wording for what answers -
+              "అఫీషియల్ help సమాచారం నుంచి మాత్రమే" from SupportBot.tsx:222 - because that is the
+              sentence a member already reads inside the chat. */}
+          <button
+            type="button"
+            onClick={() => support?.setOpen(true)}
+            className="focus-brand min-h-11 font-bold text-emerald-700 underline"
+          >
+            {te ? "హెల్ప్ chat తెరవండి" : "Open help chat"}
+          </button>
         </p>
         <p className="mt-2">
           {te ? "ఫోన్ సహాయం కోసం సంప్రదింపు పేజీ చూడండి." : "For phone support see the contact page."}{" "}
           <Link href="/contact" className="font-bold underline">
             {te ? "సంప్రదింపు" : "Contact"}
           </Link>
+          {/* No "Help centre" link here. It pointed at SUPPORT_ROUTE, which is "/help" - the
+              page this box is already on - so the one control in the content that promised
+              somewhere to go took the visitor in a circle. That is the defect this branch
+              exists to remove, and it survived the first pass because the button above it
+              was the one being fixed. Contact stays: it is a different page and a real one. */}
         </p>
       </section>
     </div>

@@ -29,10 +29,10 @@ const CONFIG_ON = JSON.stringify({
 
 const CONFIG_OFF = JSON.stringify({ success: true, enabled: false, support_email: "", chips: [] });
 
-/** The launcher, as the served HTML must carry it: a real button inside the site header.
+/** The launcher, as the served HTML must carry it: a real anchor inside the site header.
  *  It used to be read out of the reserved slot below the footer, which the fix empties; a
  *  locator aimed there matched nothing and made the "off" test pass vacuously. */
-const LAUNCHER = 'header button[aria-label="హెల్ప్ chat తెరవండి"], header button[aria-label="Open help chat"]';
+const LAUNCHER = 'header a[aria-label="హెల్ప్ chat తెరవండి"], header a[aria-label="Open help chat"]';
 
 /** Its label in either locale. The site serves Telugu at / and English at /en. */
 const LAUNCHER_LABEL = /(Open help chat|హెల్ప్ chat తెరవండి)/;
@@ -56,7 +56,7 @@ test.describe("the launcher is in the served HTML", () => {
       const headerEnd = headerAt === -1 ? -1 : html.indexOf("</header>", headerAt);
       const headerHtml = headerAt !== -1 && headerEnd > headerAt ? html.slice(headerAt, headerEnd) : "";
       expect(headerHtml, `${path} served no <header> element`).not.toBe("");
-      const inHeader = (headerHtml.match(/<button[^>]*aria-label="[^"]*"[^>]*>/g) ?? []).filter((tag) =>
+      const inHeader = (headerHtml.match(/<a[^>]*aria-label="[^"]*"[^>]*>/g) ?? []).filter((tag) =>
         LAUNCHER_LABEL.test(tag),
       );
       expect(
@@ -67,10 +67,14 @@ test.describe("the launcher is in the served HTML", () => {
       const slotAt = html.indexOf("data-support-bot-slot");
       const slotEnd = slotAt === -1 ? -1 : html.indexOf("</div>", slotAt);
       const slotHtml = slotAt !== -1 && slotEnd > slotAt ? html.slice(slotAt, slotEnd) : "";
-      expect(slotHtml, `${path}: the post-footer slot must not carry a launcher`).not.toMatch(/<button/);
+      // Anchors, not buttons: the launcher moved from a <button> inside the slot to an <a>
+      // inside the header, and these two lines kept matching <button>. The count was 0 on
+      // every route by construction, and the slot check passed vacuously because a slot
+      // carrying an anchor matched nothing.
+      expect(slotHtml, `${path}: the post-footer slot must not carry a launcher`).not.toMatch(/<a[^>]*aria-label/);
 
-      const buttons = html.match(/<button[^>]*aria-label="[^"]*"[^>]*>/g) ?? [];
-      const launchers = buttons.filter((tag) => LAUNCHER_LABEL.test(tag));
+      const anchors = html.match(/<a[^>]*aria-label="[^"]*"[^>]*>/g) ?? [];
+      const launchers = anchors.filter((tag) => LAUNCHER_LABEL.test(tag));
       expect(
         launchers.length,
         `${path} served ${launchers.length} launcher buttons, expected exactly 1`,
