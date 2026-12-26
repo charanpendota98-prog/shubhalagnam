@@ -22,7 +22,7 @@ import { apiDisplayMessage, apiGet, apiPost, authHeaders } from "@/lib/api";
 import { contactQrSvg } from "@/lib/qr";
 import { isExplicitTrue } from "@/lib/explicit-truth.mjs";
 import { firstName } from "@/lib/names";
-import { profileDisplayName } from "@/lib/profile-identity.mjs";
+import { profileDisplayName, profileIdentifiedBy } from "@/lib/profile-identity.mjs";
 import { useLang } from "@/lib/lang";
 import { useSession } from "@/lib/auth";
 import { SITE_CONFIG } from "@/lib/site-config";
@@ -393,10 +393,15 @@ export default function ProfileView() {
       profile.state ? stateFullName(profile.state, te) : "",
       profileText(profile.salary, ""),
     ].filter((value) => String(value || "").trim());
+    // A nameless profile is identified by its Profile ID, so the ID is not repeated in
+    // brackets beside itself: the bracket is there to disambiguate a name.
+    const shareName = firstName(profileIdentifiedBy(profile));
+    const shareId = String(profile.tsap_id || "").trim();
+    const shareWho = shareId && shareName !== shareId ? `${shareName} (${shareId})` : shareName;
     const text = [
       te
-        ? `🙏 మన వివాహ (Mana Vivaha) ప్రొఫైల్ — ${firstName(profileDisplayName(profile))} (${profile.tsap_id})`
-        : `🙏 Mana Vivaha profile — ${firstName(profileDisplayName(profile))} (${profile.tsap_id})`,
+        ? `🙏 మన వివాహ (Mana Vivaha) ప్రొఫైల్ — ${shareWho}`
+        : `🙏 Mana Vivaha profile — ${shareWho}`,
       details.length ? details.join(" • ") : "",
       te
         ? "🔒 ప్రొఫైల్ యజమాని అంగీకరించాకే సంప్రదింపు వివరాలు కనిపిస్తాయి. ప్రొఫైల్ వివరాలను స్వతంత్రంగా నిర్ధారించండి."
@@ -689,7 +694,7 @@ export default function ProfileView() {
           <SceneStage
             className="mv-stage--profile"
             eyebrow={myTsapId && profile.tsap_id === myTsapId ? `${te ? "ప్రొఫైల్" : "PROFILE"} · ${profile.tsap_id || ""}` : te ? "ప్రొఫైల్" : "PROFILE"}
-            title={<span className={te ? "telugu" : ""}>{myTsapId && profile.tsap_id === myTsapId ? (profileDisplayName(profile) || (te ? "ప్రొఫైల్" : "Profile")) : firstName(profileDisplayName(profile))}</span>}
+            title={<span className={te ? "telugu" : ""}>{myTsapId && profile.tsap_id === myTsapId ? (profileDisplayName(profile) || (te ? "ప్రొఫైల్" : "Profile")) : firstName(profileIdentifiedBy(profile))}</span>}
             facts={heroFacts.length ? <>{heroFacts.map((fact) => <li key={fact}>{fact}</li>)}</> : null}
             actions={
               <button type="button" onClick={() => void sendInterest()} disabled={sending || Boolean(sentRequestId) || duplicateRequest || !shortlistSessionReady || loading}

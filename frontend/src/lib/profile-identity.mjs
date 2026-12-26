@@ -14,5 +14,12 @@ const API_EMPTY_FIELD = "—";
 /** The member's stored name, trimmed, or empty. */
 export function profileDisplayName(profile) {
   const p = profile || {};
-  return String(p.full_name ?? "").trim();
+  const name = String(p.full_name ?? "").trim();
+  return name === API_EMPTY_FIELD ? "" : name;
+}
+
+/** The name a profile is identified by: the stored name, else its Profile ID. */
+export function profileIdentifiedBy(profile) {
+  const p = profile || {};
+  return profileDisplayName(p) || String(p.tsap_id ?? "").trim();
 }
