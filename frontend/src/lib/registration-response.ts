@@ -3,6 +3,8 @@ type RegistrationConfirmation = Record<string, any> & {
   card_url: string;
   credits: number;
   phone_verified: boolean;
+  /** Whether this deployment can verify a phone; absent from older responses. */
+  phone_otp?: boolean;
   is_approved: boolean;
 };
 
@@ -18,6 +20,7 @@ export function registrationConfirmation(value: unknown): RegistrationConfirmati
   if (value.card_url && value.card_url !== `/cards/${value.tsap_id}.png`) return null;
   if (!Number.isSafeInteger(value.credits) || value.credits < 0) return null;
   if (typeof value.phone_verified !== "boolean" || typeof value.is_approved !== "boolean") return null;
+  if ("phone_otp" in value && typeof value.phone_otp !== "boolean") return null;
   if ("auth_token" in value && typeof value.auth_token !== "string") return null;
   if (value.email_verify != null) {
     if (!record(value.email_verify)) return null;

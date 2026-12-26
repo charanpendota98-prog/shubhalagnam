@@ -1387,6 +1387,12 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
   // verification state the member cannot change. Ask the same capability question the login
   // page asks; a verified phone is still shown, because that is a true fact about the member.
   const [phoneOtpAvailable, setPhoneOtpAvailable] = useState<boolean | null>(null);
+  // The register response carries the same capability answer the login page fetches, so the
+  // result screen does not have to ask a second question that can fail on its own. The mount
+  // fetch below stays only as a fallback for a response that predates the key.
+  const phoneOtpOffered = (result && typeof result.phone_otp === "boolean")
+    ? result.phone_otp
+    : phoneOtpAvailable === true;
   useEffect(() => {
     let live = true;
     void fetch("/api/auth/capabilities", { headers: { Accept: "application/json" } })
@@ -2354,7 +2360,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       ? T("రివ్యూ కోసం వేచి ఉంది", "Review pending")
                       : T("ఇంకా రివ్యూకి పంపలేదు", "Not submitted yet")}
                 </span>
-                {(phoneVerified || phoneOtpAvailable === true) && (
+                {(phoneVerified || phoneOtpOffered) && (
                   <span className={`px-3 py-1.5 text-xs font-bold rounded-full border ${phoneVerified ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-slate-100 text-slate-700 border-slate-200"}`}>
                     {phoneVerified ? T("ఫోన్ OTP వెరిఫై అయింది", "Phone OTP verified") : T("ఫోన్ OTP వెరిఫై కాలేదు", "Phone not OTP verified")}
                   </span>
