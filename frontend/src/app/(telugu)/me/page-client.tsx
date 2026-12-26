@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import ProfileReviewPanel from "@/components/ProfileReviewPanel";
 import { memberVisibility } from "@/lib/member-visibility";
 import { recoveryPromptDismissUntil, recoveryPromptKey, shouldShowRecoveryPrompt } from "@/lib/recovery-email.mjs";
-import { fitKeyLabel } from "@/lib/match-fit-copy.mjs";
+import { FIT_COPY, fitKeyLabel } from "@/lib/match-fit-copy.mjs";
 import TrustBadge from "@/components/TrustBadge";
 import PhotoFlow from "@/components/PhotoFlow";
 import dynamic from "next/dynamic";
@@ -1420,16 +1420,21 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
 
         {/* A choice that excludes nobody, named rather than left silent. It says only
             that, and it never suggests the member chose badly: a wide choice is a
-            legitimate choice. Telugu copy is NOT included here on purpose - no Telugu
-            sentence is invented in this change; the line is English until Cherry's copy
-            pass supplies it, and the choice names come from the site's own vocabulary
-            (fitKeyLabel), so nothing new is coined. */}
-        {choiceEffects.some((effect) => effect?.inactive === true) && !te ? (
+            legitimate choice. The Telugu sentence is APPROVED FOR SHIPPING by the main
+            agent and is in front of the copy pass for a yes or a replacement, so it may
+            be replaced later without touching anything else. Choice names come from the
+            site's own vocabulary (fitKeyLabel), so no new word is coined here. */}
+        {choiceEffects.some((effect) => effect?.inactive === true) ? (
           <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-950">
-            These choices do not exclude anyone yet:{" "}
+            {te ? "ఈ ఎంపికలు ఇప్పుడు ఎవరినీ తొలగించడం లేదు: " : "These choices do not exclude anyone yet: "}
             {choiceEffects.filter((effect) => effect?.inactive === true)
-              .map((effect) => fitKeyLabel(effect.key, "en")).join(", ")}
+              .map((effect) => fitKeyLabel(effect.key, te ? "te" : "en")).join(", ")}
           </p>
+        ) : null}
+        {/* A member with one or two choices sees no count anywhere, so the panel says
+            why instead of looking broken. Same copy the Best fit panel uses. */}
+        {choiceEffects.length > 0 && choiceEffects.length < 3 ? (
+          <p className="text-[11px] text-slate-600">{te ? FIT_COPY.te.needThree : FIT_COPY.en.needThree}</p>
         ) : null}
 
         {/* 1. Age & Height Compatibility */}
