@@ -48,6 +48,7 @@ export function biodataProfileFields(profile, stateLabel) {
     namazStatus: p.namaz_status || "",
     christianDenomination: p.christian_denomination || "",
     churchName: p.church_name || "",
+    baptismStatus: p.baptism_status || "",
     siblings: [p.brothers, p.sisters]
       .map((value) => String(value ?? "").trim())
       .filter(Boolean)

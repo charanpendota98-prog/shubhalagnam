@@ -38,6 +38,7 @@ const profile = {
   namaz_status: 'Five times daily',
   christian_denomination: 'Lutheran',
   church_name: 'St. Pauls Lutheran Church',
+  baptism_status: 'Baptised 2019, St. Pauls',
   district: 'East Godavari',
   state: 'AP',
 };
@@ -83,6 +84,7 @@ test('the religion-specific answers reach the document instead of being dropped'
   assert.equal(mapped.namazStatus, 'Five times daily');
   assert.equal(mapped.christianDenomination, 'Lutheran');
   assert.equal(mapped.churchName, 'St. Pauls Lutheran Church');
+  assert.equal(mapped.baptismStatus, 'Baptised 2019, St. Pauls');
 });
 
 test('diet reaches the document instead of being collected and dropped', () => {
