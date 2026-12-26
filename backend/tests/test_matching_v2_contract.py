@@ -59,6 +59,7 @@ def _save(user, payload):
         "_MF": __import__("match_fit"),
         "_match_fit_enabled": lambda: False,
     }
+    scope['_preference_choice_effects'] = lambda user, prefs: []
     exec(compile(ast.Module(body=[node], type_ignores=[]), str(M.__file__), "exec"), scope)
     scope["save_partner_preferences"](payload, None)
     return user

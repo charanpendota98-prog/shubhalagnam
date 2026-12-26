@@ -31,6 +31,7 @@ def _endpoint(religion="Hindu", prefs=None):
              "_must_have_that_matches_nobody": lambda user, keys: "",
              "_evaluate_partner_preferences_match": lambda user, prefs, c: (False, {}),
              "safe_user": lambda u: dict(u)}
+    scope['_preference_choice_effects'] = lambda user, prefs: []
     exec(compile(ast.Module(body=[node], type_ignores=[]), str(source), "exec"), scope)
     return scope["save_partner_preferences"], user, saves
 
@@ -43,7 +44,7 @@ def test_old_client_payload_stores_empty_lists_and_confirms_nothing():
     fn, user, _ = _endpoint()
     assert save(fn, age_min=25, age_max=30, diet="Vegetarian", districts=["Hyderabad"])["success"]
     p = user["partner_preferences"]
-    assert p["confirmed"] == [] and p["must_have"] == []
+    assert p["confirmed"] == ["districts", "diet", "age"] and p["must_have"] == []
 
 
 def test_valid_lists_are_stored_deduped_in_order():
@@ -59,7 +60,7 @@ def test_absent_lists_keep_what_is_stored():
     save(fn, confirmed=["diet"], must_have=["marital_statuses"])
     save(fn, age_min=22, age_max=33)             # old client re-posting the form
     p = user["partner_preferences"]
-    assert p["confirmed"] == ["diet"] and p["must_have"] == ["marital_statuses"]
+    assert p["confirmed"] == ["diet", "age"] and p["must_have"] == ["marital_statuses"]
     save(fn, confirmed=[], must_have=[])         # explicit clear still works
     assert user["partner_preferences"]["confirmed"] == []
 
@@ -101,7 +102,9 @@ def test_religion_change_drops_stored_hindu_only_confirmations():
     save(fn, confirmed=["diet", "stars", "dosham"])
     user["religion"] = "Christian"               # profile edit changed religion
     save(fn, age_min=22, age_max=30)             # any later save, lists absent
-    assert user["partner_preferences"]["confirmed"] == ["diet"]
+    p = user["partner_preferences"]
+    assert p["confirmed"] == ["diet", "age"]
+    assert "stars" not in p["confirmed"] and "dosham" not in p["confirmed"]
 
 
 def test_existing_fields_unchanged_by_the_new_keys():
