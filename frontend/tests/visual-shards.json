@@ -15,7 +15,8 @@
   "login-typed-value-survives-capabilities.spec.ts",
   "login-credential-fields.spec.ts",
   "register-prehydration-values.spec.ts",
-  "register-summary-links.spec.ts"
+  "register-summary-links.spec.ts",
+  "castes-hub-card-reflow.spec.ts"
  ],
  "file_seconds": {
   "a11y.spec.ts": 16.3,
@@ -240,7 +241,8 @@
   "login-typed-value-survives-capabilities.spec.ts": 9.7,
   "login-credential-fields.spec.ts": 9.7,
   "register-prehydration-values.spec.ts": 1.0,
-  "register-summary-links.spec.ts": 45.0
+  "register-summary-links.spec.ts": 45.0,
+  "castes-hub-card-reflow.spec.ts": 12.0
  },
  "declared_seconds": {
   "1": 521.5,
@@ -406,6 +408,7 @@
    "block-checkpoint-feedback.spec.ts",
    "briefing-portable-copy.spec.ts",
    "caste-hub-chip-claims.spec.ts",
+   "castes-hub-card-reflow.spec.ts",
    "control-session-gate.spec.ts",
    "current-wedding-hero.spec.ts",
    "header-fit.spec.ts",
