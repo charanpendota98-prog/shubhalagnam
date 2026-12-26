@@ -94,35 +94,37 @@ def _clean_contact(raw: Any) -> str:
     raise HTTPException(400, "Please enter a phone number or an email we can reply to, or leave it blank")
 
 
-def _ticket_reply(tid: str, signed_in: bool, reachable: bool, contact: str) -> dict:
+def _ticket_reply(tid: str, signed_in: bool, reachable: bool, contact: str,
+                  reply_email: str = "") -> dict:
     """What the member is told, and where it points.
 
-    No address: there is no support mailbox this site can prove receives. A contact the visitor typed
-    is the one route back to a signed-out ticket, so it is named first. With identity attached, staff
-    answer on the member's registered details. With neither, the reply says so instead of promising a
-    contact that cannot be made.
+    The copy branches on ONE predicate, the address the reply would actually be sent to, so the
+    sentence and the send cannot disagree: if this names an address, that is the address
+    _send_ticket_reply uses. A phone number is not that address - nothing in this product sends
+    SMS - so a phone-only ticket gets the no-email copy plus the next step, never a promise.
+
+    Honesty and a next step, in that order: saying only that we cannot answer leaves the person
+    at a dead end, and the copy this replaced at least told them what to do. So every no-email
+    branch says what is true and then how to get an answer.
     """
-    if contact:
-        en = ("Ticket %s created. Our team will reply to the contact details you gave with this "
-              "ticket." % tid)
-        te = ("Ticket %s తయారైంది. ఈ ticket తో మీరు ఇచ్చిన contact కి మా team reply ఇస్తుంది." % tid)
-    elif signed_in and reachable:
-        en = ("Ticket %s created. Our team will contact you on the phone or email registered on your "
-              "profile." % tid)
-        te = ("Ticket %s తయారైంది. మీ profile లో నమోదు చేసిన phone లేదా email కి మా team మిమ్మల్ని "
-              "సంప్రదిస్తుంది." % tid)
+    if reply_email:
+        en = ("Ticket %s created. We will email our answer to %s." % (tid, reply_email))
+        te = ("Ticket %s తయారైంది. మా team %s కి email లో answer పంపుతాం." % (tid, reply_email))
     elif signed_in:
-        en = ("Ticket %s created. Your profile has no phone or email on it, so our team has no way to "
-              "contact you about this. Add one on your account page, then raise it again." % tid)
-        te = ("Ticket %s తయారైంది. మీ profile లో phone లేదా email లేదు, కాబట్టి మా team మిమ్మల్ని "
-              "సంప్రదించలేరు. Account page లో ఒకటి add చేసి, మళ్ళీ raise చేయండి." % tid)
+        en = ("Ticket %s created. There is no email address on this ticket, so we cannot send you an "
+              "answer. Your question is recorded and our team can read it. Add an email on your "
+              "account page and raise it again to get a reply." % tid)
+        te = ("Ticket %s తయారైంది. ఈ ticket కి email లేదు, కాబట్టి మేము answer పంపలేము. మీ ప్రశ్న "
+              "record అయింది, మా team చూడగలరు. Account page లో email add చేసి, మళ్ళీ raise చేయండి." % tid)
     else:
-        en = ("Ticket %s created. You are not signed in, so our team has no way to contact you about it. "
-              "Sign in and raise it again from your account and we can answer you." % tid)
-        te = ("Ticket %s తయారైంది. మీరు sign in చేయలేదు, కాబట్టి మా team మిమ్మల్ని సంప్రదించలేరు. "
-              "Sign in చేసి మీ account నుంచి మళ్ళీ raise చేయండి." % tid)
+        en = ("Ticket %s created. There is no email address on this ticket, so we cannot send you an "
+              "answer. Your question is recorded and our team can read it. Sign in with an email on "
+              "your account and raise it again to get a reply." % tid)
+        te = ("Ticket %s తయారైంది. ఈ ticket కి email లేదు, కాబట్టి మేము answer పంపలేము. మీ ప్రశ్న "
+              "record అయింది, మా team చూడగలరు. Email ఉన్న account తో sign in చేసి, మళ్ళీ raise చేయండి." % tid)
     return {"success": True, "ticket_id": tid, "signed_in": bool(signed_in), "reachable": bool(reachable),
-            "contact_given": bool(contact), "message": {"en": en, "te": te}}
+            "contact_given": bool(contact), "reply_email": reply_email,
+            "message": {"en": en, "te": te}}
 
 
 _NOSTORE_PREFIXES = ("/api/control/support-bot", "/api/admin/support-bot")
@@ -294,7 +296,9 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
         reachable = bool(member and (str(member.get("phone") or "").strip() or str(member.get("email") or "").strip()))
         if honeypot:     # same shape and delay profile as a real ticket, nothing stored or mailed
             fake = "SB-%s-%s" % (time.strftime("%y%m%d", time.gmtime()), secrets.token_hex(4).upper())
-            return _ticket_reply(fake, bool(tsap_id), reachable, contact)
+            return _ticket_reply(fake, bool(tsap_id), reachable, contact,
+                                 _member_reply_address({"contact": contact, "tsap_id": tsap_id},
+                                                       member_lookup))
         ok, ticket, err = STORE.create_ticket(sid, topic, note, tsap_id=tsap_id, reachable=reachable,
                                              contact=contact)
         if not ok:
@@ -322,7 +326,8 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
             else:
                 detail = "capped"
         STORE.mark_email_sent(ticket["id"], accepted, to if accepted else "", detail)
-        return _ticket_reply(ticket["id"], bool(tsap_id), reachable, contact)
+        return _ticket_reply(ticket["id"], bool(tsap_id), reachable, contact,
+                             _member_reply_address(ticket, member_lookup))
 
     # ------------------------------------------------------------------ admin
     @router.get("/api/admin/support-bot/overview")
