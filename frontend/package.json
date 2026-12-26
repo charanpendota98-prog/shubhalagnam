@@ -10,6 +10,8 @@
     "test:security": "node --test scripts/safe-media-path.test.mjs scripts/match-filter-query.test.mjs scripts/match-results.test.mjs scripts/referral-payload.test.mjs scripts/service-worker-cache.test.mjs && node --test scripts/passkey-login-confirmation.test.mjs scripts/passkey-login-bounds.test.mjs && node --test scripts/passkey-registration-confirmation.test.mjs && node --test scripts/verification-label.test.mjs",
     "test:design": "node --test scripts/design-system.test.mjs",
     "test:hooks": "bash ../scripts/install-git-hooks.sh --self-test && bash ../scripts/hooks/secret-scan.sh --self-test",
+    "test:erasure-carry": "bash ../deploy/host/mv-erasure-ledger-carry.sh --self-test",
+    "test:archive-eco": "bash ../deploy/host/verify-archive-eco.sh --self-test",
     "test:a11y": "node --test scripts/a11y-static.test.mjs",
     "test:route-frame": "node --test scripts/route-frame.test.mjs",
     "test:media-layout": "node --test scripts/media-layout.test.mjs",
