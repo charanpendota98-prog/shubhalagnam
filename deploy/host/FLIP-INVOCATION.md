@@ -104,7 +104,7 @@ script.
 ## 3. The flip
 
     sudo -u ubuntu env \
-      MV_MIN_AVAILABLE_MB=400 \
+      MV_MIN_AVAILABLE_MB=330 \
       MV_STORE_PATH=auto \
       MV_MIN_AVAILABLE_MB_AFTER=150 \
       MV_MAX_SWAPOUT_PAGES=16384 \
@@ -117,8 +117,13 @@ script.
       manavivaha-frontend-<old_sha8> manavivaha-backend-<old_sha8> \
       <new_front_port> <new_back_port> <old_front_port> <old_back_port>
 
-**`MV_MIN_AVAILABLE_MB=400` is not the default.** The script's own default is 300, and 318MB of
-headroom is what produced the 29,790-page swap refusal on 2026-12-24. Pass it.
+**`MV_MIN_AVAILABLE_MB=330` IS now the script's own default**, raised from 300 on 2026-12-26
+because 300 was one megabyte below the measured requirement: a flip needs 301MB, being 151MB for the
+second colour plus the 150MB floor enforced once it is up. The thirty above that is the unmeasured
+abort path. It is passed here anyway, because a number in the invocation is the number that appears in
+the log. This used to read 400, and 400 was not a ruling - it came from the episode on 2026-12-24 when
+318MB of headroom produced a 29,790-page swap refusal, and the answer to that was to pass a bigger
+number than the default rather than to fix the default.
 
 `MV_MAX_SWAPOUT_PAGES` is assigned by the script rather than defaulted the way the others are, so
 pass it explicitly too if you want the value in the log to be the value you chose.

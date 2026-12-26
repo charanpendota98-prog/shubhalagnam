@@ -137,12 +137,20 @@ priv(){ sudo -n sh -c "$1"; }
 # note in the log: on the day nobody remembers which branch ran, and the two cost very different
 # amounts of downtime. Recorded on every outcome, including the ones that never got that far.
 # >>> preflight-gates: two assertions that come from measurement rather than judgement
-MV_MIN_AVAILABLE_MB="${MV_MIN_AVAILABLE_MB:-300}"
-# Main's ruling 2026-12-22 09:00 IST: the 450MB before-start number was a heuristic standing in for
-# conditions that now actually exist and are enforced - the 150MB floor, the 2048-page swap bound and
-# the OOM check, all of which run through the start and the swap. The before-start gate only has to
-# answer one question: is there room to boot a colour whose measured peak is 135MB and 190MB. 300MB
-# answers that with margin. It is not to go below 300MB without main.
+MV_MIN_AVAILABLE_MB="${MV_MIN_AVAILABLE_MB:-330}"
+# THE DEFAULT IS 330, RAISED FROM 300 ON 2026-12-26 BY MAIN'S RULING, AND THE REASON IS MEASUREMENT.
+# A flip needs 301MB: 151MB for the second colour, read from the two flips this box has run (435->284
+# on 0933261c, 405->274 on 7ae5462a, both raw MemAvailable), plus the 150MB floor the script itself
+# enforces once that colour is up (MV_MIN_AVAILABLE_MB_AFTER). The old 300 default was therefore one
+# megabyte BELOW what the flip needs, so an invocation that forgot the override did not fail safe -
+# it passed at 300 and needed 301. The thirty above the measurement is not a safety argument: it is
+# the admission that the abort path has never been executed, and it is the smallest number main would
+# set without having seen an abort run. 430, which this gate used for a while, was a margin somebody
+# exported on a command line; it is a comfort note now - the number that means a flip will not touch
+# swap at all - and it does not decide anything.
+# The earlier 2026-12-22 ruling (450MB was a heuristic; the gate only has to answer whether there is
+# room to boot a colour) is superseded by the measurement above, not contradicted by it: 330 is that
+# question answered with a number instead of a margin.
 MV_MIN_AVAILABLE_MB_AFTER="${MV_MIN_AVAILABLE_MB_AFTER:-150}"
 MV_MEM_WAIT_S="${MV_MEM_WAIT_S:-300}"
 mem_available_mb(){ awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo; }

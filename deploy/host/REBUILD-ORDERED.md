@@ -861,7 +861,7 @@ you are installing and say so in the handover, because the next deploy will hit 
 - **A reboot.** `systemctl reboot`, then the same six checks. Only this proves the boot path.
 - **A flip.** `mv-flip.sh` with the two ecos and the port pair. Until it runs, the box can serve
   and cannot be deployed to. Four pre-flight numbers are in `MOVING-TO-A-NEW-BOX.md` section 6:
-  the two flip-script digests the box must match, `MV_MIN_AVAILABLE_MB=400` (the default is 300),
+  the two flip-script digests the box must match, `MV_MIN_AVAILABLE_MB=330` (the default since 2026-12-26; it was 300, one megabyte below the measured requirement of 301),
   the memory readings to log because there is no absolute SwapFree floor, and the artefact digest.
 
 **Before a flip: the release must carry `route-captures/expectations-<build>.txt`.** From the

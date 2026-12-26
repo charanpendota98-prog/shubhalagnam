@@ -243,12 +243,16 @@ sha256sum /home/ubuntu/bin/mv-flip.sh /home/ubuntu/bin/mv-flip-refusals.sh
 A mismatch is a hard stop, not a warning: it means the file you installed is not the file the
 release's order was written against.
 
-**6b. Pass the memory threshold explicitly.** `mv-flip.sh:102` defaults
-`MV_MIN_AVAILABLE_MB` to **300**, not 400. The headroom that produced the 29,790-page refusal was
-318 MB, which passes a 300 default and fails the number that actually matters, so export it:
+**6b. Pass the memory threshold explicitly.** `mv-flip.sh` defaults `MV_MIN_AVAILABLE_MB` to
+**330** as of 2026-12-26, raised from 300 because 300 was one megabyte below the measured requirement
+of 301MB (151MB for the second colour plus the 150MB floor enforced once it is up); the thirty above
+the measurement is the abort path, which has never been executed. The headroom that produced the
+29,790-page refusal on 2026-12-24 was 318 MB, which passed the old 300 default and failed the number
+that actually mattered - that episode is why the default moved rather than why a bigger number is
+exported here. Pass it anyway so the value in the log is the value you chose:
 
 ```sh
-export MV_MIN_AVAILABLE_MB=400
+export MV_MIN_AVAILABLE_MB=330
 ```
 
 **6c. There is no absolute SwapFree floor, so record the numbers yourself — and read the
