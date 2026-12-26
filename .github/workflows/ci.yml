@@ -24,8 +24,10 @@ permissions:
   contents: read
 
 concurrency:
-  # One group per PR head or per main commit, and a new push QUEUES behind a run that is
-  # still in flight instead of cancelling it.
+  # One group per COMMIT, and a new push QUEUES behind a run that is still in flight
+  # instead of cancelling it. Keyed on the sha rather than the ref, so a push to a branch
+  # starts its own group: a superseded run finishes on a sha nobody merges instead of
+  # holding the slot its successor needs.
   #
   # It used to cancel on every non-main ref. That reads as a saving of CI minutes, but it
   # cancels in the middle of the eight browser shards, and the QA aggregate then refuses to
@@ -35,7 +37,7 @@ concurrency:
   # aggregate red while every completed shard was green.
   # Cancelling on purpose is a separate, explicit decision; it should not be the accidental
   # consequence of pushing.
-  group: quality-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  group: quality-${{ github.workflow }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
