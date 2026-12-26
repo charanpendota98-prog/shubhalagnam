@@ -1,0 +1,17 @@
+[Unit]
+Description=Manavivaha consistent backup (state + sqlite + media + runtime config), encrypted, hourly
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+Environment=ENC_KEY_FILE=/etc/manavivaha/backup-enc.key
+Environment=KEEP_DAILY=24
+Environment=KEEP_WEEKLY=4
+ExecStart=/home/ubuntu/bin/mv-backup.sh
+TimeoutStartSec=1800

@@ -95,6 +95,7 @@ except Exception:  # fonts/PIL lekapoyina server padipodu
 
 import growth
 import publisher as PUBLISHER
+import reach
 import wa_antiban as WA_ANTIBAN
 import vendors as VENDOR_STORE
 import quality as QUALITY
@@ -283,6 +284,7 @@ def _production_storage_paths() -> list:
         ("referral partner export", RP19.CSV_FILE, False),
         ("erasure ledger", ERASURE_LEDGER.ledger_path(), False),
         ("erasure audit log", ERASURE.audit_log_path(), False),
+        ("erasure escalations", ERASURE.escalations_path(), False),
         ("retention log", RETENTION.LOG_FILE, False),
         ("retention archives", RETENTION.BACKUP_DIR, True),
         ("smart reveal state", S12.PERSIST_FILE, False),
@@ -635,6 +637,88 @@ from welcome_pack import build_welcome_pack, pack_public, channels_count as wa_l
 # 🚀 WAVE 11 — additional tools (gothram text comparison, stories, streak, push, voice, boosts)
 import advanced11 as A11
 
+# ── The erasure ledger boot guard ───────────────────────────────────────────
+# A build that cannot replay the ledger must not serve one that has lines: it would bring back
+# every member erased since the ledger existed, silently, and the boot would look normal. Health
+# green, no error to find, and a deleted member simply there again.
+#
+# The check is NOT a version and NOT a sha. This repository has no tags, so a release is just a
+# commit and a list of shas goes stale the moment anyone cuts a branch - and a stale check fails
+# open, which is the one direction this must never fail. So it reads the artefact's own source
+# for the replay call: a build either contains that call or it does not, and that is the fact
+# that decides whether this process can honour what the file claims.
+#
+# The needle is assembled rather than written out, so the guard does not count its own source as
+# evidence that the build can replay.
+_ERASURE_REPLAY_NEEDLE = "ERASURE_LEDGER." + "replay"
+
+
+def _erasure_ledger_replay_occurrences(path: str = "") -> int:
+    """How many times this source calls the ledger replay. -1 means the source could not be read.
+
+    -1 is not zero, and the guard treats it the same way: a build whose main.py cannot be read is
+    not a build proven able to replay, so a stripped artefact fails closed rather than open.
+    """
+    target = path or os.path.abspath(__file__)
+    try:
+        with open(target, encoding="utf-8", errors="replace") as handle:
+            return handle.read().count(_ERASURE_REPLAY_NEEDLE)
+    except OSError:
+        return -1
+
+
+def _erasure_ledger_line_count() -> int:
+    """Non-empty lines in the ledger file. Raises OSError when it exists but cannot be read."""
+    path = ERASURE_LEDGER.ledger_path()
+    if not os.path.exists(path):
+        return 0
+    with open(path, encoding="utf-8", errors="replace") as handle:
+        return sum(1 for line in handle if line.strip())
+
+
+def _erasure_ledger_boot_guard() -> Dict[str, Any]:
+    """Should this process refuse to start? Returns the decision and the reason; never raises.
+
+    THREE ANSWERS, and only the third refuses:
+      - the ledger is empty: serve, whatever this build can do. A fresh install has no deletions
+        to honour, and refusing there would be a false alarm on every new box.
+      - the ledger has lines and this build replays them: serve, and the replay below runs.
+      - the ledger has lines and this build cannot replay them: REFUSE. Serving would resurrect
+        every erased member and look like a healthy boot.
+    An unreadable ledger file counts as "has lines" when this build cannot replay, because not
+    knowing is not the same as knowing it is empty.
+    """
+    path = ERASURE_LEDGER.ledger_path()
+    occurrences = _erasure_ledger_replay_occurrences()
+    can_replay = occurrences > 0
+    try:
+        lines = _erasure_ledger_line_count()
+        read_error = ""
+    except OSError as exc:
+        lines = None
+        read_error = "%s: %s" % (type(exc).__name__, str(exc)[:120])
+    if read_error and can_replay:
+        # This build can replay and the replay reports its own failure. The guard stays out of it.
+        lines = 0
+    if lines == 0:
+        return {"ok": True, "lines": 0, "can_replay": can_replay,
+                "reason": "the ledger is empty, so there is nothing this build could fail to replay"}
+    if can_replay:
+        return {"ok": True, "lines": lines, "can_replay": True,
+                "reason": "this build replays the ledger (%d call(s) found in its own source)" % occurrences}
+    held = ("it holds %d line(s)" % lines) if not read_error else ("it could not be read (%s)" % read_error)
+    message = (
+        "the erasure ledger at %s cannot be honoured by this build: %s, and this build's own "
+        "source contains no call to the ledger replay, so every member erased since the ledger "
+        "existed would come back and this boot would look normal. REFUSING TO START. Serve a "
+        "build that replays the ledger (the replay is on main from bfd735e6 onward), or restore "
+        "the ledger file from backup. Do not delete the file: deleting it does not undo the "
+        "erasures, it only removes the record that makes a restore re-erase them."
+        % (path, held)
+    )
+    return {"ok": False, "lines": lines, "can_replay": False, "reason": message, "message": message}
+
+
 @asynccontextmanager
 async def _app_lifespan(_application):
     """Run startup gates before advertising readiness, then flush on shutdown.
@@ -645,6 +729,17 @@ async def _app_lifespan(_application):
     boot snapshot therefore runs as a background task, started after the port
     is open (2026-12-15: two deploys showed visitors a 502 error page).
     """
+    # Before anything else: a build that cannot replay the ledger must not serve one that has
+    # lines. Raised rather than logged, because a process that serves anyway resurrects the
+    # members the file exists to keep erased, and no health check would ever say so.
+    _ledger_guard = _erasure_ledger_boot_guard()
+    if not _ledger_guard["ok"]:
+        print("[ERASURE-LEDGER] REFUSING TO START: %s" % _ledger_guard["message"],
+              file=sys.stderr, flush=True)
+        _application.state.ready = False
+        OBS.set_ready(False)
+        raise RuntimeError(_ledger_guard["message"])
+    print("[ERASURE-LEDGER] boot guard: %s" % _ledger_guard["reason"], file=sys.stderr, flush=True)
     install_review_log_filters()
     # One line so an operator (or the backup agent) can see where the staff
     # duplicate-pair decisions are stored, and whether the backup writer covers
@@ -659,6 +754,19 @@ async def _app_lifespan(_application):
         pass
     _application.state.ready = False
     OBS.set_ready(False)
+    # The lookup index is derived from the member list, so a store that came back with
+    # a duplicate id or a row the index cannot serve is worth saying out loud. It is
+    # said here as a warning and nothing else: a readiness assertion that can refuse
+    # the boot turns a slow deploy into a dead box, and the index rebuilds itself on
+    # the next lookup anyway. The suites assert the same function, where a failure is
+    # a red test rather than a site that never comes up.
+    try:
+        _index_problems = user_index_problems()
+        if _index_problems:
+            print("[USERS] lookup index disagrees with the member list: %s"
+                  % "; ".join(_index_problems[:3]), file=sys.stderr)
+    except Exception as _exc:  # a diagnostic must never be the reason a box stays down
+        print("[USERS] index check skipped: %r" % (_exc,), file=sys.stderr)
     await _startup_publisher()
     # Rows a mutation recorded while the primary log was failing survive in the gap
     # file; folding them here is the only moment they land without somebody opening a
@@ -680,12 +788,36 @@ async def _app_lifespan(_application):
         # stdout on a redirected or piped descriptor is block-buffered, so an operator grepping
         # the boot log can see nothing at all and read that silence as "nothing to replay".
         # entries=0 is printed like any other count: a zero is a fact, an absence is not.
-        print("[ERASURE-LEDGER] %s (entries=%d replayed=%d absent=%d conflicts=%d failed=%d)"
-              % (ERASURE_LEDGER.describe()["path"], _replay["ledger_entries"], len(_replay["replayed"]),
+        print("[ERASURE-LEDGER] %s (entries=%d unreadable=%d replayed=%d absent=%d conflicts=%d failed=%d)"
+              % (ERASURE_LEDGER.describe()["path"], _replay["ledger_entries"],
+                 ERASURE_LEDGER.unreadable_lines(), len(_replay["replayed"]),
                  len(_replay["skipped_absent"]), len(_replay["conflicts"]), len(_replay["failed"])),
               file=sys.stderr, flush=True)
     except Exception as _exc:
-        print("[ERASURE-LEDGER] boot replay skipped: %r" % (_exc,), file=sys.stderr)
+        # THIS OVERTURNS AN EARLIER DECISION, DELIBERATELY, AND HERE IS WHAT CHANGED IT.
+        #
+        # It used to serve and print one line: refusing to start would take the whole site down to
+        # protect one erasure. That argument held while the only failure anyone had seen was a
+        # single entry failing, which the replay collects into its own `failed` list and the retry
+        # machinery drains. A raise is a different animal: the replay STOPPED, the entries after
+        # the raise were never attempted, and nothing says which ones those were.
+        #
+        # Measured before deciding (2026-12-25): with two ledger lines and a raise on the second,
+        # the first entry applied, the second did not, and the app served - health 200, ready true.
+        # Some members erased, some not, and the only record is a line in a log that pm2 shows as
+        # green. That is the state this now refuses.
+        #
+        # A replay that COMPLETED with failures still serves: those failures are named, counted,
+        # retried and escalated, so the state is known and the site is up. A raise leaves an
+        # unknown remainder, and an unknown remainder is what must not be served.
+        print("[ERASURE-LEDGER] REFUSING TO START: the boot replay raised %r. Entries before the "
+              "raise may already have been replayed and the ones after it were never attempted, so "
+              "this process would serve a ledger it only half honoured. Fix the ledger or the store "
+              "the replay stopped on, then start again. Ledger: %s"
+              % (_exc, ERASURE_LEDGER.ledger_path()), file=sys.stderr, flush=True)
+        _application.state.ready = False
+        OBS.set_ready(False)
+        raise
     _application.state.ready = True
     OBS.set_ready(True)
     snapshot_task = asyncio.create_task(_startup_backup39())
@@ -4040,7 +4172,64 @@ app.add_middleware(
 )
 
 # In-memory DB (real lo Postgres)
-DB_USERS = []
+class _TrackedUsers(list):
+    """DB_USERS, but it reports its own changes.
+
+    _USERS_ID_MAP is a derived index over this list. It was rebuilt by hand at
+    fourteen call sites, so every path that changed the list without one of them left
+    the index pointing at a record that no longer existed: a member erased or replaced
+    kept resolving through _find_user, and a suite that rebuilds the list between cases
+    read the previous case's member. A mutation the list cannot see is a mutation the
+    index cannot follow, so the list reports its own and the index rebuilds on the next
+    lookup. Nothing else about it changes: it is still a plain list of dicts.
+    """
+
+    __slots__ = ()
+
+    def _bump(self):
+        global _USERS_VERSION
+        _USERS_VERSION += 1
+
+    def append(self, item):
+        super().append(item); self._bump()
+
+    def extend(self, items):
+        super().extend(items); self._bump()
+
+    def insert(self, index, item):
+        super().insert(index, item); self._bump()
+
+    def remove(self, item):
+        super().remove(item); self._bump()
+
+    def pop(self, *args):
+        out = super().pop(*args); self._bump(); return out
+
+    def clear(self):
+        super().clear(); self._bump()
+
+    def sort(self, *args, **kwargs):
+        super().sort(*args, **kwargs); self._bump()
+
+    def reverse(self):
+        super().reverse(); self._bump()
+
+    def __setitem__(self, key, value):
+        super().__setitem__(key, value); self._bump()
+
+    def __delitem__(self, key):
+        super().__delitem__(key); self._bump()
+
+    def __iadd__(self, other):
+        out = super().__iadd__(other); self._bump(); return out
+
+    def __imul__(self, other):
+        out = super().__imul__(other); self._bump(); return out
+
+
+_USERS_VERSION = 0          # bumped by every change to DB_USERS
+_USERS_INDEX_VERSION = -1   # the version _USERS_ID_MAP was built from; -1 = never built
+DB_USERS = _TrackedUsers()
 DB_INTERESTS = []
 DB_VIEWS = []          # {"tsap_id": who got viewed, "viewer_id": who viewed, "at": iso}
 DB_SAVES = []          # shortlist: {"tsap_id": owner, "saved_id": saved profile, "at": iso}
@@ -4063,7 +4252,12 @@ def _persist_core_state():
         if saved:
             try:
                 IDENTITY_REPO.sync_from_users(DB_USERS, token_version_fn=token_version)
-                ESQL.sync_interests_and_blocks(DB_INTERESTS, DB_BLOCKS)
+                ESQL.sync_interests_and_blocks(
+                    DB_INTERESTS, DB_BLOCKS,
+                    erased_ids={str(u.get("tsap_id") or "").strip().upper()
+                                for u in DB_USERS
+                                if isinstance(u, dict)
+                                and str(u.get("erasure_state") or "") == ERASURE.STATE_ERASED})
                 ESQL.sync_payment_orders(DB_PAYMENTS)
                 ESQL.rebuild_search_projection(DB_USERS, ECOSYSTEM3.parse_salary_bounds_inr)
                 # The public status page reads a snapshot; a rebuild is the moment its
@@ -4155,6 +4349,431 @@ def _retention_cycle(years: Optional[int] = None) -> dict:
         _reindex_users()
     return result
 # ── DPDP erasure sweep ───────────────────────────────────────────────────────
+def _erasure_store_step(name: str, tid: str, phone: str = "") -> Any:
+    """One cross-store erasure step, by name.
+
+    The name is what a durable row records when the step raised, so the erasure and
+    the retry must reach the same call under the same name; anything that is not a
+    known step is a bug in the caller, not a store that is down.
+    """
+    if name == "ecosystem":
+        return ECOSYSTEM3.erase_member_records(tid)
+    if name == "enterprise_sql":
+        return ESQL.erase_member_artifacts(tid, phone)
+    if name == "identity_sql":
+        return IDENTITY_REPO.erase_member_rows(tid, phone)
+    if name == "spotlight":
+        return spotlight.erase_member(tid)
+    if name == "referral_payouts":
+        return REFERRAL.erase_member(tid)
+    if name == "stories":
+        return A11.erase_member_stories(tid)
+    if name == "contact_reveal":
+        contact_reveal.invalidate_member(tid)
+        return {"invalidated": True}
+    if name == "erasure_ledger":
+        # The retry writes the line the first attempt could not. erased_at comes from the row, so
+        # a retried line names the same moment as the erasure it belongs to.
+        row = _find_user(tid) or {}
+        if not ERASURE_LEDGER.record(tid, str(row.get("erased_at") or ""),
+                                     str(row.get("erasure_requested_at") or ""), source="retry"):
+            raise RuntimeError("the erasure ledger is still unwritable")
+        return {"recorded": True}
+    if name == "search_projection":
+        # Rebuilding the projection is what takes an erased id out of search, so the retry
+        # for this step is the rebuild itself, followed by the same check that put it here.
+        ESQL.rebuild_search_projection(DB_USERS, ECOSYSTEM3.parse_salary_bounds_inr)
+        if ESQL.projection_has_member(tid):
+            raise RuntimeError("still in the search projection after a rebuild")
+        return {"removed": True}
+    raise KeyError("unknown erasure store: %s" % (name,))
+
+
+# ── Erasure read-back: is the person still in the store, or could we not look ──
+# Three answers, never two. Absent means the store was read and the person is not in it;
+# present means the store was read and they are still there; unreachable means the store could
+# not be read at all. Unreachable is NOT absent: a verifier that answers "gone" for a store it
+# could not open rebuilds, one layer up, the same lie the staff surface exists to undo.
+#
+# The readers open the store files themselves instead of going through the stores' own loaders.
+# ecosystem3._ensure_loaded, spotlight._load_spotlights, referral.load_state and advanced11._load
+# each turn "cannot read this" into "there are no rows", which is exactly the collapse this
+# verifier is for. A loader may do that for the app; the verifier may not.
+_ERASURE_READBACK_STORES = ("identity_sql", "enterprise_sql", "ecosystem",
+                            "spotlight", "referral_payouts", "stories")
+
+
+def _readback_json(path: str) -> Any:
+    """A store file's parsed content. Missing is empty; present but unreadable raises."""
+    if not os.path.exists(path):
+        return None
+    with open(path, "r", encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def _readback_rows(rows: Any) -> List[Dict[str, Any]]:
+    return [row for row in (rows or []) if isinstance(row, dict)]
+
+
+def _readback_identity_sql(tid: str, phone: str = "") -> List[str]:
+    """identity_sql: the row stays so the id joins; the person must not."""
+    conn = IDENTITY_REPO._connect()
+    try:
+        row = conn.execute(
+            "SELECT normalized_phone, email, full_name FROM identity_members WHERE tsap_id = ?",
+            (tid,)).fetchone()
+        credential = conn.execute(
+            "SELECT password_hash FROM identity_credentials WHERE tsap_id = ?", (tid,)).fetchone()
+        live_sessions = int(conn.execute(
+            "SELECT COUNT(*) FROM member_sessions WHERE tsap_id = ? AND revoked_at IS NULL",
+            (tid,)).fetchone()[0] or 0)
+        otp = 0
+        norm = IDENTITY_REPO.normalize_phone(phone)
+        if norm:
+            phone_hash = hashlib.sha256(norm.encode("utf-8")).hexdigest()
+            otp = int(conn.execute(
+                "SELECT COUNT(*) FROM otp_challenges WHERE phone_hash = ?",
+                (phone_hash,)).fetchone()[0] or 0)
+    finally:
+        conn.close()
+    held = []
+    if row is not None and (str(row["normalized_phone"] or "").strip()
+                            or str(row["email"] or "").strip()
+                            or str(row["full_name"] or "").strip()):
+        held.append("the mirror row still names the person")
+    if credential is not None and str(credential["password_hash"] or "").strip():
+        held.append("the password hash is still set")
+    if live_sessions:
+        held.append("%d live session row(s)" % live_sessions)
+    if otp:
+        held.append("%d phone-keyed OTP challenge(s)" % otp)
+    return held
+
+
+def _readback_enterprise_sql(tid: str, phone: str = "") -> List[str]:
+    """enterprise_sql: the four row sets the erase deletes, in the same sqlite file."""
+    ESQL.ensure_enterprise_schema()
+    norm = IDENTITY_REPO.normalize_phone(phone)
+    phone_hash = hashlib.sha256(norm.encode("utf-8")).hexdigest() if norm else ""
+    conn = IDENTITY_REPO._connect()
+    try:
+        if phone_hash:
+            idem = int(conn.execute(
+                "SELECT COUNT(*) FROM registration_idempotency WHERE tsap_id = ? OR phone_hash = ?",
+                (tid, phone_hash)).fetchone()[0] or 0)
+        else:
+            idem = int(conn.execute(
+                "SELECT COUNT(*) FROM registration_idempotency WHERE tsap_id = ?",
+                (tid,)).fetchone()[0] or 0)
+        quarantine = int(conn.execute(
+            "SELECT COUNT(*) FROM media_quarantine WHERE tsap_id = ?", (tid,)).fetchone()[0] or 0)
+        outbox = int(conn.execute(
+            "SELECT COUNT(*) FROM notification_outbox WHERE recipient_id = ?",
+            (tid,)).fetchone()[0] or 0)
+        grants = int(conn.execute(
+            "SELECT COUNT(*) FROM sql_contact_grants WHERE owner_id = ? OR viewer_id = ?",
+            (tid, tid)).fetchone()[0] or 0)
+    finally:
+        conn.close()
+    held = []
+    if idem:
+        held.append("%d registration draft row(s)" % idem)
+    if quarantine:
+        held.append("%d media quarantine row(s)" % quarantine)
+    if outbox:
+        held.append("%d notification outbox row(s)" % outbox)
+    if grants:
+        held.append("%d contact grant row(s)" % grants)
+    return held
+
+
+def _readback_ecosystem_rows(state: Any, tid: str) -> List[str]:
+    """The ecosystem reasons, from one state dict: the file's or the one being served."""
+    state = state if isinstance(state, dict) else {}
+    held = []
+    mine = [row for row in _readback_rows(state.get("verification_records"))
+            if str(row.get("tsap_id") or "").upper() == tid]
+    if mine:
+        held.append("%d verification record(s)" % len(mine))
+    for row in _readback_rows(state.get("photo_access_grants")):
+        if (str(row.get("tsap_id") or row.get("owner_id") or "").upper() == tid
+                or str(row.get("viewer_id") or "").upper() == tid):
+            held.append("a photo access grant")
+            break
+    for key in ("family_invites", "family_collaborators", "family_suggestions", "family_activity"):
+        if any(str(row.get("owner_tsap_id") or "").upper() == tid
+               for row in _readback_rows(state.get(key))):
+            held.append("a %s row" % key)
+    for key, fields in (("support_tickets", ("member_name",)),
+                        ("moderation_appeals", ("member_name", "full_name", "name"))):
+        for row in _readback_rows(state.get(key)):
+            if str(row.get("tsap_id") or "").upper() != tid:
+                continue
+            if any(str(row.get(field) or "").strip() for field in fields):
+                held.append("a %s row that still prints the name" % key)
+                break
+    return held
+
+
+def _readback_ecosystem(tid: str, phone: str = "") -> List[str]:
+    """ecosystem: the file, plus the state this process is serving from."""
+    held = _readback_ecosystem_rows(_readback_json(ECOSYSTEM3._resolve_state_file()), tid)
+    for reason in _readback_ecosystem_rows(ECOSYSTEM3._STATE, tid):
+        if reason not in held:
+            held.append(reason)
+    return held
+
+
+def _readback_spotlight(tid: str, phone: str = "") -> List[str]:
+    """spotlight: a placement keeps the money fields and must lose every field about the person."""
+    personal = ("full_name", "gender", "age", "caste", "subcaste", "district", "education",
+                "job", "height", "headline", "pitch_text", "photo_url", "video_url",
+                "badge_text", "badge_text_te")
+    held = []
+    for row in _readback_rows(_readback_json(spotlight.SPOTLIGHT_FILE)):
+        if str(row.get("tsap_id") or "").upper() != tid:
+            continue
+        named = [field for field in personal if str(row.get(field) or "").strip()]
+        if named:
+            held.append("a spotlight placement still carries %s" % ", ".join(named[:3]))
+            break
+    return held
+
+
+def _readback_referral_payouts(tid: str, phone: str = "") -> List[str]:
+    """referral_payouts: the money stays, the payee's identity goes."""
+    loaded = _readback_json(REFERRAL.STATE_FILE)
+    rows = _readback_rows(loaded.get("payouts") if isinstance(loaded, dict) else None)
+    held = []
+    for row in rows + _readback_rows(REFERRAL.PAYOUTS):
+        if str(row.get("tsap_id") or "").upper() != tid:
+            continue
+        # The store's own rule, mirrored rather than re-decided here: money that moved keeps the
+        # payee's name because a completed payment is a financial record, and money that has not
+        # moved does not. So a name on a paid row is the intended end state and reads absent; a
+        # name on a pending row is the failure. The destination and the name-derived code always go.
+        moved = bool(str(row.get("utr") or "").strip()) or str(row.get("status") or "").strip().lower() in {
+            "paid", "completed", "processed", "settled"}
+        named = [field for field in ("code", "upi_id") if str(row.get(field) or "").strip()]
+        if row.get("bank"):
+            named.append("bank")
+        if str(row.get("name") or "").strip() and not moved:
+            named.append("name")
+        if named:
+            held.append("a payout row still carries %s" % ", ".join(named))
+            break
+    return held
+
+
+def _readback_stories(tid: str, phone: str = "") -> List[str]:
+    """stories: the rows are deleted, not blanked, so any row for this id is a failure."""
+    for row in _readback_rows(_readback_json(A11.STORIES_FILE)) + _readback_rows(A11.STORIES):
+        if str(row.get("tsap_id") or "").upper() == tid:
+            return ["a published story row"]
+    return []
+
+
+_ERASURE_READBACK_READERS = {
+    "identity_sql": _readback_identity_sql,
+    "enterprise_sql": _readback_enterprise_sql,
+    "ecosystem": _readback_ecosystem,
+    "spotlight": _readback_spotlight,
+    "referral_payouts": _readback_referral_payouts,
+    "stories": _readback_stories,
+}
+
+
+def _erasure_store_readback(name: str, tid: str, phone: str = "") -> Dict[str, Any]:
+    """Ask one store whether it still holds this person: absent, present or unreachable."""
+    reader = _ERASURE_READBACK_READERS.get(str(name))
+    if reader is None:
+        raise KeyError("no read-back for erasure store: %s" % (name,))
+    try:
+        held = [str(reason) for reason in (reader(tid, phone) or [])]
+    except Exception as exc:
+        # The store could not be read. That is not the same answer as an empty store, and it is
+        # never allowed to become one: the erasure stays unfinished with this reason attached.
+        return {"answer": "unreachable",
+                "detail": "%s could not be read: %s: %s"
+                          % (name, type(exc).__name__, str(exc)[:100])}
+    if held:
+        return {"answer": "present",
+                "detail": "%s still holds the person: %s" % (name, "; ".join(held))}
+    return {"answer": "absent", "detail": "%s was read and the person is not in it" % (name,)}
+
+
+_ERASURE_ESCALATION_ATTEMPTS = 3
+_ERASURE_ESCALATION_HOURS = 24
+
+
+def _erasure_note_attempt(user: dict, name: str, error: str = "", count: bool = True) -> dict:
+    """Record one failed attempt against a name, in ONE place for both lists.
+
+    The media queue and the failed-store list are retried by two functions but they are the
+    same question - has this been outstanding long enough to stop being a retry - so they
+    count in the same dict. A second counter would drift from this one.
+    """
+    stats = user.get("erasure_retry_stats")
+    if not isinstance(stats, dict):
+        stats = {}
+    entry = stats.get(name)
+    if not isinstance(entry, dict):
+        entry = {}
+    now = datetime.utcnow().replace(microsecond=0).isoformat()
+    if count:
+        entry["attempts"] = int(entry.get("attempts") or 0) + 1
+    else:
+        # The erase itself is attempt zero: it has not been retried yet, but what it saw is
+        # the first evidence, so the error is recorded even though nothing is counted.
+        entry.setdefault("attempts", 0)
+    entry.setdefault("first_failed_at", now)
+    entry["last_failed_at"] = now
+    if error:
+        entry["last_error"] = str(error)[:160]
+    stats[name] = entry
+    user["erasure_retry_stats"] = stats
+    return entry
+
+
+def _erasure_sync_retry_stats(user: dict) -> dict:
+    """Keep the counter in step with the two lists: seed what is outstanding, drop what cleared.
+
+    A name that is no longer outstanding loses its history, because the history is about an
+    erasure that is not finished. Keeping it would make a recovered store look like residue.
+    """
+    stats = user.get("erasure_retry_stats")
+    stats = stats if isinstance(stats, dict) else {}
+    names = [str(n) for n in (user.get("erasure_failed_stores") or []) if str(n).strip()]
+    names += [str(n) for n in (user.get("erasure_media_cleanup") or []) if str(n).strip()]
+    now = datetime.utcnow().replace(microsecond=0).isoformat()
+    for name in names:
+        entry = stats.get(name)
+        if not isinstance(entry, dict):
+            entry = {}
+        entry.setdefault("first_failed_at", now)
+        entry.setdefault("attempts", 0)
+        stats[name] = entry
+    for name in list(stats):
+        if name not in names:
+            stats.pop(name, None)
+    if stats:
+        user["erasure_retry_stats"] = stats
+    else:
+        user.pop("erasure_retry_stats", None)
+        user.pop("erasure_escalated_at", None)
+    return stats
+
+
+def _erasure_escalations(user: dict) -> list:
+    """Names that have failed enough times, or for long enough, to be residue rather than a retry."""
+    stats = user.get("erasure_retry_stats")
+    if not isinstance(stats, dict):
+        return []
+    now = datetime.utcnow()
+    out = []
+    for name, entry in stats.items():
+        if not isinstance(entry, dict):
+            continue
+        attempts = int(entry.get("attempts") or 0)
+        first = str(entry.get("first_failed_at") or "")
+        try:
+            hours = (now - datetime.fromisoformat(first)).total_seconds() / 3600.0
+        except (TypeError, ValueError):
+            hours = 0.0
+        if attempts >= _ERASURE_ESCALATION_ATTEMPTS or hours >= _ERASURE_ESCALATION_HOURS:
+            out.append({"name": name, "attempts": attempts, "first_failed_at": first,
+                        "last_error": str(entry.get("last_error") or "")})
+    out.sort(key=lambda row: (-row["attempts"], row["name"]))
+    return out
+
+
+def _erasure_escalate_if_due(user: dict, tid: str) -> dict:
+    """One alert per erasure, written once, when a name has been outstanding too long.
+
+    Written once rather than every hour: the escalation log is a record that somebody should
+    have looked, and repeating it every cycle turns it into noise nobody reads. The row keeps
+    erasure_escalated_at so the queue can show it, and the count keeps climbing on the row.
+    """
+    escalations = _erasure_escalations(user)
+    if not escalations:
+        return {"raised": False, "names": []}
+    names = [row["name"] for row in escalations]
+    already = str(user.get("erasure_escalated_at") or "")
+    if already:
+        return {"raised": False, "names": names, "raised_at": already}
+    at = datetime.utcnow().replace(microsecond=0).isoformat()
+    user["erasure_escalated_at"] = at
+    ERASURE.write_escalation({"tsap_id": tid, "at": at, "outstanding": escalations})
+    print("[ERASURE] ESCALATION %s: %d step(s) outstanding past the threshold: %s"
+          % (tid, len(escalations), ", ".join(names)))
+    return {"raised": True, "names": names, "raised_at": at}
+
+
+def _retry_erasure_failed_stores() -> list:
+    """Retry the cross-store steps an erasure could not finish, without the member.
+
+    The profile row is already blanked and the ledger line already names the account,
+    so the row carries nothing but the account id and the names of the steps that
+    raised. Every step is idempotent against a partial success: a store that now
+    answers is dropped from the list, one that raises again stays on it, and the list
+    leaves the row only when it is empty. The phone-keyed OTP challenge rows are the
+    one thing this retry cannot reach - the row has no phone left to name them with,
+    and an erasure must not keep one - so those expire on their own schedule.
+    """
+    results = []
+    for user in DB_USERS:
+        if not isinstance(user, dict):
+            continue
+        names = user.get("erasure_failed_stores")
+        if not isinstance(names, list) or not names:
+            continue
+        tid = str(user.get("tsap_id") or "").strip().upper()
+        if not tid:
+            continue
+        phone = str(user.get("phone") or "")
+        old_names = list(names)
+        done, remaining, last_errors = [], [], {}
+        for name in names:
+            try:
+                _erasure_store_step(str(name), tid, phone)
+            except Exception as exc:
+                remaining.append(str(name))
+                last_errors[str(name)] = "%s: %s" % (type(exc).__name__, str(exc)[:120])
+                print("[ERASURE] retry %s for %s: %s" % (name, tid, str(exc)[:120]))
+                continue
+            # A step that did not raise is not a store that is empty: it can return without
+            # removing anything. So the retry asks the store, and only an absent answer drops
+            # the name. Unreachable keeps it too - the retry has no more right than the erase
+            # to call a store it could not read a store the person is gone from.
+            if str(name) in _ERASURE_READBACK_READERS:
+                verdict = _erasure_store_readback(str(name), tid, phone)
+                if verdict["answer"] == "absent":
+                    done.append(str(name))
+                    continue
+                remaining.append(str(name))
+                last_errors[str(name)] = str(verdict["detail"])
+                print("[ERASURE] retry %s for %s: %s" % (name, tid, str(verdict["detail"])[:120]))
+                continue
+            done.append(str(name))
+        if remaining:
+            user["erasure_failed_stores"] = sorted(set(remaining))
+            for name in sorted(set(remaining)):
+                _erasure_note_attempt(user, str(name), last_errors.get(name, ""))
+        else:
+            user.pop("erasure_failed_stores", None)
+        _erasure_sync_retry_stats(user)
+        raised = _erasure_escalate_if_due(user, tid)
+        if not _persist_core_state():
+            user["erasure_failed_stores"] = old_names
+            results.append({"tsap_id": tid, "state": "list_save_failed", "retried": done})
+            continue
+        results.append({"tsap_id": tid,
+                        "state": "stores_pending" if remaining else "stores_complete",
+                        "retried": done, "remaining": sorted(set(remaining)),
+                        "escalated": bool(raised.get("raised"))})
+    return results
+
+
 def _retry_erasure_media_cleanup() -> list:
     """Retry media unlinks queued by a completed profile blanking pass.
 
@@ -4175,14 +4794,24 @@ def _retry_erasure_media_cleanup() -> list:
         if not tid:
             continue
         old_names = list(names)
-        retry_names = {os.path.basename(str(name)) for name in names if str(name).strip()}
+        # A name that cannot name a file is not a file that is gone. An empty name or one
+        # carrying a NUL can never be examined, so dropping it as complete is how a corrupted
+        # queue empties itself in silence. It stays on the queue and is reported instead, and
+        # it is the residue the escalation in todo-01MAF64GQJZG9Y9WJGZMGPDZRD is about.
+        retry_names, unexaminable = set(), set()
+        for name in names:
+            base = os.path.basename(str(name))
+            if not base or "\x00" in base:
+                unexaminable.add(str(name))
+                continue
+            retry_names.add(base)
         files = ERASURE.media_files_for(tid, media)
         for name in retry_names:
             for directory in media.values():
                 candidate = os.path.join(directory, name)
                 if os.path.isfile(candidate) and candidate not in files:
                     files.append(candidate)
-        remaining = set()
+        remaining = set(unexaminable)
         removed = 0
         for path in files:
             if not os.path.isfile(path):
@@ -4194,15 +4823,21 @@ def _retry_erasure_media_cleanup() -> list:
                 remaining.add(os.path.basename(path))
         if remaining:
             user["erasure_media_cleanup"] = sorted(remaining)
+            for name in sorted(remaining):
+                _erasure_note_attempt(user, str(name), "still on disk")
         else:
             user.pop("erasure_media_cleanup", None)
+        _erasure_sync_retry_stats(user)
+        raised = _erasure_escalate_if_due(user, tid)
         if not _persist_core_state():
             user["erasure_media_cleanup"] = old_names
             results.append({"tsap_id": tid, "state": "queue_save_failed", "removed": removed})
             continue
         results.append({"tsap_id": tid,
                         "state": "cleanup_pending" if remaining else "cleanup_complete",
-                        "removed": removed, "remaining": len(remaining)})
+                        "removed": removed, "remaining": len(remaining),
+                        "unexaminable": len(unexaminable),
+                        "escalated": bool(raised.get("raised"))})
     return results
 
 
@@ -4228,6 +4863,27 @@ def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
         return {"tsap_id": tid, "state": "missing"}
     phone = str(user.get("phone") or "")
     stores: Dict[str, Any] = {}
+    failed_stores: List[str] = []
+
+    # 0. Every session ends here, first, and outside every try. The token version is
+    #    the only thing that decides whether a signed token still authenticates; the
+    #    identity store's session registry is not consulted per request, and the delete
+    #    route's revoke happened up to a grace window earlier. Ended inside step 6, a
+    #    failing identity store left a token working against a blanked row while the
+    #    erasure reported itself done, and a restore that replays the ledger brought a
+    #    pre-deletion snapshot back with the version it had. A failure here stops before
+    #    anything is touched: the member keeps an account that still works, and the
+    #    cycle records the error instead of a success.
+    revoke_all_tokens(tid)
+    stores["sessions"] = {"ended": True, "token_version": token_version(tid)}
+
+    def _step(name: str) -> None:
+        """Run one cross-store step and remember its name if it raised."""
+        try:
+            stores[name] = _erasure_store_step(name, tid, phone)
+        except Exception as exc:
+            stores[name] = {"error": str(exc)[:120]}
+            failed_stores.append(name)
 
     # 1. Interest rows keep their record and lose the person.
     stores["interests"] = ERASURE.blank_interests(DB_INTERESTS, tid)
@@ -4301,39 +4957,22 @@ def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
 
 
     # 4. Verification documents, family rows, names printed on tickets/appeals.
-    try:
-        stores["ecosystem"] = ECOSYSTEM3.erase_member_records(tid)
-    except Exception as exc:
-        stores["ecosystem"] = {"error": str(exc)[:120]}
+    _step("ecosystem")
 
     # 5. Registration draft payload, media quarantine rows, outbox, contact grants.
-    try:
-        stores["enterprise_sql"] = ESQL.erase_member_artifacts(tid, phone)
-    except Exception as exc:
-        stores["enterprise_sql"] = {"error": str(exc)[:120]}
+    _step("enterprise_sql")
 
-    # 6. Identity mirror, sessions and phone-keyed OTP challenges.
-    try:
-        stores["identity_sql"] = IDENTITY_REPO.erase_member_rows(tid, phone)
-    except Exception as exc:
-        stores["identity_sql"] = {"error": str(exc)[:120]}
+    # 6. Identity mirror and phone-keyed OTP challenges. The sessions have already
+    #    ended above; this step is the mirror, the credential and the challenge rows.
+    _step("identity_sql")
 
     # 6b. Copies of the profile kept for publication or money: a paid spotlight
     #     placement, a referral payout request, a published success story. None of
     #     them is the profile store, so erasing the row alone would leave the
     #     person readable from these files.
-    try:
-        stores["spotlight"] = spotlight.erase_member(tid)
-    except Exception as exc:
-        stores["spotlight"] = {"error": str(exc)[:120]}
-    try:
-        stores["referral_payouts"] = REFERRAL.erase_member(tid)
-    except Exception as exc:
-        stores["referral_payouts"] = {"error": str(exc)[:120]}
-    try:
-        stores["stories"] = A11.erase_member_stories(tid)
-    except Exception as exc:
-        stores["stories"] = {"error": str(exc)[:120]}
+    _step("spotlight")
+    _step("referral_payouts")
+    _step("stories")
 
     # 7. The phone-keyed in-memory login state.
     stores["login_state"] = {
@@ -4344,11 +4983,15 @@ def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
     VERIFIED_PHONE_AT.pop(phone, None)
 
     # 8. Outstanding single-use contact tokens.
-    try:
-        contact_reveal.invalidate_member(tid)
-        stores["contact_reveal"] = {"invalidated": True}
-    except Exception as exc:
-        stores["contact_reveal"] = {"error": str(exc)[:120]}
+    _step("contact_reveal")
+
+    # The names of the steps that raised are the durable record of what is still
+    # outstanding. They go on the row before the save below, so the hourly retry can
+    # finish them without the member and without the phone.
+    if failed_stores:
+        user["erasure_failed_stores"] = sorted(set(failed_stores))
+    else:
+        user.pop("erasure_failed_stores", None)
 
     # 9. The phone-keyed login state and the interest notes are part of the same
     #    core snapshot, so they only leave the file on a save. Persist again after
@@ -4370,12 +5013,90 @@ def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
         "saved": core_saved, "media_queue_previously_durable": bool(queued_names),
     }
 
+    # The save above cannot promise the derived stores followed it: _persist_core_state wraps
+    # the identity sync and the search-projection rebuild in a bare except and still returns the
+    # snapshot's result. For an erasure the consequence that matters is the one a stranger can
+    # see - the member still in the projection search reads - so the erase asks the projection
+    # for its own id rather than trusting the save, and names it as outstanding if it is there.
+    # THIS IS THE ERASE'S CHECK, NOT THE PROJECTION'S FIX: every other mutation that calls
+    # _persist_core_state still reads True and believes the derived stores agree with it.
+    if core_saved:
+        try:
+            still_indexed = ESQL.projection_has_member(tid)
+            index_error = "still in the search projection after the erase" if still_indexed else ""
+        except Exception as exc:
+            still_indexed, index_error = True, "projection could not be read: %s" % str(exc)[:100]
+        if still_indexed:
+            stores["search_projection"] = {"error": index_error}
+            if "search_projection" not in failed_stores:
+                failed_stores.append("search_projection")
+            user["erasure_failed_stores"] = sorted(set(failed_stores))
+            # The list has to survive the process, or the retry only exists in this one.
+            stores["search_projection"]["list_saved"] = bool(_persist_core_state())
+        else:
+            stores["search_projection"] = {"removed": True}
+
+    # 10. Read back, store by store, whether the person is still there. The steps above report
+    #     what they did; this reports what the store says afterwards, which is the only claim an
+    #     erasure can be held to. Three answers, and unreachable is not absent: a store that could
+    #     not be read leaves the erasure unfinished with its own reason instead of being counted
+    #     as a store the person is gone from. The projection check above is the model; the six
+    #     stores that hold a person are the scope.
+    readback: Dict[str, Any] = {}
+    for readback_name in _ERASURE_READBACK_STORES:
+        readback[readback_name] = _erasure_store_readback(readback_name, tid, phone)
+    stores["readback"] = readback
+    outstanding_readback = [name for name in _ERASURE_READBACK_STORES
+                            if readback[name]["answer"] != "absent"]
+    for readback_name in outstanding_readback:
+        if isinstance(stores.get(readback_name), dict):
+            stores[readback_name]["readback"] = readback[readback_name]["answer"]
+            stores[readback_name]["readback_detail"] = readback[readback_name]["detail"]
+        if readback_name not in failed_stores:
+            failed_stores.append(readback_name)
+    if outstanding_readback:
+        user["erasure_failed_stores"] = sorted(set(failed_stores))
+        # The list has to survive the process, or the retry only exists in this one.
+        stores["readback_saved"] = bool(_persist_core_state())
+
+    # The durable half was written before the row changed. If that write failed, try once more
+    # now, before the state is decided: an erasure with no ledger line is the gap a restore walks
+    # through. Moved here from after the audit lines because the state has to see the answer.
+    if not ledger_recorded:
+        ledger_recorded = ERASURE_LEDGER.record(tid, erased_at, user.get("erasure_requested_at", ""),
+                                                source=source)
+        stores["ledger"]["recorded_after_the_work"] = bool(ledger_recorded)
+    if not ledger_recorded:
+        # The line is the only thing that makes this erasure survive a restore, and the only
+        # thing that could remember a failure to write it is the line itself. So the failure goes
+        # on the row with the other outstanding work and the hourly retry writes it, rather than
+        # the erase reporting a permanence it does not have and a later restore bringing the
+        # member back for good.
+        if "erasure_ledger" not in failed_stores:
+            failed_stores.append("erasure_ledger")
+        user["erasure_failed_stores"] = sorted(set(failed_stores))
+        stores["ledger"]["outstanding"] = True
+        stores["ledger"]["retry_list_saved"] = bool(_persist_core_state())
+
+    # A store that raised is not an erasure that finished. It is not a failure the
+    # member is told about either: the row is blanked and the person is gone from
+    # everything this process holds. It is work still outstanding, named on the row
+    # and retried without them, and the state says so rather than claiming "erased".
+    # Start the clock on anything this erase left outstanding, so the first retry is measured
+    # from the moment the erasure did not finish rather than from whenever it happened to run.
+    for name in failed_stores:
+        _erasure_note_attempt(user, str(name), str((stores.get(name) or {}).get("error") or ""),
+                              count=False)
+    _erasure_sync_retry_stats(user)
+    _erasure_escalate_if_due(user, tid)
+
     cleanup_state = "core_save_failed" if not core_saved else (
-        "media_cleanup_pending" if failed else "erased"
+        "erased_partial" if failed_stores else ("media_cleanup_pending" if failed else "erased")
     )
     record = {"event": "account_erasure_cleanup_pending" if cleanup_state != "erased" else "account_erased", "tsap_id": tid,
               "at": datetime.utcnow().replace(microsecond=0).isoformat(),
-              "created_at": user.get("created_at", ""), "source": source, "stores": stores}
+              "created_at": user.get("created_at", ""), "source": source, "stores": stores,
+              "failed_stores": sorted(set(failed_stores))}
     # A payout still pending when the account is erased has no owner to pay and no
     # name to pay; the audit line says so rather than leaving it to be discovered.
     try:
@@ -4395,19 +5116,30 @@ def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
         details={"source": source, "media_cleanup_pending": len(failed),
                  "core_save_failed": not core_saved},
     )
-    # The durable half was written before the row changed. If that write failed, try once
-    # more now: an erasure with no ledger line is the gap a restore walks through.
-    if not ledger_recorded:
-        ledger_recorded = ERASURE_LEDGER.record(tid, record["at"], user.get("erasure_requested_at", ""),
-                                                source=source)
-        stores["ledger"]["recorded_after_the_work"] = bool(ledger_recorded)
     return {"tsap_id": tid, "state": cleanup_state, "stores": stores,
+            "failed_stores": sorted(set(failed_stores)),
             "ledger_recorded": bool(ledger_recorded)}
 
 
 def _erasure_cycle(now=None) -> dict:
     """Run every erasure whose stated date has arrived."""
-    media_retries = _retry_erasure_media_cleanup()
+    # Both retries run before the due accounts so a queued unlink or a failed store is drained
+    # first, and neither may stop the erasures. One bad queue entry used to raise out of the
+    # whole cycle, so a member whose stated date had arrived was not erased at all and the
+    # hourly wrapper swallowed the reason into a single print. A failure here is reported in
+    # this return value beside the retry results, where an operator can see it.
+    media_retries, media_retry_error = [], ""
+    try:
+        media_retries = _retry_erasure_media_cleanup()
+    except Exception as exc:
+        media_retry_error = "%s: %s" % (type(exc).__name__, str(exc)[:160])
+        print("[ERASURE] media retry failed, the due erasures still run: %s" % media_retry_error)
+    store_retries, store_retry_error = [], ""
+    try:
+        store_retries = _retry_erasure_failed_stores()
+    except Exception as exc:
+        store_retry_error = "%s: %s" % (type(exc).__name__, str(exc)[:160])
+        print("[ERASURE] failed-store retry failed, the due erasures still run: %s" % store_retry_error)
     # A snapshot that failed after an erasure still holds the phone in the OTP and
     # verified-phone tables. Any later save would persist the removal, so the cycle asks once
     # per run rather than leaving it to a restart that may not come.
@@ -4422,7 +5154,175 @@ def _erasure_cycle(now=None) -> dict:
         except Exception as exc:
             print("[ERASURE] %s failed: %s" % (tid, str(exc)[:160]))
             results.append({"tsap_id": tid, "state": "error", "error": str(exc)[:160]})
-    return {"due": len(due), "results": results, "media_cleanup_retries": media_retries}
+    return {"due": len(due), "results": results, "media_cleanup_retries": media_retries,
+            "failed_store_retries": store_retries,
+            "media_retry_error": media_retry_error, "store_retry_error": store_retry_error}
+
+
+
+def _erasure_outstanding(user: dict) -> dict:
+    """What this account still owes an erasure, from the two lists the erase writes."""
+    stores = [str(name) for name in (user.get("erasure_failed_stores") or []) if str(name).strip()]
+    media = [str(name) for name in (user.get("erasure_media_cleanup") or []) if str(name).strip()]
+    # A name that cannot name a file can never be unlinked, so it is the residue a retry will
+    # not clear. It is separated here rather than left inside "media" for that reason.
+    unexaminable = [name for name in media
+                    if not os.path.basename(name) or "\x00" in os.path.basename(name)]
+    return {"stores": stores, "media": media, "unexaminable": unexaminable,
+            "total": len(stores) + len(media)}
+
+
+def _erasure_state_of(user: dict) -> str:
+    """One word for the queue. Nothing here is stored: it is read from the row's own fields."""
+    if ERASURE.is_pending(user):
+        return "pending"
+    if not ERASURE.is_erased(user):
+        return "not_requested"
+    return "erased_partial" if _erasure_outstanding(user)["total"] else "erased"
+
+
+def _erasure_queue_row(user: dict) -> dict:
+    tid = str(user.get("tsap_id") or "").strip().upper()
+    outstanding = _erasure_outstanding(user)
+    line = ERASURE_LEDGER.line_for(tid)
+    state = _erasure_state_of(user)
+    return {"tsap_id": tid, "state": state,
+            "requested_at": str(user.get("erasure_requested_at") or ""),
+            "due_at": str(user.get("erasure_due_at") or ""),
+            "erased_at": str(user.get("erased_at") or ""),
+            "outstanding": outstanding,
+            "ledger_line": bool(line),
+            # Complete means all three at once: the row is blanked, nothing is outstanding, and
+            # the ledger line that makes it survive a restore exists.
+            "complete": bool(state == "erased" and line and not outstanding["total"]),
+            "escalated": bool(user.get("erasure_escalated_at")),
+            "token_version": token_version(tid)}
+
+
+def _erasure_attempt_entries(user: dict) -> list:
+    """One row per outstanding name: how many attempts, when it started, what it last said.
+
+    This is the field that turns "pending" into "pending for eleven hours over four attempts",
+    which is the difference between a slow retry and a residue somebody has to clear.
+    """
+    stats = user.get("erasure_retry_stats")
+    if not isinstance(stats, dict):
+        return []
+    entries = []
+    for name, entry in stats.items():
+        if not isinstance(entry, dict):
+            continue
+        entries.append({"name": name,
+                        "attempts": int(entry.get("attempts") or 0),
+                        "first_failed_at": str(entry.get("first_failed_at") or ""),
+                        "last_failed_at": str(entry.get("last_failed_at") or ""),
+                        "last_error": str(entry.get("last_error") or "")})
+    entries.sort(key=lambda row: (-row["attempts"], row["name"]))
+    return entries
+
+
+@app.get("/api/admin/erasures")
+def admin_erasure_queue(request: Request, limit: int = 100):
+    """STAFF - every account with an erasure requested, and what is still outstanding.
+
+    Reads the row's own fields and the ledger, and nothing else. No member name, no phone: the
+    row is blanked by design and the opaque account id is the only handle this surface needs.
+    The per-store outcome lives on the detail route, because it is a log read, not a row read.
+    """
+    require_admin(request)
+    rows = [_erasure_queue_row(u) for u in DB_USERS
+            if isinstance(u, dict) and (ERASURE.is_pending(u) or ERASURE.is_erased(u))]
+    rows.sort(key=lambda row: (row["due_at"] or "", row["tsap_id"]), reverse=True)
+    counts = {"pending": 0, "erased": 0, "erased_partial": 0}
+    for row in rows:
+        counts[row["state"]] = counts.get(row["state"], 0) + 1
+    page = max(1, min(500, int(limit or 100)))
+    return {"success": True, "total": len(rows), "count": len(rows[:page]), "counts": counts,
+            "incomplete": sum(1 for row in rows if not row["complete"]),
+            "unreadable_ledger_lines": ERASURE_LEDGER.unreadable_lines(),
+            "erasures": rows[:page]}
+
+
+@app.get("/api/admin/erasures/{tsap_id}")
+def admin_erasure_detail(tsap_id: str, request: Request):
+    """STAFF - one erasure: did it complete, which steps failed, what is outstanding.
+
+    WHICH STEPS FAILED COMES FROM THE AUDIT LINE, NOT FROM THE STORES. The ERASURE audit record
+    is written at the end of the erase with the whole stores dict - counts for the steps that
+    worked, {"error": ...} for the ones that did not - and this route is the first thing that
+    reads it. It says what the erase saw at the moment it ran.
+
+    WHETHER THE PERSON IS STILL READABLE FROM A STORE THAT FAILED COMES FROM THE ERASE'S OWN
+    READ-BACK. After its steps the erase asks each of the six stores that hold a person whether
+    they still do, and records three answers: absent (read, and the person is not in it), present
+    (read, and they are still there), unreachable (could not be read). Unreachable is never
+    reported as absent. An erasure that ran before the read-back existed has none, and this route
+    says so rather than implying the stores were checked. This route reports what the erase
+    recorded; it does not re-read the stores now.
+
+    It also does not say how long anything has been failing: there is no attempt count and no
+    first-failed time (todo-01MAF64GQJZG9Y9WJGZMGPDZRD), so the response says so in words
+    rather than leaving a blank that reads as zero.
+    """
+    require_admin(request)
+    tid = str(tsap_id or "").strip().upper()
+    user = _find_user(tid)
+    line = ERASURE_LEDGER.line_for(tid)
+    if not user and not line:
+        raise HTTPException(404, "No erasure recorded for that account id")
+    outstanding = _erasure_outstanding(user or {})
+    state = _erasure_state_of(user) if user else "absent_from_store"
+    complete = bool(state == "erased" and line and not outstanding["total"])
+    if complete:
+        why = ""
+    elif state == "pending":
+        why = "the erasure date has not arrived yet"
+    elif state == "absent_from_store":
+        why = "no row holds this account; the ledger says it was erased"
+    elif not line:
+        why = "no ledger line: a restore of a pre-erasure snapshot would bring this account back"
+    else:
+        parts = list(outstanding["stores"])
+        if outstanding["media"]:
+            parts.append("%d media name(s)" % len(outstanding["media"]))
+        why = "steps are still outstanding: " + ", ".join(parts)
+    audit = ERASURE.last_audit(tid) or {}
+    return {
+        "success": True,
+        "tsap_id": tid,
+        "state": state,
+        "completion": {"complete": complete, "why": why,
+                       "erased_at": str((user or {}).get("erased_at")
+                                        or (line or {}).get("erased_at") or "")},
+        "outstanding": outstanding,
+        "ledger": {"line_present": bool(line),
+                   "line": line,
+                   "unreadable_lines": ERASURE_LEDGER.unreadable_lines(),
+                   "note": ("a ledger line is what makes an erasure survive a restore"
+                            if line else
+                            "no line for this id, and the file holds "
+                            + str(ERASURE_LEDGER.unreadable_lines()) + " line(s) that cannot be read")},
+        "last_erase": {"found": bool(audit),
+                       "at": str(audit.get("at") or ""),
+                       "source": str(audit.get("source") or ""),
+                       "failed_stores": audit.get("failed_stores") or [],
+                       "stores": audit.get("stores") or {},
+                       "outstanding_payouts_owner_erased": audit.get("outstanding_payouts_owner_erased", 0)},
+        "readback": {
+            "recorded": bool((audit.get("stores") or {}).get("readback")),
+            "stores": (audit.get("stores") or {}).get("readback") or {},
+            "note": ("absent / present / unreachable, as the erase read each store after its steps"
+                     if (audit.get("stores") or {}).get("readback") else
+                     "no read-back recorded: this erasure ran before the verifier existed, so "
+                     "nothing here says whether the person is still readable from a store that failed"),
+        },
+        "attempts": {"known": True,
+                     "entries": _erasure_attempt_entries(user or {}),
+                     "escalated_at": str((user or {}).get("erasure_escalated_at") or ""),
+                     "thresholds": {"attempts": _ERASURE_ESCALATION_ATTEMPTS,
+                                    "hours": _ERASURE_ESCALATION_HOURS}},
+        "token_version": token_version(tid),
+    }
 
 
 DB_POSTS = []
@@ -6949,7 +7849,13 @@ def _update_user_profile(payload: dict, request: Request):
         # Photo bytes and media paths are changed only through the authenticated
         # /api/photo/upload flow.  Accepting photo_url/photo_urls here would let
         # an owner point their profile at another member's approved media.
-        "photo_private", "voice_private", "blood_group", "complexion", "body_type"
+        "photo_private", "voice_private", "blood_group", "complexion", "body_type",
+        # The printed biodata carries these and the store had no key for them, so a
+        # member typed them into the document panel, printed, and lost the answers.
+        # The religion ones matter most: the page asked a Muslim member for firqa and
+        # jamat and a Christian member for their church, and stored neither.
+        "properties", "contact_person", "address", "house_name",
+        "islamic_sect", "islamic_jamath", "namaz_status", "christian_denomination", "church_name"
     ]
     # Normalize before mutating the profile so an invalid string cannot leave a
     # partially changed in-memory record behind a 400 response.
@@ -6988,6 +7894,9 @@ def _update_user_profile(payload: dict, request: Request):
         "exp_job": 60, "exp_location": 60, "exp_salary": 24, "family_type": 30, "family_status": 40,
         "family_values": 40, "mother_tongue": 30, "physical_status": 40, "profile_for": 20, "diet": 20,
         "country": 60,
+        "properties": 160, "contact_person": 80, "address": 160, "house_name": 60,
+        "islamic_sect": 40, "islamic_jamath": 40, "namaz_status": 40,
+        "christian_denomination": 40, "church_name": 60,
         "citizenship": 40, "visa_status": 40, "blood_group": 8, "complexion": 30, "body_type": 30,
     }
     cleaned_text = {}
@@ -10121,10 +11030,63 @@ def _trust_queue(limit: int = 100) -> dict:
 
 
 def _reindex_users():
-    global _USERS_ID_MAP, _USERS_PHONE_MAP
+    global _USERS_ID_MAP, _USERS_PHONE_MAP, _USERS_INDEX_VERSION
     real_users = [u for u in DB_USERS if isinstance(u, dict) and not _is_synthetic_profile(u)]
-    _USERS_ID_MAP = {str(u.get("tsap_id", "")).upper(): u for u in real_users if u.get("tsap_id")}
-    _USERS_PHONE_MAP = {str(u.get("phone", "")).strip(): u for u in real_users if u.get("phone")}
+    # First occurrence wins, not last. A store can hold two rows for one profile ID - a
+    # restore, an import, a suite that appends between cases - and then the index has to
+    # answer the same record the rest of the file does: _find_user's own linear fallback
+    # and every other reader here take the first match. A dict comprehension's last-wins
+    # answer instead sent a save into the second row while the member's record, the one
+    # anything else reads, kept its old value. The duplicate is still a problem and
+    # user_index_problems still reports it; it must not be a problem that moves where a
+    # write lands.
+    _USERS_ID_MAP = {}
+    for u in real_users:
+        _tid = str(u.get("tsap_id", "")).upper()
+        if _tid:
+            _USERS_ID_MAP.setdefault(_tid, u)
+    _USERS_PHONE_MAP = {}
+    for u in real_users:
+        _phone = str(u.get("phone", "")).strip()
+        if _phone:
+            _USERS_PHONE_MAP.setdefault(_phone, u)
+    _USERS_INDEX_VERSION = _USERS_VERSION
+
+
+def user_index_problems() -> List[str]:
+    """What the lookup index would get wrong if it were trusted right now.
+
+    Returns a list of problems rather than raising, because this is called at boot and
+    must never be the reason a box does not come up. A store can legitimately hold rows
+    this index does not serve - synthetic rows are excluded by design - so the check
+    compares the index against a fresh build of the same rule, not against the raw list.
+    """
+    problems: List[str] = []
+    fresh: Dict[str, Any] = {}
+    seen: Dict[str, int] = {}
+    for u in DB_USERS:
+        if not isinstance(u, dict) or _is_synthetic_profile(u):
+            continue
+        tid = str(u.get("tsap_id", "")).strip().upper()
+        if not tid:
+            continue
+        seen[tid] = seen.get(tid, 0) + 1
+        # The same rule _reindex_users builds with, so a duplicate is compared like for
+        # like and the duplicate check above is what reports it.
+        fresh.setdefault(tid, u)
+    for tid, count in seen.items():
+        if count > 1:
+            problems.append("%s appears %d times in the member list" % (tid, count))
+    if set(_USERS_ID_MAP) != set(fresh):
+        missing = sorted(set(fresh) - set(_USERS_ID_MAP))[:5]
+        extra = sorted(set(_USERS_ID_MAP) - set(fresh))[:5]
+        problems.append("the index and the member list disagree: missing=%s stale=%s" % (missing, extra))
+    for tid, cached in list(_USERS_ID_MAP.items()):
+        live = fresh.get(tid)
+        if live is not None and cached is not live:
+            problems.append("%s resolves to a record that is not the one in the member list" % tid)
+            break
+    return problems
 
 def _find_user(tsap_id: str):
     """Exact profile-ID lookup (case-insensitive). Nothing else.
@@ -10139,6 +11101,11 @@ def _find_user(tsap_id: str):
     raw = str(tsap_id).strip().upper()
     if not raw:
         return None
+    if _USERS_INDEX_VERSION != _USERS_VERSION:
+        # The list changed since the index was built (a registration, an erasure, a
+        # restore, a suite rebuilding it between cases). Rebuild rather than serve a
+        # record that may no longer be the live one.
+        _reindex_users()
     if raw in _USERS_ID_MAP:
         return _USERS_ID_MAP[raw]
     found = next((u for u in DB_USERS if not _is_synthetic_profile(u) and str(u.get("tsap_id", "")).upper() == raw), None)
@@ -10361,18 +11328,26 @@ async def interest_send(payload: dict, request: Request = None):
     notify_text = interest_notify_text(frm, to, rec)
     owner_phone = to.get("phone", "")
     frm_phone = frm.get("phone", "")
-    wa_plan = enqueue_whatsapp([owner_phone], owner_text, image_id=from_id, priority=0,
-                               kind="interest_to_owner")
+    # The recipient's side goes through reach.deliver, not straight to the WhatsApp queue: with
+    # WHATSAPP_MODE off the queue takes nothing, and until this change the person the request was
+    # FOR heard about it by no channel at all - they found it only by opening /requests.
+    wa_mode = publish_config()["wa_mode"]
+    owner_reach = reach.deliver(to, owner_text, wa_mode=wa_mode, priority=0, kind="interest_to_owner",
+                                image_id=from_id,
+                                subject="%s మీకు interest పంపారు - %s" % (frm.get("full_name", ""), rec.get("request_id", "")))
     wa_plan2 = enqueue_whatsapp([frm_phone], notify_text, image_id=to_id, priority=0,
                                 kind="interest_confirm")
     rec["notification_queue"] = {
-        "owner_queued": bool(wa_plan.get("queued")),
+        "owner_queued": owner_reach.get("channel") == "whatsapp",
+        "owner_channel": owner_reach.get("channel", ""),
+        "owner_sent": bool(owner_reach.get("sent")),
+        "owner_channels_available": owner_reach.get("channels", []),
         "requester_queued": bool(wa_plan2.get("queued")),
         "delivery_confirmed": False,
         "recorded_at": datetime.utcnow().isoformat(),
     }
     _persist_core_state()
-    if not wa_plan.get("queued"):
+    if not owner_reach.get("sent") and not wa_plan2.get("queued"):
         start_wa_worker()
 
     return {
@@ -10391,7 +11366,9 @@ async def interest_send(payload: dict, request: Request = None):
         "sent_to": safe_user(to),
         "whatsapp": {
             "mode": publish_config()["wa_mode"],
-            "owner_queued": wa_plan.get("queued", False),
+            "owner_queued": owner_reach.get("channel") == "whatsapp",
+            "owner_channel": owner_reach.get("channel", ""),
+            "owner_sent": bool(owner_reach.get("sent")),
             "requester_queued": wa_plan2.get("queued", False),
             # Never return a click-to-chat URL containing the recipient's phone before consent.
             "owner_link_manual": "",
@@ -12106,28 +13083,52 @@ async def _check_password_async(pw: str, stored: str) -> bool:
     return await asyncio.get_running_loop().run_in_executor(_PW_HASH_POOL, _check_password, pw, stored)
 
 
+# The throttle's counters are also written durably, and that write is not free. Measured in
+# process: _pw_save_state_locked() costs 0.33 ms with a handful of pairs and 57 ms median /
+# 99 ms max at the table's cap, because it serialises the whole table and rewrites a 2 MB
+# file. The cap is not an edge case - it is the state a password flood creates - so a
+# synchronous call from the async login route put the durability on the event loop exactly
+# when the throttle mattered most, and a flood both triggered the throttle and degraded the
+# server absorbing it. These two wrappers move the WHOLE call, not just the write, so
+# mutation and write stay one step under _PW_LOCK exactly as they were and only the thread
+# changes. They share the pw-hash pool because it is already the app's pool for blocking
+# per-request work; the cost of that choice is a write competing with a hash for a slot.
+async def _pw_fail_async(phone: str, client: str = "") -> int:
+    """Count one wrong password without holding the event loop (async routes)."""
+    return await asyncio.get_running_loop().run_in_executor(_PW_HASH_POOL, _pw_fail, phone, client)
+
+
+async def _pw_clear_async(phone: str, client: str = "") -> None:
+    """Clear a pair's failures after a correct password, off the event loop."""
+    return await asyncio.get_running_loop().run_in_executor(_PW_HASH_POOL, _pw_clear, phone, client)
+
+
 def _login_throttled(locked_until: str, u: Optional[Dict[str, Any]]) -> HTTPException:
     """The 429 for a throttled (phone, client) pair, written for THIS member.
 
-    Email recovery needs a verified email, which registration does not require, and
-    phone OTP is unavailable in production, so offering a reset by email to a member
-    who has neither sends them to a door that does not open. The wait is the real
-    number of minutes left, in both languages. A member with a verified email is
-    offered that route; a member without one is offered only what exists for them.
-    Neither message states whether the account has an email, so the refusal tells a
-    caller with the phone number nothing about the account behind it.
+    Email recovery no longer requires a VERIFIED address (26 Dec: any address on record
+    can receive the reset code, and a completed recovery marks it verified), and phone
+    OTP is unavailable in production. So the email route is offered to anyone with an
+    address on their record, verified or not; only a member with no address at all is
+    sent to the Help page, because for them the email door does not open. The wait is
+    the real number of minutes left, in both languages.
+
+    The two messages therefore differ, and the refusal does reveal whether an address
+    is on file for the number. That is accepted deliberately: the alternative is
+    telling a locked-out member to knock on a door that does not open. Neither message
+    states the address itself, and both require the phone number to reach at all.
     """
     try:
         wait_min = max(1, int((datetime.fromisoformat(locked_until) - datetime.utcnow()).total_seconds() // 60) + 1)
     except (TypeError, ValueError):
         wait_min = int(PW_FAIL_WINDOW.total_seconds() // 60)
-    has_verified_email = bool(u and str(u.get("email") or "").strip() and u.get("email_verified"))
-    if has_verified_email:
+    has_email = bool(u and str(u.get("email") or "").strip())
+    if has_email:
         message_te = (f"🔒 ఈ నంబర్‌కి ఇక్కడ 5 సార్లు తప్పు పాస్‌వర్డ్ వచ్చింది — ఇంకా {wait_min} నిమిషాలు "
-                      f"ఆగి మళ్లీ ప్రయత్నించండి, లేదా మీ వెరిఫై చేసిన ఈమెయిల్‌తో 'పాస్‌వర్డ్ మర్చిపోయారా?' "
+                      f"ఆగి మళ్లీ ప్రయత్నించండి, లేదా మీ ఈమెయిల్‌తో 'పాస్‌వర్డ్ మర్చిపోయారా?' "
                       f"ద్వారా రీసెట్ చేసుకోండి.")
         message_en = (f"Too many wrong passwords on this number here. Wait {wait_min} more minute(s) and "
-                      f"try again, or reset the password with your verified email.")
+                      f"try again, or reset the password with the email on your account.")
     else:
         message_te = (f"🔒 ఈ నంబర్‌కి ఇక్కడ 5 సార్లు తప్పు పాస్‌వర్డ్ వచ్చింది — ఇంకా {wait_min} నిమిషాలు "
                       f"ఆగి మళ్లీ ప్రయత్నించండి. పాస్‌వర్డ్ గుర్తులేకపోతే 'Help' పేజీలో సహాయం తీసుకోండి.")
@@ -12211,13 +13212,14 @@ async def auth_login_password(payload: dict, request: Request, response: Respons
     if len(phone) != 10 or not pw:
         raise HTTPException(400, "10-digit number + password ఇవ్వండి")
     # The member is looked up before the lock check so the refusal can be written for
-    # them: an email reset is offered only when that member really has a verified email.
+    # them: an email reset is offered whenever that member has an address on record
+    # (26 Dec: recovery no longer needs it verified), and Help only when they have none.
     u = next((x for x in DB_USERS if x.get("phone") == phone), None)
     locked_until = _pw_locked(phone, client)
     if locked_until:
         raise _login_throttled(locked_until, u)
     if not u or not u.get("password_hash") or not (await _check_password_async(pw, u["password_hash"])):
-        remaining = max(0, PW_FAIL_LIMIT - _pw_fail(phone, client))
+        remaining = max(0, PW_FAIL_LIMIT - (await _pw_fail_async(phone, client)))
         # Same rule as the 429 below: say what to do, not what is missing. Naming the
         # verified email and then ruling out phone OTP told a phone-only member only
         # what they cannot use; Help is the route every member has. And when the
@@ -12225,7 +13227,10 @@ async def auth_login_password(payload: dict, request: Request, response: Respons
         if remaining == 0:
             raise HTTPException(401, f"❌ నంబర్ లేదా పాస్‌వర్డ్ తప్పు. {PW_FAIL_LIMIT} సార్లు తప్పు అయ్యాయి — ఈ నంబర్‌కి ఇక్కడ 15 నిమిషాలు ఆగాలి. పాస్‌వర్డ్ గుర్తులేకపోతే 'Help' పేజీలో సహాయం తీసుకోండి.")
         raise HTTPException(401, f"❌ నంబర్ లేదా పాస్‌వర్డ్ తప్పు (మిగిలిన ప్రయత్నాలు: {remaining}). పాస్‌వర్డ్ గుర్తులేకపోతే 'Help' పేజీలో సహాయం తీసుకోండి.")
-    _pw_clear(phone, client)
+    # The branch's change: the durable clear runs off the event loop. Main added the
+    # closed-account block below it in the meantime; both belong, and this is the one
+    # line where they met.
+    await _pw_clear_async(phone, client)
     # A closed account keeps the way back and nothing else. The credential below is
     # scoped so it opens no member route at all - not the profile, not search, not
     # contacts - and the closed screen is the only place that reads it. No profile
@@ -12525,6 +13530,29 @@ def _email_user(addr: str) -> Optional[Dict[str, Any]]:
     return matches[0] if matches else None
 
 
+def _recovery_user(addr: str) -> Optional[Dict[str, Any]]:
+    """Find the user whose email matches for PASSWORD RECOVERY, verified or not.
+
+    The old rule required email_verified before a recovery code could be sent to an address,
+    which is circular: sending a code to an address and requiring that code back IS the
+    verification of the address. Requiring the address to be verified first meant the only
+    accounts that could be recovered were the ones that never needed recovering - 14 of 21
+    members here had a password hash and no verified address, so forgetting a password meant
+    asking an operator to edit the store by hand.
+
+    Ambiguity is still refused rather than guessed at, exactly as before: two records sharing an
+    address must not become a coin flip about whose password is reset.
+    """
+    addr = (addr or "").strip().lower()
+    if not addr:
+        return None
+    matches = [u for u in DB_USERS if str(u.get("email", "")).strip().lower() == addr]
+    if len(matches) > 1:
+        abuse_log("email_ambiguous", addr.split("@")[0][:3])
+        return None
+    return matches[0] if matches else None
+
+
 @app.post("/api/auth/send-verify-email")
 def send_verify_email(payload: dict, request: Request):
     """(Re)send the email verification code. Fresh password re-auth REQUIRED —
@@ -12558,8 +13586,10 @@ def add_email(payload: dict, request: Request):
     Same guard as send-verify-email: fresh password re-auth is REQUIRED, never a session
     alone. Scope is deliberately narrow: only an account with NO email on file can add one
     here. Replacing an existing email changes the recovery channel and stays a support
-    action. Until the code is verified the email is stored unverified, so it never grants
-    email login or password recovery (_email_user needs email_verified)."""
+    action. Until the code is verified the email is stored unverified. That no longer
+    blocks password recovery: recovery accepts any address on record, and a completed
+    recovery marks it verified. It still grants no email login (_email_user requires
+    email_verified)."""
     ip = client_ip(request)
     _email_ip_guard(ip)
     d = payload or {}
@@ -12652,20 +13682,21 @@ def verify_email(payload: dict, request: Request):
 
 @app.post("/api/auth/forgot-email")
 def forgot_email(payload: dict, request: Request):
-    """Start password recovery via a VERIFIED email. Always a generic response —
-    never reveals whether the email belongs to an account."""
+    """Start password recovery via any email on a member record. Always a generic response -
+    never reveals whether the email belongs to an account, and never reveals whether it is
+    verified either."""
     ip = client_ip(request)  # F2: honor TRUSTED_PROXY_CIDRS; bare client.host buckets all users behind Caddy
     _email_ip_guard(ip)
     d = payload or {}
     addr = str(d.get("email", "")).strip().lower()
     if not addr or not _EMAIL_RE.fullmatch(addr):
         raise HTTPException(400, "📧 Email address సరిగా లేదు")
-    u = _email_user(addr)
+    u = _recovery_user(addr)
     if u:
         _email_otp_issue(addr, "reset_email")
     return {"success": True,
-            "message_telugu": "రికవరీ రిక్వెస్ట్ స్వీకరించాం. అర్హత ఉన్న వెరిఫై చేసిన ఖాతా ఉంటే ఈమెయిల్ కోడ్ కోసం ఇన్‌బాక్స్ చూడండి (10 min valid).",
-            "message_en": "Recovery requested. If this email belongs to an eligible verified account, check your inbox for a code (valid for 10 minutes)."}
+            "message_telugu": "రికవరీ రిక్వెస్ట్ స్వీకరించాం. ఈ ఈమెయిల్ ఏదైనా ఖాతాకు ఉంటే, కోడ్ కోసం ఇన్‌బాక్స్ చూడండి (10 min valid).",
+            "message_en": "Recovery requested. If this email belongs to an account, check your inbox for a code (valid for 10 minutes)."}
 
 
 @app.post("/api/auth/reset-email")
@@ -12683,7 +13714,7 @@ def reset_email(payload: dict, response: Response, request: Request):
     _pw_err = _password_policy_error(new_pw)
     if _pw_err:
         raise HTTPException(400, _pw_err)
-    u = _email_user(addr)
+    u = _recovery_user(addr)
     if not u:
         # Generic: account existence must not leak through a different error.
         raise HTTPException(400, "❌ Code తప్పు లేదా invalid — మళ్లీ ప్రయత్నించండి")
@@ -12691,6 +13722,15 @@ def reset_email(payload: dict, response: Response, request: Request):
     user_before = copy.deepcopy(u)
     _email_otp_check(key, code, "reset_email")
     u["password_hash"] = _hash_password_blocking(new_pw)
+    # A code that arrived at this address and came back proves the member holds it, so a
+    # completed recovery verifies an address that was only stored. The audit line says where the
+    # verification came from, because "verified by recovery" and "verified by the binding flow"
+    # are different facts and a later reader must be able to tell them apart.
+    if not u.get("email_verified"):
+        u["email_verified"] = True
+        u["email_verified_at"] = datetime.utcnow().isoformat()
+        u["email_verified_source"] = "password_recovery"
+        MAUD.audit("email_verified_by_recovery", "member", {"tsap_id": u.get("tsap_id", "")})
     # A password reset is a security event — every token issued before this
     # moment stops working immediately; the fresh token below is signed after
     # the bump so it carries the new version.
@@ -17421,6 +18461,31 @@ def api_admin_pay_confirm(order_id: str, payload: dict, request: Request):
     return res
 
 
+def _refund_confirmation_status(order_id: str, refund: dict) -> str:
+    """Tell the member their refund went through, and tell the OPERATOR if that mail failed.
+
+    The money has already moved by the time this runs, so a mail failure must not change the
+    refund result the member sees: the status goes into this admin response and the audit log,
+    and the member simply does not get mail. See backend/refund_confirmation.py for why the
+    amount is deliberately not in the message.
+    """
+    if refund.get("duplicate"):
+        return "not_sent:duplicate"
+    try:
+        import refund_confirmation
+        order = PP.get_pay_order(order_id) or {}
+        member = _find_user(str(order.get("tsap_id") or "")) or {}
+        result = refund_confirmation.send_refund_confirmation(
+            order, member, refund_id=str(refund.get("refund_id") or ""))
+        status = str(result.get("status") or "not_sent:unknown")
+    except Exception as exc:  # a broken lookup is a failed send, never a failed refund
+        status = "not_sent:exception:" + type(exc).__name__
+    if not status.startswith("sent"):
+        MAUD.audit("refund_email_failed", "admin", {"order_id": order_id, "status": status})
+        print("[refund] confirmation for %s: %s" % (order_id, status))
+    return status
+
+
 @app.post("/api/admin/payments/{order_id}/refund")
 def api_admin_pay_refund(order_id: str, payload: dict, request: Request):
     """WAVE 34 PREMIUM - REAL refund: Razorpay API (auto) leda manual-UPI (note+proof).
@@ -17434,6 +18499,7 @@ def api_admin_pay_refund(order_id: str, payload: dict, request: Request):
         MAUD.audit("pay_refunded", "admin", {"order_id": order_id, "refund_id": res.get("refund_id", ""),
                                              "via": res.get("via", ""), "reversed": res.get("reversed", [])})
         _persist_core_state()
+    res["confirmation_email"] = _refund_confirmation_status(order_id, res)
     return res
 
 
@@ -18008,8 +19074,14 @@ async def api_admin_store_reload(request: Request):
             "views": len(DB_VIEWS), "otps": len(DB_OTPS), "saves": len(DB_SAVES),
             "blocks": len(DB_BLOCKS),
         },
+        # replayed alone cannot tell "nothing needed replaying" from "nothing replayed": every
+        # entry can fail and the count reads the same zero. The denominator and the failures
+        # both have to be here for a caller to be able to tell the two apart.
         "erasure_replay": {"ledger_entries": replay.get("ledger_entries"),
-                           "replayed": len(replay.get("replayed") or [])},
+                           "unreadable": ERASURE_LEDGER.unreadable_lines(),
+                           "replayed": len(replay.get("replayed") or []),
+                           "failed": len(replay.get("failed") or []),
+                           "absent_rows_ok": len(replay.get("skipped_absent") or [])},
         "note": ("reload is not a restart: the wa/push satellites keep the state they booted with, "
                  "and only the core store collections are rebuilt"),
     }
@@ -18076,12 +19148,32 @@ async def api_admin_backup_import(request: Request):
     # and away from the index rebuild above, so the two changes stay independent.
     try:
         _replay = ERASURE_LEDGER.replay(DB_USERS, _erase_account_now, source="restore")
-        res["erasure_replay"] = {"ledger_entries": _replay["ledger_entries"],
-                                 "replayed": len(_replay["replayed"]),
-                                 "conflicts": len(_replay["conflicts"]),
-                                 "failed": len(_replay["failed"])}
     except Exception as _exc:
-        res["erasure_replay"] = {"error": str(_exc)[:120]}
+        # The snapshot is already back in place, so every account erased after it was taken
+        # is live again, and this replay is the only thing that can take them out. Answering
+        # success here would tell the operator the restore worked while the ledger that makes
+        # "erased" survive it was never read. The reload route refuses in the same condition;
+        # this is the same answer for the same reason: the files are back, the ledger is not
+        # applied, and nobody should serve member traffic until it is.
+        print("[ERASURE-LEDGER] restore replay FAILED, the restore is NOT complete: %r"
+              % (_exc,), file=sys.stderr, flush=True)
+        raise HTTPException(503, {
+            "code": "restore_replay_failed",
+            "error": type(_exc).__name__,
+            "restored": res.get("restored"),
+            "note": ("The files were restored, but the erasure ledger could not be read, so "
+                     "accounts erased after this snapshot may be live again. Do not serve member "
+                     "traffic: make the ledger readable and re-run the restore."),
+        }) from _exc
+    res["erasure_replay"] = {"ledger_entries": _replay["ledger_entries"],
+                             "unreadable": ERASURE_LEDGER.unreadable_lines(),
+                             "replayed": len(_replay["replayed"]),
+                             "conflicts": len(_replay["conflicts"]),
+                             "failed": len(_replay["failed"]),
+                             # Named for what it is: the row is gone because the erasure worked
+                             # and the id was purged, which is the outcome asked for. "skipped"
+                             # reads as a problem where there is none.
+                             "absent_rows_ok": len(_replay["skipped_absent"])}
     return {"success": True, **res}
 
 
@@ -18849,16 +19941,16 @@ def api_compare_profiles(payload: dict, request: Request = None):
             pid = str(raw.get("tsap_id", "")).strip().upper()
             if not pid or pid == str(viewer.get("tsap_id", "")).strip().upper():
                 continue
-            # Scored against the record this viewer may see. Scoring the raw record put a
-            # withheld star back into the note ("Profiles list different birth star values:
-            # X and Y") while the profile payload withheld the same value - the 19:45
-            # finding. Same rule as the matches list above, for the same reason.
-            scored = raw
-            if not PROFILE_GRANTS.birth_public_visible(
-                    pid, str(viewer.get("tsap_id", "")).strip().upper()):
-                scored = {key: value for key, value in raw.items()
-                          if key not in ("star", "rasi", "gothram", "dosham")}
-            result = topmatch.score_match_v2(viewer, scored)
+            # The wrapper decides what this viewer may see of the other record, and it
+            # decides it for BOTH sides before the raw scorer composes anything: it hides
+            # every birth key unless each member's birth details are visible to the other.
+            # This loop used to strip star/rasi/gothram/dosham itself first, from the 19:45
+            # finding that a withheld star came back in the note. That strip is gone
+            # because it cannot add anything the wrapper does not do: it fires only when
+            # the wrapper is already hiding, and it fires with an uncaught grant lookup
+            # where the wrapper fails closed. A local copy of a rule that lives in one
+            # place is what teaches the next reader to doubt the one place.
+            result = topmatch.score_match_v2(viewer, raw)
             comparisons[pid] = {
                 "preference_checks": result.get("preferences", []),
                 "field_checks": result.get("breakdown", []),

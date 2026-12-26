@@ -18,7 +18,7 @@ const TOPICS: { href: string; te: string; en: string; teNote: string; enNote: st
   { href: "/privacy", te: "గోప్యతా విధానం", en: "Privacy policy", teNote: "మీ వివరాలు ఎలా వాడుతాం, ఏం పబ్లిక్‌గా కనిపిస్తుంది.", enNote: "How your details are used and what stays public." },
   { href: "/channels", te: "ఛానల్ డైరెక్టరీ", en: "Channel directory", teNote: "ప్రొఫైల్ ఏ ఛానల్‌లలో పోస్ట్ అవుతుంది.", enNote: "Which channels a profile can be posted in." },
   { href: "/status", te: "సైట్ స్టేటస్", en: "Site status", teNote: "ఇప్పుడు ఏమి పని చేస్తోంది అనే లైవ్ చెక్.", enNote: "A live check of what is working right now." },
-  { href: "/contact", te: "సంప్రదింపు", en: "Contact", teNote: "ఇమెయిల్, ఫిర్యాదు మార్గం.", enNote: "Email and the complaints route." },
+  { href: "/contact", te: "సంప్రదింపు", en: "Contact", teNote: "ఫిర్యాదు మార్గం.", enNote: "The complaints route." },
 ];
 
 export default function HelpPageClient() {

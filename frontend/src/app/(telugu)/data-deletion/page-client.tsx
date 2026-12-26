@@ -115,9 +115,8 @@ export default function DataDeletionPageClient() {
               : "On your account page choose \"Hide profile\" or \"Delete my account\". Delete shows you what is erased, what is kept and the exact date the erasure runs, and only then asks you to confirm."}
           </li>
           <li>
-            {te
-              ? "లాగిన్ అవ్వలేకపోతే ఇమెయిల్ చెయ్యండి — మీ ప్రొఫైల్ ID తో అభ్యర్థన నమోదు చేస్తాం."
-              : "If you cannot sign in, email us with your profile ID and we record the request."}
+            {te ? "లాగిన్ అవ్వలేకపోతే ఇక్కడ ticket పెట్టండి: " : "If you cannot sign in, raise a ticket here: "}
+            <Link href="/help" className="font-bold text-[#7A0C2E] underline">{te ? "సహాయ కేంద్రం" : "Help centre"}</Link>
           </li>
         </ul>
       </section>

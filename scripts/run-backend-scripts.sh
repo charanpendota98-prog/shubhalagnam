@@ -39,19 +39,30 @@ if [ -f gate-helper-modules.txt ]; then
 fi
 
 failures=()
+timeouts=()
 ran=0
 for test_file in test_*.py; do
   [ -e "$test_file" ] || continue
   echo "=== ${test_file} ==="
   output=$(mktemp)
   # Both streams: unittest writes its summary to stderr.
+  started_at=${SECONDS}
   timeout "${PER_FILE_TIMEOUT:-300}" "$py" "${test_file}" >"${output}" 2>&1
   status=$?
+  elapsed=$((SECONDS - started_at))
   cat "${output}"
   if [ "${status}" -eq 124 ]; then
     # Timed out: name it and keep going, because a timeout that also ends the run
     # hides every file behind it, which is the defect this loop exists to avoid.
-    failures+=("${test_file}: timed out after ${PER_FILE_TIMEOUT:-300}s")
+    #
+    # A TIMEOUT IS NOT A FAILURE AND MUST NOT READ AS ONE. Three times on 2026-12-25 a
+    # per-file cap hit under CPU contention was reported as a failed file, and each time
+    # somebody went looking for a regression that did not exist - once nearly holding a
+    # deploy over a "security regression" that was a busy box. So it is counted in its
+    # own list, it is reported with the elapsed time and the cap so the reader can see it
+    # was the cap, and the run says INCOMPLETE rather than FAILED. It still exits
+    # non-zero: an incomplete run is not a pass, it is a run nobody has finished.
+    timeouts+=("${test_file}: TIMEOUT after ${elapsed}s (cap ${PER_FILE_TIMEOUT:-300}s)")
   elif [ "${status}" -ne 0 ]; then
     failures+=("${test_file}: exited ${status}")
   elif grep -Eq '^[[:space:]_=]*(Ran 0 tests?([[:space:]]|$)|no tests ran([[:space:]]|$)|collected 0 items?([[:space:]]|$))' "${output}"; then
@@ -68,10 +79,20 @@ for test_file in test_*.py; do
 done
 
 echo "--- ${ran} backend test script(s) ran"
+if [ "${#timeouts[@]}" -gt 0 ]; then
+  # Named before the failures on purpose: a timeout says the cap was reached, and a
+  # reader who sees TIMEOUT first does not go hunting for a defect in the file.
+  echo "::error title=Backend scripts INCOMPLETE::${#timeouts[@]} file(s) hit the per-file cap"
+  echo "=== ${#timeouts[@]} TIMED OUT (this run is INCOMPLETE, not failed - raise PER_FILE_TIMEOUT or re-run on a quieter box)"
+  printf '  %s\n' "${timeouts[@]}"
+fi
 if [ "${#failures[@]}" -gt 0 ]; then
   echo "::error title=Backend scripts::${#failures[@]} backend test script(s) failed"
   echo "=== ${#failures[@]} FAILED"
   printf '  %s\n' "${failures[@]}"
+  exit 1
+fi
+if [ "${#timeouts[@]}" -gt 0 ]; then
   exit 1
 fi
 echo "${ran} backend test scripts ran and reported"
