@@ -321,7 +321,10 @@ export default function LoginPage() {
         {/* Brand Header */}
         <div className="mb-1 sm:mb-5">
           <SceneStage
-            scene="detail-saved"
+            /* No scene: /login is the first page a returning member sees, and it serves all three
+               communities, so it takes the neutral default (a still life with no ritual object)
+               rather than detail-saved, which carries kumkum in a brass bowl beside a lit lamp.
+               detail-saved is still the scene of /saved-searches, so nothing is orphaned. */
             compact
             className="mv-stage--card"
             kicker={
