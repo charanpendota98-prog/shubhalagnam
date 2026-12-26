@@ -32,7 +32,9 @@ for(const lang of ['en','te'] as const)for(const width of [390,1280])test(`sub-c
  const next=page.getByRole('button',{name:lang==='en'?/Next →/:/ముందుకు/});
  await expect(next).toBeVisible({timeout:20000});
  await next.first().click();
- const label=lang==='en'?'Sub-community':'ఉపసమాజం (Sub-community)';
+ // 26 Dec: the Telugu label no longer carries the English gloss (gloss work), so the label is
+ // the Telugu word alone; the assertion on the rendered copy is unchanged otherwise.
+ const label=lang==='en'?'Sub-community':'ఉపసమాజం';
  const hint=lang==='en'
    ?'No list is available for this detail. You can enter your own description.'
    :'ఈ వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు.';
