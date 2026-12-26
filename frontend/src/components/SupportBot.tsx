@@ -278,10 +278,10 @@ export default function SupportBot() {
             {showTicket && (
               <div className="rounded-xl border border-gray-300 p-2">
                 <p className="text-xs">
-                  {te ? "మీ ప్రశ్నను మా team కి పంపుతాం. మీరు sign in చేసి ఉంటే, మీ profile లో నమోదు చేసిన phone లేదా email కి reply వస్తుంది." : "We pass your question to our team. If you are signed in, they reply on the phone or email registered on your profile."}
+                  {te ? "మీ ప్రశ్నను మా team కి టికెట్ గా పంపుతాం." : "We pass your question to our team as a ticket."}
                 </p>
                 <label htmlFor="sb-contact" className="mt-2 block text-xs font-semibold text-gray-700">
-                  {te ? "మీకు reply ఇవ్వడానికి phone లేదా email (optional)" : "Phone or email so we can reply to you (optional)"}
+                  {te ? "phone లేదా email (optional)" : "Phone or email (optional)"}
                 </label>
                 <input
                   id="sb-contact"
@@ -296,7 +296,7 @@ export default function SupportBot() {
                 />
                 <p className="mt-1 text-[11px] text-gray-500">
                   {te
-                    ? "ఇచ్చిన contact ను ఈ ticket కి reply ఇవ్వడానికి మాత్రమే వాడతాం. ఖాళీగా వదిలేస్తే ticket record అవుతుంది, కానీ మేము మిమ్మల్ని సంప్రదించలేము."
+                    ? "ఇచ్చిన contact ను ఈ ticket కి మాత్రమే వాడతాం. ఖాళీగా వదిలేస్తే ticket record అవుతుంది, కానీ మేము మిమ్మల్ని సంప్రదించలేము."
                     : "We use this only to reply about this ticket. If you leave it blank the ticket is still recorded, but we have no way to reach you."}
                 </p>
                 <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
