@@ -3,7 +3,6 @@
 import Link from "@/components/LocaleLink";
 import { useSupportBot } from "@/components/SupportBotProvider";
 import { useLang } from "@/lib/lang";
-import { SUPPORT_ROUTE } from "@/lib/policy-facts";
 
 /**
  * /help — one place that points at the answers the site already has.
@@ -91,10 +90,11 @@ export default function HelpPageClient() {
           <Link href="/contact" className="font-bold underline">
             {te ? "సంప్రదింపు" : "Contact"}
           </Link>
-          {" · "}
-          <Link href={SUPPORT_ROUTE} className="font-bold underline">
-            {te ? "సహాయ కేంద్రం" : "Help centre"}
-          </Link>
+          {/* No "Help centre" link here. It pointed at SUPPORT_ROUTE, which is "/help" - the
+              page this box is already on - so the one control in the content that promised
+              somewhere to go took the visitor in a circle. That is the defect this branch
+              exists to remove, and it survived the first pass because the button above it
+              was the one being fixed. Contact stays: it is a different page and a real one. */}
         </p>
       </section>
     </div>
