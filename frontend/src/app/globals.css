@@ -4262,7 +4262,13 @@ html[data-lang="te"] .wedding-motion__caption p{font-family:inherit;font-size:18
 .cs-faith:focus-visible { outline: 2px solid #fff6dc; outline-offset: 2px; }
 
 .cs-stage { position: relative; display: grid; grid-template-columns: 1fr; gap: 1rem; margin-top: 1.6rem; }
-@media (min-width: 1024px) { .cs-stage { grid-template-columns: 7.5rem minmax(0, 1fr); gap: 1.5rem; } }
+/* The rail column was 7.5rem, which leaves the label 54px once the rail's own padding, the
+   number and the gap are taken out - and the labels need more than that: measured at 1280,
+   "Families talk" is 82.4px on one line, "Engagement" 81.7px and "Wedding" 57px, so all three
+   wrapped to two lines beside a rail that had room to spare. 9.5rem leaves the label about
+   88px, enough for the longest of them on one line. Only the 1024px-and-up rule changes, so
+   the rail at 390 is untouched. */
+@media (min-width: 1024px) { .cs-stage { grid-template-columns: 9.5rem minmax(0, 1fr); gap: 1.5rem; } }
 
 .cs-rail { position: sticky; top: calc(var(--header-h, 64px) + 0.6rem); z-index: 5; display: flex; justify-content: space-between; gap: .3rem; padding: .5rem .6rem; border-radius: 1rem; background: rgba(26,4,12,.82); border: 1px solid rgba(212,175,55,.35); backdrop-filter: blur(10px); }
 @media (min-width: 1024px) { .cs-rail { top: calc(var(--header-h, 56px) + 1rem); flex-direction: column; align-self: start; justify-content: flex-start; gap: 1.2rem; padding: 1.1rem .8rem; } }
