@@ -31,9 +31,12 @@ const RESULT_CASES=[
 for(const {lang,width,photoStatus,phoneOtp,phoneVerified} of RESULT_CASES)test(`portable registration result ${lang} ${width} ${photoStatus} otp=${phoneOtp} verified=${phoneVerified}`,async({page})=>{
  await page.setViewportSize({width,height:900});await page.addInitScript(l=>localStorage.setItem('tsap_lang',l),lang);const writes:string[]=[];
  await page.route('**/api/**',r=>{const p=new URL(r.request().url()).pathname;if(r.request().method()!=='GET')writes.push(p);
- if(p==='/api/register')return r.fulfill({status:201,json:{success:true,tsap_id:'FICTIONAL-RESULT',card_url:'',credits:4,phone_verified:phoneVerified,is_approved:false,review:REVIEW_SUBMITTED,email_verify:{required:true,verified:false,sent:true},referral:{my_code:'FIXTURE',joined_with:{ok:true,bonus_credits:1}}}});
+ if(p==='/api/register')return r.fulfill({status:201,json:{success:true,tsap_id:'FICTIONAL-RESULT',card_url:'',credits:4,phone_verified:phoneVerified,phone_otp:phoneOtp,is_approved:false,review:REVIEW_SUBMITTED,email_verify:{required:true,verified:false,sent:true},referral:{my_code:'FIXTURE',joined_with:{ok:true,bonus_credits:1}}}});
  if(p==='/api/photo/status/FICTIONAL-RESULT')return r.fulfill({json:{photo_url:'',photo_status:photoStatus,photo_reason:'',photo_reason_te:''}});
- if(p==='/api/auth/capabilities')return r.fulfill({json:{password_login:true,login_identifier:'phone',phone_otp:phoneOtp,email_recovery_configured:true,passkeys_configured:true,email_optional_at_registration:true}});
+ // DELIBERATELY THE OPPOSITE of the case: the register response now carries the capability,
+    // and the chip must read THAT. A green case here therefore proves the response key won, not
+    // that two sources happened to agree.
+    if(p==='/api/auth/capabilities')return r.fulfill({json:{password_login:true,login_identifier:'phone',phone_otp:!phoneOtp,email_recovery_configured:true,passkeys_configured:true,email_optional_at_registration:true}});
  return r.fulfill({json:{success:true,castes:['Kapu'],districts:['Hyderabad'],items:[]}});
  });
  await fill(page,lang);await page.getByRole('button',{name:lang==='en'?'Create my profile':'నా ప్రొఫైల్ సృష్టించండి',exact:false}).click();await expect(page.getByRole('heading',{name:lang==='en'?'Registration Successful!':'నమోదు విజయవంతంగా పూర్తయింది!',exact:true})).toBeVisible();

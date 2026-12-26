@@ -5480,6 +5480,7 @@ def _registration_recovery_response(user: Dict[str, Any]) -> RegisterResponse:
         auth_token=_browser_auth_token(sign_token(tsap_id)),
         phone_masked=mask_phone(str(user.get("phone") or "")),
         phone_verified=bool(user.get("phone_verified")),
+        phone_otp=bool(AUTH_POLICY.capabilities(os.environ)["phone_otp"]),
         is_approved=bool(user.get("is_approved")),
         duplicate_phone=False,
         quality=profile_completeness(user),
@@ -6479,6 +6480,9 @@ async def register(
         auth_token=_browser_auth_token(auth_token),
         phone_masked=mask_phone(phone),
         phone_verified=bool(user.get("phone_verified")),
+        # The same expression /api/auth/capabilities returns (see auth_capabilities), so the
+        # result screen and the login page cannot disagree about whether phones can be verified.
+        phone_otp=bool(AUTH_POLICY.capabilities(os.environ)["phone_otp"]),
         is_approved=bool(user.get("is_approved")),
         duplicate_phone=bool(user.get("duplicate_phone")),
         quality=profile_completeness(user),
