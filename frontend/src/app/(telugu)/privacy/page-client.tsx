@@ -278,7 +278,7 @@ export default function PrivacyPage() {
           <div>{te ? "సంప్రదింపు" : "Contact"}: <LocaleAnchor className="underline" href={SUPPORT_ROUTE}>{te ? "సహాయ కేంద్రం" : "Help centre"}</LocaleAnchor></div>
           {SITE_CONFIG.owner.contactNumber ? <div>WhatsApp/Phone: {SITE_CONFIG.owner.contactNumber}</div> : null}
           {SITE_CONFIG.owner.location ? <div>Address: {SITE_CONFIG.owner.location}</div> : null}
-          <div>{te ? "ఫిర్యాదు: అందినట్టు 24 గంటల్లో తెలియజేస్తాం, 7 రోజుల్లో పరిష్కరిస్తాం" : "Complaint: acknowledged within 24h, resolved within 7 days"}</div>
+          <div>{te ? "ఫిర్యాదు: అందినట్టు 24 గంటల్లో తెలియజేస్తాం, 7 రోజుల్లో పరిష్కరిస్తాం" : "Complaint: acknowledged within 24 hours, resolved within 7 days"}</div>
           <div role="status">{te ? "ఈ deployment లో ఇమెయిల్ సంప్రదింపు చిరునామా సెట్ కాలేదు. సహాయ కేంద్రంలో ticket పెట్టండి; public launch కు ముందు operator నిజమైన contact configure చేసి చెక్ చేయాలి." : "No email contact is configured for this deployment. Raise a ticket in the Help centre; the operator must configure and verify a real contact before public launch."}</div>
         </div>
       </div>

@@ -59,7 +59,7 @@ export default function ContactPageClient() {
           <li>
             {te
               ? "ఫిర్యాదు: అందినట్టు 24 గంటల్లో తెలియజేస్తాం, 7 రోజుల్లో పరిష్కరిస్తాం"
-              : "Complaint: acknowledged within 24h, resolved within 7 days"}
+              : "Complaint: acknowledged within 24 hours, resolved within 7 days"}
           </li>
         </ul>
       </section>

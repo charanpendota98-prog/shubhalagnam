@@ -196,7 +196,7 @@ export default function TermsPage() {
                 You must verify too (meeting, documents, family background).</li>
               <li>For matters, meetings, or money dealings between individuals, we are <b>not a party and not responsible</b>.</li>
               <li>Our maximum liability = <b>the amount you paid in the last 3 months</b>, at most.</li>
-              <li>Report fraud immediately in <Link href="/safety" className="underline font-bold">{te ? "భద్రతా కేంద్రం" : "Safety Center"}</Link> — we act within 24h (hide/ban + help).</li>
+              <li>Report fraud immediately in <Link href="/safety" className="underline font-bold">{te ? "భద్రతా కేంద్రం" : "Safety Center"}</Link> — we act within 24 hours (hide/ban + help).</li>
             </>
           )}
         </ul>
