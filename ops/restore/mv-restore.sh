@@ -31,12 +31,13 @@
 #   mv-restore.sh --archive data-<stamp>.tar.gz.enc --key /path/to/key --dest /srv/drills/<stamp>
 set -uo pipefail
 
-ARCHIVE=""; KEY=""; DEST=""
+ARCHIVE=""; KEY=""; DEST=""; ALLOW_UNVERIFIED_GRANTS=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --archive) ARCHIVE="$2"; shift 2 ;;
     --key)     KEY="$2"; shift 2 ;;
     --dest)    DEST="$2"; shift 2 ;;
+    --allow-unverified-grants) ALLOW_UNVERIFIED_GRANTS=1; shift ;;
     *) echo "unknown argument: $1" >&2; exit 64 ;;
   esac
 done
@@ -98,9 +99,10 @@ rm -f "$DEST/data.tar.gz" "$DEST/.tar.err"
 [ -f "$DEST/MANIFEST.txt" ] || { echo "FAILED: no MANIFEST.txt in the archive" >&2; exit 69; }
 
 # 3. Assert against the manifest, not against "it opened".
-python3 - "$DEST" <<'PY'
-import json, os, sqlite3, sys, glob
+python3 - "$DEST" "$ALLOW_UNVERIFIED_GRANTS" <<'PY'
+import hashlib, json, os, sqlite3, sys, glob
 D = sys.argv[1]
+ALLOW_UNVERIFIED_GRANTS = sys.argv[2] == "1"
 man = {}
 for line in open(os.path.join(D, 'MANIFEST.txt')):
     if '=' in line:
@@ -111,6 +113,48 @@ def expect(label, got, want):
     notes.append(f"{label}: restored {got}, manifest {want}")
     if want is not None and got != want:
         problems.append(f"{label} {got} != manifest {want}")
+# THE PRIVACY SETTINGS ARE NOT OPTIONAL. data/state/profile_grants.json holds every member's
+# per-viewer birth-visibility mode and every grant decision. The default mode is public, so a restore
+# that comes back without this file turns every withheld horoscope public, with no error and no warning.
+# That is the one failure a restore must never produce quietly, so:
+#   manifest says present, file here, hash matches     -> pass, and say how many grants came back
+#   manifest says present, file missing                -> REFUSE
+#   manifest says present, hash does not match         -> REFUSE (the settings are not the ones backed up)
+#   manifest does not say (archive made before 2026-12-25) -> REFUSE, unless --allow-unverified-grants
+#   manifest says absent (no member had ever chosen)   -> pass, and say so
+grants_claim = man.get('state.profile_grants')
+grants_path = os.path.join(D, 'data', 'state', 'profile_grants.json')
+if grants_claim is None:
+    msg = ('MANIFEST.txt does not say whether profile_grants.json was in the store when this archive was '
+           'made (archives made before 2026-12-25 do not carry the key), so this restore cannot tell '
+           'whether every member privacy setting is present, and defaulting them public is the failure '
+           'this refusal exists to prevent')
+    if ALLOW_UNVERIFIED_GRANTS:
+        notes.append('profile_grants: UNVERIFIED, allowed by --allow-unverified-grants - ' + msg)
+    else:
+        problems.append(msg + '. Refusing. Pass --allow-unverified-grants only if you have checked the store by hand')
+elif grants_claim == 'present':
+    if not os.path.exists(grants_path):
+        problems.append('the MANIFEST says profile_grants.json was present when this archive was made, '
+                        'and it is not in the archive: every per-member privacy setting would come back '
+                        'as the default public mode. Refusing')
+    else:
+        try:
+            store = json.load(open(grants_path))
+        except Exception as exc:
+            problems.append(f'profile_grants.json does not parse: {exc}')
+        else:
+            want = man.get('state.profile_grants_sha256')
+            got = hashlib.sha256(open(grants_path, 'rb').read()).hexdigest()
+            if want and got != want:
+                problems.append('profile_grants.json sha256 does not match the manifest: the settings '
+                                'restored are not the settings that were backed up')
+            notes.append(f"profile_grants: present, {len(store.get('grants', {}))} grant(s), "
+                         f"mode={store.get('mode', 'unset')}, sha256 {'verified' if want else 'not recorded'}")
+else:
+    notes.append('profile_grants: absent in the archive, and the manifest says no member had saved a '
+                 'setting when it was made')
+
 db = os.path.join(D, 'data', 'state', 'identity_phase2.sqlite3')
 if not os.path.exists(db):
     problems.append('no identity_phase2.sqlite3 in the archive')

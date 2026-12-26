@@ -110,6 +110,10 @@ lines = ["count.users=%d" % n, "count.payments=0", "count.orders=0", "count.inte
          "env.run_api_env=present", "env.ecosystem_files=0",
          "env.files=" + ",".join(sorted(os.listdir(os.path.join(W, "env")))),
          "env.launcher=present", "env.pm2_dump=present",
+         # The synthetic store carries no grants file, and the manifest now says so explicitly.
+         # Without this key a restore refuses an archive made after 2026-12-25 as UNVERIFIED, which
+         # is correct behaviour and would make this fixture unable to reach the refusal it tests.
+         "state.profile_grants=absent",
          "media_files=%d" % len(media), "media_bytes=%d" % sum(os.path.getsize(m) for m in media),
          "pm2.manavivaha-backend-%s=online:/home/ubuntu/manavivaha-back-%s" % (S8, S8)]
 open(os.path.join(W, "MANIFEST.txt"), "w").write("\n".join(lines) + "\n")

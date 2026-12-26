@@ -249,6 +249,70 @@ if [ "${1:-}" = "--self-test" ]; then
   if grep -qx "host/bin/mv-flip.sh" "$listing" && ! grep -q "\.bak" "$listing"; then r=1; else r=0; fi
   check "the live script ships and a stale .bak copy does not" $r
 
+  echo "case W: a state file the script has never heard of, and a subdirectory, both ship"
+  # Self-contained machinery and runtime config: these cases assert on the CONTENTS of the archive, so
+  # they must not depend on whether the host running the self-test has /home/ubuntu/bin or a live env.
+  mkdir -p "$root/w/hostbin" "$root/w/live"
+  printf '#!/bin/sh\n' > "$root/w/hostbin/mv-x.sh"
+  printf 'export SELFTEST=1\n' > "$root/w/live/run-api.env"
+  export HOST_BIN="$root/w/hostbin" HOST_LOCALBIN="$root/w/none" HOST_UNITS="$root/w/none"
+  export LIVE_ROOT="$root/w/live" LIVE_ENV_FILE="$root/w/live/run-api.env"
+  mkdir -p "$root/w/data/state/grants-private" "$root/w/data/media"
+  cp "$root/a/data/state/data_db.json" "$root/w/data/state/data_db.json"
+  printf '{"mode":"MODE_PRIVATE","grants":{"m1":{"birth":false}}}\n' > "$root/w/data/state/profile_grants.json"
+  printf '{"note":"a state file invented after this script was written"}\n' > "$root/w/data/state/a_file_that_did_not_exist_yesterday.json"
+  printf '{"deep":true}\n' > "$root/w/data/state/grants-private/deep.json"
+  printf '{"pairs":{}}\n' > "$root/w/data/state/pw_fails.json"
+  printf 'half' > "$root/w/data/state/scratch.tmp"
+  mkdir -p "$root/w/data/state/erasure" && printf '{"ledger":1}\n' > "$root/w/data/state/erasure/ledger.jsonl"
+  printf 'KEY' > "$root/w/outside.key"
+  out=$(DATA="$root/w/data" DEST="$root/w/backups" WORKROOT="$root/w" ENC_KEY_FILE="$root/w/outside.key" "$SELF" 2>&1); rc=$?
+  [ $rc -eq 0 ] && r=1 || r=0
+  check "the backup still succeeds" $r
+  wenc=$(find "$root/w/backups" -name 'data-*.tar.gz.enc' | head -1)
+  if [ -n "$wenc" ] && openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$root/w/outside.key" -in "$wenc" 2>/dev/null | tar -tz 2>/dev/null > "$root/w/listing"; then r=1; else r=0; fi
+  check "the archive can be listed" $r
+  grep -qx "data/state/a_file_that_did_not_exist_yesterday.json" "$root/w/listing" && r=1 || r=0
+  check "a state file created after the script was written is carried" $r
+  grep -qx "data/state/profile_grants.json" "$root/w/listing" && r=1 || r=0
+  check "profile_grants.json is carried" $r
+  grep -qx "data/state/grants-private/deep.json" "$root/w/listing" && r=1 || r=0
+  check "a state SUBDIRECTORY and its contents are carried" $r
+  if grep -qx "data/state/pw_fails.json" "$root/w/listing" || grep -qx "data/state/scratch.tmp" "$root/w/listing"; then r=0; else r=1; fi
+  check "throttle state and tmp scratch are still not carried" $r
+  if grep -q "erasure" "$root/w/listing"; then r=0; else r=1; fi
+  check "the erasure ledger is still not carried (it has its own encrypted carry)" $r
+  wman=$(manifest_of "$root/w/backups" "$root/w/outside.key")
+  echo "$wman" | grep -qx "state.profile_grants=present" && r=1 || r=0
+  check "the manifest says the grants store was present" $r
+  echo "$wman" | grep -Fqx "state.excluded=pw_fails.json,*.tmp,*.sqlite3,*.db,erasure/" && r=1 || r=0
+  check "the manifest names every exclusion" $r
+
+  echo "case V: the manifest says absent when no member has ever saved a setting"
+  mkdir -p "$root/v/data/state" "$root/v/data/media"
+  cp "$root/a/data/state/data_db.json" "$root/v/data/state/data_db.json"
+  echo z > "$root/v/data/media/r.jpg"
+  printf 'KEY' > "$root/v/outside.key"
+  out=$(DATA="$root/v/data" DEST="$root/v/backups" WORKROOT="$root/v" ENC_KEY_FILE="$root/v/outside.key" "$SELF" 2>&1); rc=$?
+  vman=$(manifest_of "$root/v/backups" "$root/v/outside.key")
+  [ $rc -eq 0 ] && echo "$vman" | grep -qx "state.profile_grants=absent" && r=1 || r=0
+  check "with no grants file the manifest says absent, not nothing" $r
+
+  echo "case U: the drop guard fires instead of shipping a smaller archive"
+  mkdir -p "$root/u/data/state" "$root/u/data/media"
+  cp "$root/a/data/state/data_db.json" "$root/u/data/state/data_db.json"
+  printf '{"x":1}\n' > "$root/u/data/state/somebody_elses_file.json"
+  echo z > "$root/u/data/media/s.jpg"
+  printf 'KEY' > "$root/u/outside.key"
+  # The hook removes one file from the STAGED copy after staging, which is what a bad exclusion list
+  # would do silently. The run must fail and name the file, and must leave no archive behind.
+  out=$(MV_BACKUP_SELFTEST_DROP=somebody_elses_file.json DATA="$root/u/data" DEST="$root/u/backups" WORKROOT="$root/u" ENC_KEY_FILE="$root/u/outside.key" "$SELF" 2>&1); rc=$?
+  [ $rc -ne 0 ] && echo "$out" | grep -q "would have been dropped: somebody_elses_file.json" && r=1 || r=0
+  check "a dropped state entry fails the run and is named" $r
+  uenc=$(find "$root/u/backups" -name '*.enc' 2>/dev/null | wc -l)
+  [ "$uenc" -eq 0 ] && r=1 || r=0
+  check "the refusal leaves no archive behind" $r
+
   set -e
   echo "self-test: $pass passed, $failn failed"
   [ "$failn" -eq 0 ]
@@ -356,12 +420,86 @@ for d in state stores app-state posters runtime-env media; do
   [ -d "$DATA/$d" ] || { echo "skip missing dir: $d"; continue; }
   mkdir -p "$WORK/data/$d"
   if [ "$d" = state ]; then
-    find "$DATA/state" -maxdepth 1 -type f ! -name '*.sqlite3' ! -name '*.db' ! -name '.*.tmp' -print0 \
-      | xargs -0 -r cp -a -t "$WORK/data/state" --
+    # THE STATE DIRECTORY IS TAKEN WHOLE AND RECURSIVELY. DO NOT REPLACE THIS WITH A LIST OF NAMES.
+    # The code creates state files at runtime: profile_grants.json is created the first time any member
+    # saves a birth-visibility setting, with profile_grants_log.jsonl beside it, and the settings inside
+    # it are every member's per-viewer privacy choice. A list written today cannot know about a file the
+    # code has not created yet, and a file missing from a named list is invisible while a file missing
+    # from a directory is not. This version copies the directory, so a file that appears tomorrow is
+    # carried tomorrow. The previous version copied only top-level files (-maxdepth 1 -type f), which
+    # would have dropped anything the code put one level down, silently and for the same reason.
+    #
+    # Excluded here, by name, each with its reason. The guard immediately below is the authority on this
+    # list: if the two ever disagree, the run fails instead of shipping a smaller archive.
+    #   *.sqlite3, *.db   snapshotted through the sqlite backup API further down, not copied raw
+    #   pw_fails.json     login-throttle state: member phone numbers beside the client address that
+    #                     tried each one. No rebuild value, and this archive is the one place it would
+    #                     sit in clear.
+    #   *.tmp             half-written scratch copies
+    #   erasure/          the erasure ledger. Deliberately NOT in this archive: it has its own encrypted
+    #                     off-box copy with a hash chain (mv-erasure-ledger-carry.sh), and folding it in
+    #                     here would give it a second, differently protected copy.
+    ( cd "$DATA/state" && tar -cf - \
+        --exclude='*.sqlite3' --exclude='*.db' \
+        --exclude='pw_fails.json' --exclude='*.tmp' \
+        --exclude='./erasure' --exclude='*/erasure' \
+        . ) | tar -xf - -C "$WORK/data/state"
   else
     cp -a "$DATA/$d/." "$WORK/data/$d/"
   fi
 done
+
+# Self-test hook, and it can only ever cause a REFUSAL, never a silent pass: it removes one named file
+# from the staged copy so case U can prove the drop guard fires. Empty in every real run.
+if [ -n "${MV_BACKUP_SELFTEST_DROP:-}" ]; then
+  rm -f "$WORK/data/state/$MV_BACKUP_SELFTEST_DROP"
+fi
+
+# ---- nothing may be dropped without being named ----
+# Every entry in the live state dir must be either in the staged copy or match an exclusion above.
+# This is the assertion that makes the fix durable rather than a one-off: a state file the code creates
+# later is carried automatically, and a future exclusion cannot be silent, because the run fails naming
+# what it would have dropped. It covers subdirectories as well as files.
+state_missing=$(python3 - "$DATA/state" "$WORK/data/state" <<'PY'
+import os, sys
+live, staged = sys.argv[1], sys.argv[2]
+EXCL_NAMES = {"pw_fails.json"}
+EXCL_SUFFIX = (".tmp", ".sqlite3", ".db")
+EXCL_DIRS = {"erasure"}
+
+def excluded(rel, is_dir):
+    base = os.path.basename(rel)
+    if is_dir:
+        return base in EXCL_DIRS
+    return base in EXCL_NAMES or base.endswith(EXCL_SUFFIX)
+
+missing = []
+for root, dirs, files in os.walk(live):
+    rel_root = os.path.relpath(root, live)
+    keep = []
+    for d in sorted(dirs):
+        rel = d if rel_root == "." else os.path.join(rel_root, d)
+        if excluded(rel, True):
+            continue
+        keep.append(d)
+        if not os.path.isdir(os.path.join(staged, rel)):
+            missing.append(rel + "/")
+    dirs[:] = keep
+    for f in sorted(files):
+        rel = f if rel_root == "." else os.path.join(rel_root, f)
+        if excluded(rel, False):
+            continue
+        if not os.path.exists(os.path.join(staged, rel)):
+            missing.append(rel)
+for m in missing:
+    print(m)
+sys.exit(1 if missing else 0)
+PY
+) || true
+if [ -n "$state_missing" ]; then
+  printf '%s\n' "$state_missing" | sed 's/^/  would have been dropped: /' >&2
+  fail "refusing to ship a backup that dropped state entries: each one listed above is in the live state dir, is not in the archive, and is not in the named exclusion list in this script. Add it to the archive, or add it to the exclusion list with its reason."
+fi
 
 # Never staged: the login-throttle state (pw_fails.json) records member phone numbers beside
 # the client address that tried each one, and a *.tmp file is a half-written scratch copy.
@@ -657,6 +795,29 @@ lines.append("env.launcher=" + ("present" if "run-api.sh" in env_names else "mis
 lines.append("env.pm2_dump=" + ("present" if "dump.pm2" in env_names else "missing"))
 lines.append(f"media_files={n}")
 lines.append(f"media_bytes={total}")
+# The state directory, recorded so a restore can tell "the settings were not there" from "the settings
+# were lost". profile_grants.json holds every member's per-viewer birth-visibility mode and grant; an
+# archive that does not say whether it was present cannot be restored safely, because the default mode
+# is public and a silent default discloses what a member chose to withhold.
+_st = os.path.join(work, "data", "state")
+def _has(name):
+    return os.path.exists(os.path.join(_st, name))
+lines.append("state.profile_grants=" + ("present" if _has("profile_grants.json") else "absent"))
+# The hash, so a restore can prove the bytes it read are the bytes that were backed up rather than a
+# store that parses but says something else.
+_gp = os.path.join(_st, "profile_grants.json")
+if os.path.exists(_gp):
+    with open(_gp, "rb") as _fh:
+        lines.append("state.profile_grants_sha256=" + hashlib.sha256(_fh.read()).hexdigest())
+lines.append("state.profile_grants_log=" + ("present" if _has("profile_grants_log.jsonl") else "absent"))
+_sf = _sd = 0
+for _root, _dirs, _files in os.walk(_st):
+    _sf += len(_files)
+    _sd += len(_dirs)
+lines.append(f"state.files={_sf}")
+lines.append(f"state.dirs={_sd}")
+lines.append("state.excluded=pw_fails.json,*.tmp,*.sqlite3,*.db,erasure/")
+lines.append("state.erasure=excluded: it has its own encrypted off-box carry with a hash chain")
 try:
     jl = json.load(open(os.path.join(work, "env", "pm2-jlist.json")))
     for app in jl:
