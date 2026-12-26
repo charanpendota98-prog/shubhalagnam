@@ -98,6 +98,15 @@ body {
   padding-bottom: env(safe-area-inset-bottom);
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  /* No word on any page may be wider than the box that holds it. This is set once, on the
+     element every page shares, because naming the containers cannot deliver it: the rule was
+     scoped to .mv-community-workspace, so every page outside that workspace - the home page,
+     /verify, the legal pages - had nothing at all, and 19 leaf elements there drew text
+     outside their box at the browser's 200% text setting. overflow-wrap inherits, so this
+     reaches every descendant whatever its tag. break-word, not anywhere: anywhere also
+     shrinks an element's min-content size, which changes how flex and grid items lay out at
+     every text size. A component that needs different behaviour sets its own value. */
+  overflow-wrap: break-word;
 }
 
 main, section, header, footer { min-width: 0; }
