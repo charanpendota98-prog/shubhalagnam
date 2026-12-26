@@ -208,7 +208,14 @@ function main(argv) {
     console.log(JSON.stringify({ mode, scanned: files.length, findings }, null, 2));
   } else {
     if (mode === "splice-only") {
-      console.error("check-imports: typescript did not resolve here, so only the named-import splice rule ran. Run npm install for the full parse.");
+      /* REFUSE RATHER THAN GUESS. Without the parser this rule cannot tell a template literal
+       * from an import, and measured here it reports three files of this repo's own src as
+       * findings. A guard that guesses is worse than a guard that says it could not look: the
+       * guesses are ignored, and then the real ones are ignored with them. So a run that cannot
+       * parse exits non-zero and names the missing dependency, and a lane whose environment has
+       * no typescript gets told that instead of a green it did not earn. */
+      console.error("check-imports: typescript did not resolve, so this guard cannot parse and will not guess. The named-import splice rule alone reports three files of this repo's own src as findings, which is why the fallback is refused rather than used. Install the frontend dependencies (npm install in frontend/) and re-run. Exit 4, distinct from the 3 that already means a path that is not there.");
+      return 4;
     }
     for (const finding of findings) {
       const relative = path.relative(process.cwd(), finding.file) || finding.file;
