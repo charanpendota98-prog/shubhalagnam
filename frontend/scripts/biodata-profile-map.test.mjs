@@ -88,3 +88,20 @@ test('the religion-specific answers reach the document instead of being dropped'
 test('diet reaches the document instead of being collected and dropped', () => {
   assert.equal(mapped.diet, 'Vegetarian');
 });
+
+test("a loaded profile supplies age without inventing another member's DOB", () => {
+  const loaded = biodataProfileFields({ full_name: 'Fictional member', age: 29 }, '');
+  assert.equal(loaded.age, '29');
+  assert.equal(loaded.dob, '');
+});
+
+test('a literal API em dash is treated as an empty biodata value', () => {
+  const loaded = biodataProfileFields({
+    full_name: '—', age: '—', dob: '—', height: '—', caste: '—', district: '—',
+  }, '');
+  assert.equal(loaded.fullName, '');
+  assert.equal(loaded.age, '');
+  assert.equal(loaded.dob, '');
+  assert.equal(loaded.height, '');
+  assert.equal(loaded.caste, '');
+});

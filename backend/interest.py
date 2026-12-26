@@ -357,26 +357,28 @@ def safe_user(u: Optional[Dict]) -> Dict:
                                     profile_grants.FIELD_PHOTO) is not None)
     public_photo_url = ("" if (private_photo and not _granted_photo_viewer)
                         else _public_photo_path(raw_photo_url))
+    public_age = member_age(u)
+    # Empty-value presentation belongs to each UI; public payloads send absence as empty.
     public = {
         "tsap_id": u.get("tsap_id"),
-        "full_name": u.get("full_name", "—"),
-        "age": member_age(u),
-        "gender": u.get("gender", "—"),
-        "caste": u.get("caste", "—"),
+        "full_name": u.get("full_name", ""),
+        "age": "" if public_age == "—" else public_age,
+        "gender": u.get("gender", ""),
+        "caste": u.get("caste", ""),
         "sub_caste": u.get("sub_caste", ""),
-        "education": u.get("education", "—"),
+        "education": u.get("education", ""),
         "education_detail": u.get("education_detail", ""),
-        "job": u.get("job", "—"),
+        "job": u.get("job", ""),
         "company": u.get("company", ""),
-        "salary": u.get("salary", "—"),
-        "height": u.get("height", "—"),
-        "marital_status": u.get("marital_status", "—"),
+        "salary": u.get("salary", ""),
+        "height": u.get("height", ""),
+        "marital_status": u.get("marital_status", ""),
         "children": "" if is_never_married_status(u.get("marital_status")) else u.get("children", ""),
         "physical_status": u.get("physical_status", ""),
         # Optional self-declared facts; empty means the member never set them.
         "profile_for": u.get("profile_for", ""),
         "diet": u.get("diet", ""),
-        "district": u.get("district", "—"),
+        "district": u.get("district", ""),
         "state": u.get("state", ""),
         "work_location": u.get("work_location", ""),
         "gothram": u.get("gothram", ""),
