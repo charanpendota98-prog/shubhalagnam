@@ -465,8 +465,14 @@ def overview(limit: int = 50) -> Dict[str, Any]:
         merged.sort(key=lambda x: -x[1])      # one list by count: off-topic is tagged, never hidden
         top_unanswered = merged[:limit]
         down = [c for c in chats if c.get("fb") == "down" or c.get("wrong")][-limit:]
+        # replies and the reply_* outcome are part of the row on purpose: a queue whose history
+        # disappears on refresh is a queue staff stop trusting, and "answered" is exactly the
+        # history they need. called_at/called_by are here for the same reason - a phone-only
+        # ticket someone rang must not look like one nobody touched.
         tickets = [{k: t.get(k) for k in ("id", "at", "topic", "status", "notified", "staff_visible",
-                                          "tsap_id", "reachable", "contact", "email_accepted", "email_to")}
+                                          "tsap_id", "reachable", "contact", "email_accepted", "email_to",
+                                          "replies", "reply_accepted", "reply_to", "reply_detail", "reply_at",
+                                          "called_at", "called_by")}
                    for t in st["tickets"][-limit:]]
         return {
             "killed": st["killed"], "retention_days": CHAT_RETENTION_DAYS,
@@ -483,3 +489,50 @@ def get_ticket(ticket_id: str) -> Optional[Dict[str, Any]]:
             if t["id"] == ticket_id:
                 return json.loads(json.dumps(t))
     return None
+
+
+def tickets_for(tsap_id: str) -> List[Dict[str, Any]]:
+    """Every ticket this member raised, newest first, in the shape a member may see.
+
+    The caller has already proved the tsap_id - the router takes it from the session token and
+    honours no other source - so this function does no identity work: it filters, and it returns
+    the member's field set, not the operator's. Nothing here carries the contact a visitor typed,
+    the session id, the chat turns, or anything about the staff-side send. A member may see their
+    own question and the answer to it, and nothing else.
+    """
+    tid = str(tsap_id or "").strip().upper()
+    if not tid:
+        return []
+    with _LOCK:
+        st = _load()
+        rows = [t for t in st["tickets"] if str(t.get("tsap_id") or "").strip().upper() == tid]
+    out: List[Dict[str, Any]] = []
+    for t in sorted(rows, key=lambda x: str(x.get("at", "")), reverse=True):
+        out.append({
+            "id": str(t.get("id") or ""),
+            "at": str(t.get("at") or ""),
+            "topic": str(t.get("topic") or ""),
+            "status": str(t.get("status") or ""),
+            "note": str(t.get("note") or ""),
+            "replies": [{"at": str(r.get("at") or ""), "text": str(r.get("text") or "")}
+                        for r in (t.get("replies") or [])],
+        })
+    return out
+
+
+def mark_called(ticket_id: str, by: str = "") -> bool:
+    """Record that a person rang this member.
+
+    A ticket with no address has no channel, so a call is the only route that exists. Without
+    this field the ticket of a member someone actually rang is indistinguishable from one nobody
+    touched - which is the same "we cannot say whether a human acted" gap as a send that records
+    provider acceptance instead of delivery.
+    """
+    with _LOCK:
+        st = _load()
+        for t in st["tickets"]:
+            if t["id"] == ticket_id:
+                t["called_at"] = _iso()
+                t["called_by"] = str(by or "staff")[:60]
+                return _save(st)
+    return False
