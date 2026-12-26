@@ -536,6 +536,21 @@ export default function LoginPage() {
             </div>
           ) : (
             /* STANDARD LOGIN VIEW (PASSWORD / OTP) */
+            <>
+            {/* WITH SCRIPTING OFF THERE IS NO GUARD AND NO SUBMIT HANDLER, so the button
+                does nothing and says nothing - the same silent nothing the pre-hydration
+                guard exists to replace with a sentence. The guard cannot run here at all,
+                so the served bytes have to carry the explanation instead. The form keeps
+                no action and no named controls: naming them is what would put a phone
+                number and a password in a URL, which is why tests/login-credential-fields
+                pins their absence rather than their presence. */}
+            <noscript>
+              <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-bold text-amber-950">
+                {te
+                  ? "సైన్ ఇన్ చేయడానికి JavaScript అవసరం. మీ బ్రౌజర్‌లో JavaScript ఆన్ చేసి, ఈ పేజీని మళ్లీ తెరవండి."
+                  : "Signing in needs JavaScript. Turn it on in your browser and open this page again."}
+              </p>
+            </noscript>
             <form
               className="space-y-1.5 sm:space-y-4"
               onSubmit={(event) => {
@@ -712,6 +727,7 @@ export default function LoginPage() {
                 )}
               </div>
             </form>
+            </>
           )}
 
           <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700" role="status">

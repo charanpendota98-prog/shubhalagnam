@@ -13,6 +13,12 @@
  * every form a visitor can reach before hydration carries an action and a method, and
  * every control inside it carries a name.
  *
+ * /login is deliberately OUTSIDE that sweep and has its own assertions below: its form
+ * keeps no action and no named controls on purpose, because a named credential control
+ * is what would put a phone number and a password in a URL. Its fix is the pre-hydration
+ * guard in page.tsx, already shipped, and tests/login-credential-fields.spec.ts pins the
+ * missing names in a real browser.
+ *
  * The two email-verification forms in the registration page are exempt BY NAME, because
  * they only exist after a registration has already succeeded - which itself needs
  * JavaScript - so no visitor can meet them unhydrated. A new form that is not on that
@@ -29,6 +35,8 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 const HOME = "src/components/HomeMatchSearch.tsx";
 const REGISTER = "src/app/(telugu)/register/page-client.tsx";
 const MATCHES = "src/app/(telugu)/matches/page-client.tsx";
+const LOGIN_CLIENT = "src/app/(telugu)/login/page-client.tsx";
+const LOGIN_PAGE = "src/app/(telugu)/login/page.tsx";
 
 /**
  * Every `<form ...>` opening tag, with the text that follows it up to `</form>`.
@@ -170,4 +178,20 @@ test("the matches filter bar stays out of a form, and a visitor without JavaScri
   assert.match(all[0].tag, /onSubmit=\{\(event\) =>/, "the filter bar itself must not be wrapped in a form: a GET here would submit the server's default filter set and clear the filters the member arrived with");
   assert.match(src, /Filtering and member results need JavaScript/);
   assert.match(src, /ఫిల్టర్లు మరియు సభ్యుల ఫలితాల కోసం JavaScript అవసరం/);
+});
+
+test("login keeps its credentials out of a URL, and a visitor without JavaScript is told why the button does nothing", () => {
+  const client = read(LOGIN_CLIENT);
+  const page = read(LOGIN_PAGE);
+  const form = forms(client)[0];
+  assert.ok(form, "the sign-in form must still be a form");
+  assert.doesNotMatch(form.tag, /action=/, "an action here is what would turn a tap into a GET of the credentials");
+  assert.doesNotMatch(form.tag, /method=/, "same");
+  const named = controls(form.inner).filter((c) => /name=/.test(c.window)).map((c) => c.line);
+  assert.deepEqual(named, [], "naming a credential control puts a phone number and a password in the URL, the history and every proxy log:\n" + named.join("\n"));
+  assert.match(page, /__mvLoginFormReady/, "the served page must carry the guard that cancels submit until the handlers are attached");
+  assert.match(page, /if\(window\.__mvLoginFormReady\)return;/, "the guard must stand down once the client is live");
+  assert.match(client, /id="mv-login-not-ready"/, "a cancelled tap must say so rather than doing nothing visibly");
+  assert.match(client, /Signing in needs JavaScript/, "with scripting off the guard cannot run, so the bytes must explain it");
+  assert.match(client, /సైన్ ఇన్ చేయడానికి JavaScript అవసరం/);
 });
