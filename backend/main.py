@@ -15181,6 +15181,16 @@ def api_report(payload: dict, request: Request = None):
         raise HTTPException(503, "Report could not be saved safely. Please retry.")
     # Contact goes on hold pending moderation: outstanding QR tokens die on report.
     contact_reveal.invalidate_pair(_reporter, _target)
+    # The /safety page states two clocks - acknowledged within 24 hours, read by a person within
+    # 72 - and until now that sentence was only rendered. Send it to the reporter's own address
+    # and record the outcome on the report, so a report with no address is written down as not
+    # sent rather than as sent.
+    _reporter_rec = next((u for u in DB_USERS if str(u.get("tsap_id", "")) == _reporter), {})
+    rec["ack_email"] = safety.send_report_ack(rec, _reporter_rec)
+    if not _persist_core_state():
+        # The report itself is already durable from the check above; a failed ack write must not
+        # lose the report, and the ack status is best-effort by design.
+        pass
     return {"success": True, "kind": kind, "report": rec,
             "auto_hidden": bool(rec.get("auto_flagged")),
             "ack_telugu": safety.report_ack_text(),

@@ -333,6 +333,43 @@ def safety_tips() -> List[Dict]:
     ]
 
 
+def send_report_ack(rec: Dict, reporter: Dict) -> Dict:
+    """Email the reporter that their report was recorded, and what happens next.
+
+    The /safety page states two clocks: a report is acknowledged within 24 hours and a person
+    reads it within 72. Until now the page rendered that sentence and nothing sent it, so the
+    acknowledgement existed only on screen. This sends the same sentence to the reporter's own
+    address, with the report id, and records the outcome on the report so an operator can see
+    whether the reporter actually holds it.
+
+    Never raises and never fails the report: a report that is recorded but not emailed is still
+    recorded. Status is one of sent / failed / skipped_no_email, the same vocabulary the
+    complaint copy uses, so a bounce is never written down as the reporter being told.
+    """
+    addr = str((reporter or {}).get("email") or "").strip()
+    rid = str((rec or {}).get("report_id") or (rec or {}).get("id") or "")
+    if not addr or "@" not in addr:
+        return {"status": "skipped_no_email", "at": datetime.utcnow().isoformat() + "Z"}
+    body = (
+        "Your report is recorded.\n\n"
+        "Report: %s\n\n"
+        "We acknowledge every report within 24 hours and a person reads it within 72 hours. "
+        "The reported profile is never told who reported it, and the outcome can take longer "
+        "than the read - we will not send you the staff note, only the result.\n\n"
+        "If money was asked for, keep the screenshots or payment details.\n"
+    ) % rid
+    try:
+        from email_channel import send_email  # local import keeps this module importable without mail config
+        res = send_email(addr, "Your report is recorded - %s" % rid, body)
+    except Exception as exc:  # noqa: BLE001 - a mail failure must not fail the report
+        return {"status": "failed", "at": datetime.utcnow().isoformat() + "Z", "detail": str(exc)[:120]}
+    out = {"status": "sent" if (res or {}).get("ok") else "failed",
+           "at": datetime.utcnow().isoformat() + "Z", "to": addr}
+    if out["status"] != "sent":
+        out["detail"] = str((res or {}).get("detail") or "")[:120]
+    return out
+
+
 def report_ack_text(target_name: str = "profile") -> str:
     return ("🙏 Report పంపినందుకు ధన్యవాదాలు.\n"
             "ఈ report రివ్యూ కోసం నమోదు చేయబడింది; చర్య సమయం, ఫలితం మారవచ్చు.\n"
