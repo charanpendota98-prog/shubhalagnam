@@ -44,3 +44,15 @@ test("date of birth is enforced as a group, so its three selects need no require
   assert.match(src, /if \(!f\.dob\) e\.push/, "the date of birth group validation is gone");
   assert.match(src, /aria-label=\{te \? "రోజు" : "Day"\}/, "the day select is gone");
 });
+
+test('the phone verification chip is not asserted where nobody can verify a phone', () => {
+  // The chip said "Phone not OTP verified" beside no control, on a deployment where the OTP
+  // route answers 503 by policy. A member read a state they could not change. The login page
+  // already asks /api/auth/capabilities before it promises an OTP flow; the register result
+  // screen must ask the same question before it reports the state.
+  assert.match(src, /api\/auth\/capabilities/, 'the register page must ask whether phone OTP is available');
+  const at = src.indexOf('Phone not OTP verified');
+  assert.ok(at > 0, 'precondition: the chip copy exists');
+  const around = src.slice(Math.max(0, at - 1500), at);
+  assert.ok(/phoneOtpAvailable/.test(around), 'the unverified chip must be gated on the capability, not shown unconditionally');
+});
