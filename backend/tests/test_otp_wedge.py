@@ -179,3 +179,28 @@ def test_the_gate_refusal_is_traced():
     assert rows, f'the gate refused and wrote nothing down: {list(H.ABUSE["events"])}'
     assert (rows[-1].get('data') or {}).get('client'), rows[-1]
     assert H.ABUSE.get('otp_gate_off') == 1, H.ABUSE.get('otp_gate_off')
+
+
+def test_the_hourly_cap_answers_with_a_number_and_both_languages():
+    """The cooldown 429 carried retry_after; the hourly cap answered without one and in Telugu only.
+
+    Measured rather than read: the cap is lowered for this test so the refusal is reachable in
+    two sends, and the body is asserted to carry a positive retry_after and both languages.
+    """
+    seed()
+    M.otp_channel_send = delivery_ok({})
+    real = M._OTP_PHONE_HOURLY
+    M._OTP_PHONE_HOURLY = 1
+    try:
+        assert send_code(MEMBER).status_code == 200
+        # Clear the per-client cooldown so the next refusal can only be the hourly cap; the
+        # hourly history stays, which is what the cap counts.
+        M.DB_OTPS[PHONE]['sends_by_client'] = {}
+        answer = send_code(MEMBER)
+    finally:
+        M._OTP_PHONE_HOURLY = real
+    assert answer.status_code == 429, answer.text
+    body = answer.json()
+    assert isinstance(body.get('retry_after'), int) and body['retry_after'] > 0, body
+    assert body.get('message_en'), f'the hourly cap answers in Telugu only: {body}'
+    assert body.get('message_telugu'), body
