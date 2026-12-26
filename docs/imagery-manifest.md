@@ -152,6 +152,16 @@ The home hero is the only page with a clip. It is cut from its own scene still b
 | --- | --- | --- | --- |
 | `home-cinema-wide.mp4` | 1280x548, 6s, 24fps, no audio | 174,860 | hero at 768px and wider |
 | `home-cinema-tall.mp4` | 540x676, 6s, 24fps, no audio | 96,711 | hero at 767px and narrower |
+| `neutral-hero-wide.mp4` | 1280x548, 6s, 24fps, no audio | 138,881 | home hero at 768px and wider (2026-12-26) |
+| `neutral-hero-tall.mp4` | 540x676, 6s, 24fps, no audio | 43,649 | home hero at 767px and narrower (2026-12-26) |
+
+The home hero now opens on the neutral frame with motion rather than on home-cinema: `HOME_HERO_SCENE`
+is `home-hero-neutral`, a key that points at the same stills as `neutral-hero` and adds the two clips
+above, so the first screen belongs to no community and still moves. It is a separate key rather than
+motion on `neutral-hero` because every scene-less route falls back to that one, and a clip there
+would put 182 KB on `/search`, `/compare` and the blog for a backdrop those pages never asked to
+animate. Both clips are cut from our own stills with the same recipe, and the home hero's bytes go
+DOWN: 271,571 B of clip before, 182,530 B after.
 
 The still paints first and the clip fades in only once it can play. No clip is requested at all
 under `prefers-reduced-motion: reduce`, Save-Data, or a slow-2g/2g connection (3g keeps the clip:
@@ -160,6 +170,14 @@ it is 97-175 KB behind an already-painted poster).
 `public/editorial/mana-motion-hands.mp4` and `mana-motion-lamps.mp4` stay in the repo and are
 **not** wired: both are 480x360, which the hero would upscale 2.7x at 1280px wide. They are kept
 for a smaller placement, not deleted.
+
+## The home editorial note is type-led (2026-12-26)
+
+`.wedding-note` used to carry `home-note-pelli-choopulu`, a Hindu first-meeting frame, on a page
+that serves all three communities. With the hero neutral there was no second neutral frame to point
+it at, and a tighter crop of the neutral still read as the same picture twice on one page, so the
+block now carries its words alone on the page ground with a gold hairline above. No photo means no
+community to belong to. The frame itself stays in the set; nothing was deleted.
 
 ## Phone derivatives (2026-12-17)
 

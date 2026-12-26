@@ -22,6 +22,7 @@
 
 export type WeddingSceneKey =
   | "neutral-hero"
+  | "home-hero-neutral"
   | "home-cinema"
   | "home-cinema-mobile"
   | "home-note-pelli-choopulu"
@@ -80,6 +81,25 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
       en: "Ivory and gold silk falling over a dark polished wooden table, three loose jasmine blossoms beside it in late-afternoon light",
       te: "చీకటి మెరుగైన కలప మేజాపై ఐవరీ, బంగారు పట్టు, పక్కన మూడు మల్లెపువ్వులు, సాయంత్రపు వెలుగు",
     },
+  },
+
+  /**
+   * The home hero's own key for the neutral frame: identical stills to neutral-hero, plus the clip
+   * cut from them. A separate key because every scene-less route falls back to neutral-hero, and a
+   * clip there would put 182 KB on /search, /compare and the blog for a backdrop those pages never
+   * asked to animate. Motion belongs to the one page that opens on this frame.
+   */
+  "home-hero-neutral": {
+    src: "/editorial/scenes/neutral-hero-wide.webp",
+    srcPhone: "/editorial/scenes/neutral-hero-tall.webp",
+    width: 1800,
+    height: 771,
+    faith: "All",
+    alt: {
+      en: "Ivory and gold silk falling over a dark polished wooden table, three loose jasmine blossoms beside it in late-afternoon light",
+      te: "చీకటి మెరుగైన కలప మేజాపై ఐవరీ, బంగారు పట్టు, పక్కన మూడు మల్లెపువ్వులు, సాయంత్రపు వెలుగు",
+    },
+    motion: { wide: "/editorial/motion/neutral-hero-wide.mp4", tall: "/editorial/motion/neutral-hero-tall.mp4" },
   },
   "home-cinema": {
     src: "/editorial/scenes/home-cinema.webp",
@@ -352,7 +372,13 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
 };
 
 /** The home hero: one full-bleed scene, behind the copy. */
-export const HOME_HERO_SCENE: WeddingSceneKey = "home-cinema";
+/**
+ * The home hero's backdrop. Neutral on purpose: the page is the first screen for every visitor, and
+ * the three community cards sit on top of it as equal choices. home-cinema (a groom lifting a
+ * jasmine garland, mandapam and lamps in the bokeh) is a Hindu frame and stays in the set, used
+ * where a Hindu wedding is the subject.
+ */
+export const HOME_HERO_SCENE: WeddingSceneKey = "home-hero-neutral";
 
 /** The three communities, one card each, on the home page only. */
 export const HOME_HERO_SCENES: WeddingSceneKey[] = ["band-hindu", "band-christian", "band-muslim"];

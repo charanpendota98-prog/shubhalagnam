@@ -3776,6 +3776,17 @@ html[data-lang="te"] .wedding-note h2{font-family:inherit;line-height:1.55;font-
 .wedding-note{margin:76px auto 68px;gap:75px;}
 .wedding-note figure{position:relative;padding:18px 0 0 18px;}
 .wedding-note figure:before{content:'';position:absolute;inset:0 26px 35px 0;border:1px solid #bd9f6d;z-index:-1;}
+/* Type-led variant (home editorial note, 2026-12-26). The page opens on one image already, and a
+   second picture of the same still life read as a repeat, so this block carries the words alone on
+   the page ground with a gold hairline above it. No photo, so it cannot belong to one community. */
+.wedding-note.wedding-note--type{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:48px;align-items:start;max-width:1160px;padding:38px 32px 0;border-top:1px solid rgba(189,159,109,.45);margin:64px auto 56px;}
+.wedding-note--type h2{font-size:clamp(30px,3.6vw,44px);margin:16px 0 18px;max-width:20ch;}
+.wedding-note--type div>p:not(.wedding-eyebrow){max-width:54ch;font-size:15.5px;}
+/* The numeral fills the column the photograph used to hold, so the block reads as a designed
+   spread rather than as an image that failed to load. Type only; no asset, no community. */
+.wedding-note__num{font-family:Georgia,serif;font-size:clamp(96px,11vw,168px);line-height:.78;color:transparent;-webkit-text-stroke:1.5px rgba(189,159,109,.55);letter-spacing:-.04em;padding-top:6px;user-select:none;}
+html[data-lang="te"] .wedding-note--type h2{font-size:clamp(26px,3vw,34px);line-height:1.6;max-width:26ch;}
+@media(max-width:767px){.wedding-note.wedding-note--type{display:block;padding:26px 20px 0;margin:38px auto 34px}.wedding-note--type h2{font-size:30px;max-width:none}.wedding-note__num{display:none}}
 .wedding-note img{border-radius:180px 180px 4px 4px;aspect-ratio:.88;object-position:50% 38%;}
 .wedding-note__chapter{font-size:10px!important;letter-spacing:.18em;color:#8a6840!important;margin-bottom:35px!important;}
 .wedding-note h2{font-size:clamp(32px,3.4vw,47px);line-height:1.22;}
@@ -4282,7 +4293,17 @@ html[data-lang="te"] .wedding-motion__caption p{font-family:inherit;font-size:18
 .cs-scenes { display: grid; gap: clamp(1.1rem, 3vw, 2rem); margin: 0; padding: 0; list-style: none; }
 .cs-scene { --p: 0; perspective: 1400px; }
 .cs-frame { --tx: 0; --ty: 0; position: relative; overflow: hidden; isolation: isolate; border-radius: 1.6rem; min-height: clamp(26rem, 68vw, 34rem); border: 1px solid rgba(212,175,55,.5); box-shadow: 0 40px 80px -40px rgba(0,0,0,.9), inset 0 0 0 1px rgba(255,246,220,.06); transform: rotateY(calc(var(--tx) * 3deg)) rotateX(calc(var(--ty) * -3deg)); transition: transform .25s ease-out; transform-style: preserve-3d; background: #1a040c; }
-.cs-art { position: absolute; inset: -6% -4%; width: 108%; height: 112%; }
+.cs-art {
+  position: absolute; inset: -6% -4%; width: 108%; height: 112%;
+  /* The section has no footage of its own, so the camera move is a transform on the art layer: a
+     26s 1.0 to 1.06 push, alternating, which reads as a slow drift rather than a zoom. It costs
+     nothing to download, it pauses with the rest of the section when off-screen, and reduced motion
+     turns it off. */
+  transform-origin: 50% 50%;
+  animation: csPush 26s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes csPush { from { transform: scale(1); } to { transform: scale(1.06); } }
 .cs-layer { will-change: transform; transition: transform .1s linear; }
 .cs-layer--back { transform: translate3d(0, calc(var(--p) * 14px), 0); }
 .cs-layer--mid { transform: translate3d(0, calc(var(--p) * 34px), 0) scale(1.02); transform-origin: 400px 300px; }
@@ -4352,7 +4373,7 @@ html[data-lang="te"] .wedding-motion__caption p{font-family:inherit;font-size:18
 @keyframes csSweep { 0%,55% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
 .cs-card, .cs-num { z-index: 3; }
 @media (prefers-reduced-motion: reduce) {
-  .cs-flame, .cs-sway, .cs-tw, .cs-petal, .cs-frame::after, .cs.is-lit .cs-ch { animation: none !important; }
+  .cs-art, .cs-flame, .cs-sway, .cs-tw, .cs-petal, .cs-frame::after, .cs.is-lit .cs-ch { animation: none !important; }
   .cs-petal { display: none; } .cs-frame::after { display: none; } .cs:not(.is-lit) .cs-ch { opacity: 1; }
 }
 .cs-word { margin-inline-end: .3em; }

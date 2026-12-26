@@ -52,6 +52,22 @@ const VARIANTS = [
     crf: 33,
     usedOn: "the home hero at 767px and narrower",
   },
+  {
+    name: "neutral-hero-wide",
+    source: "public/editorial/scenes/neutral-hero-wide.webp",
+    size: "1280x548",
+    prescale: 3840,
+    crf: 30,
+    usedOn: "the home hero at 768px and wider, neutral for every visitor",
+  },
+  {
+    name: "neutral-hero-tall",
+    source: "public/editorial/scenes/neutral-hero-tall.webp",
+    size: "540x676",
+    prescale: 1620,
+    crf: 33,
+    usedOn: "the home hero at 767px and narrower, neutral for every visitor",
+  },
 ];
 
 function encode(variant, destination) {
@@ -139,8 +155,9 @@ const provenance = {
   commissioned_for: "Mana Vivaha",
   created: "2026-12-17",
   source:
-    "Cut from the site's own documented hero scene (scenes/home-cinema.webp and its upright " +
-    "re-composition scenes/home-cinema-mobile.webp). No downloaded, stock or reference imagery; " +
+    "Cut from the site's own documented hero scenes: scenes/home-cinema.webp and its upright " +
+    "re-composition scenes/home-cinema-mobile.webp, and scenes/neutral-hero-wide.webp with " +
+    "scenes/neutral-hero-tall.webp. No downloaded, stock or reference imagery; " +
     "no member photo; no text, label, caption, logo or watermark anywhere in the frame.",
   method:
     "A slow centred push-in (8% over 6 seconds at 24 fps) over the still, encoded H.264, no audio, " +
@@ -149,6 +166,8 @@ const provenance = {
   derivatives: {
     "home-cinema-wide.mp4": "1280x548, for the hero at 768px and wider",
     "home-cinema-tall.mp4": "540x676, for the hero at 767px and narrower",
+    "neutral-hero-wide.mp4": "1280x548, the neutral home hero at 768px and wider",
+    "neutral-hero-tall.mp4": "540x676, the neutral home hero at 767px and narrower",
   },
   poster: "The still it was cut from is the poster; the clip fades in over it only once it can play.",
   people: "No member profile, testimonial or specific real wedding is depicted.",

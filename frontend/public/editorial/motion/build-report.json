@@ -27,6 +27,24 @@
       "bytes": 96711,
       "sha256": "32bacb32b82e9b148e34fa19a9c4bd4324ca7015454c67ad451a405173be5f37",
       "used_on": "the home hero at 767px and narrower"
+    },
+    {
+      "name": "neutral-hero-wide.mp4",
+      "source": "public/editorial/scenes/neutral-hero-wide.webp",
+      "size": "1280x548",
+      "crf": 30,
+      "bytes": 138881,
+      "sha256": "8cec5cfa4cdf27d1806190ca17ee8e785e1169cd5fc6e9e39f6b1ca61b0459af",
+      "used_on": "the home hero at 768px and wider, neutral for every visitor"
+    },
+    {
+      "name": "neutral-hero-tall.mp4",
+      "source": "public/editorial/scenes/neutral-hero-tall.webp",
+      "size": "540x676",
+      "crf": 33,
+      "bytes": 43649,
+      "sha256": "d173e5192fd545577470dbf82c20f9080bf4c84f79bf60c76de1390202c361f0",
+      "used_on": "the home hero at 767px and narrower, neutral for every visitor"
     }
   ]
 }
