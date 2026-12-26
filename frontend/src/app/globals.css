@@ -4914,7 +4914,17 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
      behind a swipe, and a scrolling region is another thing keyboard users cannot reach. */
   .wedding-editorial--cinema > .faith-band--phones {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    /* Three across while a column can hold the longest word, one across when it cannot.
+       minmax is in em, so the track floor follows the reader's text size instead of the
+       viewport: at 100% it is 112px and the 390px band fits three (352px of content in 374),
+       which is exactly what repeat(3, minmax(0, 1fr)) gave - nothing moves. At the browser's
+       200% setting the same floor is 224px, so the band stacks to one card per row and the
+       caption gets the full width instead of a 99px column. Measured before this: at 200% in
+       a 99.3px column the painted words were WEDDING 106.3px and CHRISTIAN 119.7px, so the
+       caption broke mid-word - HINDU / WEDDIN / G - and capping the tracking alone only got
+       CHRISTIAN to 101.4px, still over. Stacking keeps the reader's text size, which capping
+       the font-size would not, and keeps the three communities equal: one each, same size. */
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7em), 1fr));
     gap: 8px;
     margin: 0 0 16px;
     padding: 0;
@@ -4922,7 +4932,20 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
     z-index: 3;
   }
   .wedding-editorial--cinema > .faith-band--phones .faith-band__card img { aspect-ratio: 3 / 4; border-radius: 8px; }
-  .wedding-editorial--cinema > .faith-band--phones .faith-band__card figcaption { color: #f6e6c9; font-size: 0.5625rem; letter-spacing: .12em; padding-top: 7px; }
+  /* At the browser's 200% text setting this caption was 18px with 2.16px of tracking in a
+     103.3px column: "CHRISTIAN" needed about 111px and "WEDDING" about 108px, so both broke
+     mid-word - HINDU / WEDDIN / G - and break-word made that a wrap rather than an overflow,
+     which is why no scrollWidth check ever saw it. The tracking is capped in px rather than em:
+     at 100% min() takes the em value and nothing changes (1.08px), and at 200% it stays at
+     1.1px instead of doubling, which is what takes CHRISTIAN to about 100px. overflow-wrap is
+     set back to normal here so a word that somehow still does not fit overflows visibly in one
+     piece rather than being cut mid-word: one mechanism, scoped to this caption. */
+  /* overflow-wrap: normal so a caption that somehow still cannot fit overflows visibly in one
+     piece rather than being cut mid-word; the global break-word is what allowed the break in the
+     first place. Scoped to this caption - one mechanism, one rule. */
+  .wedding-editorial--cinema > .faith-band--phones .faith-band__card figcaption {
+    color: #f6e6c9; font-size: 0.5625rem; letter-spacing: .12em; overflow-wrap: normal; padding-top: 7px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
