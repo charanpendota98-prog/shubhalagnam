@@ -54,5 +54,22 @@ test('the phone verification chip is not asserted where nobody can verify a phon
   const at = src.indexOf('Phone not OTP verified');
   assert.ok(at > 0, 'precondition: the chip copy exists');
   const around = src.slice(Math.max(0, at - 1500), at);
-  assert.ok(/phoneOtpAvailable/.test(around), 'the unverified chip must be gated on the capability, not shown unconditionally');
+  // This guard was written to stop the unverified chip being shown unconditionally. It did its
+  // job: it went red on a redesign that gated the chip differently. The property survives the
+  // redesign, so the pattern widens rather than the assertion being removed. The gate may name
+  // either the fetched capability or the value derived from the register response key - both are
+  // the same answer, and the response key is the one that cannot fail on its own. What must never
+  // happen is the chip rendering with no gate at all.
+  const gated = /phoneVerified\s*\|\|\s*(phoneOtpOffered|phoneOtpAvailable === true)/;
+  assert.ok(gated.test(around), 'the unverified chip must be gated on the capability, not shown unconditionally');
+  // The negative control is an ASSERTION, not a comment: a widening that also matches an ungated
+  // chip would be a deleted guard wearing this test's name, and the next person to widen this
+  // pattern has to keep failing on an ungated chip whether or not they read a comment.
+  const ungated = src
+    .replace('{(phoneVerified || phoneOtpOffered) && (\n                  <span', '<span')
+    .replace(/\n                \)\}\n              <\/div>/, '\n              </div>');
+  assert.notStrictEqual(ungated, src, 'the negative control must actually remove the gate');
+  const unAt = ungated.indexOf('Phone not OTP verified');
+  const unAround = ungated.slice(Math.max(0, unAt - 1500), unAt);
+  assert.ok(!gated.test(unAround), 'the pattern must not match a chip with no gate: it is the property, not a string');
 });
