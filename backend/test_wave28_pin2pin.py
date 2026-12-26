@@ -126,15 +126,24 @@ try:
 
     section("2. otp + session")
     gph = user_of(GROOM)["phone"]
-    no_channel = c.post("/api/otp/send", json={"phone": gph})
+    # A failed delivery keeps its attempt on the phone's record, so the hourly budget still counts
+    # it and the rate limit cannot be cleared by making delivery fail. It must not start the
+    # cooldown, and the code it stored never reached the member, so it cannot verify. The code is
+    # made predictable here only so the test can try the one that was never delivered.
+    with patch("main.secrets.randbelow", return_value=0):
+        no_channel = c.post("/api/otp/send", json={"phone": gph})
     check("2.1 OTP fails closed with no configured delivery provider",
-          no_channel.status_code == 503 and gph not in M.DB_OTPS
-          and "code" not in no_channel.text.lower(),
-          (no_channel.status_code, no_channel.text[:120]))
+          no_channel.status_code == 503 and "expires_in_min" not in no_channel.text
+          and gph in M.DB_OTPS and len(M.DB_OTPS[gph].get("history") or []) == 1,
+          (no_channel.status_code, no_channel.text[:120], M.DB_OTPS.get(gph)))
+    undelivered = c.post("/api/otp/verify", json={"phone": gph, "code": "1000"})
+    check("2.1b a code that was never delivered cannot verify",
+          undelivered.status_code in (400, 429) and gph not in M.VERIFIED_PHONES,
+          (undelivered.status_code, undelivered.text[:150]))
     # A test-only transport stub checks OTP hashing/verification without sending a real message.
     with patch("main.otp_channel_send", return_value={"ok": True, "channel": "test_stub"}), patch("main.secrets.randbelow", return_value=0):
         s = c.post("/api/otp/send", json={"phone": gph})
-    check("2.2 OTP accepted only through isolated test transport",
+    check("2.2 OTP accepted only through isolated test transport, and an immediate retry after a failed delivery is not refused",
           s.status_code == 200 and s.json().get("channel") == "test_stub",
           (s.status_code, s.text[:120]))
     v = c.post("/api/otp/verify", json={"phone": gph, "code": "1000"})
