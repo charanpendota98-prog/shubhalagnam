@@ -165,10 +165,19 @@ def test_copy_visitor_with_no_email_gives_the_next_step():
 
 
 def test_copy_phone_only_never_offers_the_phone():
+    """A phone number is not a channel: the copy must not offer it and must not promise a call.
+
+    This asserts the PROPERTY - nothing is offered that we cannot do - rather than naming the
+    sentence that used to promise it. Pinning the removed wording made the copy-pins gate fail
+    on a correct change: a string that is gone cannot be asserted about, and a negative pin on
+    it reads to the gate exactly like a positive one. So: no phone, and the Telugu still carries
+    the recorded-and-readable clause plus a next step, which is what the phone-only member gets.
+    """
     m = _msg(True, True, "+919876543210", "")
     assert "phone" not in m["en"].lower()
     assert m["en"].startswith("Ticket SB-TEST-1 created. There is no email address on this ticket")
-    assert "సంప్రదిస్తుంది" not in m["te"]
+    assert "record అయింది" in m["te"]
+    assert m["te"].endswith("raise చేయండి.")
 
 
 def test_copy_and_send_use_the_same_predicate(monkeypatch):
