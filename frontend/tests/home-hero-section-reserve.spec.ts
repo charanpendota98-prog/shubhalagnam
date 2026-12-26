@@ -71,8 +71,11 @@ for (const lang of ["te", "en"]) {
         const nav = [...document.querySelectorAll("nav")].filter(
           (e) => getComputedStyle(e).position === "fixed",
         )[0] as HTMLElement | undefined;
+        // The band is a direct child of the hero, or a child of the first-screen box the
+        // phone layout wraps it in. Both are the same band; a direct-child-only selector
+        // returns null on the wrapped one and used to read as "the band is 0px tall".
         const band = document.querySelector(
-          ".wedding-editorial--cinema > .faith-band--phones",
+          ".wedding-editorial--cinema > .faith-band--phones, .wedding-editorial--cinema > .wedding-first-screen > .faith-band--phones",
         ) as HTMLElement | null;
         const covered: string[] = [];
         for (const el of document.querySelectorAll("main select, main button, main a")) {
@@ -99,10 +102,14 @@ for (const lang of ["te", "en"]) {
       });
       expect(m.navTop, `the tab bar is painted at ${width}x${height}`).not.toBeNull();
       expect(m.published, `the band publishes its height at ${width}x${height}`).toMatch(/^\d+px$/);
+      // A missing element is named as missing. Coercing it to 0 made a stale selector read
+      // as a layout regression, which sent the next reader to the CSS instead of the query.
+      expect(m.bandHeight, `the band was found at ${width}x${height}`).not.toBeNull();
       expect(
-        Math.abs(parseFloat(m.published) - (m.bandHeight ?? 0)),
+        Math.abs(parseFloat(m.published) - (m.bandHeight as number)),
         `the published height is the band's own height at ${width}x${height}`,
       ).toBeLessThanOrEqual(1);
+      expect(m.bandBottom, `the band has a box at ${width}x${height}`).not.toBeNull();
       expect(
         m.bandBottom,
         `the band ends above the bar at ${width}x${height}`,
