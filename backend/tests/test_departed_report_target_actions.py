@@ -87,10 +87,26 @@ def store():
     M._reindex_users()
 
 
+_SESSION = {"csrf": ""}
+
+
 def _login() -> str:
+    if _SESSION["csrf"]:
+        return _SESSION["csrf"]
+    # The login throttle is process-wide: a directory run shares it with the module before
+    # this one, and several logins in one module can trip it. The gate runs one file per
+    # process; this keeps a directory run honest too.
+    try:
+        hardening._RL_BUCKETS.clear()
+    except Exception:
+        pass
+    os.environ["CONTROL_ACCOUNTS_JSON"] = json.dumps({
+        "owner": {"username": "owner", "password_hash": CA.password_hash(OWNER_PASSWORD)},
+    })
     r = CLIENT.post("/api/control/login", json={"username": "owner", "password": OWNER_PASSWORD})
     assert r.status_code == 200, r.text
-    return str((r.json() or {}).get("csrf"))
+    _SESSION["csrf"] = str((r.json() or {}).get("csrf"))
+    return _SESSION["csrf"]
 
 
 def _resolve(control: bool, report_id: str, action: str, csrf: str = ""):

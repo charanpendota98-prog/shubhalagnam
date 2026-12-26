@@ -38,6 +38,7 @@ os.environ.update(APP_ENV="test", ENV="test", TSAP_AUTH_MODE="enforce",
 from fastapi.testclient import TestClient  # noqa: E402
 
 import control_auth as CA  # noqa: E402
+import hardening  # noqa: E402
 
 OWNER_PASSWORD = "SyntheticOwnerClosedAction2026!"
 os.environ["CONTROL_ACCOUNTS_JSON"] = json.dumps({
@@ -95,12 +96,29 @@ def store(monkeypatch):
     M._reindex_users()
 
 
-def _login(username: str) -> str:
+_SESSION = {"csrf": ""}
+
+
+def _login(username: str = "owner") -> str:
+    if username == "owner" and _SESSION["csrf"]:
+        return _SESSION["csrf"]
+    # The login throttle is process-wide: a directory run shares it with the module before
+    # this one, and several logins in one module can trip it. The gate runs one file per
+    # process; this keeps a directory run honest too.
+    try:
+        hardening._RL_BUCKETS.clear()
+    except Exception:
+        pass
+    os.environ["CONTROL_ACCOUNTS_JSON"] = json.dumps({
+        "owner": {"username": "owner", "password_hash": CA.password_hash(OWNER_PASSWORD)},
+        "worker": {"username": "worker", "password_hash": CA.password_hash(OWNER_PASSWORD), "role": "worker"},
+    })
     r = CLIENT.post("/api/control/login", json={"username": username, "password": OWNER_PASSWORD})
     assert r.status_code == 200, r.text
     csrf = (r.json() or {}).get("csrf")
     assert csrf, r.text
-    return str(csrf)
+    _SESSION["csrf"] = str(csrf)
+    return _SESSION["csrf"]
 
 
 def _act(tsap_id: str, action: str, csrf: str):
@@ -160,6 +178,7 @@ def test_a_live_pending_member_still_approves(store):
 def test_the_worker_was_already_refused_and_still_is(store):
     """The finding, held as a test: the gate existed for staff and not for the owner."""
     CLIENT.post("/api/control/logout")
+    _SESSION["csrf"] = ""
     csrf = _login("worker")
     record = store[PENDING_BUT_CLOSED]
     r = _act(PENDING_BUT_CLOSED, "approve", csrf)
