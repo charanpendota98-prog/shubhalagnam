@@ -16,7 +16,8 @@
   "login-credential-fields.spec.ts",
   "register-prehydration-values.spec.ts",
   "register-summary-links.spec.ts",
-  "castes-hub-card-reflow.spec.ts"
+  "castes-hub-card-reflow.spec.ts",
+  "text-wrap-everywhere.spec.ts"
  ],
  "file_seconds": {
   "a11y.spec.ts": 16.3,
@@ -242,15 +243,16 @@
   "login-credential-fields.spec.ts": 9.7,
   "register-prehydration-values.spec.ts": 1.0,
   "register-summary-links.spec.ts": 45.0,
-  "castes-hub-card-reflow.spec.ts": 12.0
+  "castes-hub-card-reflow.spec.ts": 12.0,
+  "text-wrap-everywhere.spec.ts": 10.0
  },
  "declared_seconds": {
   "1": 521.5,
   "2": 587.4,
   "3": 521.4,
   "4": 521.4,
-  "5": 521.4,
-  "6": 521.3,
+  "5": 531.4,
+  "6": 533.3,
   "7": 521.3,
   "8": 540.7
  },
@@ -399,6 +401,7 @@
    "saved-search-layer.spec.ts",
    "saved-search-write-integrity.spec.ts",
    "telugu-font.spec.ts",
+   "text-wrap-everywhere.spec.ts",
    "vendor-cta-price.spec.ts",
    "vendor-empty-cta-contrast.spec.ts",
    "verification-session-owner.spec.ts"
@@ -496,5 +499,5 @@
    "whatsapp-claims.spec.ts"
   ]
  },
- "total_seconds": 4256.4
+ "total_seconds": 4278.4
 }
