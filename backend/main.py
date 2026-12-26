@@ -95,6 +95,7 @@ except Exception:  # fonts/PIL lekapoyina server padipodu
 
 import growth
 import publisher as PUBLISHER
+import reach
 import wa_antiban as WA_ANTIBAN
 import vendors as VENDOR_STORE
 import quality as QUALITY
@@ -11327,18 +11328,26 @@ async def interest_send(payload: dict, request: Request = None):
     notify_text = interest_notify_text(frm, to, rec)
     owner_phone = to.get("phone", "")
     frm_phone = frm.get("phone", "")
-    wa_plan = enqueue_whatsapp([owner_phone], owner_text, image_id=from_id, priority=0,
-                               kind="interest_to_owner")
+    # The recipient's side goes through reach.deliver, not straight to the WhatsApp queue: with
+    # WHATSAPP_MODE off the queue takes nothing, and until this change the person the request was
+    # FOR heard about it by no channel at all - they found it only by opening /requests.
+    wa_mode = publish_config()["wa_mode"]
+    owner_reach = reach.deliver(to, owner_text, wa_mode=wa_mode, priority=0, kind="interest_to_owner",
+                                image_id=from_id,
+                                subject="%s మీకు interest పంపారు - %s" % (frm.get("full_name", ""), rec.get("request_id", "")))
     wa_plan2 = enqueue_whatsapp([frm_phone], notify_text, image_id=to_id, priority=0,
                                 kind="interest_confirm")
     rec["notification_queue"] = {
-        "owner_queued": bool(wa_plan.get("queued")),
+        "owner_queued": owner_reach.get("channel") == "whatsapp",
+        "owner_channel": owner_reach.get("channel", ""),
+        "owner_sent": bool(owner_reach.get("sent")),
+        "owner_channels_available": owner_reach.get("channels", []),
         "requester_queued": bool(wa_plan2.get("queued")),
         "delivery_confirmed": False,
         "recorded_at": datetime.utcnow().isoformat(),
     }
     _persist_core_state()
-    if not wa_plan.get("queued"):
+    if not owner_reach.get("sent") and not wa_plan2.get("queued"):
         start_wa_worker()
 
     return {
@@ -11357,7 +11366,9 @@ async def interest_send(payload: dict, request: Request = None):
         "sent_to": safe_user(to),
         "whatsapp": {
             "mode": publish_config()["wa_mode"],
-            "owner_queued": wa_plan.get("queued", False),
+            "owner_queued": owner_reach.get("channel") == "whatsapp",
+            "owner_channel": owner_reach.get("channel", ""),
+            "owner_sent": bool(owner_reach.get("sent")),
             "requester_queued": wa_plan2.get("queued", False),
             # Never return a click-to-chat URL containing the recipient's phone before consent.
             "owner_link_manual": "",
