@@ -61,7 +61,7 @@ import { apiDisplayMessage, apiFetch, apiGet, apiPost, authHeaders, readApiJson 
 import { firstName } from "@/lib/names";
 import TopPicks from "@/components/TopPicks";
 import FitMatchesPanel from "@/components/FitMatchesPanel";
-import { FIT_COPY, fitCardLine, fitPanelEnabled } from "@/lib/match-fit-copy.mjs";
+import { FIT_COPY, fitCardLine, fitPanelEnabled, listSubtitle } from "@/lib/match-fit-copy.mjs";
 import { Duo, duo } from "@/lib/duo";
 import { useLang } from "@/lib/lang";
 import SceneStage from "@/components/SceneStage";
@@ -177,6 +177,9 @@ export default function MatchesPage() {
   const [filters, setFilters] = useState<Row>(DEFAULT_FILTERS);
   const [ageAdjusted, setAgeAdjusted] = useState(false);
   const [personalFilterNote, setPersonalFilterNote] = useState("");
+  // Saved choices exist but this order does not use them: say so rather than let the
+  // page look curated. Set from the response, never inferred from a flag in the page.
+  const [prefsNotUsed, setPrefsNotUsed] = useState(false);
   const [heightAdjusted, setHeightAdjusted] = useState(false);
   const [sort, setSort] = useState<string>("new");
   // True when the member asked for an order this deployment cannot produce. The
@@ -369,10 +372,10 @@ export default function MatchesPage() {
         }));
         setPrefApplied(true);
       } else {
-        setSaveNotice({ tone: "error", text: te ? "సేవ్ చేసిన ప్రిఫరెన్సెస్ లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Saved preferences could not be loaded. Please retry." });
+        setSaveNotice({ tone: "error", text: te ? "సేవ్ చేసిన ప్రాధాన్యతలు లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Saved preferences could not be loaded. Please retry." });
       }
     } catch {
-      setSaveNotice({ tone: "error", text: te ? "సేవ్ చేసిన ప్రిఫరెన్సెస్ లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Saved preferences could not be loaded. Please retry." });
+      setSaveNotice({ tone: "error", text: te ? "సేవ్ చేసిన ప్రాధాన్యతలు లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Saved preferences could not be loaded. Please retry." });
     } finally {
       setPrefLoading(false);
     }
@@ -804,6 +807,7 @@ export default function MatchesPage() {
       const data = readMatchPage(raw, offset, MATCH_PAGE_SIZE);
       if (curId === reqId.current) {
         if (!append) setPersonalFilterNote(data.personalFilterNote);
+        if (!append) setPrefsNotUsed(data.preferencesSaved && !data.preferencesUsedInRanking);
         setOrderUnavailable(sort === "score" && data.scoreSortIgnored === true);
         if (!append) setAudienceReason(data.audienceReason);
         setRows((previous) => append ? mergeMatchPages(previous, data.rows) : data.rows);
@@ -1819,10 +1823,22 @@ export default function MatchesPage() {
                     {te ? FIT_COPY.te.unavailable : FIT_COPY.en.unavailable}
                   </p>
                 )}
+                {prefsNotUsed && !prefApplied && (
+                  <p role="status" className="mt-1 text-xs text-slate-600">
+                    {te ? FIT_COPY.te.preferencesNotUsed : FIT_COPY.en.preferencesNotUsed}
+                  </p>
+                )}
                 <p className="text-xs text-slate-500">
                   {filters.verified_only
                     ? (te ? "ఫోన్ OTP, ఫోటో రివ్యూ లేదా గవర్నమెంట్ ID రివ్యూలో మినిమమ్ ఒకటి నమోదు అయింది" : "At least one phone OTP, photo review or government-ID review is recorded")
-                    : (te ? "మీ ప్రాధాన్యతలకు సరిపోయే ప్రొఫైల్స్" : "Profiles matching your preferences")}
+                    : listSubtitle({
+                        applied: prefApplied,
+                        lang: te ? "te" : "en",
+                        sortLabel: (() => {
+                          const current = SORTS.find((option) => option.v === sort);
+                          return te ? (current?.lTe ?? "") : (current?.l ?? "");
+                        })(),
+                      })}
                 </p>
               </div>
 
@@ -2113,7 +2129,7 @@ export default function MatchesPage() {
               }`}
             >
               <span><Target aria-hidden="true" className="h-6 w-6" /></span>
-              <span>{prefLoading ? (te ? "లోడ్ అవుతోంది…" : "Loading…") : prefApplied ? (te ? "✓ నా ప్రిఫరెన్సెస్ అప్లై అయ్యాయి" : "✓ Preferences applied") : <><Target aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "నా సేవ్ చేసిన ప్రిఫరెన్సెస్" : "Apply saved preferences"}</>}</span>
+              <span>{prefLoading ? (te ? "లోడ్ అవుతోంది…" : "Loading…") : prefApplied ? (te ? "✓ నా ప్రాధాన్యతలు అప్లై అయ్యాయి" : "✓ Preferences applied") : <><Target aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "నా సేవ్ చేసిన ప్రాధాన్యతలు" : "Apply saved preferences"}</>}</span>
             </button>
 
             <button type="button"

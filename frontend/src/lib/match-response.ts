@@ -14,7 +14,7 @@ function validProfile(v: unknown): v is Row {
 }
 
 /** Reject unknown results instead of converting a malformed successful read to an empty search. */
-export function readMatchPage(value: unknown, offset: number, limit: number): { rows: Row[]; total: number; nextOffset: number; personalFilterNote: string; rankingBasis: string; scoreSortIgnored: boolean; audienceReason: string } {
+export function readMatchPage(value: unknown, offset: number, limit: number): { rows: Row[]; total: number; nextOffset: number; personalFilterNote: string; rankingBasis: string; scoreSortIgnored: boolean; audienceReason: string; preferencesSaved: boolean; preferencesUsedInRanking: boolean } {
   if (!object(value) || (value.success != null && value.success !== true) || !Array.isArray(value.results) || !count(value.total)) throw new Error('Invalid search response');
   const rows: Row[] = value.results;
   if (rows.length > limit || rows.length > Math.max(0, value.total - offset) || (!rows.length && offset < value.total)) throw new Error('Inconsistent search counts');
@@ -52,5 +52,7 @@ export function readMatchPage(value: unknown, offset: number, limit: number): { 
   return { rows: displayRows, total: value.total, nextOffset: rows.length ? offset + rows.length : value.total, personalFilterNote: gothram?.requested && !gothram.applied ? (gothram.reason === 'sign_in_required' ? 'sign_in' : 'own_gothram_missing') : '',
     rankingBasis: typeof value.ranking_basis === 'string' ? value.ranking_basis : '',
     scoreSortIgnored: value.score_sort_ignored === true,
+    preferencesSaved: value.preferences_saved === true,
+    preferencesUsedInRanking: value.preferences_used_in_ranking === true,
     audienceReason: typeof audience?.reason === 'string' ? audience.reason : '' };
 }

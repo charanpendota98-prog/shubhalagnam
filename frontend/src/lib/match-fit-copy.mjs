@@ -21,6 +21,12 @@ export const FIT_COPY = {
     statusUnknown: "ఇవ్వలేదు",
     unavailable: "ఈ క్రమం ఇప్పుడు అందుబాటులో లేదు",
     needThree: "కనీసం 3 ఎంపికలు నిర్ధారించండి, అప్పుడు లెక్క కనిపిస్తుంది",
+    matchingPreferences: "మీ ప్రాధాన్యతలకు సరిపోయే ప్రొఫైల్స్",
+    // Wording PENDING a native check (see NEEDS_TELUGU_REVIEW). One word for
+    // preferences throughout, and it is the site's word: ప్రాధాన్యత appears 36 times
+    // across 13 files; the English-derived word appeared twice, both in this page's
+    // own button, and that button now uses the same word as the rest of the site.
+    preferencesNotUsed: "ఈ జాబితా మీ ప్రాధాన్యతల ప్రకారం క్రమబద్ధం కాలేదు. మీ ప్రాధాన్యతలను వర్తింపజేయాలంటే 'నా సేవ్ చేసిన ప్రాధాన్యతలు' నొక్కండి.",
   },
   en: {
     cardLine: (n, m, k) => `${n} matched of ${m} checked` + (k > 0 ? `, ${k} not listed` : ""),
@@ -35,6 +41,8 @@ export const FIT_COPY = {
     statusUnknown: "Not listed",
     unavailable: "This ordering is not available right now",
     needThree: "Confirm at least 3 choices to see the count",
+    matchingPreferences: "Profiles matching your preferences",
+    preferencesNotUsed: "Your saved preferences are not used to order this list. Press Apply saved preferences to narrow it.",
   },
 };
 
@@ -45,6 +53,16 @@ const isCount = (v) => typeof v === "number" && Number.isInteger(v) && v >= 0;
 const copyFor = (lang) => (typeof lang === "string" && hasOwn(FIT_COPY, lang) ? FIT_COPY[lang] : FIT_COPY.te);
 
 /** Card line for a best-fit row, or "" when no count should show (under 3 confirmed). */
+/**
+ * The results subtitle. It used to say "Profiles matching your preferences" on every
+ * visit, over a newest-first list, for every member - a claim about the product's own
+ * behaviour that was false whenever the preferences had not been applied. So the claim
+ * is made only when they were, and otherwise the subtitle says what the order is.
+ */
+export function listSubtitle({ applied, sortLabel, lang = "te" }) {
+  return applied ? copyFor(lang).matchingPreferences : String(sortLabel || "");
+}
+
 export function fitCardLine(fit, lang = "te") {
   if (!fit || fit.show_count !== true) return "";
   const c = copyFor(lang);
