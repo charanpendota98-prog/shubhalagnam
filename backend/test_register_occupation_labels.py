@@ -253,5 +253,253 @@ class TheRestOfTheEnglishSurfacesOnThisPage(unittest.TestCase):
                               "the English half of a placeholder contains Telugu: %r" % (match.group(2),))
 
 
+# ---------------------------------------------------------------------------
+# Every T(telugu, english) pair on the register page, not only the option table.
+#
+# The occupation test above grew out of a census that read only plain
+# double-quoted pairs, so every pair whose Telugu half is a template literal or a
+# JSX fragment was invisible to it: the caste/community message, the community
+# group sentence and the credits line were never counted, and the count of
+# "35 pairs" that the census reported was a count of what its own regex could
+# see. The scan below reads the source with a small lexer instead, so a pair is a
+# pair whether its halves are strings, template literals or JSX, and a comma
+# inside `${...}` no longer splits a half in two.
+#
+# THE RULE, in one sentence: in a T(telugu, english) pair the Telugu half carries
+# no English prose - a Latin word may stand there only when the Latin IS the
+# value, which on this page means a name or an identifier written with a capital
+# (WhatsApp, Telegram) or in capitals (TSAP, OTP, QR, HD, JPG, NRI, TCS), and
+# never a lower-case English word or a bracket around English.
+#
+# That is a category and not a list, which is the point: no word is named for the
+# guard to pass, so a new brand or a new acronym passes on its shape and a new
+# gloss fails on its shape. The mechanical test the category encodes is the one
+# the ruling gave: if removing the Latin would change what the member is told to
+# type or name, the Latin is a value; if removing it only removes a translation,
+# it is a gloss. A translation is written in lower case English; a value is a
+# name or an identifier, and names and identifiers are capitalised.
+#
+# What this does NOT catch, on purpose: tier 1's shape, a warning that quotes a
+# label. That one is fixed by construction now - the sentence and the option read
+# HOMEMAKER_LABEL, so they cannot drift - and a rule that looked for quoted
+# English would fail on the brand names the page is allowed to keep.
+#
+# WHAT A GREEN RUN MEANS, so nobody reads it as more: no pair on these pages
+# duplicates its own English half. It does not mean the Telugu copy is easy to
+# read. Which English words the Telugu copy keeps, and whether a kept word is
+# written in Latin letters or in Telugu script, is a different rule with a
+# different home - docs/telugu-vocabulary.json, enforced by
+# scripts/telugu-vocabulary.test.mjs. A page can pass this guard and still be too
+# deep, and it can fail this guard while every word in it is the settled one.
+# ---------------------------------------------------------------------------
+
+T_CALL = re.compile(r"(?<![A-Za-z0-9_$.])T\(")
+LATIN_WORD = re.compile(r"[A-Za-z][A-Za-z0-9'\u2019\-]*")
+TELUGU = re.compile(r"[\u0C00-\u0C7F]")
+
+
+def _call_arguments(source: str, open_paren: int) -> list[str]:
+    """The source text of each argument of the call whose '(' is at open_paren.
+
+    A lexer rather than a regex, because the halves this page actually writes are
+    template literals with `${...}` inside them, JSX fragments with commas in
+    their text, and calls with a trailing comma. Each of those broke a regex.
+    """
+    i, n = open_paren + 1, len(source)
+    depth = 0
+    stack: list[tuple[str, int]] = []  # ("tmpl"|"interp", depth when it opened)
+    args: list[str] = []
+    start = i
+    while i < n:
+        c = source[i]
+        if stack and stack[-1][0] == "tmpl":
+            if c == "\\":
+                i += 2
+                continue
+            if c == "`":
+                stack.pop()
+                i += 1
+                continue
+            if c == "$" and source[i + 1:i + 2] == "{":
+                stack.append(("interp", depth))
+                depth += 1
+                i += 2
+                continue
+            i += 1
+            continue
+        if c in "\"'":
+            quote = c
+            i += 1
+            while i < n:
+                if source[i] == "\\":
+                    i += 2
+                    continue
+                if source[i] == quote:
+                    i += 1
+                    break
+                i += 1
+            continue
+        if c == "`":
+            stack.append(("tmpl", depth))
+            i += 1
+            continue
+        if c in "([{":
+            depth += 1
+            i += 1
+            continue
+        if c in ")]}":
+            if stack and stack[-1][0] == "interp" and depth == stack[-1][1] + 1:
+                depth -= 1
+                stack.pop()
+                i += 1
+                continue
+            if depth == 0 and c == ")":
+                args.append(source[start:i])
+                return args
+            depth -= 1
+            i += 1
+            continue
+        if c == "," and depth == 0:
+            args.append(source[start:i])
+            start = i + 1
+            i += 1
+            continue
+        i += 1
+    return args
+
+
+def _without_dynamic(text: str) -> str:
+    """Drop `${...}` interpolations, JSX `{...}` expressions, tags and entities.
+
+    None of them is copy: they are the values the copy interpolates, and reading
+    them as English is what made the census count `${community.noun}` as a gloss.
+    """
+    out: list[str] = []
+    i, n = 0, len(text)
+    while i < n:
+        if text[i] == "$" and text[i + 1:i + 2] == "{":
+            depth, i = 1, i + 2
+            while i < n and depth:
+                if text[i] == "{":
+                    depth += 1
+                elif text[i] == "}":
+                    depth -= 1
+                i += 1
+            out.append(" ")
+            continue
+        if text[i] == "{":
+            depth, i = 1, i + 1
+            while i < n and depth:
+                if text[i] == "{":
+                    depth += 1
+                elif text[i] == "}":
+                    depth -= 1
+                i += 1
+            out.append(" ")
+            continue
+        out.append(text[i])
+        i += 1
+    joined = "".join(out)
+    joined = re.sub(r"<[^>]*>", " ", joined)
+    return re.sub(r"&[a-zA-Z]+;", " ", joined)
+
+
+def gloss_problems(telugu_half: str) -> list[str]:
+    """Why this Telugu half carries English prose, or [] when it carries none."""
+    prose = _without_dynamic(telugu_half)
+    problems: list[str] = []
+    for word in LATIN_WORD.findall(prose):
+        if word.isupper():          # TSAP, OTP, QR, HD, JPG, NRI, TCS
+            continue
+        if word[0].isupper():       # WhatsApp, Telegram: a name with no Telugu form
+            continue
+        problems.append("lower-case English word %r" % word)
+    for bracket in re.findall(r"\(([^()]*)\)", prose):
+        if not re.search(r"[A-Za-z]", bracket):
+            continue
+        if bracket.strip().isupper():   # an identifier in brackets is still the value
+            continue
+        problems.append("English in brackets %r" % bracket.strip())
+    return problems
+
+
+def t_pairs(path: Path) -> list[tuple[int, str, str]]:
+    """(line, Telugu half, English half, half-is-a-literal) for every T() pair."""
+    source = path.read_text(encoding="utf-8")
+    pairs = []
+    for match in T_CALL.finditer(source):
+        args = [a for a in _call_arguments(source, match.end() - 1) if a.strip()]
+        if len(args) < 2:
+            continue
+        half = args[0].strip()
+        line = source.count("\n", 0, match.start()) + 1
+        # A half that is an expression rather than a literal (T(option.te, option.en))
+        # is a value the table already carries, not copy written on this page, so it
+        # is counted here and judged nowhere.
+        pairs.append((line, half, args[1].strip(), half[:1] in "\"'`<"))
+    return pairs
+
+
+REGISTER_PAGE = BACKEND_DIR.parent / "frontend" / "src" / "app" / "(telugu)" / "register" / "page-client.tsx"
+ACCOUNT_PAGE = BACKEND_DIR.parent / "frontend" / "src" / "app" / "(telugu)" / "me" / "page-client.tsx"
+
+
+class EveryPairOnTheRegisterPage(unittest.TestCase):
+    """The gloss class is a page-wide rule, not an option-table rule."""
+
+    def test_the_rule_reads_shape_not_words(self) -> None:
+        """The rule itself, held to a gloss, a brand, an acronym and a value."""
+        self.assertTrue(gloss_problems("మతం ఎంచుకోండి (Select religion)"),
+                        "a parenthetical English gloss must fail")
+        self.assertTrue(gloss_problems("నా saved searches"),
+                        "a lower-case English phrase inside Telugu must fail")
+        self.assertTrue(gloss_problems("కుజ దోషం (సభ్యుడు నమోదు చేసిన reference)"),
+                        "a single lower-case English word must fail")
+        self.assertTrue(gloss_problems("ఉద్యోగం ఎంచుకోండి (Optional)"),
+                        "a bracket around a capitalised English word is still English")
+        self.assertEqual(gloss_problems("ఫోన్ OTP వెరిఫై అయింది"), [], "an acronym is the value")
+        self.assertEqual(gloss_problems("ఇతర రాష్ట్రం / NRI"), [], "an acronym is the value")
+        self.assertEqual(gloss_problems("ఈ సమాజం Telegram / WhatsApp లో ఉన్నాయి"), [],
+                         "a name the site cannot write in Telugu is the value")
+        self.assertEqual(gloss_problems("ఉదా: TCS, ప్రభుత్వం, వ్యాపారం"), [],
+                         "an example the member types is the value")
+        self.assertEqual(gloss_problems("మీ ${community.noun} పేరు నమోదు చేయండి"), [],
+                         "an interpolation is not copy")
+
+    def test_the_scan_reaches_every_pair_in_the_file(self) -> None:
+        """A scan that quietly stopped early would pass on the pairs it never read."""
+        for path in (REGISTER_PAGE, ACCOUNT_PAGE):
+            source = path.read_text(encoding="utf-8")
+            calls = len(T_CALL.findall(source))
+            pairs = len(t_pairs(path))
+            self.assertEqual(pairs, calls,
+                             "%s: the lexer read %d pairs out of %d T() calls"
+                             % (path.name, pairs, calls))
+
+    def test_no_pair_on_the_register_page_carries_english_inside_the_telugu_half(self) -> None:
+        hits = []
+        for line, telugu_half, english_half, literal in t_pairs(REGISTER_PAGE):
+            if not literal:
+                continue
+            problems = gloss_problems(telugu_half)
+            if problems:
+                hits.append("register/page-client.tsx:%d %s in %s || %s"
+                            % (line, "; ".join(problems), telugu_half[:90], english_half[:60]))
+        self.assertEqual(hits, [], "the Telugu half carries English prose: write the Telugu half in Telugu; "
+                                   "T() already hands an English reader the English half")
+
+    def test_no_pair_on_the_account_page_carries_english_inside_the_telugu_half(self) -> None:
+        hits = []
+        for line, telugu_half, english_half, literal in t_pairs(ACCOUNT_PAGE):
+            if not literal:
+                continue
+            problems = gloss_problems(telugu_half)
+            if problems:
+                hits.append("me/page-client.tsx:%d %s in %s || %s"
+                            % (line, "; ".join(problems), telugu_half[:90], english_half[:60]))
+        self.assertEqual(hits, [], "the Telugu half carries English prose: write the Telugu half in Telugu; "
+                                   "T() already hands an English reader the English half")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

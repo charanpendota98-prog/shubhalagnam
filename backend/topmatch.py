@@ -7,10 +7,33 @@ candidate data meets those preferences. Missing data is left unknown.
 """
 from __future__ import annotations
 
+import contextlib
+import threading
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 import match_fit as MATCH_FIT
 import profile_grants as GRANTS
+
+# Set only by idless_comparisons_allowed(), which is for tests. A comparison between
+# records that carry no tsap_id hides every birth key unless this is set.
+_IDLESS_FIXTURE = threading.local()
+
+
+@contextlib.contextmanager
+def idless_comparisons_allowed():
+    """Test-only: allow a comparison between records that carry no tsap_id.
+
+    Production records always carry one, and an id-less record now hides every birth
+    key because there is no member to ask about. A test that builds dicts by hand says
+    so here, in the test, instead of getting the allowance for free from a field that
+    is missing for some other reason.
+    """
+    previous = getattr(_IDLESS_FIXTURE, "allowed", False)
+    _IDLESS_FIXTURE.allowed = True
+    try:
+        yield
+    finally:
+        _IDLESS_FIXTURE.allowed = previous
 from interest import sanitize_public_payload
 from quality import _height_cm, diet_preference_match, income_range_comparison, ranking_completeness_percent
 
@@ -277,14 +300,19 @@ def _birth_keys_hidden(viewer: Dict[str, Any], target: Dict[str, Any]) -> frozen
     callers may skip is a convention, and the next route someone writes would
     call the raw function and reopen the prose oracle.
 
-    A record without a tsap_id is not a member comparison (a unit fixture, a
-    synthetic row), so there is no setting to honour and nothing is hidden. Every
-    route passes real records, which carry the id.
+    A record with no tsap_id has no member to ask about, and the answer is now the
+    FULL hidden set rather than nothing. Hiding everything is the only safe reading:
+    an id-less record cannot be checked, so the comparison may not quote birth fields
+    from it. Tests that build dicts by hand opt in explicitly through
+    idless_comparisons_allowed(), which makes the allowance a line in the test rather
+    than a property of a missing field.
     """
     viewer_id = _text(viewer.get("tsap_id"))
     target_id = _text(target.get("tsap_id"))
     if not viewer_id or not target_id:
-        return frozenset()
+        if getattr(_IDLESS_FIXTURE, "allowed", False):
+            return frozenset()
+        return frozenset(GRANTS.BIRTH_DETAIL_KEYS)
     try:
         # No surface argument on purpose: a comparison is not a view. Passing one
         # makes birth_public_visible write a read-log row per side, which is two

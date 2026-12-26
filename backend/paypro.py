@@ -743,6 +743,28 @@ def _restore_main_users(main_module, before_values: List[Dict], before_refs: Opt
         main_module._reindex_users()
 
 
+def fulfill_and_receipt(po: Dict, payment_id: str, via: str) -> Dict:
+    """Fulfil one paid order, then send the receipt the site promises.
+
+    Every paid transition goes through fulfill_order - verify, webhook and manual UTR - so the
+    receipt is wired here rather than at each caller, which is how one rail ends up sending and
+    another silently not. The receipt never changes the outcome: the money has already been
+    taken, so a mail failure is recorded and the caller still sees the fulfilled order.
+    """
+    result = fulfill_order(po, payment_id, via)
+    if result.get("ok"):
+        try:
+            import payment_receipt
+            import main as MAIN
+            member = MAIN._find_user(po.get("tsap_id", "")) or {}
+            result["receipt"] = payment_receipt.send_payment_receipt(po, member).get("status", "not_sent:unknown")
+        except Exception as exc:  # a receipt that breaks must not break the payment
+            result["receipt"] = "not_sent:exception:" + type(exc).__name__
+        if not str(result.get("receipt", "")).startswith("sent"):
+            print("[paypro] receipt for %s: %s" % (po.get("id"), result.get("receipt")))
+    return result
+
+
 def _snapshot_fulfillment_state(po: Dict) -> Dict:
     """Capture every in-process store a payment fulfillment can touch."""
     state: Dict = {}
@@ -927,7 +949,7 @@ def _verify_payment_locked(pay_order_id: str, rzp_order_id: str, payment_id: str
     offer_before = copy.deepcopy(get_offer(po.get("offer_code", ""))) if po.get("offer_code") else None
     po["rzp_order_id"] = rzp_order_id
     po["payment_id"] = payment_id
-    done = fulfill_order(po, payment_id, "razorpay")
+    done = fulfill_and_receipt(po, payment_id, "razorpay")
     if not done.get("ok"):
         po.clear()
         po.update(po_before)
@@ -1076,7 +1098,7 @@ def handle_razorpay_webhook(event: Dict) -> Dict:
             receipt_before = RECEIPTS.get(payment_id)
             offer_before = copy.deepcopy(get_offer(po.get("offer_code", ""))) if po.get("offer_code") else None
             po["payment_id"] = payment_id
-            done = fulfill_order(po, payment_id, "razorpay_webhook")
+            done = fulfill_and_receipt(po, payment_id, "razorpay_webhook")
             if not done.get("ok"):
                 po.clear()
                 po.update(po_before)
@@ -1209,7 +1231,7 @@ def _confirm_manual_locked(pay_order_id: str, utr: str) -> Dict:
     receipt_before = None
     offer_before = copy.deepcopy(get_offer(po.get("offer_code", ""))) if po.get("offer_code") else None
     po["utr"] = utr.strip()
-    done = fulfill_order(po, "", "manual_utr")
+    done = fulfill_and_receipt(po, "", "manual_utr")
     if not done.get("ok"):
         po.clear()
         po.update(po_before)

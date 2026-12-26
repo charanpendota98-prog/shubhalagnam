@@ -1,0 +1,632 @@
+# THE PROCESS HALF, NOT THE KERNEL HALF.
+#
+# Proves, on a real Ubuntu 22.04 x86 runner: the release artefact's backend and front start under
+# pm2 with an env in the shape the deploy path writes; /api/health answers with the artefact's sha;
+# the front serves; the store restores from a SYNTHETIC encrypted archive and the counts are read
+# back from the store itself; a second restore to a fresh destination is byte-identical; and the
+# erasure ledger, carried by hand because it is not in the archive, is replayed at boot.
+#
+# NOT TESTED here, and it is stated rather than implied: cloud-init, systemd as PID 1, a real
+# certificate, and a reboot. A GitHub runner has no init, no public address and no kernel boot of
+# ours, so none of those can be proved on it.
+#
+# No production data: the archive is built in-job from invented members. The repository is public.
+#
+# What the production gates taught this file, one refusal per run: CORS_ORIGINS must name the live
+# origins; every durable store must be named in the env, and the names come from the resolvers
+# (cms.py uses MANA_VIVAHA_CMS_FILE, wa_pool.py uses WA_INSTANCE_STATE) rather than from a
+# convention; and CONTROL_AUDIT_FILE, VENDOR_POSTER_DIR and REFERRAL_POSTER_DIR are read from
+# main.py's own tuple list, where no walk over assignment lines can see them.
+name: replay-process-half
+
+on:
+  push:
+    paths:
+      - '.github/workflows/replay-process-half.yml'
+      - 'deploy/host/replay-synthetic-archive.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  process-half:
+    name: process half (not the kernel half)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    env:
+      # f1a84cf7, because it is the newest artefact that IS published and whose code replays the
+      # erasure ledger (3 occurrences). dd05420d, used before this, has 0 and cannot pass STEP G:
+      # that refusal is the point of the step, and it is recorded in the runbook.
+      ART_SHA: f1a84cf70e6d91d750d3851cd2c05f75d9bade54
+      ART_TAG: artifact-f1a84cf70e6d
+      ART_S8: f1a84cf7
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.11'
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22.24.0'
+
+      - name: Layout, never under /tmp because the production gate refuses an ephemeral root
+        run: |
+          set -euo pipefail
+          R="$GITHUB_WORKSPACE/../replay"
+          echo "R=$R" >> "$GITHUB_ENV"
+          mkdir -p "$R"
+
+      - name: Build the synthetic encrypted archive
+        run: |
+          set -euo pipefail
+          python3 deploy/host/replay-synthetic-archive.py "$GITHUB_WORKSPACE" "$R" 20261225T000000Z
+
+      - name: STEP A - restore, twice, to two fresh destinations
+        run: |
+          set -euo pipefail
+          A="$R/data-20261225T000000Z.tar.gz.enc"
+          bash ops/restore/mv-restore.sh --archive "$A" --key "$R/key" --dest "$R/restored" | tee /tmp/restore1.log
+          grep -q 'RESTORE PASSED' /tmp/restore1.log
+          bash ops/restore/mv-restore.sh --archive "$A" --key "$R/key" --dest "$R/restored2" | tee /tmp/restore2.log
+          grep -q 'RESTORE PASSED' /tmp/restore2.log
+          # the second attempt is a fresh destination, because the script refuses an existing one
+          # by design; the property proved is that the tree is identical, not that it re-runs in place
+          diff -r "$R/restored/data" "$R/restored2/data" && echo "IDEMPOTENT: second restore is byte-identical"
+          echo "--- a third restore onto the same destination must REFUSE:"
+          set +e
+          bash ops/restore/mv-restore.sh --archive "$A" --key "$R/key" --dest "$R/restored" > /tmp/restore3.log 2>&1
+          rc=$?
+          set -e
+          echo "third-restore rc=$rc (expect 65)"; tail -1 /tmp/restore3.log
+          test "$rc" = 65
+
+      - name: STEP B - the store, read back from the store
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, sqlite3, os
+          R = os.environ['R']
+          d = json.load(open(R + '/restored/data/state/data_db.json'))
+          users = d['users']
+          approved = [u for u in users if u.get('is_approved')]
+          con = sqlite3.connect(R + '/restored/data/state/identity_phase2.sqlite3')
+          members = con.execute('select count(*) from identity_members').fetchone()[0]
+          print(f"STORE BEFORE BOOT: users={len(users)} approved={len(approved)} identity_members={members}")
+          assert len(users) == 2 and len(approved) == 2 and members == 2
+          PY
+
+      - name: STEP C - carry the erasure ledger by hand (it is not in the archive)
+        run: |
+          set -euo pipefail
+          mkdir -p "$R/restored/data/state/erasure"
+          printf '%s\n' '{"tsap_id":"TSAP90002","erased_at":"2026-12-21T00:00:00","requested_at":"","source":"sweep","recorded_at":"2026-12-21T00:00:00"}' \
+            > "$R/restored/data/state/erasure/ledger.jsonl"
+          wc -l "$R/restored/data/state/erasure/ledger.jsonl"
+
+      - name: STEP D - the env the deploy path writes, rewritten to this root
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, secrets
+          R = os.environ['R']
+          src = R + '/restored/env/run-api.env'
+          salt = secrets.token_hex(16)
+          h = hashlib.pbkdf2_hmac('sha256', b'replay-owner-password', bytes.fromhex(salt), 600000)
+          control = json.dumps({"owner": {"username": "replay-owner",
+                   "password_hash": "pbkdf2_sha256$600000$%s$%s" % (salt, h.hex())}},
+                   separators=(',', ':'))
+          rows = []
+          for line in open(src):
+              line = line.rstrip('\n')
+              m = None
+              for k in ('MANA_VIVAHA_PERSISTENT_ROOT', 'MANA_VIVAHA_STATE_DIR', 'TSAP_DB_FILE',
+                        'TSAP_TOKEN_VERSIONS_FILE', 'MANA_VIVAHA_MEDIA_DIR', 'VENDOR_POSTER_DIR',
+                        'CONTROL_ACCOUNTS_JSON', 'RELEASE_ID', 'CORS_ORIGINS', 'APP_ENV'):
+                  if line.startswith(k + '=') or line.startswith('export ' + k + '='):
+                      m = k
+              if m is None:
+                  if '=' in line:
+                      k, v = line.split('=', 1)
+                      rows.append((k, v))
+                  continue
+              prefix = 'export ' if line.startswith('export ') else ''
+              new = {
+                  'MANA_VIVAHA_PERSISTENT_ROOT': R + '/restored/data',
+                  'MANA_VIVAHA_STATE_DIR': R + '/restored/data/state',
+                  'TSAP_DB_FILE': R + '/restored/data/state/data_db.json',
+                  'TSAP_TOKEN_VERSIONS_FILE': R + '/restored/data/state/token_versions.json',
+                  'MANA_VIVAHA_MEDIA_DIR': R + '/restored/data/media',
+                  'VENDOR_POSTER_DIR': R + '/restored/data/posters',
+                  'CONTROL_ACCOUNTS_JSON': control,
+                  'RELEASE_ID': os.environ['ART_SHA'],
+                  'CORS_ORIGINS': 'https://manavivaha.in,https://www.manavivaha.in',
+                  'APP_ENV': 'production',
+              }[m]
+              rows.append((prefix + m, new))
+          names = {k.replace('export ', '', 1) for k, _ in rows}
+          for extra, val in (('CORS_ORIGINS', 'https://manavivaha.in,https://www.manavivaha.in'),
+                             ('APP_ENV', 'production')):
+              if extra not in names:
+                  rows.append((extra, val))
+                  print('added %s: the archive did not carry it, and the production gate needs it' % extra)
+          def quote(v):
+              return "'" + v.replace("'", "'\\''") + "'"
+          # the file as an operator who knows the hazard writes it: every value single-quoted
+          open(R + '/run-api.env', 'w').write(
+              ''.join('%s=%s\n' % (k, quote(v)) for k, v in rows))
+          # the same file written the way it is easy to write it: bare values. Compact JSON, so it
+          # does not fail loudly - it mangles the hash and control_auth fails closed.
+          open(R + '/run-api.env.unquoted', 'w').write(
+              ''.join('%s=%s\n' % (k, v) for k, v in rows))
+          got = dict(rows).get('RELEASE_ID') or dict(rows).get('export RELEASE_ID')
+          assert got == os.environ['ART_SHA'], (got, os.environ['ART_SHA'])
+          print('wrote %d keys, quoted and unquoted; RELEASE_ID equals the artefact sha' % len(rows))
+          print('CONTROL_ACCOUNTS_JSON carries a pbkdf2 hash of length',
+                len([v for k, v in rows if k.endswith('CONTROL_ACCOUNTS_JSON')][0]))
+          PY
+          chmod 600 "$R/run-api.env" "$R/run-api.env.unquoted"
+
+      - name: STEP E - the venv from the artefact's own requirements
+        run: |
+          set -euo pipefail
+          cd "$R"
+          curl -fsSL -o "release-$ART_SHA.tar.gz" \
+            "https://github.com/${{ github.repository }}/releases/download/$ART_TAG/release-$ART_SHA.tar.gz"
+          curl -fsSL -o "release-$ART_SHA.tar.gz.sha256" \
+            "https://github.com/${{ github.repository }}/releases/download/$ART_TAG/release-$ART_SHA.tar.gz.sha256"
+          sha256sum -c "release-$ART_SHA.tar.gz.sha256"
+          mkdir -p release-$ART_S8
+          tar -xzf "release-$ART_SHA.tar.gz" -C release-$ART_S8 --strip-components=1
+          test -s release-$ART_S8/BUILD_ID
+          cat release-$ART_S8/BUILD_ID release-$ART_S8/BUILD_SHA
+          python3 -m venv venv
+          ./venv/bin/pip install -q --upgrade pip
+          ./venv/bin/pip install -q -r release-$ART_S8/backend/requirements.txt
+          ./venv/bin/python -c 'import fastapi, uvicorn; print("deps ok", fastapi.__version__, uvicorn.__version__)'
+
+      - name: STEP D2 - name every durable store the release itself reads, so the production gate can pass
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, re
+          R = os.environ['R']
+          rel = R + '/release-' + os.environ['ART_S8'] + '/backend'
+          names = set()
+          # Read the resolvers, not a naming convention: a store is named on the line that assigns
+          # a FILE/DIR/PATH/LOG/STATE/CSV constant, through getenv() or os.environ.get(). cms.py uses
+          # MANA_VIVAHA_CMS_FILE and wa_pool.py uses WA_INSTANCE_STATE, so neither a MANA_VIVAHA_
+          # prefix nor a DIR/FILE suffix on the variable's own name finds them all.
+          ASSIGN = re.compile(r'^\s*([A-Z0-9_]*(?:FILE|DIR|PATH|LOG|STATE|CSV|PERSIST)[A-Z0-9_]*)\s*=')
+          ENVREF = re.compile(r'(?:getenv|environ\.get)\(\s*["\']([A-Z0-9_]+)["\']')
+          for root, _dirs, files in os.walk(rel):
+              for f in files:
+                  if not f.endswith('.py'):
+                      continue
+                  try:
+                      src = open(os.path.join(root, f), encoding='utf-8', errors='replace').read()
+                  except OSError:
+                      continue
+                  for line in src.splitlines():
+                      if not ASSIGN.match(line):
+                          continue
+                      for m in ENVREF.finditer(line):
+                          n = m.group(1)
+                          if 'SALT' in n or 'SECRET' in n or 'KEY' in n or 'FROM' in n:
+                              continue
+                          names.add(n)
+          envp = R + '/run-api.env'
+          rows, have = [], set()
+          for raw in open(envp):
+              line = raw.rstrip('\n')
+              m = re.match(r'^(export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$', line)
+              if not m:
+                  rows.append((None, None, line)); continue
+              lead, k, v = m.group(1) or '', m.group(2), m.group(3)
+              if len(v) >= 2 and v[0] == v[-1] and v[0] in "'\"":
+                  v = v[1:-1]
+              have.add(k)
+              rows.append((lead, k, v))
+          # The live box's env names 28 store keys, 26 of them paths. This list is the cross-check
+          # the code walk cannot give on its own: names like MANA_VIVAHA_CMS carry no DIR or FILE
+          # token, and the gate refuses the boot on the first store it cannot see. SALT, EMAIL_FROM
+          # and SUPPORT_BOT_ENABLED are deliberately absent: they are not paths.
+          FAMILY = ['STATE_DIR', 'APP_STATE_DIR', 'PERSISTENT_ROOT', 'MEDIA_DIR', 'BACKUP_DIR',
+                    'RETENTION_BACKUP_DIR', 'ADS', 'ASTRO', 'CHANMAP', 'CMS', 'DAILY_MATCHES',
+                    'MONEY_AUDIT', 'PAYPRO', 'PUBLISH_LOG', 'REFERRAL_FILE', 'REF_PARTNERS_CSV',
+                    'REF_PARTNERS_FILE', 'RETENTION_LOG', 'SMART12', 'SPOTLIGHT', 'VENDOR_STATE',
+                    'WA_STATE', 'WEEKLY_SHOWCASE']
+          RELEASE_SIDE = {'STANDALONE_DIR': '', 'RELEASE_DIR': '/release-' + os.environ['ART_S8'],
+                          'PREVIEW_DIR': '/release-' + os.environ['ART_S8']}
+          for tail in FAMILY:
+              names.add('MANA_VIVAHA_' + tail)
+          # Not in a MANA_VIVAHA_ family and not on an assignment line: the gate reads these from
+          # main.py's own tuple list, so the resolver walk cannot see them. Measured, in this order:
+          # the store-paths gate passed and the boot then refused on "control audit".
+          names.update(('CONTROL_AUDIT_FILE', 'VENDOR_POSTER_DIR', 'REFERRAL_POSTER_DIR'))
+          added = []
+          for n in sorted(names):
+              if n in have:
+                  continue
+              tail = n.replace('MANA_VIVAHA_', '')
+              if tail in RELEASE_SIDE:
+                  val = R + RELEASE_SIDE[tail]
+              else:
+                  val = R + '/restored/data/' + tail.lower().replace('_', '-')
+              rows.append(('', n, val)); added.append(n)
+          def quote(v):
+              return "'" + v.replace("'", "'\\''") + "'"
+          def write(path, quoted):
+              with open(path, 'w') as fh:
+                  for lead, k, v in rows:
+                      if k is None:
+                          fh.write(v + '\n')
+                      else:
+                          fh.write('%s%s=%s\n' % (lead, k, quote(v) if quoted else v))
+              os.chmod(path, 0o600)
+          write(envp, True)
+          write(R + '/run-api.env.unquoted', False)
+          print('the release reads %d MANA_VIVAHA_ path variables; added %d: %s'
+                % (len(names), len(added), ', '.join(added)))
+          PY
+
+      - name: STEP F - start the backend through its own launcher, as the box does, and prove the env arrived intact
+        run: |
+          set -euo pipefail
+          npm install -g pm2 >/dev/null 2>&1
+          BACK="$R/manavivaha-back-$ART_S8"; FRONT="$R/manavivaha-front-$ART_S8"
+          mkdir -p "$BACK" "$FRONT"
+          cp -a "$R/release-$ART_S8/." "$FRONT/"
+          cp -a "$R/release-$ART_S8/backend" "$BACK/backend"
+          install -m 600 "$R/run-api.env" "$BACK/run-api.env"
+          # The per-release launcher, byte for byte the shape build-release.sh writes
+          # (deploy/build/build-release.sh:299-311). The operator's shell never sources the file;
+          # the child pm2 starts does, and the file wins over the eco env (mv-flip.sh:561).
+          cat > "$BACK/run-api.sh" <<LAUNCHER
+          #!/bin/bash
+          set -a
+          . $BACK/run-api.env
+          set +a
+          cd $BACK || exit 1
+          exec $R/venv/bin/python -m uvicorn backend.main:app \\
+            --app-dir $BACK/backend --host 127.0.0.1 --port 8401 \\
+            --no-access-log
+          LAUNCHER
+          chmod 755 "$BACK/run-api.sh"
+          head -3 "$BACK/run-api.sh"
+          cd "$BACK"
+          pm2 start "$BACK/run-api.sh" --name mv-back
+          sleep 12
+          cat > "$R/envguard.py" <<'PY'
+          import hashlib, json, re, sys
+          envp, procp = sys.argv[1], sys.argv[2]
+          def parse(path):
+              out = {}
+              for raw in open(path, encoding='utf-8', errors='replace'):
+                  m = re.match(r'^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$', raw.rstrip('\n'))
+                  if not m:
+                      continue
+                  v = m.group(2)
+                  if len(v) >= 2 and v[0] == v[-1] and v[0] in "'\"":
+                      v = v[1:-1]
+                  out[m.group(1)] = v
+              return out
+          want = parse(envp)
+          have = {}
+          for item in open(procp, 'rb').read().split(b'\0'):
+              if b'=' in item:
+                  k, v = item.split(b'=', 1)
+                  have[k.decode()] = v.decode('utf-8', 'replace')
+          def h(s):
+              return hashlib.sha256(s.encode()).hexdigest()[:12] if s else '<absent>'
+          bad = []
+          for k in ('CONTROL_ACCOUNTS_JSON', 'TSAP_AUTH_SECRET', 'ADMIN_KEY'):
+              if k not in want:
+                  continue
+              if want[k] != have.get(k):
+                  bad.append(k)
+              print('  %-22s file %d bytes sha %s | process %d bytes sha %s'
+                    % (k, len(want[k]), h(want[k]), len(have.get(k, '')), h(have.get(k))))
+          if bad:
+              print('REFUSED: the launcher handed the app a different value for %s.' % ', '.join(bad))
+              print('A pbkdf2 hash loses its $600000$ section to shell expansion, and a JSON value with')
+              print('spaces collapses to its first word. control_auth then fails closed: the box comes')
+              print('up green with no owner login. Quote the values in run-api.env and restart.')
+              sys.exit(1)
+          json.loads(have['CONTROL_ACCOUNTS_JSON'])
+          print('ENV INTACT: CONTROL_ACCOUNTS_JSON reached the process byte-identical to the file and parses')
+          PY
+          # pm2 pid answers 0 for a moment after start; reading /proc/0 fails and the guard would
+          # report a missing process instead of a wrong value. Wait for a real pid.
+          BACKPID=0
+          for i in $(seq 1 20); do
+            BACKPID=$(pm2 pid mv-back 2>/dev/null | tr -d '[:space:]')
+            case "$BACKPID" in ''|0) sleep 1 ;; *) [ -d "/proc/$BACKPID" ] && break ;; esac
+          done
+          [ -d "/proc/$BACKPID" ] || { echo "REFUSED: pm2 reports no pid for mv-back after 20 seconds"; pm2 list; exit 1; }
+          echo "backend pid $BACKPID"
+          python3 "$R/envguard.py" "$BACK/run-api.env" "/proc/$BACKPID/environ"
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 3 http://127.0.0.1:8401/api/health >/dev/null 2>&1; then
+              echo "backend answered /api/health after ${i} tries"; break; fi
+            sleep 2
+          done
+          curl -fsS --max-time 5 http://127.0.0.1:8401/api/health >/dev/null || {
+            echo "REFUSED: the backend never answered /api/health; pm2 state follows"
+            pm2 list; pm2 logs mv-back --lines 40 --nostream || true; exit 1; }
+          pm2 jlist > /tmp/jlist.json
+          python3 -c 'import json;d=json.load(open("/tmp/jlist.json"));a=[x for x in d if x["name"]=="mv-back"][0];print("mv-back status", a["pm2_env"]["status"], "restarts", a["pm2_env"]["restart_time"]);assert a["pm2_env"]["status"]=="online",a["pm2_env"]["status"]'
+          cd "$FRONT"
+          PORT=3401 NODE_ENV=production HOSTNAME=127.0.0.1 BACKEND_URL=http://127.0.0.1:8401 \
+            pm2 start server.js --name mv-front
+          pm2 save
+          sleep 20
+          pm2 list
+          pm2 logs mv-back --lines 60 --nostream || true
+
+      - name: STEP F2 - the guard has teeth, proved on the same values written unquoted
+        run: |
+          set -euo pipefail
+          BACK="$R/manavivaha-back-$ART_S8"
+          cp "$R/run-api.env.unquoted" "$BACK/run-api.env"
+          chmod 600 "$BACK/run-api.env"
+          pm2 restart mv-back >/dev/null
+          sleep 12
+          BACKPID=0
+          for i in $(seq 1 20); do
+            BACKPID=$(pm2 pid mv-back 2>/dev/null | tr -d '[:space:]')
+            case "$BACKPID" in ''|0) sleep 1 ;; *) [ -d "/proc/$BACKPID" ] && break ;; esac
+          done
+          # TWO STATES ARE BOTH NEGATIVE-CONTROL SUCCESSES, and which one you get is not yours to
+          # choose: the app comes up on the mangled env and the guard catches the difference, or the
+          # app refuses to come up at all. This used to REQUIRE the first, so the step failed
+          # whenever the crash-loop happened to be at pid 0 when the poll looked - measured on
+          # 2026-12-25: the same artefact and workflow passed twice catching the app online at
+          # restarts 15, and failed once catching it errored at restarts 16. A check that needs a
+          # precondition must establish it and then say which state it got, not assume the state it
+          # wants and call the other one a failure of the rebuild.
+          # ONE decision function, used here and proved by its own negative control below, so the
+          # branch that says "no" is exercised on purpose instead of waiting for the app to have a
+          # bad day. A green that only ever prints guard_tested=yes proves half of this step.
+          live_pid() {
+            case "$1" in ''|0|*[!0-9]*) echo no; return ;; esac
+            [ -d "/proc/$1" ] && echo yes || echo no
+          }
+          GUARD_TESTED=no
+          if [ "$(live_pid "$BACKPID")" = yes ]; then
+            echo "backend pid $BACKPID on the unquoted env"
+            set +e
+            python3 "$R/envguard.py" "$BACK/run-api.env" "/proc/$BACKPID/environ"
+            rc=$?
+            set -e
+            echo "guard exit code on the unquoted env: $rc"
+            test "$rc" -eq 1 || { echo "the guard did not refuse a mangled env (rc=$rc); it has no teeth"; exit 1; }
+            GUARD_TESTED=yes
+            echo "NEGATIVE CONTROL OK: the unquoted env boots, and the guard catches the mangled value"
+          else
+            echo "the app did not come up on the mangled env at all (pm2 pid 0): it refused rather than serve"
+            pm2 list
+            echo "NEGATIVE CONTROL OK: a mangled env does not produce a running backend"
+          fi
+          echo "=== and the symptom an operator would actually see: the owner cannot log in"
+          set +e
+          code=$(curl -s -o /tmp/login_bad.json -w '%{http_code}' --max-time 20 \
+            -X POST http://127.0.0.1:8401/api/control/login \
+            -H 'Content-Type: application/json' \
+            -d '{"username":"replay-owner","password":"replay-owner-password"}')
+          curlrc=$?
+          set -e
+          # Two refusals are both acceptable and they are different states: an app that answers and
+          # rejects the login (401/403/503), and an app that will not come up at all. What must never
+          # happen is a 200 - that would mean the mangled hash still authenticated somebody.
+          if [ "$curlrc" -ne 0 ]; then
+            echo "the app did not answer on the mangled env (curl exit $curlrc): it refused to come up rather than authenticate"
+            pm2 list; pm2 logs mv-back --lines 20 --nostream || true
+            echo "NEGATIVE CONTROL 2 OK: a mangled env does not produce a working owner login"
+          elif [ "$code" -eq 200 ]; then
+            echo "FAIL: a mangled CONTROL_ACCOUNTS_JSON still authenticated somebody (HTTP 200)"; exit 1
+          else
+            echo "control login on the mangled env: HTTP $code"; cat /tmp/login_bad.json; echo
+            echo "NEGATIVE CONTROL 2 OK: with the mangled env the site is up and the owner login is refused"
+          fi
+          echo "which state the negative control hit: guard_tested=$GUARD_TESTED"
+          cp "$R/run-api.env" "$BACK/run-api.env"
+          chmod 600 "$BACK/run-api.env"
+          pm2 restart mv-back >/dev/null
+          sleep 12
+          BACKPID=0
+          for i in $(seq 1 20); do
+            BACKPID=$(pm2 pid mv-back 2>/dev/null | tr -d '[:space:]')
+            case "$BACKPID" in ''|0) sleep 1 ;; *) [ -d "/proc/$BACKPID" ] && break ;; esac
+          done
+          [ -d "/proc/$BACKPID" ] || { echo "REFUSED: no pid after restoring the quoted env"; pm2 list; exit 1; }
+          python3 "$R/envguard.py" "$BACK/run-api.env" "/proc/$BACKPID/environ"
+          echo "restored to the quoted env, guard green again"
+          echo "=== the no-branch of the control above, exercised on purpose rather than waited for"
+          # The no-branch is the one that used to abort the step. It is proved here against the same
+          # function the step uses, with three inputs whose answers are known: pm2's zero, a pid that
+          # is not running, and this shell's own pid. If the function ever stops being able to say
+          # no, this line fails instead of the branch quietly disappearing.
+          [ "$(live_pid 0)" = no ] || { echo "FAIL: live_pid called pm2's zero a live process"; exit 1; }
+          [ "$(live_pid 999999)" = no ] || { echo "FAIL: live_pid called a dead pid a live process"; exit 1; }
+          [ "$(live_pid "$$")" = yes ] || { echo "FAIL: live_pid cannot see a live pid, so it always says no"; exit 1; }
+          echo "NEGATIVE CONTROL 3 OK: live_pid says no to pm2's zero and to a dead pid, and yes to this shell - the no-branch is reachable and does not abort"
+
+      - name: STEP F3 - what a crash-loop leaves behind, measured to exhaustion
+        run: |
+          set -euo pipefail
+          BACK="$R/manavivaha-back-$ART_S8"
+          # THE QUESTION THIS ANSWERS: a broken control config made the app restart 15 times and, in one run,
+          # come up and serve. "It refused once" does not say what pm2 leaves behind after it stops retrying.
+          # So this step lets the loop run to exhaustion and records the retry count, the final status, and
+          # whether anything answers on the port at the end. It is a measurement, not a gate on the product:
+          # it fails only if the app SERVES a working owner login, which is the one outcome that would matter.
+          cp "$R/run-api.env.unquoted" "$BACK/run-api.env"
+          chmod 600 "$BACK/run-api.env"
+          pm2 restart mv-back >/dev/null
+          # WHAT POLICY IS BEING MEASURED, printed before the loop: pm2's retry behaviour is a property of
+          # the app's configuration, not of pm2 alone, and a number without the policy beside it cannot be
+          # compared with the box. The box runs pm2's defaults (autorestart true, max_restarts, min_uptime,
+          # restart_delay and exp_backoff_restart_delay all unset), and this fixture starts the app with
+          # `pm2 start "$BACK/run-api.sh" --name mv-back` and no retry flags, so the two should match - the
+          # lines below are how the run proves it rather than assuming it.
+          pm2 jlist > /tmp/jlist_policy.json 2>/dev/null || echo '[]' > /tmp/jlist_policy.json
+          python3 - /tmp/jlist_policy.json <<'PY'
+          import json, sys
+          rows = json.load(open(sys.argv[1]))
+          row = next((r for r in rows if r.get("name") == "mv-back"), {})
+          env = row.get("pm2_env") or {}
+          keys = ("autorestart", "max_restarts", "min_uptime", "restart_delay",
+                  "exp_backoff_restart_delay", "exec_mode", "instances")
+          print("effective pm2 policy for mv-back: " + ", ".join("%s=%r" % (k, env.get(k)) for k in keys))
+          PY
+          STATUS=unknown; RESTARTS=0; ELAPSED=0
+          for i in $(seq 1 45); do
+            sleep 2
+            ELAPSED=$((i*2))
+            pm2 jlist > /tmp/jlist.json 2>/dev/null || echo '[]' > /tmp/jlist.json
+            read -r STATUS RESTARTS <<< "$(python3 - /tmp/jlist.json <<'PY'
+          import json, sys
+          try:
+              rows = json.load(open(sys.argv[1]))
+          except Exception:
+              rows = []
+          row = next((r for r in rows if r.get("name") == "mv-back"), None)
+          if row is None:
+              print("absent 0")
+          else:
+              env = row.get("pm2_env") or {}
+              print("%s %d" % (env.get("status") or "unknown", int(env.get("restart_time") or 0)))
+          PY
+          )"
+            case "$STATUS" in errored|stopped|absent) break ;; esac
+          done
+          echo "crash-loop end state: status=$STATUS restarts=$RESTARTS after ${ELAPSED}s of polling"
+          PID=$(pm2 pid mv-back 2>/dev/null | tr -d '[:space:]' || true)
+          echo "pm2 pid at the end: ${PID:-none}"
+          CODE=$(curl -s -o /tmp/health_bad.json -w '%{http_code}' --max-time 10 http://127.0.0.1:8401/api/health || true)
+          echo "backend /api/health at the end: ${CODE:-no answer}"
+          LCODE=$(curl -s -o /tmp/login_bad2.json -w '%{http_code}' --max-time 10 -X POST http://127.0.0.1:8401/api/control/login -H 'Content-Type: application/json' -d '{"username":"replay-owner","password":"replay-owner-password"}' || true)
+          echo "owner login at the end: ${LCODE:-no answer}"
+          if [ "${LCODE:-}" = "200" ]; then
+            echo "FAIL: after the crash-loop the app served a working owner login on a mangled env"
+            exit 1
+          fi
+          echo "MEASURED: a crash-loop on a mangled control config ends at status=$STATUS after $RESTARTS restarts; backend health ${CODE:-no answer}; owner login ${LCODE:-no answer}"
+          cp "$R/run-api.env" "$BACK/run-api.env"
+          chmod 600 "$BACK/run-api.env"
+          pm2 restart mv-back >/dev/null
+          C=""
+          for i in $(seq 1 30); do
+            sleep 2
+            C=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1:8401/api/health || true)
+            [ "$C" = "200" ] && break
+          done
+          test "${C:-}" = "200" || { echo "REFUSED: the backend did not come back on the quoted env after the measurement"; pm2 list; exit 1; }
+          echo "restored: the backend answers /api/health 200 on the quoted env again"
+      - name: STEP H - the owner can actually log in, not only that the process started
+        run: |
+          set -euo pipefail
+          JAR=/tmp/ctl.jar; rm -f "$JAR"
+          code=$(curl -s -c "$JAR" -o /tmp/login.json -w '%{http_code}' --max-time 20 \
+            -X POST http://127.0.0.1:8401/api/control/login \
+            -H 'Content-Type: application/json' \
+            -d '{"username":"replay-owner","password":"replay-owner-password"}')
+          echo "control login: HTTP $code"; cat /tmp/login.json; echo
+          test "$code" -eq 200
+          python3 -c 'import json;d=json.load(open("/tmp/login.json"));assert d.get("role")=="owner",d;print("login OK: role",d["role"])'
+          code2=$(curl -s -b "$JAR" -o /tmp/me.json -w '%{http_code}' --max-time 20 http://127.0.0.1:8401/api/control/me)
+          echo "control me: HTTP $code2"; cat /tmp/me.json; echo
+          test "$code2" -eq 200
+          python3 -c 'import json;d=json.load(open("/tmp/me.json"));assert d.get("username")=="replay-owner",d;print("session OK: the cookie from the login is accepted, username",d["username"])'
+          code3=$(curl -s -o /tmp/summary.json -w '%{http_code}' -b "$JAR" --max-time 20 http://127.0.0.1:8401/api/control/summary)
+          echo "control summary with the session: HTTP $code3"
+          test "$code3" -eq 200
+          echo "OWNER LOGIN PASS: authenticated call answered with a session, not a refusal"
+          echo "On a real rebuild this step is Pass only if you hold the owner password (the archive"
+          echo "carries the hash, never the plaintext); without it the honest status is Blocked, named"
+          echo "as such - not skipped, and not replaced by the hash round-trip check above."
+
+      - name: STEP G - prove it, and say what is not proved
+        run: |
+          set -euo pipefail
+          echo "=== /api/health (backend)"; curl -sS --max-time 20 http://127.0.0.1:8401/api/health | tee /tmp/api.json; echo
+          python3 -c "import json;d=json.load(open('/tmp/api.json'));assert d.get('service')=='manavivaha-api',d;assert d.get('release')==__import__('os').environ['ART_SHA'],d;print('API OK: service and release sha match the artefact')"
+          echo "=== /healthz (front)"; curl -sS --max-time 20 http://127.0.0.1:3401/healthz | tee /tmp/healthz.json; echo
+          python3 -c "import json;d=json.load(open('/tmp/healthz.json'));assert d.get('service')=='manavivaha-web',d;print('FRONT OK')"
+          echo "=== / (front)"; curl -s -o /dev/null -w 'code=%{http_code} bytes=%{size_download}\n' --max-time 30 http://127.0.0.1:3401/
+          BACK="$R/manavivaha-back-$ART_S8"
+          echo "=== the last 30 lines of the backend's own log, unfiltered"
+          pm2 logs mv-back --lines 30 --nostream 2>/dev/null | tail -30 || true
+          echo "=== the boot's own erasure-replay line, which is the only thing that says it ran"
+          pm2 logs mv-back --lines 400 --nostream 2>/dev/null | grep -a 'ERASURE-LEDGER' | tail -5 || true
+          echo "=== and the ledger as the app's own module reads it, with only the one variable it needs"
+          MANA_VIVAHA_STATE_DIR="$R/restored/data/state" "$R/venv/bin/python" - "$BACK/backend" <<'PROBE'
+          import os, sys
+          sys.path.insert(0, sys.argv[1])
+          import erasure_ledger as EL
+          p = EL.ledger_path()
+          print("ledger path:", p, "exists:", os.path.exists(p))
+          rows = EL.entries()
+          print("entries:", [(r.get("tsap_id"), r.get("erased_at")) for r in rows])
+          PROBE
+          echo "=== stop the backend before reading the store: a boot-time erasure lives in memory and"
+          echo "    the file is only durable when the process flushes on shutdown. Reading the file with"
+          echo "    the app still running reports the store as it was BEFORE the replay."
+          pm2 stop mv-back >/dev/null; sleep 4; pm2 list
+          echo "=== which artefact this run restores, and whether its code replays the ledger"
+          echo "artefact: tag=$ART_TAG sha=$ART_SHA (BUILD_ID $(cat "$R/release-$ART_S8/BUILD_ID"))"
+          echo "=== does the code being restored replay the ledger at all?"
+          REPLAYS=$(grep -c 'ERASURE_LEDGER.replay' "$BACK/backend/main.py" || true); export REPLAYS
+          echo "ERASURE_LEDGER.replay occurrences in the artefact's main.py: $REPLAYS"
+          python3 - <<'PY'
+          import json, os
+          R = os.environ['R']
+          path = R + '/restored/data/state/data_db.json'
+          raw = open(path, 'rb').read()
+          d = json.loads(raw)
+          rows = {str(u.get('tsap_id')): u for u in d['users']}
+          print("users now:", len(d['users']), sorted(rows))
+          replays = int(os.environ.get('REPLAYS') or 0)
+          if replays == 0:
+              print("FAIL, AND IT IS A FINDING ABOUT THE RELEASE, NOT ABOUT THIS RUNBOOK:")
+              print("  this artefact predates the erasure ledger entirely - main.py has no")
+              print("  ERASURE_LEDGER.replay at all - so a restore of it brings every erased member")
+              print("  back, and the site comes up green with them in it. The ledger file is carried")
+              print("  by hand at STEP C and nothing reads it. Measured: dd05420d has 0 occurrences,")
+              print("  7c789abd and f1a84cf7 have 3 each.")
+              raise SystemExit("the erased member is present because the release has no replay")
+          # An erasure does NOT delete the row: blank_profile keeps the identity and the lifecycle
+          # fields and removes the person, so a check that counts tsap_ids measures nothing. The
+          # row must still be there, and it must carry no person.
+          erased = rows.get('TSAP90002')
+          assert erased is not None, ("the erased member's row was DELETED, which the routine never "
+                                      "does: a by-hand replay that deletes rows is not the routine")
+          print("erased row keys:", sorted(erased))
+          assert erased.get('account_status') == 'erased', erased.get('account_status')
+          assert erased.get('erasure_state') == 'erased', erased.get('erasure_state')
+          assert erased.get('status') == 'deleted', erased.get('status')
+          assert erased.get('erased_at'), "no erased_at: this row was never put through the routine"
+          for gone in ('full_name', 'phone', 'email', 'password_hash'):
+              assert gone not in erased, ("the erased row still carries %s=%r"
+                                          % (gone, erased.get(gone)))
+          for literal in (b'Replay Erased', b'9000000102'):
+              assert literal not in raw, ("the store file still contains %r" % literal)
+          living = rows.get('TSAP90001')
+          assert living is not None, "the living member was removed"
+          assert living.get('full_name') == 'Replay Living', living.get('full_name')
+          assert str(living.get('phone')) == '9000000101', living.get('phone')
+          assert not living.get('erasure_state'), "the living member was erased"
+          print("erased row: account_status=erased status=deleted erased_at=%s, no name/phone/email"
+                % erased.get('erased_at'))
+          print("living row: name and phone intact, no erasure_state")
+          print("LEDGER REPLAY OK: the erased member is a row with no person in it, the living one "
+                "is untouched, and neither the name nor the phone survives in the store file")
+          PY
+          echo "=== NOT TESTED on this runner, and not claimed:"
+          echo "  - cloud-init (no first-boot on a runner)"
+          echo "  - systemd as PID 1 (pm2 started directly; no init)"
+          echo "  - a real certificate (no public name or address)"
+          echo "  - a reboot (no kernel boot of ours)"

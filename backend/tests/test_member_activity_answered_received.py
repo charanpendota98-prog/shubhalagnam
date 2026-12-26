@@ -85,6 +85,15 @@ class MemberActivityAnsweredReceived(unittest.TestCase):
         self.assertTrue(str(got.get("sent_answered_label_en") or "").strip(),
                         "the sent-side number must be labelled, or a reader cannot tell the sides apart")
         self.assertTrue(str(got.get("responded_to_received_label_en") or "").strip())
+        # Both labels in both languages. The English half was already asserted here; the Telugu
+        # half was asserted only by the older backend/test_member_activity_received.py, which this
+        # branch deletes, so the assertion moves here rather than leaving the label unguarded.
+        self.assertTrue(str(got.get("sent_answered_label_te") or "").strip(),
+                        "the sent-side number needs its Telugu label too: %r"
+                        % (got.get("sent_answered_label_te"),))
+        self.assertTrue(str(got.get("responded_to_received_label_te") or "").strip(),
+                        "the received-side number needs its Telugu label too: %r"
+                        % (got.get("responded_to_received_label_te"),))
 
     def test_a_sender_is_counted_on_the_sent_side_only(self):
         got = self.activity(SENDER_A)

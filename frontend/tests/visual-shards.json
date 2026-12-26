@@ -7,8 +7,16 @@
   "files_measured": 217,
   "total_seconds": 4171,
   "overhead_seconds_per_shard": 150,
-  "note": "declared_seconds below is the sum of its bucket's file seconds. The browser-qa balance check reads those numbers and fails if one shard's declared total is more than 2x another's - deterministic, and a rebalanced manifest passes by construction rather than by whatever the runners did that night. One entry is an estimate rather than a measurement: api-code-vs-name.spec.ts is set to 0.0 from api-localized-errors.spec.ts, its neighbour in bucket 8 and the same shape (pure apiDisplayMessage calls, no page), which measured 0.0 in run 51602447277; replace it at the next run that measures every file."
+  "note": "declared_seconds below is the sum of its bucket's file seconds. The browser-qa balance check reads those numbers and fails if one shard's declared total is more than 2x another's - deterministic, and a rebalanced manifest passes by construction rather than by whatever the runners did that night. Estimates rather than measurements are listed in `estimates` below, each derived from a neighbour of the same shape: api-code-vs-name.spec.ts is set to 0.0 from api-localized-errors.spec.ts, its neighbour in bucket 8 and the same shape (pure apiDisplayMessage calls, no page), which measured 0.0 in run 51602447277; register-accessible-names.spec.ts is set to 20.0 and is not measured. Each is replaced at the next run that measures every file, and visual-shards.test.mjs fails if this count and that list stop adding up to the number of entries."
  },
+ "estimates": [
+  "api-code-vs-name.spec.ts",
+  "register-accessible-names.spec.ts",
+  "login-typed-value-survives-capabilities.spec.ts",
+  "login-credential-fields.spec.ts",
+  "register-prehydration-values.spec.ts",
+  "register-summary-links.spec.ts"
+ ],
  "file_seconds": {
   "a11y.spec.ts": 16.3,
   "accept-next-steps.spec.ts": 22.8,
@@ -227,17 +235,22 @@
   "wedding-preview.spec.ts": 45.0,
   "wedding-tools-export-accessibility.spec.ts": 13.6,
   "whatsapp-claims.spec.ts": 1.0,
-  "workspace-heading-ownership.spec.ts": 2.1
+  "workspace-heading-ownership.spec.ts": 2.1,
+  "register-accessible-names.spec.ts": 20.0,
+  "login-typed-value-survives-capabilities.spec.ts": 9.7,
+  "login-credential-fields.spec.ts": 9.7,
+  "register-prehydration-values.spec.ts": 1.0,
+  "register-summary-links.spec.ts": 45.0
  },
  "declared_seconds": {
-  "1": 522,
-  "2": 521,
-  "3": 521,
-  "4": 521,
-  "5": 521,
-  "6": 521,
-  "7": 521,
-  "8": 521
+  "1": 521.5,
+  "2": 587.4,
+  "3": 521.4,
+  "4": 521.4,
+  "5": 521.4,
+  "6": 521.3,
+  "7": 521.3,
+  "8": 540.7
  },
  "buckets": {
   "1": [
@@ -285,6 +298,7 @@
    "proposal-action-feedback.spec.ts",
    "proposal-modal-keyboard.spec.ts",
    "referral-landing-integrity.spec.ts",
+   "register-accessible-names.spec.ts",
    "register-enter-to-submit.spec.ts",
    "register-first-tap.spec.ts",
    "registration-referral-confirmation.spec.ts",
@@ -296,7 +310,9 @@
    "scenes-status.spec.ts",
    "shared-landmarks.spec.ts",
    "shortlist-read-integrity.spec.ts",
-   "workspace-heading-ownership.spec.ts"
+   "workspace-heading-ownership.spec.ts",
+   "register-prehydration-values.spec.ts",
+   "register-summary-links.spec.ts"
   ],
   "3": [
    "account-email-panel.spec.ts",
@@ -461,6 +477,8 @@
    "list-status-live-region.spec.ts",
    "locale-not-found.spec.ts",
    "login-visible-submit.spec.ts",
+   "login-typed-value-survives-capabilities.spec.ts",
+   "login-credential-fields.spec.ts",
    "match-card-actions.spec.ts",
    "member-tab-labels.spec.ts",
    "profile-photo-completion-refresh.spec.ts",
@@ -474,5 +492,6 @@
    "support-ticket-read.spec.ts",
    "whatsapp-claims.spec.ts"
   ]
- }
+ },
+ "total_seconds": 4256.4
 }

@@ -33,13 +33,13 @@ class SupportedAuthTests(unittest.TestCase):
         return G.validate_core_database(self.path)
 
     def test_manifest_matches_actual_module_paths(self):
-        # 42 since the erasure audit log joined the ledger in the durable stores: the count
-        # is asserted against the manifest, not hard-coded against a number the product
+        # 43 since the erasure escalation log joined the audit log beside the ledger: the
+        # count is asserted against the manifest, not hard-coded against a number the product
         # outgrew. The guard is what caught the audit log being added to main.py's list and
         # not to configured_paths - see the two variable cases below.
         actual = {label: (os.path.realpath(v), d) for label,v,d in M._production_storage_paths()}
         resolved = {label: (os.path.realpath(v), d) for label,v,d in G.configured_paths(os.environ)}
-        self.assertEqual(len(actual), 42)
+        self.assertEqual(len(actual), 43)
         self.assertEqual(actual, resolved)
 
     def _assert_erasure_store_parity(self):
@@ -224,8 +224,17 @@ class SupportedAuthTests(unittest.TestCase):
             self.assertEqual(reset().status_code,400)
             self.assertTrue(M._check_password('old-test-password',user['password_hash']))
             record(datetime.utcnow()+timedelta(minutes=10))
+            # THE RULE CHANGED ON 26 DEC 2026, deliberately: an address does not have to be
+            # verified before a recovery code can be sent to it, because sending the code there
+            # and requiring it back IS the verification. Requiring verification first meant the
+            # only recoverable accounts were the ones that never needed recovering - 14 of 21
+            # members here had a password hash and no verified address. So this leg now
+            # completes, and the completed reset verifies the address.
             user['email_verified']=False
-            self.assertEqual(reset().status_code,400)
+            self.assertEqual(reset().status_code,200)
+            self.assertTrue(user['email_verified'])
+            self.assertEqual(user.get('email_verified_source'),'password_recovery')
+            record(datetime.utcnow()+timedelta(minutes=10))
             user['email_verified']=True
             self.assertEqual(reset().status_code,200)
             self.assertEqual(reset().status_code,400)

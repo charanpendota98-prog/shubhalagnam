@@ -8,7 +8,9 @@ that deploy, back up or roll it back. `build-release.sh` was the only one in the
 
 If the box is gone, this file describes the layout but not the rebuild. The procedure,
 timings, the artefact URL that needs no token, the steps that are easy to get wrong and
-the ones nobody has run yet are in [`REBUILD-A-DEAD-BOX.md`](REBUILD-A-DEAD-BOX.md).
+the ones nobody has run yet are in [`REBUILD-ORDERED.md`](REBUILD-ORDERED.md), which is the run
+order: every step in sequence with its command and its check. `REBUILD-A-DEAD-BOX.md` is the
+reasoning behind each step and the two are meant to be read together.
 
 ## The box these assume
 

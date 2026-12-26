@@ -145,13 +145,13 @@ export default function RefundPage() {
         <ul>
           {te ? (
             <>
-              <li>ప్రతి చెల్లింపుకీ రసీదు ఇమెయిల్/WhatsApp లో వస్తుంది.</li>
+              <li>ప్రతి చెల్లింపుకీ రసీదు ఇమెయిల్ లో వస్తుంది.</li>
               <li><b>GST invoice</b> కావాలంటే payment తర్వాత 24 గంటల్లో అడగండి (GSTIN ఉంటే పంపండి) — మా team పంపిస్తుంది.</li>
               <li>ధరలన్నీ INR లో, పన్నులతో సహా (చూపించిన ధరే చివరి ధర).</li>
             </>
           ) : (
             <>
-              <li>Receipt for every payment comes on email/WhatsApp.</li>
+              <li>Receipt for every payment comes on email.</li>
               <li>Need a <b>GST invoice</b>? Ask within 24 hours of payment (send GSTIN if you have one) — our team sends it.</li>
               <li>All prices in INR, inclusive of taxes (shown price is final).</li>
             </>

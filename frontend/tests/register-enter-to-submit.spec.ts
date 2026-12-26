@@ -18,7 +18,12 @@ import {test,expect} from '@playwright/test';
  * honest: a form in the server HTML without it turns Enter into a page reload that
  * throws away everything typed, which is worse than the nothing it replaced.
  */
-const SUMMARY_HEADING = /దయచేసి క్రింది వివరాలు సరిచూసుకోండి|Please review the following details/;
+// The summary is located by STRUCTURE, not by copy: it is the alert that carries the
+// per-field links. Its heading states a count and is expected to be reworded; when that
+// happens exactly one test must fail - the wording test in register-summary-links.spec.ts -
+// not every behavioural assertion that mentions the summary.
+const summaryAlert = (page: import('@playwright/test').Page) =>
+  page.getByRole('alert').filter({has: page.locator('[data-summary-field]')});
 const FORM_NAME = /Create your free profile|మీ ఉచిత ప్రొఫైల్ సృష్టించండి/;
 
 async function openRegister(page: import('@playwright/test').Page) {
@@ -45,7 +50,7 @@ test('Enter in a field runs the same submit path as the primary button', async (
   await name.press('Enter');
 
   // The script ran: its role="alert" summary is what a submit with empty fields shows.
-  await expect(page.getByRole('alert').filter({hasText: SUMMARY_HEADING})).toBeVisible();
+  await expect(summaryAlert(page)).toBeVisible();
   // One press, one submit: the form does not add a second path beside the buttons'.
   expect(await page.evaluate(() => (window as any).__submits)).toBe(1);
   // The page handled it rather than navigating: no action, no method, preventDefault.
@@ -75,7 +80,7 @@ test('nothing in the form can veto the script', async ({page}) => {
   const name = form.getByRole('textbox').first();
   await name.fill('Sita Reddy');
   await name.press('Enter');
-  await expect(page.getByRole('alert').filter({hasText: SUMMARY_HEADING})).toBeVisible();
+  await expect(summaryAlert(page)).toBeVisible();
 });
 
 test('the form is a landmark named by the page heading', async ({page}) => {
