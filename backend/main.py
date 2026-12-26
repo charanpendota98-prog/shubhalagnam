@@ -12697,10 +12697,25 @@ PW_FLOOD_PHONE = "*"                       # overflow key: per-client counting w
 # the core database file: that file is written by several modules that build a fresh
 # snapshot from a fixed key list, so a lockout stored there would be erased by the next
 # unrelated save. This is the pattern the token-revocation index already uses.
-PW_STATE_PATH = os.path.abspath(
-    os.getenv("TSAP_PW_FAIL_FILE", "").strip()
-    or os.path.join(os.path.dirname(TOKEN_VERSIONS_PATH), "pw_fails.json")
-)
+def _pw_state_path() -> str:
+    """Where the login throttle lives.
+
+    An explicit TSAP_PW_FAIL_FILE wins. Otherwise the configured state directory,
+    which is where the token-revocation index sits in production, so the throttle
+    keeps inheriting its startup checks. The token-versions directory is only the
+    last resort: in a checkout it is the source tree, and password-failure records
+    beside the code land in the next commit.
+    """
+    explicit = os.getenv("TSAP_PW_FAIL_FILE", "").strip()
+    if explicit:
+        return os.path.abspath(explicit)
+    state_dir = os.getenv("MANA_VIVAHA_STATE_DIR", "").strip()
+    if state_dir:
+        return os.path.join(os.path.abspath(state_dir), "pw_fails.json")
+    return os.path.abspath(os.path.join(os.path.dirname(TOKEN_VERSIONS_PATH), "pw_fails.json"))
+
+
+PW_STATE_PATH = _pw_state_path()
 PW_STATE_MAX_BYTES = 4 * 1024 * 1024
 PW_PHONE_FAIL_ALERT = 25                   # phone-wide failures that raise an abuse event
 # How often the expiry sweep in _pw_prune_locked() may walk the whole table. Not a throttle
