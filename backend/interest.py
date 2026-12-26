@@ -359,7 +359,7 @@ def safe_user(u: Optional[Dict]) -> Dict:
                         else _public_photo_path(raw_photo_url))
     public = {
         "tsap_id": u.get("tsap_id"),
-        "full_name": u.get("full_name", "—"),
+        "full_name": u.get("full_name") or "",
         "age": member_age(u),
         "gender": u.get("gender", "—"),
         "caste": u.get("caste", "—"),

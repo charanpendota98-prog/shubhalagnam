@@ -88,3 +88,18 @@ test('the religion-specific answers reach the document instead of being dropped'
 test('diet reaches the document instead of being collected and dropped', () => {
   assert.equal(mapped.diet, 'Vegetarian');
 });
+
+test('loaded profile maps the permitted age and never maps full DOB', () => {
+  const loaded = biodataProfileFields({
+    full_name: 'SYNTHETIC PROFILE',
+    age: 28,
+    dob: '1998-03-14',
+  }, '');
+  assert.equal(loaded.age, '28');
+  assert.equal(loaded.dob, '');
+});
+
+test('a literal API marker is empty for the name passed to the export gate', () => {
+  const loaded = biodataProfileFields({ full_name: '—' }, '');
+  assert.equal(loaded.fullName, '');
+});
