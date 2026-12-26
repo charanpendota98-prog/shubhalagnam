@@ -56,6 +56,24 @@
       "used_on": "the Muslim first frame on a declared surface, 768px and wider; not wired yet"
     },
     {
+      "name": "first-christian-unity-wide.mp4",
+      "source": "public/editorial/scenes/first-christian-unity-wide.webp",
+      "size": "1280x548",
+      "crf": 30,
+      "bytes": 167462,
+      "sha256": "8cfdf4c7488485f30c2125e3b9fd371e747bcaf39cc1f808d4091467fcdce706",
+      "used_on": "the Christian first frame on a declared surface, 768px and wider; not wired yet"
+    },
+    {
+      "name": "first-christian-unity-tall.mp4",
+      "source": "public/editorial/scenes/first-christian-unity-tall.webp",
+      "size": "540x676",
+      "crf": 33,
+      "bytes": 62849,
+      "sha256": "ffa2d5adb74a079a0ee216fe11a43936d0eceea284d93d3709346007e8ac4891",
+      "used_on": "the Christian first frame on a declared surface, 767px and narrower; not wired yet"
+    },
+    {
       "name": "first-muslim-tall.mp4",
       "source": "public/editorial/scenes/first-muslim-tall.webp",
       "size": "540x676",

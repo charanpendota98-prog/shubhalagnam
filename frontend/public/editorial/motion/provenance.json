@@ -7,7 +7,9 @@
     "home-cinema-wide.mp4": "1280x548, for the hero at 768px and wider",
     "home-cinema-tall.mp4": "540x676, for the hero at 767px and narrower",
     "first-christian-wide.mp4": "1280x548, cut from first-christian-wide.webp; not wired yet",
-    "first-christian-tall.mp4": "540x676, cut from first-christian-tall.webp; not wired yet",
+    "first-christian-tall.mp4": "540x676, cut from first-christian-tall.webp; not wired yet (fallback frame)",
+    "first-christian-unity-wide.mp4": "1280x548, cut from first-christian-unity-wide.webp; not wired yet",
+    "first-christian-unity-tall.mp4": "540x676, cut from first-christian-unity-tall.webp; not wired yet",
     "first-muslim-wide.mp4": "1280x548, cut from first-muslim-wide.webp; not wired yet",
     "first-muslim-tall.mp4": "540x676, cut from first-muslim-tall.webp; not wired yet"
   },

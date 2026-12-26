@@ -190,10 +190,19 @@ pair, with nobody in the frame, so the three read as one set.
 | --- | --- | --- | --- | --- |
 | `first-christian-wide.webp` | Christian | White roses and jasmine on ivory linen, a closed book with no lettering, two gold bands, silk falling in from the top right | 1800x771 | 93,322 B |
 | `first-christian-tall.webp` | Christian | The same still life upright, objects in the upper third, the lower two thirds open for a text panel | 900x1125 | 60,526 B |
+| `first-christian-unity-wide.webp` | Christian | **The shipping Christian frame.** One lit ivory pillar candle in a clear glass holder, white roses and jasmine on ivory linen, two gold bands | 1800x771 | 95,696 B |
+| `first-christian-unity-tall.webp` | Christian | The same still life upright, objects in the upper third, the lower two thirds open for a text panel | 900x1125 | 71,682 B |
 | `first-muslim-wide.webp` | Muslim | A brass plate of dates, a blank folded document, a brass rose-water sprinkler and jasmine on ivory cloth | 1800x771 | 90,584 B |
 | `first-muslim-tall.webp` | Muslim | The same still life upright, objects in the upper third, the lower two thirds open for a text panel | 900x1125 | 66,450 B |
 
-Four frames, 310,882 B. Each has its own creation record beside it, and each record carries the
+Four frames, 310,882 B, plus the two `first-christian-unity` frames at 167,378 B, which are the
+shipping Christian pair; the book pair above stays as the fallback. The Christian frame first went
+into the brief as white roses, a closed book and two gold bands, and it read as a wedding rather
+than a Christian wedding: the refusal list had removed the church interior, the aisle and the
+crucifix, which is most of what codes Christian in a photograph. The unity candle replaced it, and
+the holder became clear glass rather than brass because brass plus flame is the shape of a diya
+whatever the wax is doing. That round trip is recorded in the audit of 2026-12-27 and in the
+records beside both pairs. Each has its own creation record beside it, and each record carries the
 refusal list the frame was judged against: a Christian frame refuses the church interior that
 `blog-church-wide` already carries; a Muslim frame refuses emerald-and-gold shorthand and requires
 the dates, because henna and bangles cross all three communities in Telangana.
