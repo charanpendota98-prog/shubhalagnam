@@ -15,7 +15,8 @@
   "login-typed-value-survives-capabilities.spec.ts",
   "login-credential-fields.spec.ts",
   "register-prehydration-values.spec.ts",
-  "register-summary-links.spec.ts"
+  "register-summary-links.spec.ts",
+  "requests-profile-id-fits.spec.ts"
  ],
  "file_seconds": {
   "a11y.spec.ts": 16.3,
@@ -240,7 +241,8 @@
   "login-typed-value-survives-capabilities.spec.ts": 9.7,
   "login-credential-fields.spec.ts": 9.7,
   "register-prehydration-values.spec.ts": 1.0,
-  "register-summary-links.spec.ts": 45.0
+  "register-summary-links.spec.ts": 45.0,
+  "requests-profile-id-fits.spec.ts": 18.0
  },
  "declared_seconds": {
   "1": 521.5,
@@ -250,7 +252,7 @@
   "5": 521.4,
   "6": 521.3,
   "7": 521.3,
-  "8": 540.7
+  "8": 558.7
  },
  "buckets": {
   "1": [
@@ -490,8 +492,9 @@
    "safety-category-option.spec.ts",
    "saved-search-retry.spec.ts",
    "support-ticket-read.spec.ts",
-   "whatsapp-claims.spec.ts"
+   "whatsapp-claims.spec.ts",
+   "requests-profile-id-fits.spec.ts"
   ]
  },
- "total_seconds": 4256.4
+ "total_seconds": 4274.4
 }
