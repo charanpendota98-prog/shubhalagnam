@@ -1053,3 +1053,39 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 **Enforced by:** ATTENTION, with a buildable half: a capability table of lane to verbs, checked by whatever sends the brief, failing a brief whose verb the recipient does not own. No such table exists, and entry 64's lint is its sibling.
 
 **Status, 2026-12-26, read against the tree of `5de15c8`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 81. A batch cut from an old ref diverges, and divergence is what makes the PR necessary
+
+**Rule.** "A BATCH IS CUT FROM origin/main AT THE MOMENT IT STARTS, NOT FROM YESTERDAY'S REF." A branch cut from a ref that has moved is behind main by every commit that landed since, cannot fast-forward, and needs a merge to land at all. The cost is not paid by the batch; it is paid later by whoever finds the branch, which is usually nobody.
+
+**Incident.** 2026-12-26. The training pass cut docs/027-rules-57-62 from a ref a day old. By the morning it was 74 commits behind main, and because it conflicted it was `dirty`: GitHub could not build the base-plus-head merge ref, so PR 894 started no workflow at all and sat with zero check runs, reading on every board as a branch waiting its turn. A conflicting PR is invisible in the way that matters, because there is no failing check to see.
+
+**Check.** A batch's first command is a fetch of origin/main, and its report names the commit it was cut from and how far behind main it is.
+
+**Enforced by:** ATTENTION, plus one check that is a single API call: compare base...head, and fail a batch whose branch is behind_by more than zero. Nothing in the tree does it, and the nightly check described under entry 82 is where it belongs.
+
+**Status, 2026-12-26, read against main `f2c6c45`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 82. A batch that stops one verb short reports success
+
+**Rule.** "PUSH AND OPEN THE PR IN THE SAME RUN, AND TREAT 'PUSHED, NO PR' AS A FAILURE OF THE BATCH." The push is a step; the PR is the deliverable. A branch with no PR produces no gate, no review and no merge, and it reads as queued on every board, so the batch that stopped one verb short is indistinguishable from the batch that is about to finish.
+
+**Incident.** 2026-12-26. Of the last four daily batches, 827 and 839 merged, 813 was closed unmerged, and 57-62 never got a PR at all, so entry 62 and the eighteen entries after it sat on a ref for a day. Both failures are a batch that completed the last step it executed and reported completion. Entry 80 is the same shape in capability: a verb the recipient could not perform. This is the verb nobody sent.
+
+**Check.** A batch report names the PR number, or says plainly that no PR exists and why.
+
+**Enforced by:** ATTENTION for the habit, and the mechanical half is the only part that survives a busy night: a nightly check over the API for any branch matching docs/027* with no open or merged PR, reported by name and age. It is being built in `scripts/nightly-alert.mjs` and is not in the tree yet, so until it lands this entry is a sentence.
+
+**Status, 2026-12-26, read against main `f2c6c45`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 83. A mixed branch waits on the gate of its smallest change
+
+**Rule.** "SPLIT DOCS FROM CODE BEFORE PUSHING." A branch carrying a document and a code change is gated as code: the document waits behind a gate it cannot fail, and the reason it is waiting is invisible in a diff summary that says four files.
+
+**Incident.** 2026-12-26. d8010f0 carried the rule file, a secret-scan change, its corpus file and a backend test. So the docs branch could not merge as docs and its PR had to wait on the scanner's gate. The entries in that same commit say the scanner is enforced, so the two could not be separated afterwards without making an entry false: the mixture was permanent the moment it was pushed.
+
+**Check.** A branch's changed files are all docs or all code. A mixed set is split before the push, code first, so the docs are never held behind a gate they cannot pass.
+
+**Enforced by:** ATTENTION, with a buildable half: a check in the batch tooling that fails a branch whose diff spans docs/ and any path outside it, naming both sides. Entry 58's instrument answers the neighbouring question, whether two patches carry the same change.
+
+**Status, 2026-12-26, read against main `f2c6c45`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
