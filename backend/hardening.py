@@ -485,6 +485,7 @@ def is_automation(request: Request) -> bool:
 # ---------------------------------------------------------------------------
 ABUSE: Dict[str, Any] = {
     "rate_limited": 0, "rate_limit_by_route": {}, "otp_locked": 0, "otp_sent": 0,
+    "otp_gate_off": 0, "otp_bad_code": 0, "otp_client_locked": 0, "otp_code_spent": 0,
     "webhook_rejected": 0, "webhook_replay": 0, "auth_denied": 0, "admin_denied": 0,
     "validation_errors": 0, "validation_by_field": {}, "blocked_interest": 0,
     "duplicate_phone_registers": 0, "sanitized_inputs": 0, "events": deque(maxlen=200),
@@ -797,6 +798,8 @@ def abuse_snapshot() -> Dict[str, Any]:
     return {
         "rate_limited": ABUSE["rate_limited"], "rate_limit_by_route": dict(ABUSE["rate_limit_by_route"]),
         "otp_locked": ABUSE["otp_locked"], "otp_sent": ABUSE["otp_sent"],
+        "otp_gate_off": ABUSE["otp_gate_off"], "otp_bad_code": ABUSE["otp_bad_code"],
+        "otp_client_locked": ABUSE["otp_client_locked"], "otp_code_spent": ABUSE["otp_code_spent"],
         "webhook_rejected": ABUSE["webhook_rejected"], "webhook_replay": ABUSE["webhook_replay"],
         "auth_denied": ABUSE["auth_denied"], "admin_denied": ABUSE["admin_denied"],
         "validation_errors": ABUSE["validation_errors"], "validation_by_field": dict(ABUSE["validation_by_field"]),
