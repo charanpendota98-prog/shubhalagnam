@@ -43,7 +43,7 @@ MEETS_ALL = "MVSPF00002"
 STATES_NOTHING = "MVSPF00003"
 OUTSIDE_BAND = "MVSPF00004"
 
-PAGE_QUERY = "age_min=18&age_max=60&sort=new&limit=24&offset=0"
+PAGE_QUERY = "age_min=18&age_max=60&sort=new&limit=24&offset=0&matches_view=1"
 
 PREFS = {
     "confirmed": ["age", "castes", "educations"],

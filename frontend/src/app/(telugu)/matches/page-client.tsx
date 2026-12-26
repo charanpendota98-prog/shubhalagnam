@@ -775,6 +775,10 @@ export default function MatchesPage() {
         }
       });
       q.set("sort", sort);
+      // This is the matches view: her own card is not a match and the audience is the
+      // opposite gender. The directory surfaces read the same route without this, so
+      // they keep listing both genders and keep including the member herself.
+      q.set("matches_view", "1");
       q.set("limit", String(MATCH_PAGE_SIZE));
       q.set("offset", String(offset));
 
