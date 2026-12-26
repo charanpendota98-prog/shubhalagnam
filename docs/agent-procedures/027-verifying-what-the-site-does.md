@@ -958,7 +958,7 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 
 **Status, 2026-12-25, read against main `a8e3b14`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
 
-**2026-12-26: twenty-nine entries.** Five are the same family as the block above, an instrument answering confidently and wrongly (73, 74, 75, 77, 78). Three are about what travels between lanes (76's assertion, 79's patch, 80's verb), and three about how a batch is cut, finished and split (81, 82, 83). The five from 84 to 88, and the thirteen from 89 to 101, came from the same night: three more ways a branch reads as in flight while nothing measures it, evidence that does not carry the identity of its run, a patch that applies onto the wrong tree, and an instrument that cannot load its own config.
+**2026-12-26: thirty-three entries.** Five are the same family as the block above, an instrument answering confidently and wrongly (73, 74, 75, 77, 78). Three are about what travels between lanes (76's assertion, 79's patch, 80's verb), and three about how a batch is cut, finished and split (81, 82, 83). The five from 84 to 88, and the thirteen from 89 to 101, came from the same night: three more ways a branch reads as in flight while nothing measures it, evidence that does not carry the identity of its run, a patch that applies onto the wrong tree, and an instrument that cannot load its own config. The thirtieth, 102, is the one that caught a reader on the same night it was learned: an empty read reported as an absent symbol. The thirty-first, 103, is about ordering two pushes, and it carries the created-paths sentence that entry 91 needed a number for. The last two are one night's version of the same fault from both ends: 104 is a lane that could not render and said so, which is the good half, and 105 is a chain whose first step failed and whose second step succeeded against the wrong premise.
 
 ## 73. A single run per arm is not a comparison
 
@@ -1189,6 +1189,8 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 
 **Enforced by:** PARTLY, and the split is worth writing down: a timestamp beside every sha is a convention no test reads, while an age check over a machine-read report is buildable and flags any head older than a stated number of minutes at the moment it is used.
 
+**Amendment, 2026-12-26: a number measured on an in-flight head is not a number about the cut, and it looks identical to one in a report.** The queue lane measured 11 created paths at 16:29:41 and committed the final merge at 16:29:48, so the head it measured did not yet contain the last branch; the true count was 12, and the 9 it reported was arithmetic on the 11 rather than a reading at all. Entry 91 is a number carried from a description; this is a number carried from a reading of the wrong tree. Both arrive with the same confidence and neither names the tree it came from.
+
 **Status, 2026-12-26, read against main `9ea94829`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
 
 ## 92. A job that is executing carries a duration against it
@@ -1293,11 +1295,11 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 
 **Rule.** "A BRANCH REPORTED AS HELD AND UNPUSHED IS EXPORTED BEFORE ITS LANE IS ALLOWED TO DIE." A sha that exists only in one working copy is not a safe place for work to wait, and it is indistinguishable from a pushed branch in every report a lane writes, because both are described by a head and a tree. Before any lane is deleted or allowed to expire, every sha it reported as held and unpushed is read against the remote, and a sha that is not on origin gets a bundle or a `format-patch` out first. The same question applies when a lane reports a head at all: is that head on origin, not only is it green.
 
-**Incident.** 2026-12-26. The closed-members admin work was reported on 24 December as head 9470ea98, tree 544d6a58, three commits, green at 12 passed and 10 tests OK, "holding, nothing pushed". The queue lane read the API tonight: not found, no branch pointing at it, no checks. The lane that held it is gone, either expired on its own day and a half later or deleted among nine finished one-shot lanes. Two days of finished work unrecoverable, and recoverable as knowledge only because the todo recorded the predicate, the three separate reasons, the derivation and the test shape, so it is a redo rather than a loss of understanding.
+**Incident.** 2026-12-26, corrected the same night. The closed-members admin work was reported on 24 December as head 9470ea98, tree 544d6a58, three commits, green at 12 passed and 10 tests OK, "holding, nothing pushed". The queue lane read the API tonight, found no commit, no branch pointing at it and no checks, and reported two days of finished work unrecoverable. It was not unrecoverable. The work had been squash-merged nine and a half hours after it was held: it landed in `2b7764c4` as #823 at 22:20 IST on 24 December, and a squash merge destroys the sha and keeps the content. The question asked was "is the sha on origin". The question that decides it is "is the content on main". The false report stood for eleven minutes and was caught by main reading the file, not by the lane that wrote it.
 
-**Check.** Every held sha is read against the remote before its lane is deleted or expires, and a head is never reported without saying whether origin carries it.
+**Check.** Both halves. Every held sha is read against the remote before its lane is deleted or expires, and a head is never reported without saying whether origin carries it. And absence of a sha from the remote is not absence of the work: a squash, a rebase or a re-cut all destroy the sha and keep the content, so before any work is called lost, the content is looked for on main by its identifying lines rather than the commit by its hash.
 
-**Enforced by:** attention at deletion time, with the remote read as the mechanical half: one API call per sha, and the same call entry 97 uses to tell delivery from a description.
+**Enforced by:** attention at deletion time, with two mechanical halves, one call each: the remote read for the sha, the same call entry 97 uses to tell delivery from a description; and a content read on main for the identifying lines, which is a search of main's tree for the symbols or strings the work was described by.
 
 **Status, 2026-12-26, read against main `9ea94829`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
 
@@ -1310,5 +1312,53 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 **Check.** Every deliberately unparseable fixture is excluded from the compiler's inputs by name, and a red count is read against the number of distinct messages in it.
 
 **Enforced by:** the config line, plus a static assertion over `tsconfig`'s include and exclude against the fixture filenames, which is buildable and not written.
+
+**Status, 2026-12-26, read against main `9ea94829`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 102. A read that cannot reach the file is not the file lacking the thing
+
+**Rule.** "A READ THAT CANNOT REACH THE FILE IS NOT THE FILE LACKING THE THING." An empty result is two different facts wearing one shape: the thing is absent, or the instrument never got the bytes to look at. Every absence claim names the read that produced it and how much of the thing that read actually returned. An empty or zero-length read is reported as an unread, never as an absence, and the fallback is a different instrument rather than a second opinion from the same one.
+
+**Incident.** 2026-12-26, 16:53. Checking main's correction of entry 100 against main itself, the file `backend/main.py` was read through the repository contents API and searched for `is_marketplace_demand`. It was not there, and main's correction was one sentence from being reported back as unverified. The API returns empty content for any file over a megabyte, and `backend/main.py` is over a megabyte, so the search had run over an empty string and reported its own blindness as the symbol's absence. A local clone found the symbol at `backend/main.py:505`, with the call at `:2592`, `member_state` at `:453` and the call-sheet note at `:485`. The correction was true and the instrument was the only thing that was wrong. Same family as entry 69, and worse, because the failure is silent: a truncated or refused read announces itself, and an empty string greps cleanly.
+
+**Check.** Every "not found" or "absent" in a report names the instrument, the size of the thing it read, and whether that size is the whole of it; a zero-length or empty read is reported as unread, and the absence claim waits for a read that reached the bytes. A clone, a `format-patch`, or a raw fetch is a different instrument. Running the same empty read twice is not corroboration.
+
+**Enforced by:** attention today, and it is testable: a search wrapper that refuses to run on an empty input, exiting non-zero with the read named, plus one case where the fetch returns empty and the wrapper must fail rather than report "absent". Buildable, and not written.
+
+**Status, 2026-12-26, read against main `9ea94829`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 103. Sequencing two pull requests is done by not pushing the second one, not by cancelling its runs
+
+**Rule.** "SEQUENCING TWO PULL REQUESTS IS DONE BY NOT PUSHING THE SECOND ONE, NOT BY CANCELLING ITS RUNS." A queued run is promoted the moment a runner frees, which happens during the first pull request's shards rather than after them, so a cancel races the queue and sometimes loses. The only reliable order is the order of the pushes: before a push that will start a run, ask whether another gate is in flight on the same repo, and if one is, the push waits.
+
+**Incident.** 2026-12-26. The training ledger branch was pushed and its pull request opened while batch 1's gate was running. #916's quality-gates run was cancelled on main's word, and the merge lane reports it had already started by the time the cancel landed, so for about a minute two quality-gates runs were alive on the same box, which is the exact contention the sequencing was meant to prevent. The cancel worked and the outcome was fine, but the margin was luck rather than control.
+
+**Check.** A push that starts a run names the runs already in flight on the repo, and waits if there are any. And a guard reported as "created paths" names its command: two dots against the base answers what lands, three dots against a merge-base answers something else and is larger by every path the branch's base never had, and a number without its definition is an answer to neither question.
+
+**Enforced by:** attention, with the mechanical half being the open-runs read that already exists and that entries 89 and 92 use.
+
+**Status, 2026-12-26, read against main `9ea94829`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 104. A lane that cannot render must say so, and a claim about a page needs a page
+
+**Rule.** "A LANE THAT CANNOT RENDER MUST SAY SO, AND A CLAIM ABOUT A PAGE NEEDS A PAGE." A harness built from copied markup proves a component's classes, sizing, wrapping and contrast, and it does not prove the app compiles or that the page renders. The two are different claims and only one of them is evidence about the site. A lane that cannot install or cannot open a browser reports that in its first paragraph, and a claim about a page goes to a lane that can open one.
+
+**Incident.** 2026-12-26. Three lanes could not complete a frontend install: the biodata lane's `npm install` timed out, the badge lane's did too, and the queue lane had no usable Playwright at all, an `@playwright/test` directory with no `cli.js` and no `.bin/playwright`, and only an `npx` cache binary that cannot load a config importing `@playwright/test`. Each named the gap itself, and the badge lane wrote the sentence this rule is built from: the harness proves the component's classes, sizing, wrapping and contrast, and not that the app compiles or that the page renders. What the rule adds is the consequence. A claim about a page goes to the lane that can open a page, and tonight that was exactly one lane, so both specs were routed there rather than accepted as source-level evidence.
+
+**Check.** A report that says rendered names the widths it looked at and whether it looked at the running app or at a harness, and a report that could not build says so in the first paragraph rather than in a caveat at the end.
+
+**Enforced by:** attention. The mechanical half already exists as the render lane's own install and build, and what no test in the tree does is tell a harness result from an app result, which is the distinction the rule is about.
+
+**Status, 2026-12-26, read against main `9ea94829`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 105. A failed step in a chain does not stop the next step
+
+**Rule.** "A FAILED STEP IN A CHAIN DOES NOT STOP THE NEXT STEP." When step one fails silently inside a chain, step two runs against the wrong premise, and its success looks like progress. A chain whose later step depends on an earlier one carries the dependency, and a fetch or a checkout that can fail is verified before anything after it uses the result.
+
+**Incident.** 2026-12-26. The queue lane fetched a bundle that named its ref differently from what it expected. The fetch failed, and because the commands were chained, a `cd` did not run and the next command applied a patch to the wrong clone and succeeded. The lane caught it, reverted before doing anything else, and named the mistake unasked. The git form is the harmless one: the same fault with a fetch, a migration or a deploy in step two produces a success against the wrong tree, and nothing in the chain reports it.
+
+**Check.** A chain whose later step depends on an earlier one carries the dependency, and a fetch or a checkout that can fail is verified before what follows uses it, by name, against the ref it was supposed to get.
+
+**Enforced by:** attention, with the mechanical half already in the tree in places: `set -e` and `&&` chaining stop the chain, and a `git rev-parse HEAD` against the expected ref is the verification that catches the fetch that did not fail loudly.
 
 **Status, 2026-12-26, read against main `9ea94829`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
