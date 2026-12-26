@@ -3,7 +3,7 @@
 Two probes that create their own members and hold real member sessions, so neither
 needs a phone number a person controls.
 
-    /workspace/harness/run.sh <sha>        # checkout that sha, run both probes
+    ./harness/run.sh <sha>                 # from the repo root: check out that sha, run both probes
 
 The tree is pinned by argument and recorded in each report as `tree`, from
 `git rev-parse HEAD`, so a pass always names the build it ran on. Live is not main:
@@ -11,9 +11,10 @@ at the time of writing live is d0dce131 (tree a5a5769f) and main is 0e08aba8.
 
 ## What it needs
 
-- `/workspace/shubhalagnam` — a checkout of the repo (public on GitHub, clone works).
-- `/workspace/venv311` — Python 3.11 with `backend/requirements.txt` and
-  `backend/requirements-test.txt`. `run.sh` builds both if missing. 3.10 is too old
+- A checkout of the repo (public on GitHub, clone works), passed in `$REPO`; the
+  default is `/workspace/shubhalagnam`.
+- Python 3.11 with `backend/requirements.txt` and `backend/requirements-test.txt`,
+  passed in `$VENV`; the default is `/workspace/venv311`. `run.sh` builds both if missing. 3.10 is too old
   (Pillow 13 needs 3.11); `uv python install 3.11` is the quick route.
 - Nothing else. No live member data, no seeding, no writes to manavivaha.in.
 

@@ -8,8 +8,8 @@
 set -euo pipefail
 
 SHA="${1:-d0dce131d0498d4af17b9eb541508a30a841d71f}"
-REPO=/workspace/shubhalagnam
-VENV=/workspace/venv311
+REPO="${REPO:-/workspace/shubhalagnam}"
+VENV="${VENV:-/workspace/venv311}"
 HARNESS="$(cd "$(dirname "$0")" && pwd)"
 
 if [ ! -d "$REPO/.git" ]; then
