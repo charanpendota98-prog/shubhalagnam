@@ -236,6 +236,13 @@ jobs:
         working-directory: .
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # The PR head ref is DATA, not script. A branch name may contain $ ( ) ` " ;,
+          # and git allows every one of them in a ref, so interpolating it into the
+          # script text lets a branch name be parsed as code by the shell inside this
+          # run - which holds a token. Through env the shell expands a value instead of
+          # parsing it, and quoting would not help: a quoted interpolation is still an
+          # interpolation. actionlint 1.7.7 flagged this line on 2026-12-26.
+          HEAD_REF: ${{ github.head_ref }}
         run: |
           set -euo pipefail
           git fetch --no-tags --quiet origin '+refs/heads/*:refs/remotes/origin/*'
@@ -246,7 +253,7 @@ jobs:
           }
           args=()
           for b in ${others_raw}; do
-            [ "${b}" = "${{ github.head_ref }}" ] && continue
+            [ "${b}" = "${HEAD_REF}" ] && continue
             git rev-parse --verify --quiet "origin/${b}" >/dev/null || continue
             args+=(--other "origin/${b}")
           done
