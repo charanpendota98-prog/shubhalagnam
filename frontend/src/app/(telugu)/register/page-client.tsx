@@ -90,6 +90,45 @@ import {
 
 const DRAFT_KEY = "shubhalagnam_reg_draft_v6";
 
+/**
+ * THE REGISTRATION FORM COULD NOT BE SENT BEFORE REACT TOOK OVER.
+ *
+ * The form carries onSubmit and no action, so a tap on any submit button before the
+ * client tree hydrates submitted the form to its own address: the browser reloaded
+ * /register with an empty query and every field the member had typed was gone. Same
+ * shape as the language pill's early script in lib/lang.tsx: a capture-phase listener
+ * that runs from the moment the document is parsed, before any bundle, and removes
+ * itself when the wizard mounts.
+ *
+ * It cannot send the registration - that needs the photo pipeline, the JSON API and the
+ * email verification, all of which are JavaScript - so it does the one thing a static
+ * form attribute cannot: it stops the navigation and says so, in place, without losing
+ * a single field. The action/method on the form are the backstop for a browser where
+ * this inline script never ran; see register/needs-javascript.
+ */
+const EARLY_REGISTER_FORM_SCRIPT = `(function(){try{
+if(window.__mvRegisterFormEarly)return;
+function show(){
+  var n=document.getElementById("register-early-notice");
+  if(!n)return;
+  n.hidden=false;
+  try{n.scrollIntoView({block:"nearest"});}catch(_){}
+}
+function onSubmit(e){
+  var f=e.target;
+  if(!f||f.id!=="register-form")return;
+  e.preventDefault();
+  show();
+}
+document.addEventListener("submit",onSubmit,true);
+window.__mvRegisterFormEarly=function(){
+  document.removeEventListener("submit",onSubmit,true);
+  var n=document.getElementById("register-early-notice");
+  if(n)n.hidden=true;
+  delete window.__mvRegisterFormEarly;
+};
+}catch(_){}})();`;
+
 // Remove decorations only from bundled option labels, never stored form values.
 function registrationOptionLabel(value: string) {
   return value.replace(/[\p{Extended_Pictographic}\uFE0F\u200D\u{1F1E6}-\u{1F1FF}]/gu, "").trim();
@@ -2112,6 +2151,14 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
     }
   };
 
+  /* The early submit guard has done its job the moment this mounts: from here the
+     form's own onSubmit is attached, and a guard left in place would swallow the real
+     submission. Same hand-over as the language pill's script in lib/lang.tsx. */
+  useEffect(() => {
+    const host = window as unknown as { __mvRegisterFormEarly?: () => void };
+    if (typeof host.__mvRegisterFormEarly === "function") host.__mvRegisterFormEarly();
+  }, []);
+
   /**
    * The form's default action, which is what pressing Enter in any field runs.
    *
@@ -2676,12 +2723,46 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
           If that `finally` ever stops clearing the lock on a validation failure, Enter
           will look dead on the second press - a form element added here would be the
           reason, and nothing in the code near the lock would say so. */}
+      {/* THE FORM CANNOT BE SENT WITHOUT JAVASCRIPT, SO IT SAYS SO INSTEAD OF
+          RELOADING AND DISCARDING FIFTEEN TYPED FIELDS.
+          Registering needs the photo pipeline, the JSON API and email verification, so
+          there is no honest no-JS submit: a GET would put a member's answers in a URL
+          and a POST cannot create the account. Two layers, because the two ways a
+          submit arrives unhandled are different:
+          - scripting off: the form is hidden before it is ever filled, and this says
+            why, in the page's language, with a way to reach us;
+          - scripting on, React not yet mounted: the inline guard below stops the
+            navigation and tells the member their typing is safe.
+          action and method are the backstop for a browser where that inline script
+          never ran: a POST to a same-origin page that says the account was not created,
+          rather than a silent reload of this one. Never a GET - the answers stay out of
+          the URL, the logs, the referrer and the history. */}
+      <noscript>
+        <style>{`#register-form{display:none}`}</style>
+        <div role="alert" className="max-w-6xl mx-auto px-4 py-6">
+          <p className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm font-bold text-amber-950">
+            {te
+              ? "ప్రొఫైల్ సృష్టించడానికి JavaScript అవసరం. మీ బ్రౌజర్‌లో JavaScript ఆన్ చేసి, ఈ పేజీని మళ్లీ తెరవండి."
+              : "Creating a profile needs JavaScript. Turn it on in your browser and open this page again."}{" "}
+            <a href={te ? "/contact" : "/en/contact"} className="underline">{te ? "సహాయం కావాలంటే మమ్మల్ని సంప్రదించండి" : "Contact us if you need help"}</a>.
+          </p>
+        </div>
+      </noscript>
+      <script id="register-form-early" dangerouslySetInnerHTML={{ __html: EARLY_REGISTER_FORM_SCRIPT }} />
       <form
+        id="register-form"
+        action={te ? "/register/needs-javascript" : "/en/register/needs-javascript"}
+        method="post"
         noValidate
         aria-labelledby="register-heading"
         onSubmit={onFormSubmit}
         className="max-w-6xl mx-auto px-4 py-4 sm:py-6 space-y-4"
       >
+        <p id="register-early-notice" hidden role="status" aria-live="polite" className="rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-bold text-amber-950">
+          {te
+            ? "ఒక్క క్షణం: ఫారమ్ ఇంకా సిద్ధమవుతోంది. మీరు నింపిన వివరాలు ఇక్కడే ఉన్నాయి; ఏమీ పంపలేదు. ఒక సెకను తర్వాత మళ్లీ ప్రయత్నించండి."
+            : "One moment: the form is still loading. Nothing you typed has been sent or lost. Try again in a second."}
+        </p>
 
         {/* Referral Welcome Banner */}
         {refLocked && (

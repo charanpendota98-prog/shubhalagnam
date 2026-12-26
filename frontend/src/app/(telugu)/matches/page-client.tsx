@@ -1328,6 +1328,34 @@ export default function MatchesPage() {
       {fitPanelEnabled(process.env.NEXT_PUBLIC_MATCH_FIT_UI_ENABLED) ? (
         <div className="max-w-7xl mx-auto px-4 pt-4"><FitMatchesPanel /></div>
       ) : null}
+      {/* THERE IS NO FORM ON THIS PAGE, AND THAT IS THE ANSWER RATHER THAN AN OMISSION.
+          A visitor's first tap here used to be swallowed with no navigation at all,
+          because the filter bar was a pile of controls outside any form. Wrapping it in
+          one would not fix that - it would make it worse, for four reasons that are all
+          in this file:
+          1. Nothing here submits. Every control applies instantly through setFilters and
+             a fetch to /api/search; there is no submit step to mirror.
+          2. The state a native GET would carry is not the state on screen. The server
+             renders DEFAULT_FILTERS and only the mount effect reads the URL
+             (parseMatchFilters(window.location.search)), so a form submitted before
+             hydration would post an EMPTY filter set and clear the filters a member
+             arrived with from a WhatsApp alert or a saved search.
+          3. Half the filter model is not expressible in a static form: the gender
+             choice is a row of buttons, not a control, and the facet lists are
+             multi-select checkboxes whose comma-joined value the URL parser builds.
+          4. Even a perfect submit would land on a page that shows nothing, because the
+             results are fetched in the browser and never server-rendered.
+          What a visitor without JavaScript actually needs is to be told why the page is
+          empty, which is what this says. */}
+      <noscript>
+        <div className="max-w-7xl mx-auto px-4 pt-4">
+          <p role="status" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm font-bold text-amber-950">
+            {te
+              ? "ఫిల్టర్లు మరియు సభ్యుల ఫలితాల కోసం JavaScript అవసరం. మీ బ్రౌజర్‌లో JavaScript ఆన్ చేసి, ఈ పేజీని మళ్లీ తెరవండి."
+              : "Filtering and member results need JavaScript. Turn it on in your browser and open this page again."}
+          </p>
+        </div>
+      </noscript>
       <div className="max-w-7xl mx-auto px-4 py-4 sm:py-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* ================= DESKTOP FILTER SIDEBAR (4 cols) ================= */}

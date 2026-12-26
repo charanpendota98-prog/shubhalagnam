@@ -223,6 +223,9 @@ export default function HomeMatchSearch() {
           <div className="home-search-card__popover">
             <input
               type="text"
+              /* A search box for the open list, not a field of the search: it has no
+                 name on purpose, so what is typed here never becomes a query parameter. */
+              data-form-ui="true"
               aria-label={te ? "కులం లేదా ఉపకులం వెతకండి" : "Search communities or sub-communities"}
               placeholder={te ? "కులం లేదా ఉపకులం వెతకండి" : "Search communities or sub-communities"}
               value={casteQuery}
@@ -274,6 +277,7 @@ export default function HomeMatchSearch() {
           <div className="home-search-card__popover">
             <input
               type="text"
+              data-form-ui="true"
               aria-label={te ? "జిల్లా పేరు టైప్ చేయండి" : "Search district / city"}
               placeholder={te ? "జిల్లా పేరు టైప్ చేయండి" : "Search district / city"}
               value={districtQuery}
