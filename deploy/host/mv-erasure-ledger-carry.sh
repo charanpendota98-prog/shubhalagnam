@@ -1,10 +1,34 @@
 #!/usr/bin/env bash
 # Carry the erasure ledger off the box, as its own encrypted object, with a hash chain.
 #
+# WHERE THE TRANSPORT IS, AND WHY YOU WILL NOT FIND IT HERE.
+# This script writes an encrypted object to a local directory and nothing else. There is no uploader
+# in this repository, on main or on any branch: the archive carry to Drive is done by a lane using
+# agent-side Drive access, not by a script on the box, which is why the tree has a carry log and a
+# stamp file and no code that talks to Drive. If you came here looking for the upload, that is the
+# answer, and it is recorded here so the next reader does not have to search the way this one did.
+#
+# THE TWO RULES ANYONE WHO ADDS THAT TRANSPORT MUST KEEP.
+#  1. ORDER. Write the chain line only AFTER the destination confirms the object is there - the
+#     archive carry's pattern is search-after-upload, then stamp, then log. If the chain line is
+#     written when the local object lands, the chain records a carry that never left, and the one
+#     file whose job is tamper evidence becomes the thing that lies.
+#  2. HONESTY. LOCAL SUCCESS WITH A MISSING REMOTE IS A FAILURE, ALWAYS. A run that writes the
+#     object here and exits zero while the box believes it is covered is worse than no carrier at
+#     all. If the credential is absent, fail and name it. Never write locally and report success.
+#
+# OPERATING IT UNTIL A CREDENTIAL EXISTS.
+# IF THIS EXITS NON-ZERO, THE LEDGER DID NOT LEAVE THE BOX, AND THAT IS YOUR FAILURE, NOT THE
+# TRANSPORT'S. This script is run by a lane until a box-side credential exists; the box's alert route
+# is OnFailure=mv-unit-alert@ on units, this is not a unit, and the last measured read of that queue
+# was eighteen hours old. Escalate in the same run. Do not run it, see no output you were watching
+# for, and move on.
+#
 # WHY THIS EXISTS, and it is not a duplicate of the backup.
 # The erasure ledger at <state>/erasure/ledger.jsonl records which accounts were erased. It is kept
 # out of the backup twice over and on purpose: backend/backup39.py:state_files globs only top-level
-# *.json/*.jsonl of the state root, and mv-backup.sh stages state with find -maxdepth 1. The reason
+# *.json/*.jsonl of the state root, and mv-backup.sh stages the state directory recursively with
+# erasure/ excluded by name (it staged with find -maxdepth 1 until #882, on 2026-12-26). The reason
 # is in erasure_ledger.py's own docstring - the ledger must not be restorable, so a restore of an
 # older snapshot cannot revert an erasure, and it must not be deletable by a restore either.
 #
@@ -30,6 +54,11 @@
 #
 # usage: mv-erasure-ledger-carry.sh [--self-test]
 #   LEDGER_DIR      the erasure directory to carry   (default /home/ubuntu/manavivaha-data/state/erasure)
+#   TRANSPORT_CMD   a command that puts the object off this box. It is run with the object path as
+#                   its last argument and must exit 0 ONLY after confirming the object is at the
+#                   destination. Unset, the run FAILS after writing the object: an object that never
+#                   left is not a carry, and a run that exits zero there tells the box it is covered
+#                   when it is not. Word-split on purpose, so "rclone copyto --flags" works.
 #   OUT             where objects are written        (default /home/ubuntu/erasure-carry)
 #   ENC_KEY_FILE    openssl -pass file: key          (required; the same key the backup uses)
 #   ARCHIVE_DEST    the backup destination, refused as an OUT value
@@ -102,6 +131,13 @@ if [ "${1:-}" = "--self-test" ]; then
   trap 'rm -rf "$root"' EXIT
   pass=0; failn=0
   check() { if [ "$2" = 1 ]; then echo "  PASS $1"; pass=$((pass+1)); else echo "  FAIL $1"; failn=$((failn+1)); fi; }
+
+  # Every existing case below is about the OBJECT, not the transport, so they run with a stub that
+  # always confirms. The transport cases at the end override or unset it deliberately.
+  printf '#!/bin/sh\nprintf "%%s\\n" "$1" > "%s/transported.txt"\n' "$root" > "$root/stub-ok.sh"
+  printf '#!/bin/sh\necho "destination unreachable" >&2\nexit 1\n' > "$root/stub-fail.sh"
+  chmod +x "$root/stub-ok.sh" "$root/stub-fail.sh"
+  export TRANSPORT_CMD="$root/stub-ok.sh"
 
   mkdir -p "$root/state/erasure"
   printf '{"tsap_id":"MV000001","erased_at":"2026-12-01T00:00:00","source":"sweep"}\n' > "$root/state/erasure/ledger.jsonl"
@@ -187,13 +223,50 @@ if [ "${1:-}" = "--self-test" ]; then
   echo "case I: an empty ledger directory still carries, and says so"
   mkdir -p "$root/empty/erasure"
   out=$(LEDGER_DIR="$root/empty/erasure" OUT="$root/out-empty" "$SELF" 2>&1); rc=$?
-  [ $rc -eq 0 ] && echo "$out" | grep -qi "no ledger file" && r=1 || r=0
+  r=0
+  if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -qi "no ledger file"; then r=1; fi
   check "an empty erasure directory is carried with a note, not silently" $r
 
   echo "case J: nothing is written into the archive destination"
   n=$(find "$root/backups" -type f 2>/dev/null | wc -l)
   [ "$n" -eq 0 ] && r=1 || r=0
   check "the archive destination stayed untouched" $r
+
+  echo "case K: no TRANSPORT_CMD means the run FAILS and writes no chain line"
+  out=$(LEDGER_DIR="$root/state/erasure" OUT="$root/out-notrans" TRANSPORT_CMD="" "$SELF" 2>&1); rc=$?
+  [ $rc -ne 0 ] && echo "$out" | grep -q "NOT CARRIED" && r=1 || r=0
+  check "an object that never left is a failure, not a success" $r
+  [ -f "$root/out-notrans/$CHAIN_NAME" ] && r=0 || r=1
+  check "and no chain line claims it" $r
+  n=$(find "$root/out-notrans" -name 'erasure-*.tar.gz.enc' | wc -l)
+  [ "$n" -eq 1 ] && r=1 || r=0
+  check "the object is left in place for a retry" $r
+
+  echo "case L: a transport that confirms is called with the object, and the chain records it"
+  out=$(LEDGER_DIR="$root/state/erasure" OUT="$root/out-trans" "$SELF" 2>&1); rc=$?
+  [ $rc -eq 0 ] && r=1 || r=0
+  check "the carry succeeds once the object is confirmed off the box" $r
+  [ -f "$root/transported.txt" ] && grep -q "erasure-.*\.tar\.gz\.enc$" "$root/transported.txt" && r=1 || r=0
+  check "the transport was given the object's path" $r
+  lines=$(wc -l < "$root/out-trans/$CHAIN_NAME" 2>/dev/null || echo 0)
+  [ "$lines" -eq 1 ] && r=1 || r=0
+  check "and the chain has exactly one entry" $r
+
+  echo "case M: a transport that fails leaves the chain untouched"
+  out=$(LEDGER_DIR="$root/state/erasure" OUT="$root/out-fail" TRANSPORT_CMD="$root/stub-fail.sh" "$SELF" 2>&1); rc=$?
+  [ $rc -ne 0 ] && echo "$out" | grep -q "NOT CARRIED" && r=1 || r=0
+  check "a failed transport fails the run" $r
+  [ -f "$root/out-fail/$CHAIN_NAME" ] && r=0 || r=1
+  check "and writes no chain line" $r
+  n=$(find "$root/out-fail" -name 'erasure-*.tar.gz.enc' | wc -l)
+  [ "$n" -eq 1 ] && r=1 || r=0
+  check "and the object is still there" $r
+
+  echo "case N: a retry after a failed transport records one entry, not two"
+  out=$(LEDGER_DIR="$root/state/erasure" OUT="$root/out-fail" "$SELF" 2>&1); rc=$?
+  lines=$(wc -l < "$root/out-fail/$CHAIN_NAME" 2>/dev/null || echo 0)
+  [ $rc -eq 0 ] && [ "$lines" -eq 1 ] && r=1 || r=0
+  check "the retry succeeds and the chain holds one entry" $r
 
   set -e
   echo "self-test: $pass passed, $failn failed"
@@ -240,7 +313,11 @@ fi
 # would produce an object that matches neither the before nor the after state.
 find "$LEDGER_DIR" -maxdepth 1 -type f -name '*.jsonl' -exec sha256sum {} + | sort > "$work/.source-before" 2>/dev/null || true
 
-plain="$work/erasure-$stamp.tar.gz"
+# The plaintext tar is written OUTSIDE $work, because tarring a directory while writing the archive
+# into it makes tar race its own output: "tar: .: file changed as we read it", then "FAIL: tar
+# failed", which at 3am reads as a broken object rather than as a script that tripped over itself.
+plain="$OUT/.plain-$stamp.tar.gz"
+trap 'rm -rf "$work"; rm -f "$plain"' EXIT
 tar -C "$work" -czf "$plain" --exclude='.source-before' --exclude='.work-*' . || fail "tar failed"
 enc="$OUT/erasure-$stamp.tar.gz.enc"
 openssl enc -aes-256-cbc -pbkdf2 -salt -in "$plain" -out "$enc" -pass "file:$ENC_KEY_FILE" || { rm -f "$enc"; fail "encryption failed; nothing left behind"; }
@@ -260,6 +337,26 @@ for f in "$rt"/*.jsonl; do
   if [ -f "$work/$b" ]; then cmp -s "$work/$b" "$f" || fail "round trip differs for $b"; fi
 done
 
+# THE OBJECT MUST LEAVE THIS BOX BEFORE IT COUNTS AS CARRIED. No chain line is written until a
+# transport has confirmed the object is at the destination: a chain line for a copy that never left
+# would make the one file whose job is tamper evidence the thing that lies.
+if [ -z "${TRANSPORT_CMD:-}" ]; then
+  echo "FAIL: NOT CARRIED. $(basename "$enc") exists ONLY on this disk." >&2
+  echo "      Nothing was run to put it anywhere else, so a dead box takes it with the ledger it was" >&2
+  echo "      made from. Set TRANSPORT_CMD to a command that copies the object off the box and exits 0" >&2
+  echo "      only after confirming it is there. NO CHAIN LINE WAS WRITTEN." >&2
+  echo "      The object is left at $enc, unchained; a re-run makes a new object, so transport this" >&2
+  echo "      one with the same command if you want it recorded." >&2
+  exit 1
+fi
+if ! $TRANSPORT_CMD "$enc"; then
+  echo "FAIL: NOT CARRIED. TRANSPORT_CMD failed for $(basename "$enc")." >&2
+  echo "      NO CHAIN LINE WAS WRITTEN, so the chain does not claim a copy that is not there." >&2
+  echo "      The object is left at $enc, unchained; fix the transport and re-run to make and carry a" >&2
+  echo "      fresh object, or transport this one by hand." >&2
+  exit 1
+fi
+
 prev=$(chain_last "$chain")
 next=$(chain_next "$prev" "$stamp" "$obj_sha")
 printf '%s %s %s %s\n' "$stamp" "$obj_sha" "$next" "$(basename "$enc")" >> "$chain"
@@ -272,4 +369,5 @@ printf '%s  %s\n' "$chain_sha" "$(basename "$chain_obj")" > "$chain_obj.sha256"
 say "carried: $(basename "$enc") $(stat -c%s "$enc") bytes sha256=$obj_sha"
 say "chain:   $(basename "$chain_obj") entries=$(wc -l < "$chain") head=$next"
 say "key:     $(basename "$ENC_KEY_FILE") (the same key the archive uses; it lives in /etc/manavivaha/backup-enc.key on the box and in the vault off it)"
-say "not in the archive: this object lives only in $OUT and must be copied back by hand before a rebuild's first boot"
+say "carried: confirmed by TRANSPORT_CMD; copy it back before a rebuild's first boot"
+say "not in the archive: this object is never inside data-*.tar.gz.enc, by design"
