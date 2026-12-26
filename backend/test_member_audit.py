@@ -304,6 +304,30 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
     finally:
         os.environ["MANA_VIVAHA_MEMBER_AUDIT_FILE"] = good_path
 
+# 8. the default path follows the state directory, and still falls back to the source tree.
+#    The release that starts without MANA_VIVAHA_MEMBER_AUDIT_FILE must not write a member
+#    trail into a directory the next flip replaces, and a checkout with no state dir at all
+#    must keep working rather than raising.
+import member_audit as _ma
+_saved = {k: os.environ.get(k) for k in ("MANA_VIVAHA_MEMBER_AUDIT_FILE", "MANA_VIVAHA_STATE_DIR")}
+try:
+    os.environ.pop("MANA_VIVAHA_MEMBER_AUDIT_FILE", None)
+    os.environ["MANA_VIVAHA_STATE_DIR"] = "/tmp/member-audit-state-dir-probe"
+    check("8a. no explicit file + STATE_DIR set -> the trail lives under the state dir",
+          _ma.path() == "/tmp/member-audit-state-dir-probe/member_audit.jsonl", _ma.path())
+    os.environ.pop("MANA_VIVAHA_STATE_DIR", None)
+    check("8b. neither set -> the old beside-the-source default, not an exception",
+          _ma.path() == _ma.DEFAULT_FILE and _ma.path().endswith("member_audit.jsonl"), _ma.path())
+    os.environ["MANA_VIVAHA_MEMBER_AUDIT_FILE"] = "/tmp/member-audit-explicit-probe.jsonl"
+    check("8c. an explicit file still wins over both",
+          _ma.path() == "/tmp/member-audit-explicit-probe.jsonl", _ma.path())
+finally:
+    for k, v in _saved.items():
+        if v is None:
+            os.environ.pop(k, None)
+        else:
+            os.environ[k] = v
+
 print()
 print(f"{len(PASS)} passed, {len(FAIL)} failed")
 if FAIL:
