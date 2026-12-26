@@ -1498,6 +1498,7 @@ def control_profile_upgrade(tsap_id: str, payload: dict, request: Request):
     user = _find_user(tsap_id)
     if not user:
         raise HTTPException(404, f"Profile ID '{tsap_id}' not found")
+    _refuse_closed_member(user, "given a plan", "ప్లాన్ ఇవ్వడం")
     user_refs_before = list(DB_USERS)
     users_before = copy.deepcopy(DB_USERS)
     payments_before = copy.deepcopy(DB_PAYMENTS)
@@ -10364,6 +10365,7 @@ def admin_make_premium(tsap_id: str, gift_credits: int = 10, request: Request = 
     user = _find_user(tsap_id)
     if not user:
         raise HTTPException(404, "⚠️ Dorakaledu — ID check చెయ్యండి")
+    _refuse_closed_member(user, "given credits", "క్రెడిట్‌లు ఇవ్వడం")
     gift_credits = req_int(gift_credits, "gift_credits", 1, 500)
     previous_credits = int(user.get("credits", 0) or 0)
     previous_history = list(user.get("credit_history") or [])
@@ -10393,6 +10395,7 @@ def api_admin_grant_plan(payload: dict, request: Request = None):
     user = _admin_find_user(ident)
     if not user:
         raise HTTPException(404, f"Profile ID / User '{ident}' not found")
+    _refuse_closed_member(user, "given a plan", "ప్లాన్ ఇవ్వడం")
 
     plan_code = str(d.get("plan", "S_99")).strip().upper()
     paid_codes = {"S_99", "S_199", "S_299", "S_499"}
