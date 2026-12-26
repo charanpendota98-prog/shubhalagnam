@@ -1,12 +1,18 @@
 {
   "commissioned_for": "Mana Vivaha",
-  "created": "2026-12-16",
+  "created": "2026-12-26",
   "source": "Original image made for this project from a written brief by Instinct's image tool. No downloaded, stock or reference imagery; no member photo; no text, label, caption, logo or watermark anywhere in the frame.",
-  "source_filename": "mv-detail-shortlist.png",
+  "source_filename": "neutral-three-silks-v1.png",
   "derivative": "detail-shortlist.webp",
-  "derivation": "Resized to 1600x900, WebP quality 80",
-  "subject": "Folded wedding silks with a string of jasmine",
+  "derivation": "Resized from 2048x1152 to 1600x900, WebP quality 80, compression level 6",
+  "subject": "Three folded silks in ivory, deep emerald and deep violet on dark polished wood, with three loose jasmine blossoms and two leaves; one warm late-afternoon light from the right.",
   "faith": "All",
-  "used_on": "/matches stage (wired 2026-12-19); the /shortlist page itself was not reachable while signed out, so whether it also shows this file is unverified",
-  "people": "No member profile, testimonial or specific real wedding is depicted; anyone in the frame is a model generated for this artwork."
+  "used_on": "/matches and /shortlist stage",
+  "people": "Still life; no person in the frame.",
+  "replaces": "The 2026-12-16 frame of this slot: red-and-gold Kanjivaram silks with jasmine. It was tagged All and read Hindu on the pixels, on two routes that serve all three communities, so it was removed in the same commit rather than left as an orphan.",
+  "method": "Same generator, settings and light direction as neutral-hero (tools image create, 2K, smart mode), at 16:9 because this frame lands in the 1600x900 detail band rather than the hero band. The seam that matters is with the frames beside it, and those are detail-band stills too.",
+  "brief": "A refusal list, not a mood: no deity, lamp or flame; no brass, kalash, pot or metalware; no kumkum, turmeric or coloured powder; no betel leaf, areca nut or coconut; no garland, strung flowers, jewellery or bangles; no zari border or embroidery; no lettering of any language; no faces or hands. Three folded silks in the site's own three tone colours so one frame speaks for all three communities without depicting anyone's rite.",
+  "checked_in_situ": "Rendered at 390 and 1280 band widths and looked at. At 1280 all three tones read across the band with the panel over the dark wood on the left. At 390 the band shows the middle of the frame: ivory and emerald read clearly, the violet is a sliver at the right edge, so on a phone the frame reads as two silks rather than three. If three tones on a phone matters, the mechanism already exists: a srcPhone upright crop, which HeroBackdrop and FaithBand already honour.",
+  "phone_crop": "detail-shortlist-phone.webp",
+  "phone_crop_note": "Phone crop 900x675 cut from the same frame (source x 417..1672 of 1672x941, right-aligned so the violet silk stays in), because on a phone the band crops to the middle of a wide frame and the violet was reduced to a sliver. Looked at it at 390: ivory, emerald and violet all read above the panel, so the frame says all three communities on a phone as well as on a desk."
 }

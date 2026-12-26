@@ -26,7 +26,15 @@ import { useLang } from "@/lib/lang";
 
 type Faith = "hindu" | "muslim" | "christian";
 
-const FAITHS: { id: Faith; en: string; te: string }[] = [
+/**
+ * What the switcher can show. `neutral` is the start state: the section opens with no community
+ * chosen, so the first paint shows no community's rite. A visitor taps once and the section is
+ * theirs; the three community sets are unchanged behind that tap.
+ */
+type FaithView = Faith | "neutral";
+
+const FAITHS: { id: FaithView; en: string; te: string }[] = [
+  { id: "neutral", en: "All", te: "అందరూ" },
   { id: "hindu", en: "Hindu", te: "హిందూ" },
   { id: "muslim", en: "Muslim", te: "ముస్లిం" },
   { id: "christian", en: "Christian", te: "క్రైస్తవ" },
@@ -38,7 +46,7 @@ const FAITHS: { id: Faith; en: string; te: string }[] = [
  * is listed until a first-party set with a provenance record exists.
  * The test in scripts/media-layout.test.mjs keeps this component free of remote media.
  */
-const SCENE_MEDIA: Record<Faith, string[]> = { hindu: [], muslim: [], christian: [] };
+const SCENE_MEDIA: Record<FaithView, string[]> = { neutral: [], hindu: [], muslim: [], christian: [] };
 
 /** Muted looping clip that plays only while on screen; poster-only on Save-Data or reduced motion. */
 function SceneVideo({ base }: { base: string }) {
@@ -81,6 +89,12 @@ const COPY = {
     note: "All artwork is made for Mana Vivaha. It is not a member photograph.",
     stages: ["Meet", "Families talk", "Engagement", "Wedding"],
     steps: {
+      neutral: [
+        { title: "The first meeting", body: "Two families meet for the first time. Talk about the details each person has entered.", link: "How the first meeting works" },
+        { title: "Families talk", body: "Both sides compare what matters to them and agree on a date. Our tools only show what was entered.", link: "Compare details" },
+        { title: "Engagement", body: "A ring, the families' blessing and a date. Write the invitation in our studio.", link: "Open the invitation studio" },
+        { title: "The wedding", body: "The ceremony, and the services a family books around it.", link: "Browse wedding services" },
+      ],
       hindu: [
         { title: "Pelli choopulu", body: "The first meeting of the two families. Talk about the details each person has shared.", link: "How the first meeting works" },
         { title: "Jathakam & muhurtham", body: "Families compare horoscopes their own way and fix a date. Our tools only show what was entered.", link: "See jathakam review" },
@@ -99,7 +113,7 @@ const COPY = {
         { title: "Engagement", body: "Rings exchanged with family and pastor. Prepare the invitation here.", link: "Open the invitation studio" },
         { title: "Church wedding", body: "The vows, the aisle and the reception, with the services a family books.", link: "Browse wedding services" },
       ],
-    } as Record<Faith, StepCopy[]>,
+    } as Record<FaithView, StepCopy[]>,
   },
   te: {
     eyebrow: "ప్రయాణం",
@@ -109,6 +123,12 @@ const COPY = {
     note: "ఇక్కడి చిత్రాలన్నీ మన వివాహ కోసం తయారు చేసినవి. సభ్యుల ఫోటోలు కావు.",
     stages: ["మ్యాచ్", "కలవడం", "నిశ్చితార్థం", "పెళ్లి"],
     steps: {
+      neutral: [
+        { title: "మొదటి పరిచయం", body: "రెండు కుటుంబాలు మొదటిసారి కలుస్తాయి. ఒకరు నమోదు చేసిన వివరాల గురించే మాట్లాడండి.", link: "మొదటి పరిచయం ఎలా" },
+        { title: "కుటుంబాల మాట", body: "ఇరువైపులా ముఖ్యమైన విషయాలు పోల్చుకుని తేదీ ఖరారు చేస్తారు. టూల్స్ నమోదైన వివరాలే చూపిస్తాయి.", link: "వివరాలు పోల్చండి" },
+        { title: "నిశ్చితార్థం", body: "ఉంగరం, పెద్దల ఆశీర్వాదం, తేదీ. పిలుపు పత్రికను మా స్టూడియోలో రాయండి.", link: "పత్రిక స్టూడియో" },
+        { title: "పెళ్లి", body: "వేడుక, దానికి కావాల్సిన సేవలు.", link: "పెళ్లి సేవలు చూడండి" },
+      ],
       hindu: [
         { title: "పెళ్లి చూపులు", body: "రెండు కుటుంబాల మొదటి పరిచయం. ఒకరు నమోదు చేసిన వివరాల గురించే మాట్లాడండి.", link: "మొదటి పరిచయం ఎలా" },
         { title: "జాతకం & ముహూర్తం", body: "కుటుంబాలు తమ పద్ధతిలో జాతకాలు చూసి ముహూర్తం పెట్టుకుంటాయి. టూల్స్ నమోదైన వివరాలే చూపిస్తాయి.", link: "జాతకం చూడండి" },
@@ -127,7 +147,7 @@ const COPY = {
         { title: "ఎంగేజ్‌మెంట్", body: "కుటుంబం, పాస్టర్ ముందు ఉంగరాలు మార్చుకుంటారు. పిలుపు పత్రిక ఇక్కడ సిద్ధం చేయండి.", link: "పత్రిక స్టూడియో" },
         { title: "చర్చి పెళ్లి", body: "ప్రమాణాలు, ఆలయ మార్గం, రిసెప్షన్. దానికి కావాల్సిన సేవలు.", link: "పెళ్లి సేవలు చూడండి" },
       ],
-    } as Record<Faith, StepCopy[]>,
+    } as Record<FaithView, StepCopy[]>,
   },
 } as const;
 
@@ -228,7 +248,7 @@ function Arch({ x, w, h, y = 500, stroke = GOLD, fill = "none" }: { x: number; w
 }
 
 /** Mid-layer motif for each faith and stage. 800x500 canvas. */
-function Motif({ faith, step }: { faith: Faith; step: number }) {
+function Motif({ faith, step }: { faith: FaithView; step: number }) {
   if (faith === "hindu") {
     if (step === 0)
       return (
@@ -331,6 +351,91 @@ function Motif({ faith, step }: { faith: Faith; step: number }) {
       </g>
     );
   }
+  // neutral: the four stages with no ritual object of any community, drawn in the same language
+  // as the three community sets (one palette, one light, the same garlands and petals).
+  if (faith === "neutral") {
+    if (step === 0)
+      // Two doors facing each other, read as doors and not as openings: a lintel above, a threshold
+      // below, a handle on the leading stile. No arch, because an arch on a dark ground reads as a
+      // niche, and a niche is a shrine, which is the one thing this frame must not be.
+      return (
+        <g>
+          {[
+            { x: 120, handle: 286 },
+            { x: 500, handle: 514 },
+          ].map(({ x, handle }) => (
+            <g key={x}>
+              <path d={`M${x} 500V186h180`} fill="none" stroke={GOLD} strokeWidth="3" strokeLinecap="square" />
+              <path d={`M${x + 180} 186v314`} fill="none" stroke={GOLD} strokeWidth="3" strokeLinecap="square" />
+              <rect x={x + 14} y={200} width={152} height={286} rx="2" fill="none" stroke="#fff6dc" strokeWidth="1.4" strokeOpacity="0.45" />
+              <path d={`M${x + 14} 200v286M${x + 166} 200v286`} stroke="#fff6dc" strokeWidth="1" strokeOpacity="0.25" />
+              <circle cx={handle} cy={352} r="5.5" fill={GOLD} />
+              <path d={`M${x - 16} 486h212`} stroke={GOLD} strokeWidth="2" strokeOpacity="0.6" strokeLinecap="round" />
+            </g>
+          ))}
+          <path d="M300 470h200" stroke="#fff6dc" strokeWidth="1.6" strokeDasharray="3 12" strokeLinecap="round" strokeOpacity="0.8" />
+        </g>
+      );
+    if (step === 1)
+      // Two chairs pulled up to a table with a letter and a phone on it. The furniture is drawn as
+      // filled forms with thickness, not as outlines: a chair back, a seat slab, legs and a
+      // stretcher, so a chair reads as a chair at a glance rather than as a wireframe placeholder.
+      return (
+        <g>
+          <defs>
+            <linearGradient id="cs-neutral-seat" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#5a4230" />
+              <stop offset="1" stopColor="#241a13" />
+            </linearGradient>
+            <linearGradient id="cs-neutral-top" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#6b4f38" />
+              <stop offset="1" stopColor="#33251a" />
+            </linearGradient>
+          </defs>
+          {[
+            { back: 142, seat: 142, seatW: 110, leg1: 150, leg2: 239 },
+            { back: 638, seat: 548, seatW: 110, leg1: 548, leg2: 637 },
+          ].map(({ back, seat, seatW, leg1, leg2 }) => (
+            <g key={back}>
+              <rect x={back} y={244} width={20} height={128} rx={7} fill="url(#cs-neutral-seat)" stroke={GOLD} strokeWidth={2} />
+              <rect x={seat} y={356} width={seatW} height={16} rx={5} fill="url(#cs-neutral-seat)" stroke={GOLD} strokeWidth={2} />
+              <rect x={leg1} y={372} width={13} height={100} rx={4} fill="url(#cs-neutral-seat)" stroke={GOLD} strokeWidth={2} />
+              <rect x={leg2} y={372} width={13} height={100} rx={4} fill="url(#cs-neutral-seat)" stroke={GOLD} strokeWidth={2} />
+              <rect x={Math.min(leg1, leg2)} y={424} width={Math.abs(leg2 - leg1) + 13} height={7} rx={3} fill="url(#cs-neutral-seat)" stroke={GOLD} strokeWidth={1.6} />
+            </g>
+          ))}
+          <rect x={286} y={338} width={228} height={16} rx={4} fill="url(#cs-neutral-top)" stroke={GOLD} strokeWidth={2.2} />
+          <rect x={298} y={354} width={204} height={8} rx={2} fill="#1a1210" stroke={GOLD} strokeWidth={1.2} strokeOpacity={0.7} />
+          <rect x={304} y={362} width={14} height={106} rx={4} fill="url(#cs-neutral-seat)" stroke={GOLD} strokeWidth={2} />
+          <rect x={482} y={362} width={14} height={106} rx={4} fill="url(#cs-neutral-seat)" stroke={GOLD} strokeWidth={2} />
+          <rect x={304} y={424} width={192} height={7} rx={3} fill="url(#cs-neutral-seat)" stroke={GOLD} strokeWidth={1.4} />
+          <rect x={344} y={296} width={68} height={42} rx={3} fill="#f2ead9" fillOpacity={0.92} stroke={GOLD} strokeWidth={1.6} />
+          <path d="M344 298l34 24 34-24" fill="none" stroke="#8a7550" strokeWidth={1.6} />
+          <rect x={430} y={300} width={24} height={38} rx={5} fill="#120c09" stroke="#fff6dc" strokeWidth={1.6} strokeOpacity={0.9} />
+          <path d="M437 306h10" stroke="#fff6dc" strokeWidth={1.4} strokeOpacity={0.8} strokeLinecap="round" />
+        </g>
+      );
+    if (step === 2)
+      return (
+        <g>
+          <path d="M150 470c90-34 190-52 300-50 70 2 130 14 200 30" fill="none" stroke="#fff6dc" strokeWidth="2" strokeOpacity="0.7" />
+          <path d="M150 500c90-26 190-40 300-38 70 2 130 12 200 26" fill="none" stroke="#fff6dc" strokeWidth="1.4" strokeOpacity="0.4" />
+          <circle cx="400" cy="322" r="84" fill="none" stroke={GOLD} strokeWidth="11" />
+          <path d="M338 268a84 84 0 0 1 60-27" fill="none" stroke="#fff6dc" strokeWidth="3" strokeOpacity="0.6" strokeLinecap="round" />
+        </g>
+      );
+    return (
+      <g>
+        <path d="M180 500V260a220 220 0 0 1 440 0V500" fill="none" stroke={GOLD} strokeWidth="3" />
+        {Array.from({ length: 15 }).map((_, i) => {
+          const a = Math.PI - (i * Math.PI) / 14;
+          return <circle key={i} cx={400 + 220 * Math.cos(a)} cy={260 - 220 * Math.sin(a)} r={5} fill="#fff6dc" fillOpacity={0.92} />;
+        })}
+        <path d="M300 500v-46M500 500v-46" stroke="#fff6dc" strokeWidth="1.6" strokeOpacity="0.6" strokeLinecap="round" />
+        <path d="M240 500h320" stroke={GOLD} strokeWidth="2" strokeOpacity="0.55" strokeLinecap="round" />
+      </g>
+    );
+  }
   // christian
   if (step === 0)
     return (
@@ -373,13 +478,16 @@ function Motif({ faith, step }: { faith: Faith; step: number }) {
   );
 }
 
-const PALETTE: Record<Faith, [string, string]> = {
+const PALETTE: Record<FaithView, [string, string]> = {
+  // The neutral start is the same dark polished wood and warm gold light as the neutral stills,
+  // not a fourth colour identity: it has to look like the site before it looks like a choice.
+  neutral: ["#1a1210", "#4a3524"],
   hindu: ["#2a0612", "#7a0c2e"],
   muslim: ["#031a17", "#0f5a4f"],
   christian: ["#120a26", "#4a2a6e"],
 };
 
-function SceneArt({ faith, step, active }: { faith: Faith; step: number; active: boolean }) {
+function SceneArt({ faith, step, active }: { faith: FaithView; step: number; active: boolean }) {
   const [a, b] = PALETTE[faith];
   const gid = `cs-bg-${faith}-${step}`;
   return (
@@ -409,7 +517,7 @@ function SceneArt({ faith, step, active }: { faith: Faith; step: number; active:
         <Motif faith={faith} step={step} />
       </g>
       <g className="cs-layer cs-layer--front">
-        <Garlands rose={faith !== "muslim"} />
+        <Garlands rose={faith === "hindu" || faith === "christian"} />
         {Array.from({ length: 14 }).map((_, i) => (
           <ellipse
             key={i}
@@ -418,7 +526,7 @@ function SceneArt({ faith, step, active }: { faith: Faith; step: number; active:
             cy="-20"
             rx="5"
             ry="3"
-            fill={faith === "muslim" ? "#fff6dc" : i % 3 === 0 ? "#e0527f" : i % 3 === 1 ? "#ffd877" : "#fff6dc"}
+            fill={faith === "muslim" || faith === "neutral" ? "#fff6dc" : i % 3 === 0 ? "#e0527f" : i % 3 === 1 ? "#ffd877" : "#fff6dc"}
             style={{ animationDelay: `${(i * -1.7) % 12}s`, animationDuration: `${9 + (i % 5) * 1.6}s`, ["--sw" as string]: `${(i % 2 ? 1 : -1) * (20 + (i % 4) * 10)}px` }}
           />
         ))}
@@ -452,7 +560,10 @@ export default function WeddingStorySection() {
   const { lang } = useLang();
   const te = lang === "te";
   const L = te ? COPY.te : COPY.en;
-  const [faith, setFaith] = useState<Faith>("hindu");
+  // Starts neutral: the home page is the first screen for everyone, and a first paint that assumes
+  // a religion is the thing this section must not do. The trade is that the majority sees one extra
+  // tap; the fix for a weaker neutral frame is a better neutral frame, not a religious default.
+  const [faith, setFaith] = useState<FaithView>("neutral");
   const [active, setActive] = useState(0);
   const [lit, setLit] = useState(false);
   // Pausing the decorative layers while the section is off-screen removes ~38% of the

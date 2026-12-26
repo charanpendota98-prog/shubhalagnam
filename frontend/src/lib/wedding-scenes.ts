@@ -301,22 +301,26 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
   },
   "detail-requests": {
     src: "/editorial/scenes/detail-requests.webp",
+    /** Phone crop: the card stack centred, so the band's narrow crop keeps the subject. */
+    srcPhone: "/editorial/scenes/detail-requests-phone.webp",
     width: 1600,
     height: 900,
     faith: "All",
     alt: {
-      en: "Betel leaves, turmeric and a small brass box on red silk",
-      te: "ఎరుపు పట్టుపై తమలపాకులు, పసుపు, ఇత్తడి పెట్టె",
+      en: "A stack of blank ivory invitation cards with a pen and a length of gold thread",
+      te: "ఖాళీ ఐవరీ ఆహ్వాన కార్డుల కట్ట, పెన్, బంగారు దారం",
     },
   },
   "detail-shortlist": {
     src: "/editorial/scenes/detail-shortlist.webp",
+    /** Phone crop: all three silks inside the band's narrow crop, which the wide frame loses. */
+    srcPhone: "/editorial/scenes/detail-shortlist-phone.webp",
     width: 1600,
     height: 900,
     faith: "All",
     alt: {
-      en: "Folded wedding silks with a string of jasmine",
-      te: "మల్లెపూల దారంతో మడిచిన పెళ్లి పట్టు చీరలు",
+      en: "Three folded silks in ivory, emerald and violet on dark polished wood, with loose jasmine",
+      te: "గాఢమైన చెక్కపై ఐవరీ, పచ్చ, ఊదా రంగు మడిచిన పట్టు చీరలు, మల్లెపువ్వులు",
     },
   },
   "detail-saved": {

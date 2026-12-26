@@ -34,8 +34,8 @@ suits every community and is the safe default for a page that serves all three.
 | `register-jewellery` | Bridal gold temple jewellery and jasmine on red silk. RETIRED 2026-12-26: goddess pendant and deity figures on the waist belt, so it is not served to any community | Hindu | not served (was /register step 3) | 1100x825 | 135 KB |
 | `register-garland` | Couple seated at the mandapam with jasmine garlands, side view | Hindu | /register step 4 | 1100x825 | 107 KB |
 | `compare-tea` | Tea and sweets on a lace tablecloth in a family home, no people | All | /matches compare studio | 1100x825 | 121 KB |
-| `detail-requests` | Betel leaves, turmeric and a small brass box on red silk | All | /requests | 1600x900 | 161 KB |
-| `detail-shortlist` | Folded wedding silks with a string of jasmine | All | /shortlist | 1600x900 | 168 KB |
+| `detail-requests` | A stack of blank ivory invitation cards with a pen and a length of gold thread | All | /requests | 1600x900 | 81 KB |
+| `detail-shortlist` | Three folded silks in ivory, emerald and violet on dark wood, loose jasmine | All | /matches, /shortlist | 1600x900 | 57 KB |
 | `detail-saved` | Gold bangles and jasmine on a velvet tray | All | /saved searches | 1600x900 | 131 KB |
 | `detail-pricing` | A plate of sweets between two lit brass lamps | All | /pricing | 1600x900 | 134 KB |
 | `detail-safety` | A brass box tied with gold thread beside a lamp | All | /safety | 1600x900 | 102 KB |
@@ -129,7 +129,7 @@ and reading the image requests (`frontend/tests/scene-uniqueness.spec.ts`):
 | `/register` page heading | `neutral-hero` (the default: it passes no scene) |
 | `/compare` | `compare-tea` |
 | `/requests` | `detail-requests` |
-| `/shortlist` | `detail-shortlist` |
+| `/matches`, `/shortlist` | `detail-shortlist` |
 | `/saved-searches` | `detail-saved` |
 | `/pricing` | `detail-pricing` |
 | `/safety` | `detail-safety` |

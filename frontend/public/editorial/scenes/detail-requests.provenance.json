@@ -1,12 +1,19 @@
 {
   "commissioned_for": "Mana Vivaha",
-  "created": "2026-12-16",
+  "created": "2026-12-26",
   "source": "Original image made for this project from a written brief by Instinct's image tool. No downloaded, stock or reference imagery; no member photo; no text, label, caption, logo or watermark anywhere in the frame.",
-  "source_filename": "mv-detail-requests.png",
+  "source_filename": "neutral-invitations-v2.png",
   "derivative": "detail-requests.webp",
-  "derivation": "Resized to 1600x900, WebP quality 80",
-  "subject": "Betel leaves, turmeric and a small brass box on red silk",
+  "derivation": "Resized from 2048x1152 to 1600x900, WebP quality 80, compression level 6",
+  "subject": "A stack of blank ivory invitation cards, a black fountain pen with a gold nib, one length of fine gold thread and three jasmine blossoms with leaves on dark polished wood; one warm late-afternoon light from the right.",
   "faith": "All",
-  "used_on": "/requests",
-  "people": "No member profile, testimonial or specific real wedding is depicted; anyone in the frame is a model generated for this artwork."
+  "used_on": "/requests stage",
+  "people": "Still life; no person in the frame.",
+  "replaces": "The 2026-12-16 frame of this slot: betel leaves, turmeric and a small brass box on red silk. Tagged All and Hindu on the pixels, on a route that serves all three communities, so it was removed in the same commit rather than left as an orphan.",
+  "method": "Same generator, settings and light direction as neutral-hero (tools image create, 2K, smart mode), at 16:9 because this frame lands in the 1600x900 detail band.",
+  "brief": "A refusal list, not a mood: no deity, lamp or flame; no brass, kalash, pot or metalware; no kumkum, turmeric or coloured powder; no betel leaf, areca nut or coconut; no garland, strung flowers, jewellery or bangles; no zari border or embroidery; no lettering of any language, every card surface blank; no faces or hands. The card is the object all three traditions use, so the frame carries no rite.",
+  "rejected_attempt": "Attempt one had two faults and was thrown out rather than reasoned about: an out-of-focus beige box at the top right carrying a faint rectangular mark that could read as a printed label, which would have broken the no-lettering rule with an artefact instead of with intent, and loose flowers that were the wrong species for the set. The standard this frame is drawn to: the gold thread leaves the frame at both ends. A thread that stops in mid-air is a thread that was assembled; a thread that runs off the edge is a thread lying on a table.",
+  "checked_in_situ": "Rendered at 390 and 1280 band widths and looked at. At 1280 the card stack, the pen and the gold thread read at the right, jasmine below them, the panel over dark wood on the left. At 390 the band shows the middle of the frame, so the stack reads and the pen is largely outside it; the frame reads as wood and paper behind the panel rather than as a full still life. That is how the detail band already treats every frame it carries.",
+  "phone_crop": "detail-requests-phone.webp",
+  "phone_crop_note": "Phone crop 900x675 cut from the same frame (source x 417..1672 of 1672x941). Looked at it at 390: the card stack reads large and clear, but the pen survives only as a fragment at the right edge and the jasmine falls outside the crop. On a phone this frame says 'a stack of cards on a dark table' rather than the full still life. Kept because it is clearer than the wide frame at that width; drop it and the band falls back to the 16:9 if that is too thin."
 }
