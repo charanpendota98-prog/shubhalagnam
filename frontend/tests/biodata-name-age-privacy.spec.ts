@@ -52,7 +52,10 @@ test("a marker-only loaded name is rejected before a JPG downloads", async ({ pa
   const downloads: string[] = [];
   page.on("download", (download) => downloads.push(download.suggestedFilename()));
   await page.getByRole("button", { name: "Download HD JPG", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("Add the full name");
+  // The id, not the role: Next mounts a route announcer with role="alert" on every page, so a
+  // role locator is ambiguous (strict mode refuses it) and `.first()` would keep passing if the
+  // product's own alert disappeared and only the announcer remained.
+  await expect(page.locator("#biodata-name-error")).toContainText("Add the full name");
   expect(downloads).toEqual([]);
   expect(writes).toEqual([]);
   await page.screenshot({ path: test.info().outputPath("name-required-no-download.png"), fullPage: true });
