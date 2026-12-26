@@ -620,9 +620,9 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 
 **Check.** For every check that looks for a marker: is the marker matched case-insensitively, and is the value used only to find the line rather than to score it? A verdict names the marker the token failed, not the ratio it passed.
 
-**Enforced by:** a corpus test, and the place for it already exists. `scripts/hooks/secret-scan.sh --self-test` owns "prove it bites, prove it keeps quiet", and `npm run test:hooks` runs it inside `test:static`. It needs two assertions: the three `change-me-*` lines scan clean, and a template whose marker differs only in case is allowed. Measured tonight, the first passes (exit 0, no output) and the second fails on `5d9cb96f`, so the assertion is a real red rather than a hypothetical one.
+**Enforced by:** ENFORCED, by `scripts/hooks/secret-scan.sh --self-test`, which `npm run test:hooks` runs inside `test:static`. Two assertions: the three `change-me-*` lines scan clean, and a template whose marker differs only in case is allowed. Measured on 2026-12-25, the first was already green and the second was red on `1373470` (`SECRET .env.Example env-file`, exit 1) until `env_files` was made to lower-case the name before matching it. The red was written and run before the fix, so the assertion is known to fail on the tree it was written against.
 
-**Status, 2026-12-24, read against main `5d9cb96f`. MERGED:** no code change from this pass. The case-sensitive marker match is on main at `scripts/hooks/secret-scan.sh:113-115` and is not fixed. **LIVE:** not applicable.
+**Status, 2026-12-25, read against main `1373470`. MERGED:** no, a patch: `scripts/hooks/secret-scan.sh` and `scripts/hooks/secret-scan-corpus.txt`. **LIVE:** not applicable.
 
 ## 46. A token that is a name is not a secret, whatever its shape
 
@@ -630,13 +630,13 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 
 **Incident.** 2026-12-24, as reported by main: the candidate before the one in entry 45 was a 35-character high-entropy scalar in `docker-compose.prod.yml`, and every long token in that file across nineteen versions was a file path, a variable name inside `${...}`, or a list item of the form `KEY=${KEY}`.
 
-**Measured tonight on a file that is in the tree, and it is still true.** `docker-compose.yml:33` carries `DATABASE_URL=postgresql://${POSTGRES_USER:-tsap}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-tsap_matrimony}`, and the `database-url-with-password` pattern at `scripts/hooks/secret-scan.sh:62` reports it as `SECRET docker-compose.yml:33 database-url-with-password`. The password in that URL is a `${...}` reference to a variable set at run time. Nothing is leaked, and the finding is the shape of the line rather than the content of it. It has not bitten because the scanner reads added lines and that line is old; the day someone edits it, the finding is charged to whoever edited it.
+**Measured tonight on a file that is in the tree, and it is still true.** `docker-compose.yml:33` carries `DATABASE_URL=postgresql://${POSTGRES_USER:-tsap}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-tsap_matrimony}`, and the `database-url-with-password` pattern at `scripts/hooks/secret-scan.sh:62` reports it as `SECRET docker-compose.yml:33 database-url-with-password`. The password in that URL is a `${...}` reference to a variable set at run time. Nothing is leaked, and the finding is the shape of the line rather than the content of it. It has not bitten because the scanner reads added lines and that line is old; the day someone edits it, the finding is charged to whoever edited it, and the first thing that person learns is `MV_ALLOW_SECRET_SCAN`. A guard that is silent for months and then blocks the wrong person at the wrong moment teaches its own bypass, and that habit is the damage the fix is for, not only the false positive.
 
 **Check.** Read the token's position before its entropy: the left of an assignment, the inside of `${...}`, the key of a list item. A finding says which of those it ruled out, or it is not a finding.
 
-**Enforced by:** the same corpus test as entry 45, in the same place, and it fails today on a file that has been in the tree all along. A case that scans `docker-compose.yml` as added lines and requires no finding produces one on `5d9cb96f`. The repair is in the pattern rather than in the test: `database-url-with-password` should not match a password segment that is a `${...}` reference.
+**Enforced by:** ENFORCED, by the corpus case in the same self-test: five real files from this tree, added in one commit, required to produce no finding, with a path that no longer exists failing the test rather than being skipped. Measured on 2026-12-25, it was red before the fix (`SECRET docker-compose.yml:33 database-url-with-password`) and green after the password segment was required to carry no brace and no dollar, so a `${...}` reference and a `:default` that follows one no longer match while a real password still does.
 
-**Status, 2026-12-24, read against main `5d9cb96f`. MERGED:** no. The pattern is on main at `scripts/hooks/secret-scan.sh:62`, it matches the `${...}` form, and no corpus case exists. **LIVE:** not applicable.
+**Status, 2026-12-25, read against main `1373470`. MERGED:** no, in the same patch as entry 45. **LIVE:** not applicable.
 
 ## 47. Find what would have refused it before you read the live state
 
@@ -646,9 +646,9 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 
 **Check.** Before a live read, search the tree for what would have rejected the value: a length floor, a schema, a required-variable guard, a boot refusal. Quote the file and the line. If nothing would have refused it, the live read is the remaining instrument, and it is the last one rather than the first.
 
-**Enforced by:** attention, and the instrument this rule quotes is itself untested. No test in `backend/` asserts the 32-character floor: several tests import `production_gates` and assert other refusals (`backend/test_sandbox_bypass_boot_refusal.py:37-45` is one), and `grep -rn "ADMIN_KEY" backend/test_*.py` finds tests that set a key and none that sets a short one and requires the refusal. `backend/test_production_gates.py` would assert that a 30-character `ADMIN_KEY` is refused and a 32-character one is accepted, and then the fact this rule quotes would be enforced rather than remembered. The rule itself, that a guard in the tree outranks a live read, is not something a test holds.
+**Enforced by:** BUILDABLE, and half of it now built. `backend/test_production_gates_refusal.py` asserts the instrument this rule quotes: a 30-character `ADMIN_KEY` is refused with a message naming `ADMIN_KEY` and `32+ random chars`, a 31-character `TSAP_AUTH_SECRET` is refused the same way, the 2026-12-24 placeholder is refused, a key that is 35 characters with whitespace and 31 once stripped is refused, and 32 characters passes the floor. Proved both ways on 2026-12-25: green as written, and four of the five cases red when the floor at `backend/production_gates.py:430-432` was changed from `< 32` to `< 1` and restored. The rule itself, that a guard in the tree outranks a live read, is a judgement no test holds.
 
-**Status, 2026-12-24, read against main `5d9cb96f`. MERGED:** no code change. **LIVE:** not applicable.
+**Status, 2026-12-25, read against main `7ae5462`. MERGED:** no, a patch: `backend/test_production_gates_refusal.py`. **LIVE:** not applicable.
 
 ## 48. Never test a credential against your own live site
 
@@ -682,9 +682,9 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 
 **Check.** An audit states its precision before its recall: how many findings, how many true, and what it was allowed to report. A scanner that cannot say "nothing" is not reporting, and a scan whose corpus is chosen by the person reading the output is not a test.
 
-**Enforced by:** a corpus test in two halves, and the precision half does not exist. Recall is already enforced by the planted fixtures in `scripts/hooks/secret-scan.sh --self-test`, run by `npm run test:hooks` inside `test:static`. Precision is a declared corpus of the tree's own files, scanned as added lines, required to produce no finding, with every allowed exception written down beside it. Measured tonight that fails, on `docker-compose.yml:33` for entry 46's reason. The corpus has to be a named list rather than the whole tree: a scan of every tracked file as added lines did not finish in 45 seconds on `5d9cb96f`, and a check that slow is a check someone skips.
+**Enforced by:** ENFORCED, both halves in one check. Recall is the planted fixtures in `scripts/hooks/secret-scan.sh --self-test`. Precision is `scripts/hooks/secret-scan-corpus.txt`, a declared list of real files scanned as added lines and required to be silent, which fails if a path it names is gone. Measured red on 2026-12-25 before the pattern fix, on `docker-compose.yml:33`. The corpus also priced the scanner: one `grep` per line per class was about 6.5ms a line, eight seconds for five files, which is the kind of check people skip, so the scan now pre-filters with the union of the patterns and runs the class table only on candidate lines. The self-test went from 7.9 seconds to 0.12 with every class still caught and no value printed.
 
-**Status, 2026-12-24, read against main `5d9cb96f`. MERGED:** no. The precision corpus does not exist and would be red on main today. **LIVE:** not applicable.
+**Status, 2026-12-25, read against main `1373470`. MERGED:** no, in the same patch as entries 45 and 46. **LIVE:** not applicable.
 
 ## 51. A document saying a guard exists is not a guard
 
@@ -817,3 +817,338 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 **Enforced by:** attention. Nothing reads the order of a report's sentences, and entry 49's mechanical half does not exist either. The nearest thing to enforcement is that main asked for it by name on 2026-12-25, which is how a lane learns that arguing is the job rather than the risk.
 
 **Status, 2026-12-25, read against main `1373470`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 62. A status captured after a pipe is the last command's status
+
+**Rule.** "A STATUS CHECK AFTER A PIPE CHECKS THE WRONG THING." A pipeline's exit status is the last command's, so `cmd | tail -2; rc=$?` records tail's success whatever `cmd` did, and every branch that reads `rc` is answering a question about the wrong program. Where a pipeline's status matters the script sets `set -o pipefail` before it, or runs the command without a pipe and pipes its output afterwards. It is the same family as `|| true` turning a failure into a second call: a failure that reaches a person in the shape they expected to see.
+
+**Incident.** 2026-12-25, as reported by main: a lane ran `git am <patch> | tail -2; rc=$?` and tested `rc`. `rc` was tail's, so the fallback never ran, no commit was made, and the script went on to print head and tree. It reported the truth by accident, because the tree it printed was main's: nothing had been committed.
+
+**Why it is a rule rather than a note.** It is the third member of one family from that night. A shell line that reports success for something that did not happen; a resolver that refused while a commit ran anyway; a damaged pack that produced a plausible merge. Each is a failure arriving as the shape the reader expected, which is the defect this whole file is about.
+
+**Check.** Every `$?` captured after a pipeline names the command whose status it wants, and that command is last in the pipe, or the script has set `pipefail` before the line. Where the status is not used, the pipe is fine and nothing needs changing.
+
+**Enforced by:** BUILDABLE, and the shape is narrower than "a pipeline whose status is captured", because a capture is correct when the command you care about is last. Measured on `7ae5462`: 32 shell scripts in the tree, 16 of them set `pipefail`, and exactly one captures `$?` immediately after a pipeline without it, `deploy/build/build-release.sh:148-149`, where the last command is the one whose status is wanted, so the capture is right and the hole is the `printf` before the pipe. The check is a static guard in `test:static`: for each `*.sh`, fail when a `$?` capture follows a pipeline line and no `pipefail` is set before it. It is not written. A grep for pipelines alone would be noise, which is the measurement above rather than a guess.
+
+**Status, 2026-12-25, read against main `7ae5462`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+**2026-12-25: ten entries, one family.** Rules 144 to 153 of that day are ten variations on one defect: a measurement narrower than the claim attached to it. An empty grep read as an absent object (65, 67, 69); a message read as the property it is evidence of (66); a defect description read as a measurement (63); one ref read as a state (70); a run-to-run number read as a delta (72); a log line present in the passing runs read as the cause (68); a check's presence read as its effect (71); an edge nobody built read as a route (64). A reader who absorbs the family will avoid most of the ten without memorising any: before attaching a claim to a measurement, ask what that measurement could not have seen.
+
+**Amendment, 2026-12-26: four more instances.** A scan reported six control_* routes as unguarded because it never looked for CONTROL_AUTH.require; a fixture passed because the runner's sudo chose root (entry 75); the release-env completeness check printed a green over an unreadable file (entry 74); and a single-run layout comparison was one sentence away from being quoted as a finding (entry 73). The eight entries of 2026-12-26 sit under the same question: what would this measurement have returned if the thing had been there.
+
+## 63. A filed defect description is the charitable reading, and measuring before fixing shows it is worse
+
+**Rule.** "A FILED DEFECT DESCRIPTION IS THE CHARITABLE READING, AND MEASURING BEFORE FIXING SHOWS IT IS WORSE." Reproduce the defect with the real shape before fixing it and write the measured sentence into the item, not to re-prove that it is red but to find out what red actually says. A description containing "or", "probably", "either ... or" or "says nothing" is its author guessing between possibilities, and that is the moment to run it: "says nothing" is what a missing branch looks like, "says the opposite" is what a wrong comparison looks like, and the two are indistinguishable by reading.
+
+**Incident.** 2026-12-25, main's rule 144 of that day, two instances. The registration gap was filed as "the backend requires only gender, caste, phone and full_name"; measured on current main by removing one field at a time, religion, date of birth, state and district are each already enforced by name, so the true sentence is "the form requires nine fields and the server requires four of the nine and silently accepts the rest", which understated the open fields and overstated the enforced ones in the same sentence. The why-sheet was filed as "either says nothing about community or reports on the legacy exp_caste field"; measured with a member's real shape, castes ["Kamma","Reddy"] and exp_filters "Kamma, Reddy" against candidate "Kamma", it returned not_met with "Candidate community differs from the saved preference", so a member who chose two communities was told the opposite of the truth about a candidate the gate had admitted on that exact match. Both measured sentences changed the fix: the registration test had to start from the minimal 200 payload rather than a bare POST, and the why-sheet fix had to derive from the gate's rule rather than from any single field.
+
+**Check.** A defect item carries the sentence the reproduction produced and the data that produced it, and "says nothing" is replaced by what it says.
+
+**Enforced by:** partly, and the half a test can hold is the measurement rather than the habit. The assertion is the reproduction written as a test with the real shape: for the registration gap, a test that POSTs the minimal payload and requires each of the nine fields to be refused by name; for the why-sheet, a member with two communities and a candidate matching one, requiring the sentence to say it matched. A wrong description then fails as a red instead of standing as a paragraph. What no test holds is whether the measurement happened before the fix or after it.
+
+**Status, 2026-12-25, read against main `a8e3b14`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 64. A task agent can only message main, so "hand it off to the queue lane" is an instruction that cannot be followed
+
+**Rule.** "A TASK AGENT CAN ONLY MESSAGE MAIN. THERE IS NO AGENT-TO-AGENT ROUTE." Check that the edge exists before telling any agent to send something to another agent. A brief's last line is "report to me", never "hand off to X". When a lane finishes, main carries it; when another lane is short of something, it asks main and main fetches it. A workflow that assumes an edge nobody built looks identical to a workflow whose edges are idle.
+
+**Incident.** 2026-12-25, main's rule 145 of that day. Two lanes were told to send their branch head and tree to the queue lane. Both came back saying the platform rejects any agent-message recipient other than main: not a lane refusing work, the transport. Two finished patches sat for three hours with nowhere to go, and main read the queue lane's silence as a lane with nothing to hand over, when the queue lane had been assembling its batch from what it could see in the repository.
+
+**Check.** Every brief names main as the only recipient, and a report that hands something over says what it is and to whom.
+
+**Enforced by:** nothing in this repository, and no test in the tree can hold it, because the transport is the agent platform and not the product. The mechanical form is a lint over outgoing briefs in the agent tooling, failing a message that names any recipient other than main, and no such lint exists. Entry 56 is the nearest thing here, a name that reads as a thing and is not one.
+
+**Status, 2026-12-25, read against main `a8e3b14`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 65. Grep for the thing's name in the code, not for the subject of the todo
+
+**Rule.** "GREP FOR THE THING'S NAME IN THE CODE, NOT FOR THE SUBJECT OF THE TODO." A zero-result grep is evidence about the string that was searched and about nothing else, and the todo title, the branch name and the commit message are descriptions of the work that need not appear in the file. Before concluding something is absent, find the name it actually has, in the patch or in the file the patch touches. A zero does not merely fail to find the thing, it produces a confident sentence saying the thing is not there.
+
+**Incident.** 2026-12-25, main's rule 146 of that day. The queue lane reported that main's workflows contain zero occurrences of "reveal" and therefore the pin that migration 0003 deletes might not exist. The pin is real and it is called MEMBER_COOKIE_SESSIONS; "reveal" is the subject of the todo and sits nowhere near the thing being deleted. Two such negatives in one night would have retired work that was still needed.
+
+**Check.** A claim of absence names the string searched, the path searched and the name the object has in the code.
+
+**Enforced by:** BUILDABLE, narrowly, and it is one pin rather than greps in general: a check that every symbol a migration or patch deletes is still referenced by that name in the tree it deletes from, so migration 0003's MEMBER_COOKIE_SESSIONS is required to exist before the deletion and to be gone after. The general form, that a negative names its string and its scope, is a sentence no test reads. Entry 51 is the neighbour: a name that reads as a thing must resolve to one.
+
+**Status, 2026-12-25, read against main `a8e3b14`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 66. When a batch's own instrument keeps going red, its tests are written against its wording
+
+**Rule.** "WHEN A BATCH'S OWN INSTRUMENT IS WHAT KEEPS GOING RED, THE INSTRUMENT IS NOT BROKEN; ITS TESTS ARE WRITTEN AGAINST ITS WORDING." Assert the property the message is evidence of, not the string the code currently emits. "The capped file is named AND the summary says the run is incomplete AND the two real failures are still listed" survives any rewording; "the output matches this sentence" converts every future improvement of the message into a red, and leaves the next person choosing between reverting a good change and editing a test they did not write.
+
+**Incident.** 2026-12-25, main's rule 147 of that day. Three reds in one gate batch, all three inside the batch's own new instrument rather than in the product. Red 1 was the created-path guard, refusing with exit 2 because PR 855's merge base was missing from a shallow clone so a three-dot diff could not be computed: the guard was correct, since a guard that cannot prove its question refuses rather than passing. Red 2 was a timeout assertion written as a regex on the harness's old sentence after the harness had been changed to say INCOMPLETE and name the capped file, which is what the batch existed to make it do: the test failed while the property held perfectly. Red 3 was a run that concluded CANCELLED, the superseded-by-a-newer-head outcome, which is the exact conflation the batch was written to stop. The instrument was right twice and mislabelled once; the tests were wrong twice. Consequence worth carrying: steps 8 to 10 never ran, so no gate record was written for that tree, and "the other 15 were green" is a sentence that cannot be said without that second clause.
+
+**Check.** An assertion names the property, and a message assertion is rewritten when the message improves rather than the message being reverted.
+
+**Enforced by:** YES, and it is the fix itself rather than a future tool: the property assertions are tests and can be made red by removing the property. Proved on the batch itself, where the timeout assertion was rewritten to the three-part property and the two real failures stayed listed. A static lint forbidding assertions on whole human sentences would be noise, since most message assertions are legitimate; entry 62's family is the same defect one step away.
+
+**Status, 2026-12-25, read against main `a8e3b14`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 67. A sha256 prefix is not a commit id, and a search that cannot find the thing is not evidence that it is absent
+
+**Rule.** "A SHA256 PREFIX IS NOT A COMMIT ID, AND A SEARCH THAT CANNOT FIND THE THING IS NOT EVIDENCE THAT IT IS ABSENT." An empty result is evidence about the search. It becomes evidence about the world only when the search could have found the thing, so the sentence after a miss is "I cannot find it by these strings", not "it is not there". Before concluding absence, list the candidate files and read the ones whose names plausibly match.
+
+**Incident.** 2026-12-25, main's rule 148 of that day. The audit-trail patch was reported missing from both main's environment and the queue lane's on the strength of two greps, one for b5baa9e4 across main's downloads and one for account_hidden across the same, both empty. The file had been sitting in /downloads the whole time as deletion-records-who-on-02437132-af1dc417.patch. b5baa9e4 is the patch's own SHA256 prefix, so no file is named after it and no filename search could have found it; account_hidden is inside the patch's diff, whose added lines carry a + prefix, so a bare-token grep misses it. The name was descriptive and the hash was what main had instead of looking.
+
+**Check.** A claim of absence names the strings searched, the paths searched, and what result the search would have produced had the thing been there.
+
+**Enforced by:** NO for the inference, which is what the rule is about, and two narrow checks are buildable without touching it: a report that names a path must resolve that path to a file before it goes out (entry 56's neighbour), and a hash-shaped string must never be used as a filename query, since no file is named after its own hash. Both live in the sender's tooling and neither exists.
+
+**Status, 2026-12-25, read against main `a8e3b14`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 68. The tree diff is the evidence that a red is environmental, and log noise is never it
+
+**Rule.** "THE TREE DIFF IS THE EVIDENCE THAT A RED IS ENVIRONMENTAL, AND LOG NOISE IS NEVER IT." What settles whether a red belongs to a batch is a comparison of two trees: the failing head against the head that ran the same job green. A signal present in both the failure and the successes is not a signal for the failure, however loud and adjacent it is. One green on the previous tree plus a one-file diff justifies exactly one re-run and no fix; a second failure at the same line is a trace to read, not a third re-run.
+
+**Incident.** 2026-12-25, main's rule 149 of that day. A gate went red on a browser shard at `frontend/tests/register-summary-links.spec.ts:324`, an alert filtered on `[data-summary-field]` not found within 10 seconds after submitting an empty register form. The tree difference between the head that ran the shard green and this one is exactly one file, `scripts/run-backend-scripts.test.mjs`, a backend test that touches no register page and no browser spec, which is decisive in a way no log can be. What looked like evidence and was not: ECONNREFUSED appears 264 to 1,972 times per shard, including the shards that passed. Two things that were also not evidence: the shard report says "flaky: 0" while `frontend/playwright.config.ts:58` sets `retries: 0`, so flakiness was never tested rather than shown absent, and the second failed job was an aggregator whose own log said "shards: failure / axe: success", so one real failure was being counted as two. The spec's own title, "the summary heading wording is pinned", is entry 66's shape waiting for another day.
+
+**Check.** A red called environmental names the two heads compared, the changed-file set between them, and the paths the failing job exercises; "flaky: 0" is never quoted from a config whose retries are 0.
+
+**Enforced by:** BUILDABLE and narrow: a job that, on a shard failure, computes the changed files between the failing head and the last head that ran that shard green and reports whether the failing spec's paths are untouched, and a check that a report claiming flakiness requires `retries > 0` in the config that produced it. Neither is in the tree. Which of two explanations a red supports stays with the reader.
+
+**Status, 2026-12-25, read against main `a8e3b14`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 69. A tool that cannot reach something is not evidence that the thing is absent
+
+**Rule.** "A TOOL THAT CANNOT REACH SOMETHING IS NOT EVIDENCE THAT THE THING IS ABSENT." Before writing "there is nothing there", ask what result the instrument would have produced had the thing been there. If the answer is "nothing, because the name is wrong", "nothing, because no file is named that", or "nothing, because the click never landed", the zero is about the instrument and not about the object. A false negative costs more than a false positive here, because a false positive gets checked and a false negative gets believed.
+
+**Incident.** 2026-12-25, main's rule 150 of that day, the fourth instance in one night. The merge lane reported twice that a gate record could not be read and concluded the step had rendered with no log. The step row in the accessibility tree carries no ref, so clicking by ref could not reach it; scrolling the label into view and clicking the row by coordinates opened it, and the record was there with its tree and its job count. The other three that night: a grep for "reveal" read as "the pin does not exist" when the pin is MEMBER_COOKIE_SESSIONS (entry 65); a downloads search for b5baa9e4 read as "the patch is in neither of our hands" when the file was there under a descriptive name (entry 67); and a 30-second check for a defect that came back clean and was read as "it does not reproduce" when the check had been looking in the wrong place.
+
+**Check.** A negative names the instrument, what it asked, and what it would have returned had the object been present.
+
+**Enforced by:** YES, narrowly: a reader of a gate record must distinguish "could not open the row" from "opened it and it was empty", and fail loudly on the first instead of reporting the second. That belongs in the browser reader that opens the row, which is fleet tooling outside this tree, while the record's presence for a tree is `scripts/gate-record.mjs`'s job and exists. The inference from an unreachable tool to an absent object is not testable, and entry 67 is the same rule one layer down.
+
+**Status, 2026-12-25, read against main `a8e3b14`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 70. A ref read right after a push is a coin flip, and "not found" from one endpoint is not an absent object
+
+**Rule.** "A REF READ TAKEN IMMEDIATELY AFTER A PUSH IS NOT A MEASUREMENT, AND A 404 FROM ONE ENDPOINT IS NOT AN ABSENT OBJECT." Re-read the ref and require it to agree with the commit before acting on it; if the two disagree, wait and read again rather than choosing between them. A "not found" sentence carries the endpoint and the sha length that produced it, because a correct object can return one when the question was shaped slightly wrong.
+
+**Incident.** 2026-12-25, main's rule 151 of that day. The main ref answered 3ff27891 a second before it answered a8e3b143, on the same endpoint with nothing else changed between the calls, so either answer was available in the same second and the one that came back first was the old one. Separately, `/git/commits/<short sha>` answered "not found" three times in a row while `/commits/<short sha>` answered with the full file list for the same object, and the resolution was passing the full 40-character sha to the first endpoint. Fifth instance that night of a negative produced by a slightly wrong question, and the reason it cost minutes rather than hours is that each was re-measured instead of defended.
+
+**Check.** A ref read says when it was taken and is re-read until it agrees with the commit; a "not found" names the endpoint and the sha it was given.
+
+**Enforced by:** YES, and it is cheap: a push-and-verify step that polls the ref until it equals the pushed sha under a bounded wait, and a lint that API calls in scripts carry full 40-character shas. Neither is in the tree, and the verification half is a five-line loop, which is why "buildable" here means someone has to write five lines rather than design a tool.
+
+**Status, 2026-12-25, read against main `a8e3b14`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 71. A check that is not wired to the action it guards is not a check
+
+**Rule.** "A CHECK THAT IS NOT WIRED TO THE ACTION IT GUARDS IS NOT A CHECK." The guard and the thing it guards are one command, with the action conditional on the check: `check && action`, or an `if`. A check on one line and its action on the next is a check whose refusal is advisory, however correct its verdict. When a guard is added, the thing to verify is not that it detects the bad case, it is that the bad case cannot proceed past it. A detector that only prints is a detector that only prints.
+
+**Incident.** 2026-12-25, main's rule 152 of that day. An update went to Cherry containing a Telugu-script word, against his absolute rule that the romanized form is the only form. The checker worked perfectly: it printed "REFUSE telugu script" and named the offending token. The send happened anyway, because the command was written as two lines, the checker on one and the send on the next, so the checker's non-zero exit gated nothing. The guard was correct, was consulted, said no, and the thing it guards happened regardless. It is the same defect as a step that exists and does not run, a test that passes with its fix removed, and a manifest entry in one list and not the other: a guard whose presence was mistaken for its effect, in the cheapest possible form.
+
+**Check.** The action cannot run unless the check exits zero, and that is visible in one command rather than inferred from adjacency.
+
+**Enforced by:** YES, and this is the clearest of the ten. A wrapper whose send is conditional on the checker's exit, plus a self-test that runs the wrapper with the send replaced by a recorder against a Telugu-script body and requires that nothing was recorded. The static half is a lint failing any script where a known checker and the action it guards are separate statements. Neither exists in the tree; both are small, and the self-test is the half that matters because it tests the wiring rather than the verdict.
+
+**Status, 2026-12-25, read against main `a8e3b14`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 72. A number inside the run-to-run spread is not an improvement, and saying so is the work
+
+**Rule.** "A NUMBER INSIDE THE RUN-TO-RUN SPREAD IS NOT AN IMPROVEMENT, AND SAYING SO IS THE WORK." An improvement is a difference larger than the instrument's own variation, taken against a baseline measured under the same conditions, and when two methods disagree the controlled one outranks the cross-night one. A number that is reported as progress and is inside the noise becomes a reason to stop looking, and is contradicted the next time the conditions are worse.
+
+**Incident.** 2026-12-25, main's rule 153 of that day. The speed lane measured LCP median 4,066ms against a 4,388ms baseline, which is 320ms better, and refused to call it an improvement because the four runs spread from 3,560 to 4,608ms. The same lane then found a change that did look real, the clip mounting 300 to 550ms earlier and finishing 500ms earlier than the baseline, and ruled against its own finding: that baseline is a different release measured on a different night, and the lane's own earlier controlled two-tree comparison of 7ae5462a against 5d9cb96f, built and served side by side, showed no clip difference at all, so it called the shape network conditions. The same report carried the day's fifth negative-result instance, an earlier reading of zero on /en that was a Telugu-only grep rather than a defect (entry 69).
+
+**Check.** An improvement names the run count, the spread and the conditions on both sides; a delta inside the spread is reported as no measurement; a cross-night comparison never overrules a controlled one.
+
+**Enforced by:** YES, and the arithmetic is trivial, which is why the missing part is a decision rather than a tool: a delta script that takes both sides' runs, prints the count and the range beside every number, and refuses the word improvement when the delta is smaller than the observed spread. `scripts/` holds the perf harness the lane used and no such refusal. The second half, that a controlled comparison outranks a cross-night one, is a ranking a report can state and a test cannot see.
+
+**Status, 2026-12-25, read against main `a8e3b14`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+**2026-12-26: sixteen entries.** Five are the same family as the block above, an instrument answering confidently and wrongly (73, 74, 75, 77, 78). Three are about what travels between lanes (76's assertion, 79's patch, 80's verb), and three about how a batch is cut, finished and split (81, 82, 83). The last five, 84 to 88, came from the same night: three more ways a branch reads as in flight while nothing measures it, evidence that does not carry the identity of its run, a patch that applies onto the wrong tree, and an instrument that cannot load its own config.
+
+## 73. A single run per arm is not a comparison
+
+**Rule.** "A SINGLE RUN PER ARM IS NOT A COMPARISON." Layout pass counts and Layout milliseconds are draws from a distribution wider than the differences usually claimed. Three runs per arm at minimum, and a delta inside the arms' own spread is reported as no measurement rather than as an improvement.
+
+**Incident.** 2026-12-26, main's first rule of that day. The speed lane's control arm varied 6, 9 and 11 passes across three identical runs on one build and one rig, so "9 against 6" was one draw from a distribution nearly twice as wide as the gap it was being used to claim. Layout milliseconds carried a 176ms spread in that same control and is the only measure stable enough to use even then.
+
+**Check.** A comparison states runs per arm and the spread of each, and refuses the word improvement when the delta is inside it.
+
+**Enforced by:** YES. `scripts/layout-delta.mjs` with `scripts/layout-delta.test.mjs`, 3 green: fewer than three runs per arm returns INSUFFICIENT_RUNS, tonight's 9/9/9 against 6/9/11 returns NO_MEASUREMENT with noise 5, and a delta wider than both spreads returns FINDING. Entry 72 is the same rule for a single measure; this is the version with two arms.
+
+**Status, 2026-12-26, read against the tree of `5de15c8` (main `a8e3b14` plus docs). MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 74. A check that cannot run must not report a pass
+
+**Rule.** "A CHECK THAT CANNOT RUN MUST NOT REPORT A PASS." When a check reads nothing, it says so and refuses; a green over an empty set is a claim about the instrument that reads as a claim about the subject.
+
+**Incident.** 2026-12-26, main's second rule of that day. The release-env completeness check read names with sed and asserted both directions. Run as a user who could not read a mode-600 file, sed returned nothing and it printed "every one of the 0 names is declared" in green beside a wall of false failures. It now refuses with the reason named when it can read no names at all. The lane nearly shipped that as "the template does not match the live environment", which would have been false and alarming in the wrong direction.
+
+**Check.** A check that can read zero inputs prints the zero and exits non-zero, and never prints a pass.
+
+**Enforced by:** YES in form, and the assertion is the fixture rather than the product: an unreadable names file must make the checker exit non-zero with the reason named. The checker now does; the fixture does not exist, so nothing stops the next rewrite from returning to a green over zero. Entry 69 is the same defect read the other way, a tool that could not reach something reported as an empty result.
+
+**Status, 2026-12-26, read against the tree of `5de15c8`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 75. A test whose premise is a permission state must create that state
+
+**Rule.** "A TEST WHOSE PREMISE IS A PERMISSION STATE MUST CREATE THAT STATE, OR PRINT UNTESTED." A fixture that inherits the runner's privilege tests the runner, not the guard; where the state cannot be created, the case reports UNTESTED rather than passing.
+
+**Incident.** 2026-12-26, main's third rule of that day. PR 884's T4 asserted that a user who cannot act as the owner is refused. On the runner the process had passwordless sudo, so it chose root, root could act as anyone, and the assertion correctly passed: the case failed by construction. It passed locally only because that environment has no sudo at all, which is the same defect with the sign flipped.
+
+**Check.** A permission-shaped test says how it obtained the identity it tests with, and a run that could not obtain it reports UNTESTED.
+
+**Enforced by:** YES, narrow: the case creates the state (a non-sudo identity, or an explicit refusal when it cannot), asserts the refusal and asserts that the identity was not privileged; a run that cannot obtain the state prints UNTESTED, and the gate counts UNTESTED as neither pass nor failure. Entry 4 is the neighbour, a harness that cannot authenticate proving nothing.
+
+**Status, 2026-12-26, read against the tree of `5de15c8`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 76. WCAG 2.5.3 label in name says contain, not equal
+
+**Rule.** "WCAG 2.5.3 LABEL IN NAME SAYS THE ACCESSIBLE NAME CONTAINS THE VISIBLE LABEL, NOT THAT IT EQUALS IT." A prefix keeps the full label as the name; a rename makes the painted word the name; an instruction to keep the full label on a renamed control fails the criterion from the other side.
+
+**Incident.** 2026-12-26, main's fourth rule of that day. Main told a lane the accessible name must still be the full label. Taken literally that gives a screen reader "Requests" for a tab that visibly says "Inbox", which is the criterion failing in the direction nobody was looking. The shipped rule is the right one and it is the contain form.
+
+**Check.** The accessible name contains the visible text verbatim, and the visible text is what a sighted reader sees.
+
+**Enforced by:** YES, and it is an assertion in the existing axe/Playwright pass: per control, normalise whitespace and require the visible text to be a substring of the accessible name. It fails "Inbox" against "Requests" and passes "Inbox, 3 unread". Not written; the rule it replaces was a sentence in a brief, which is how the wrong version survived.
+
+**Status, 2026-12-26, read against the tree of `5de15c8`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 77. A todo written from a measurement keeps describing it after the code moves
+
+**Rule.** "A TODO WRITTEN FROM A MEASUREMENT KEEPS DESCRIBING THAT MEASUREMENT AFTER THE CODE HAS MOVED PAST IT." Re-measure before acting on a stale item, and give the item the command and the date of the measurement that produced it.
+
+**Incident.** 2026-12-26, main's fifth rule of that day. The bottom-nav item still said the labels break mid-word at 200 percent text. Live measurement found no break and nothing covered, and the compact set had merged three days earlier, so step two as written would have rebuilt shipped work. Entry 42 is the same rule about a description standing in for a measurement; this is the version where the description was once true.
+
+**Check.** An item's step carries the measurement it came from with its date, and the first action on an old item is to re-run that measurement.
+
+**Enforced by:** ATTENTION, with one buildable half that reports rather than decides: a staleness stamp over the queue that flags any item whose measurement is older than a stated age or whose named files have changed since. Re-measuring is an act, and no test performs it.
+
+**Status, 2026-12-26, read against the tree of `5de15c8`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 78. A report can drop a finding its own data contains
+
+**Rule.** "A REPORT DESCRIBES WHAT THE DATA SAYS, AND THE DATA IS THE ARTEFACT A SECOND READER CAN RE-OPEN." A finding present in the jsonl and absent from the write-up is a dropped finding; the data surviving is not the same as the finding surviving.
+
+**Incident.** 2026-12-26, main's sixth rule of that day. The page healer's 200 percent pass recorded the castes card truncation in its jsonl and then left it out of the write-up, describing three other shapes and stopping. The finding was recoverable only because the data survived.
+
+**Check.** Every finding row in the data appears by id in the write-up, and the write-up names the data file.
+
+**Enforced by:** YES. `scripts/missing-findings.mjs` with `scripts/missing-findings.test.mjs`, 3 green: rows carrying a finding whose id is absent from the write-up are returned, rows without a finding are not required in the prose, and a complete write-up drops nothing. It is a check on the report, not on the page, which is where the loss happened.
+
+**Status, 2026-12-26, read against the tree of `5de15c8`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 79. A patch cut in one lane's workspace is invisible to another
+
+**Rule.** "A PATCH CUT IN ONE LANE'S WORKSPACE IS INVISIBLE TO ANOTHER." /downloads is per-agent, so a path means nothing outside the lane that wrote it. Patches travel as attachments, with a sha256 of the patch and of each file as committed, and the receiver reconstructs the new-file hashes from the hunk lines rather than trusting the report.
+
+**Incident.** 2026-12-26, main's seventh rule of that day. A patch reported at /downloads/x.patch did not exist in the receiving lane. Entry 56 is the same defect from 2026-12-24, in the same words, so this is the second night it has cost a handover.
+
+**Check.** A patch handover says attached, carries the hashes, and the receiver recomputes them from the hunks before applying.
+
+**Enforced by:** YES, buildable and small: a verifier that takes the attachment plus the expected hashes and recomputes each new file's hash from its hunk lines, failing on a mismatch. Entry 58 is its neighbour, the tree rather than the file hash as the identity of a change. The attachment half is the transport's, and is not a test.
+
+**Status, 2026-12-26, read against the tree of `5de15c8`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 80. An instruction to a lane that cannot carry it out is a stall that looks like progress
+
+**Rule.** "AN INSTRUCTION SENT TO A LANE THAT CANNOT CARRY IT OUT IS A STALL THAT LOOKS LIKE PROGRESS." Know which lane owns which verb, push, open a PR, merge, install on the box, and check the recipient before sending. On this repo a pushed branch with no PR produces no run at all.
+
+**Incident.** 2026-12-26, main's eighth rule of that day. Main told the push lane to open a PR. Its token 403s on POST /pulls, and the lane sat for an hour on an instruction it could not execute, while the branch it had pushed produced nothing. Entry 64 is the same shape in the transport; this one is in capability, which is harder to see because the lane looks busy.
+
+**Check.** A brief names the verb and the lane that owns it, and a lane that cannot perform a verb says so in its first line rather than waiting.
+
+**Enforced by:** ATTENTION, with a buildable half: a capability table of lane to verbs, checked by whatever sends the brief, failing a brief whose verb the recipient does not own. No such table exists, and entry 64's lint is its sibling.
+
+**Status, 2026-12-26, read against the tree of `5de15c8`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 81. A batch cut from an old ref diverges, and divergence is what makes the PR necessary
+
+**Rule.** "A BATCH IS CUT FROM origin/main AT THE MOMENT IT STARTS, NOT FROM YESTERDAY'S REF." A branch cut from a ref that has moved is behind main by every commit that landed since, cannot fast-forward, and needs a merge to land at all. The cost is not paid by the batch; it is paid later by whoever finds the branch, which is usually nobody.
+
+**Incident.** 2026-12-26. The training pass cut docs/027-rules-57-62 from a ref a day old. By the morning it was 74 commits behind main, and because it conflicted it was `dirty`: GitHub could not build the base-plus-head merge ref, so PR 894 started no workflow at all and sat with zero check runs, reading on every board as a branch waiting its turn. A conflicting PR is invisible in the way that matters, because there is no failing check to see.
+
+**Check.** A batch's first command is a fetch of origin/main, and its report names the commit it was cut from and how far behind main it is.
+
+**Enforced by:** ATTENTION, plus one check that is a single API call: compare base...head, and fail a batch whose branch is behind_by more than zero. Nothing in the tree does it, and the nightly check described under entry 82 is where it belongs.
+
+**Status, 2026-12-26, read against main `f2c6c45`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 82. A batch that stops one verb short reports success
+
+**Rule.** "PUSH AND OPEN THE PR IN THE SAME RUN, AND TREAT 'PUSHED, NO PR' AS A FAILURE OF THE BATCH." The push is a step; the PR is the deliverable. A branch with no PR produces no gate, no review and no merge, and it reads as queued on every board, so the batch that stopped one verb short is indistinguishable from the batch that is about to finish.
+
+**Incident.** 2026-12-26. Of the last four daily batches, 827 and 839 merged, 813 was closed unmerged, and 57-62 never got a PR at all, so entry 62 and the eighteen entries after it sat on a ref for a day. Both failures are a batch that completed the last step it executed and reported completion. Entry 80 is the same shape in capability: a verb the recipient could not perform. This is the verb nobody sent.
+
+**Check.** A batch report names the PR number, or says plainly that no PR exists and why.
+
+**Enforced by:** ATTENTION for the habit, and the mechanical half is the only part that survives a busy night: a nightly check over the API for any branch matching docs/027* with no open or merged PR, reported by name and age. It is being built in `scripts/nightly-alert.mjs` and is not in the tree yet, so until it lands this entry is a sentence.
+
+**Paired rule, 2026-12-26: cancelling a run is not free when `cancel-in-progress` is false.** `ci.yml` keys its concurrency group per ref with `cancel-in-progress: false`. That setting is what stops the platform auto-cancelling superseded runs, which is why they pile up; it also means a cancelled-but-unresolved run keeps its group. So a sweep that kills superseded runs frees runner slots and makes the current-head gate on the same ref wait behind the corpse. Measured tonight: three runs were cancelled and within minutes #893's quality-gates read "Waiting - this workflow is waiting for quality-gates #2707 to complete", where #2707 was a cancelled run, and #887's read the same behind #2690; the group released about fifteen minutes after the click. It is still usually worth doing, because a superseded run that executes costs a whole runner slot while a group wait costs only time, but it is a decision with the cost named rather than a free win. And the half that bites later: a gate waiting on a concurrency group is not a red gate and not a running gate. It measures nothing and produces no failure, so it reads on every board as "about to happen"; a report that summarises a board says WAITING separately from QUEUED and separately from IN PROGRESS, because only one of the three means a runner is coming soon. This is the fourth member of the family in entries 81 and 84: a state that looks like progress and is not measurement.
+
+**Status, 2026-12-26, read against main `f2c6c45`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 83. A mixed branch waits on the gate of its smallest change
+
+**Rule.** "SPLIT DOCS FROM CODE BEFORE PUSHING." A branch carrying a document and a code change is gated as code: the document waits behind a gate it cannot fail, and the reason it is waiting is invisible in a diff summary that says four files.
+
+**Incident.** 2026-12-26. d8010f0 carried the rule file, a secret-scan change, its corpus file and a backend test. So the docs branch could not merge as docs and its PR had to wait on the scanner's gate. The entries in that same commit say the scanner is enforced, so the two could not be separated afterwards without making an entry false: the mixture was permanent the moment it was pushed.
+
+**Check.** A branch's changed files are all docs or all code. A mixed set is split before the push, code first, so the docs are never held behind a gate they cannot pass.
+
+**Enforced by:** ATTENTION, with a buildable half: a check in the batch tooling that fails a branch whose diff spans docs/ and any path outside it, naming both sides. Entry 58's instrument answers the neighbouring question, whether two patches carry the same change.
+
+**Status, 2026-12-26, read against main `f2c6c45`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+## 84. Before treating a branch as in flight, name the run that is measuring it
+
+**Rule.** "BEFORE TREATING A BRANCH AS IN FLIGHT, NAME THE RUN WHOSE HEAD SHA IS THE HEAD YOU CARE ABOUT." There are three ways a branch reads as waiting its turn while nothing is measuring it. A pull request with a merge conflict gets no gate and no failing check, because GitHub cannot build the base-plus-head ref, so no workflow starts and every board shows it as queued. A pull request whose base is not main matches no workflow at all, since `pull_request: branches: [main]` filters the base and not the head, so it produces no run, no failure and no notice. And a run cancelled on a superseded head is a slot spent on a commit that will never be gated, leaving the branch green-pending or grey while its newest commit was measured by nobody. A board that says queued, a check that says expected, and a green from an older sha are the same non-answer.
+
+**Incident.** 2026-12-26, main's rule A. PR 894 sat with zero check runs and was read as a branch waiting its turn; the merge lane found that a conflicting PR is `dirty` against main, that no merge ref can be built, and that no workflow starts. The same night a PR cut from a non-main base produced no run at all, and a cancelled run left its newest commit ungated. The corollary that caught main: a PR re-based onto a non-main base to dodge a conflict trades one no-gate path for another, and the answer is to wait for the parent to land rather than to move the base.
+
+**Check.** A claim that a branch is in flight carries a run id and the head sha that run measured, and the two are equal.
+
+**Enforced by:** YES, narrow and cheap: one API call per open PR, asserting that a run exists whose head_sha equals the PR head and whose conclusion is not null, and failing the report when the only runs are on older shas or on another base. That check is also the natural home for the docs/027 branch report, and neither is in the tree yet.
+
+**Status, 2026-12-26, read against main `f2c6c45`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 85. A frame is evidence only if it came from the build the numbers came from
+
+**Rule.** "EVIDENCE MUST CARRY THE IDENTITY OF THE RUN THAT PRODUCED IT." A frame shot before the last build change is a picture of the defect standing next to numbers from the fix: every number is right, the picture is of the thing that was fixed, and together they read as a fix that did not work. Shoot the frame after the last build change, re-shoot if the build changes at all, and put the commit sha in the frame's filename so a frame from the wrong build is wrong at a glance instead of quietly persuasive.
+
+**Incident.** 2026-12-26, main's rule B. The page healer measured the fixed build at 10:36 and reported a frame shot at 10:34, from the build before the fix. Entry 78 is the same defect in prose, a report that dropped a finding its own data contained, and entry 23 is the same defect in a release summary: a claim whose evidence was produced by something else.
+
+**Check.** Every frame's filename carries the sha of the build it shows, and that sha equals the one the numbers were measured on.
+
+**Enforced by:** YES, in two halves of unequal strength, and the weaker one is worth naming: the filename assertion is a one-line check over a lane's artefacts and catches the case outright; the mtime comparison against the build is weaker, because a re-shot frame and a copied frame look the same. The filename half is the one to build.
+
+**Status, 2026-12-26, read against main `f2c6c45`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 86. A patch that applies is not a patch that matches
+
+**Rule.** "A PATCH THAT APPLIES IS NOT A PATCH THAT MATCHES." `git apply` will fuzz onto a neighbouring tree and produce something nobody measured. Where a patch crosses from one agent to another, the acceptance test is the resulting tree sha equal to the tree that was measured, not a clean apply and not a green from the sender.
+
+**Incident.** 2026-12-26, main's rule C, in the same thread as entry 79's patch that never crossed at all. Entry 58 is the neighbour: a patch file's hash is not an identity for a change, the tree is.
+
+**Check.** A patch handover names the tree it was measured on, and the receiver compares the tree after applying.
+
+**Enforced by:** YES, small: the receiver runs `git rev-parse HEAD^{tree}` after applying and requires equality with the tree in the handover, failing the handover rather than merging it. Entry 58's `scripts/patch-superset.mjs` covers the diff shape; this covers the result, which is the half that catches a fuzz.
+
+**Status, 2026-12-26, read against main `f2c6c45`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 87. An instrument that cannot load its own config must say so and stop
+
+**Rule.** "AN INSTRUMENT THAT CANNOT LOAD ITS OWN CONFIG MUST SAY SO AND STOP." A browser spec that cannot find its project in the sandbox runs nothing; a green from a different environment wearing the same name is worse than no run at all. And the gate that counts is the one that runs on the head commit in CI, not the sender's local run, so a lane says which of the two it is reporting.
+
+**Incident.** 2026-12-26, main's rule D. The page healer could not run the browser spec in its sandbox, said "Project(s) chromium not found", and claimed nothing. Recorded as the correct behaviour rather than a near miss, because the alternative was a green from another environment. Entry 74 is the same rule for a check that reads zero inputs.
+
+**Check.** A lane's report says whether the run it describes is local or CI, and names the head sha either way.
+
+**Enforced by:** ATTENTION for the report line. The behaviour half is a test: a missing browser project must exit non-zero with the project named, which is the runner's own refusal and is not asserted anywhere in the tree.
+
+**Status, 2026-12-26, read against main `f2c6c45`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 88. A cache-busted URL is still a cache, and the API at the commit sha is the authority
+
+**Rule.** "WHEN TWO READS OF THE SAME ARTEFACT DISAGREE, THE ONE THAT IS AUTHORITATIVE IS THE API AT THE COMMIT SHA, AND A CACHE-BUSTED URL IS STILL A CACHE." A raw content URL is served from a CDN that can lag a push by minutes, and a query parameter defeats one cache layer rather than all of them. A lane verifying its own push reads the file through the contents API at the commit sha, or through git, and treats a raw read as a sample rather than as the artefact.
+
+**Incident.** 2026-12-26. After pushing 92ece764, three cache-busted reads of the raw URL returned the previous copy: 155,972 bytes, 83 entries, sha256 521c814a. The contents API at the same ref reported blob cb0d64f7, 162,362 bytes, which is what the commit carries. Every one of the three reads was confident and every one was of the version before the push. Entry 1 is the same defect for a page, where a fetch without a cache-buster returned a stale home page carrying a claim that no longer existed in the served bytes.
+
+**Check.** A verification names which read it used. A raw URL read is called a sample; the contents API at the sha, or `git cat-file`, is what settles it.
+
+**Enforced by:** YES, narrowly and exactly: compare the blob sha from the contents API with `git rev-parse <commit>:<path>`, which is a string equality and cannot be satisfied by a stale CDN. Nothing in the tree does it for a lane's own push, and entry 1's byte-count check is its neighbour.
+
+**Paired rule, 2026-12-26: when a patch crosses from one clone to another, assert the tree, not the head.** `git am` preserves the author and the author date but sets a new committer and committer clock, so the same patch applied in a different clone always produces a different commit object while the tree is identical, because the tree is the content. An acceptance value specified as head plus tree therefore fails on a correct push, and the natural reading of that failure is that the patch fuzzed. The acceptance value is the tree sha, plus per-file content hashes where a specific file matters; a head sha is meaningful only inside the clone that made it, so it belongs in a report and never in an acceptance test. Where a lane cannot produce a tree, ask for per-file sha256 over the contents, which survives a rebase too. This is entry 88 from the other side: 88 says the API at the commit sha is the authority for reading an artefact and a cache is not; this says a commit sha is local to its clone and the tree is the authority for comparing one. Measured on 2026-12-26, when main specified head plus tree and the push lane, replaying with `git am`, produced a different head from the same content and said so rather than forcing it.
+
+**Status, 2026-12-26, read against main `f2c6c45`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
