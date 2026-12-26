@@ -38,6 +38,16 @@ set -u
 # shellcheck source=/dev/null
 . "$(dirname "$0")/env-permission-guard.sh"
 . "$(dirname "$0")/release-port-guard.sh"
+# The front tree's runtime directories. Same shape as the two above and for the same reason: one
+# implementation, called by this script and by deploy/build/test-front-tree-writable.sh.
+# shellcheck source=/dev/null
+. "$(dirname "$0")/front-tree-writable.sh"
+# A missing sibling file would otherwise surface as "command not found" halfway through step 6d,
+# with the tree already unpacked and the refusal naming the wrong thing. Named here instead.
+if ! declare -F ensure_front_tree_writable >/dev/null 2>&1; then
+  echo "STOP: $(dirname "$0")/front-tree-writable.sh is missing or does not define ensure_front_tree_writable, so the front tree's runtime directories cannot be prepared. Copy it beside this script and re-run. Nothing was done." >&2
+  exit 1
+fi
 write_launcher(){
   # $1 release dir, $2 venv python, $3 port. Prints the launcher to stdout.
   #
@@ -410,6 +420,28 @@ if ! assert_app_user_can_read "$BACK_DIR.new" "$PM2_USER"; then
 fi
 say "app-user guard: $PM2_USER can read run-api.env (owner $(stat -c '%U:%G' "$BACK_DIR.new/run-api.env"), mode $(stat -c '%a' "$BACK_DIR.new/run-api.env")) and execute run-api.sh"
 say "launcher written for $S8 on port $BACK_PORT (port and env carried over from $(basename "$PREV_BACK"))"
+
+# 6d. THE FRONT TREE'S RUNTIME DIRECTORIES, WHICH THIS BUILD USED TO LEAVE UNWRITABLE.
+# WHY THIS EXISTS. The backend above is given to the app user and the build refuses if that user
+# cannot read it. The frontend tree was never given anything: it stayed root:root 755, and Next
+# creates the directories it writes at runtime lazily, at the first write, and reports the failure
+# only into the error log. So the live frontend spent six hours on 2026-12-26 failing every cache
+# write with EACCES while serving normally:
+#   Failed to update prerender cache for b996e6aa... Error: EACCES: permission denied,
+#     mkdir '/home/ubuntu/manavivaha-front-0933261c/.next/cache'
+# and, once that directory existed by hand, a second one behind it in .next/server/route-cache.
+# The set is enumerated in deploy/build/front-tree-writable.sh from the Next version actually
+# installed, not from the two paths that happened to fail first, because a third hole found after
+# a release ships costs another cycle. Both functions are used: ensure says what the build placed,
+# assert says what the app user can actually write, and they disagree exactly when a chown
+# succeeds on a path the app user still cannot use.
+if ! ensure_front_tree_writable "$FRONT_DIR.new" "$PM2_USER"; then
+  die "$front_reason Nothing was moved into place."
+fi
+if ! assert_front_tree_writable "$FRONT_DIR.new" "$PM2_USER"; then
+  die "$front_reason Nothing was moved into place."
+fi
+say "front-tree guard: $PM2_USER can write $(front_writable_dirs | tr '\n' ' ')in $FRONT_DIR.new"
 
 # 7. swap the trees into place, keeping the previous ones until the flip is done
 rm -rf "$FRONT_DIR.prev" "$BACK_DIR.prev"
