@@ -9628,31 +9628,30 @@ def _load_daily() -> dict:
 
 
 def _daily_row(u: dict) -> dict:
-    """Public featured-profile summary; no contact details or compatibility score."""
-    private_photo = bool(u.get("photo_private") or u.get("privacy_mode") == "private")
-    approved_photo = u.get("photo_status") == "approved"
-    raw_photo_values = u.get("photo_urls", []) if isinstance(u.get("photo_urls"), list) else []
-    candidates = [u.get("photo_url"), *raw_photo_values]
-    public_photo = ""
-    if approved_photo and not private_photo:
-        public_photo = next((spotlight._profile_photo_url(value) for value in candidates
-                             if spotlight._profile_photo_url(value)), "")
+    """A member's daily row: the member payload, plus what the strip itself adds.
+
+    Built on interest.safe_user, which is the member boundary: the per-viewer birth
+    and photo checks, the drop of a birth key with no value, and
+    sanitize_public_payload all run there.
+
+    This used to copy the fields straight off the record, and the rows it builds are
+    NOT admin-only. /api/matches/smart-alerts (and its /api/smart-alerts alias) serves
+    them to a signed-in member for four other members, so a member who had set their
+    birth details to per-viewer and granted nobody was served their star anyway - on
+    the one side of that route where the check did not run.
+
+    Anything added here must be server-generated and must not be a profile field: a
+    profile field belongs in safe_user, where every surface gets the same decision
+    instead of one builder keeping its own.
+    """
+    row = safe_user(u)
     now_iso = datetime.utcnow().isoformat()
-    return {"tsap_id": sanitize_public_text(u.get("tsap_id", "")),
-            "full_name": sanitize_public_text(u.get("full_name", "")),
-            "gender": sanitize_public_text(u.get("gender", "")), "age": interest_rules.member_age(u),
-            "caste": sanitize_public_text(u.get("caste", "")),
-            "district": sanitize_public_text(u.get("district", "")),
-            "state": sanitize_public_text(u.get("state", "")),
-            "education": sanitize_public_text(u.get("education", "")),
-            "job": sanitize_public_text(u.get("job", "")),
-            "salary": sanitize_public_text(u.get("salary", "")),
-            "marital_status": sanitize_public_text(u.get("marital_status", "")),
-            "star": sanitize_public_text(u.get("star", "")), "has_photo": bool(public_photo),
-            "photo_url": public_photo,
-            "card_url": "" if private_photo else u.get("card_url", ""),
-            "boosted": str(u.get("boost_until") or "") > now_iso,
-            "placement_label": "Sponsored placement" if str(u.get("boost_until") or "") > now_iso else "Featured profile"}
+    boosted = str(u.get("boost_until") or "") > now_iso
+    private_photo = bool(u.get("photo_private") or u.get("privacy_mode") == "private")
+    row["boosted"] = boosted
+    row["placement_label"] = "Sponsored placement" if boosted else "Featured profile"
+    row["card_url"] = "" if private_photo else u.get("card_url", "")
+    return row
 
 
 @app.get("/api/daily-matches")
