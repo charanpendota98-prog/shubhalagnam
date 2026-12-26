@@ -956,7 +956,7 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 
 **Status, 2026-12-25, read against main `a8e3b14`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
 
-**2026-12-26: fifteen entries.** Five are the same family as the block above, an instrument answering confidently and wrongly (73, 74, 75, 77, 78). Three are about what travels between lanes (76's assertion, 79's patch, 80's verb), and three about how a batch is cut, finished and split (81, 82, 83). The last four, 84 to 87, came from the same night: three more ways a branch reads as in flight while nothing measures it, evidence that does not carry the identity of its run, a patch that applies onto the wrong tree, and an instrument that cannot load its own config.
+**2026-12-26: sixteen entries.** Five are the same family as the block above, an instrument answering confidently and wrongly (73, 74, 75, 77, 78). Three are about what travels between lanes (76's assertion, 79's patch, 80's verb), and three about how a batch is cut, finished and split (81, 82, 83). The last five, 84 to 88, came from the same night: three more ways a branch reads as in flight while nothing measures it, evidence that does not carry the identity of its run, a patch that applies onto the wrong tree, and an instrument that cannot load its own config.
 
 ## 73. A single run per arm is not a comparison
 
@@ -1134,5 +1134,17 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 **Check.** A lane's report says whether the run it describes is local or CI, and names the head sha either way.
 
 **Enforced by:** ATTENTION for the report line. The behaviour half is a test: a missing browser project must exit non-zero with the project named, which is the runner's own refusal and is not asserted anywhere in the tree.
+
+**Status, 2026-12-26, read against main `f2c6c45`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 88. A cache-busted URL is still a cache, and the API at the commit sha is the authority
+
+**Rule.** "WHEN TWO READS OF THE SAME ARTEFACT DISAGREE, THE ONE THAT IS AUTHORITATIVE IS THE API AT THE COMMIT SHA, AND A CACHE-BUSTED URL IS STILL A CACHE." A raw content URL is served from a CDN that can lag a push by minutes, and a query parameter defeats one cache layer rather than all of them. A lane verifying its own push reads the file through the contents API at the commit sha, or through git, and treats a raw read as a sample rather than as the artefact.
+
+**Incident.** 2026-12-26. After pushing 92ece764, three cache-busted reads of the raw URL returned the previous copy: 155,972 bytes, 83 entries, sha256 521c814a. The contents API at the same ref reported blob cb0d64f7, 162,362 bytes, which is what the commit carries. Every one of the three reads was confident and every one was of the version before the push. Entry 1 is the same defect for a page, where a fetch without a cache-buster returned a stale home page carrying a claim that no longer existed in the served bytes.
+
+**Check.** A verification names which read it used. A raw URL read is called a sample; the contents API at the sha, or `git cat-file`, is what settles it.
+
+**Enforced by:** YES, narrowly and exactly: compare the blob sha from the contents API with `git rev-parse <commit>:<path>`, which is a string equality and cannot be satisfied by a stale CDN. Nothing in the tree does it for a lane's own push, and entry 1's byte-count check is its neighbour.
 
 **Status, 2026-12-26, read against main `f2c6c45`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
