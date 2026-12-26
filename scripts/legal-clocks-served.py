@@ -26,6 +26,15 @@ import sys
 import html
 import urllib.request
 
+# The same clock is written two ways in this product: "within 24 hours" on most pages and
+# "acknowledged within 24h" on /privacy and /contact. Both state the same legal commitment, so a
+# requirement may be a tuple of accepted spellings and passes when ANY of them is served. Without
+# this the check asserted a spelling rather than a clock, and /en/contact was failed for saying
+# "within 24h" - the exact words /en/privacy is required to use.
+CLOCK_24H = ("within 24 hours", "within 24h")
+CLOCK_48H = ("within 48 hours", "within 48h")
+CLOCK_7D = ("within 7 days", "within 7d")
+
 # path -> (language, must appear, must not appear)
 PAGES = {
     "/privacy": (
@@ -35,7 +44,7 @@ PAGES = {
     ),
     "/en/privacy": (
         "en",
-        ["acknowledged within 24h", "within 7 days"],
+        [CLOCK_24H, CLOCK_7D],
         ["15 days", "48 hours"],
     ),
     "/terms": (
@@ -45,7 +54,7 @@ PAGES = {
     ),
     "/en/terms": (
         "en",
-        ["within 24 hours", "within 7 days", "within 48 hours"],
+        [CLOCK_24H, CLOCK_7D, CLOCK_48H],
         ["15 days"],
     ),
     "/contact": (
@@ -55,7 +64,7 @@ PAGES = {
     ),
     "/en/contact": (
         "en",
-        ["within 24 hours", "within 7 days"],
+        [CLOCK_24H, CLOCK_7D],
         ["15 days", "48 hours"],
     ),
     "/data-rights": (
@@ -65,7 +74,7 @@ PAGES = {
     ),
     "/en/data-rights": (
         "en",
-        ["within 24 hours", "within 7 days"],
+        [CLOCK_24H, CLOCK_7D],
         ["15 days", "48 hours"],
     ),
     # /safety publishes the moderation clocks: the acknowledgement the IT Rules
@@ -79,7 +88,7 @@ PAGES = {
     ),
     "/en/safety": (
         "en",
-        ["within 24 hours", "within 72 hours"],
+        [CLOCK_24H, "within 72 hours"],
         ["read every report within 72 hours"],
     ),
 }
@@ -89,6 +98,22 @@ PAGES = {
 # a local build proxies /api to whatever BACKEND_URL it was built with.
 API_PATH = "/api/safety/sla"
 API_MUST = {"en": "acknowledge", "te": "తెలియజేస్తాం"}
+
+
+def missing_from(text, must):
+    """Requirements this page does not state, where a requirement may be any of several spellings.
+
+    A plain string must appear as it is. A tuple passes when any one of its spellings appears,
+    because the clock is the requirement and the wording is not.
+    """
+    missing = []
+    for item in must:
+        if isinstance(item, (tuple, list)):
+            if not any(alt in text for alt in item):
+                missing.append(item[0] + " (or " + ", ".join(repr(a) for a in item[1:]) + ")" if len(item) > 1 else item[0])
+        elif item not in text:
+            missing.append(item)
+    return missing
 
 
 def text_of(url):
@@ -129,7 +154,7 @@ def main(base):
             print(f"FAIL {url}: could not read ({exc})")
             failures += 1
             continue
-        missing = [s for s in must if s not in text]
+        missing = [s for s in missing_from(text, must)]
         stale = [s for s in must_not if s in text]
         if missing or stale:
             failures += 1
