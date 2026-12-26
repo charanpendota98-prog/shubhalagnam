@@ -297,7 +297,7 @@ export default function SupportBot() {
                 <p className="mt-1 text-[11px] text-gray-500">
                   {te
                     ? "ఇచ్చిన contact ను ఈ ticket కి మాత్రమే వాడతాం. ఖాళీగా వదిలేస్తే ticket record అవుతుంది, కానీ మేము మిమ్మల్ని సంప్రదించలేము."
-                    : "We use this only to reply about this ticket. If you leave it blank the ticket is still recorded, but we have no way to reach you."}
+                    : "We use this only for this ticket. If you leave it blank the ticket is still recorded, but we have no way to reach you."}
                 </p>
                 <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
                   <input tabIndex={-1} aria-label="Leave this field empty" autoComplete="off" name="website" value={trap} onChange={(e) => setTrap(e.target.value)} />
