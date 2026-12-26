@@ -15,7 +15,8 @@
   "login-typed-value-survives-capabilities.spec.ts",
   "login-credential-fields.spec.ts",
   "register-prehydration-values.spec.ts",
-  "register-summary-links.spec.ts"
+  "register-summary-links.spec.ts",
+  "text-wrap-everywhere.spec.ts"
  ],
  "file_seconds": {
   "a11y.spec.ts": 16.3,
@@ -240,7 +241,8 @@
   "login-typed-value-survives-capabilities.spec.ts": 9.7,
   "login-credential-fields.spec.ts": 9.7,
   "register-prehydration-values.spec.ts": 1.0,
-  "register-summary-links.spec.ts": 45.0
+  "register-summary-links.spec.ts": 45.0,
+  "text-wrap-everywhere.spec.ts": 10.0
  },
  "declared_seconds": {
   "1": 521.5,
@@ -397,6 +399,7 @@
    "saved-search-layer.spec.ts",
    "saved-search-write-integrity.spec.ts",
    "telugu-font.spec.ts",
+   "text-wrap-everywhere.spec.ts",
    "vendor-cta-price.spec.ts",
    "vendor-empty-cta-contrast.spec.ts",
    "verification-session-owner.spec.ts"
