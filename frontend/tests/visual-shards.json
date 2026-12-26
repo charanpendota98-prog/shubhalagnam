@@ -15,7 +15,8 @@
   "login-typed-value-survives-capabilities.spec.ts",
   "login-credential-fields.spec.ts",
   "register-prehydration-values.spec.ts",
-  "register-summary-links.spec.ts"
+  "register-summary-links.spec.ts",
+  "help-page-controls.spec.ts"
  ],
  "file_seconds": {
   "a11y.spec.ts": 16.3,
@@ -77,6 +78,7 @@
   "grants-page-states.spec.ts": 11.6,
   "growth-error-state.spec.ts": 6.6,
   "header-fit.spec.ts": 61.8,
+  "help-page-controls.spec.ts": 45.0,
   "hero-artwork.spec.ts": 17.8,
   "hero-video-requests.spec.ts": 17.4,
   "hero-wedding-motion.spec.ts": 16.8,
@@ -248,7 +250,7 @@
   "3": 521.4,
   "4": 521.4,
   "5": 521.4,
-  "6": 521.3,
+  "6": 566.3,
   "7": 521.3,
   "8": 540.7
  },
@@ -409,6 +411,7 @@
    "control-session-gate.spec.ts",
    "current-wedding-hero.spec.ts",
    "header-fit.spec.ts",
+   "help-page-controls.spec.ts",
    "home-hero-section-reserve.spec.ts",
    "home-search-picker-200-percent-text.spec.ts",
    "matches-toolbar-fit.spec.ts",
