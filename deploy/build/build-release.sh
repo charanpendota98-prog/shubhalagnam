@@ -353,6 +353,15 @@ if ! PREV_BACK=$(resolve_prev_back); then
   exit 1
 fi
 [ -f "$PREV_BACK/run-api.env" ] || die "the release $PREV_BACK has no run-api.env to carry over"
+# WHICH DIRECTORY, AND HOW IT WAS CHOSEN, IS PART OF THE RECORD. A release built against the wrong
+# previous environment is invisible from outside: it builds, it starts, it serves, and it serves the
+# wrong configuration. Nothing in a green build or a healthy process would say so, so the one place
+# it can be made visible is here, in the line that names the directory and the rule that named it.
+if [ -n "${PREV_BACK_DIR:-}" ]; then
+  say "previous release: $PREV_BACK (named explicitly by PREV_BACK_DIR)"
+else
+  say "previous release: $PREV_BACK (read from pm2's online backend app, not from a directory sort)"
+fi
 # 6b-1. THE BACKEND PORT IS A PROPERTY OF THE ECO, NOT OF THIS SCRIPT.
 # This line used to read `BACK_PORT=${BACK_PORT:-8027}`. The backends here run on 8036 and 8038,
 # so an unset variable wrote a launcher for 8027: the backend booted, logged "Application startup
@@ -409,7 +418,7 @@ if ! assert_app_user_can_read "$BACK_DIR.new" "$PM2_USER"; then
   die "$guard_reason Nothing was moved into place."
 fi
 say "app-user guard: $PM2_USER can read run-api.env (owner $(stat -c '%U:%G' "$BACK_DIR.new/run-api.env"), mode $(stat -c '%a' "$BACK_DIR.new/run-api.env")) and execute run-api.sh"
-say "launcher written for $S8 on port $BACK_PORT (port and env carried over from $(basename "$PREV_BACK"))"
+say "launcher written for $S8 on port $BACK_PORT (port and env carried over from $PREV_BACK)"
 
 # 7. swap the trees into place, keeping the previous ones until the flip is done
 rm -rf "$FRONT_DIR.prev" "$BACK_DIR.prev"
