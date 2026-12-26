@@ -32,27 +32,17 @@ os.environ["WA_ENABLED"] = "false"
 os.environ["PAYMENTS_LIVE"] = "false"
 os.environ["PAYMENT_AUTO_APPROVE"] = "false"
 os.environ["TSAP_AUTH_MODE"] = "enforce"
-# THE FIXTURE MUST NOT DEPEND ON THE FACE DETECTOR, and until now it did.
-#
-# /api/register runs check_photo_face(), which starts a 5-second subprocess that imports
-# OpenCV and scores the photo against a committed model. On a box where that cannot run -
-# no OpenCV in the interpreter, the model unreadable, or a loaded machine missing the
-# deadline - the route answers 503 FACE_CHECK_UNAVAILABLE. This file's own
-# assertEqual(200) then dies before a member exists, and all ten tests fail on that one
-# line: ten failures reading like ten product defects, from a photo check this file is not
-# about. Measured on 2026-12-26 by moving the model file aside: 10 failed, every one
-# "503 != 200 ... FACE_CHECK_UNAVAILABLE", and 10 passed with it back.
-#
-# The repo already has the switch for this, and it fails closed: sandbox_gates refuses the
-# bypass unless it is asked for AND a sandbox marker is set, and refuses both whenever a
-# production marker is present (APP_ENV/NODE_ENV/MANA_VIVAHA_ENV, or a SITE_URL pointing at
-# the live host), and production_gates refuses to boot a production process carrying the
-# pair. So this file declares itself a sandbox, as it already declares WA_ENABLED=false and
-# PAYMENTS_LIVE=false, and the photo takes the same path a member's photo takes apart from
-# the detector this file has no opinion about.
-os.environ["MANA_VIVAHA_SANDBOX"] = "1"
-os.environ["MANA_VIVAHA_SANDBOX_FACE_BYPASS"] = "1"
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+# The fixture must not depend on the face detector: /api/register runs check_photo_face()
+# in a subprocess, and where that cannot run the route answers 503 FACE_CHECK_UNAVAILABLE
+# before a member exists, so all ten tests here fail on the fixture's own assertEqual(200).
+# Nothing in this file is about photo eligibility, so the process declares itself a test
+# sandbox. The declaration fails closed and cannot apply in production; the details, and
+# the measurements, are in backend/testutil_sandbox.py.
+from testutil_sandbox import sandbox_face_bypass  # noqa: E402
+
+sandbox_face_bypass()
 
 from test_storage import isolate_test_stores  # noqa: E402
 
