@@ -15,7 +15,8 @@
   "login-typed-value-survives-capabilities.spec.ts",
   "login-credential-fields.spec.ts",
   "register-prehydration-values.spec.ts",
-  "register-summary-links.spec.ts"
+  "register-summary-links.spec.ts",
+  "register-draft-row-fits.spec.ts"
  ],
  "file_seconds": {
   "a11y.spec.ts": 16.3,
@@ -240,7 +241,8 @@
   "login-typed-value-survives-capabilities.spec.ts": 9.7,
   "login-credential-fields.spec.ts": 9.7,
   "register-prehydration-values.spec.ts": 1.0,
-  "register-summary-links.spec.ts": 45.0
+  "register-summary-links.spec.ts": 45.0,
+  "register-draft-row-fits.spec.ts": 12.0
  },
  "declared_seconds": {
   "1": 521.5,
@@ -248,7 +250,7 @@
   "3": 521.4,
   "4": 521.4,
   "5": 521.4,
-  "6": 521.3,
+  "6": 533.3,
   "7": 521.3,
   "8": 540.7
  },
@@ -423,6 +425,7 @@
    "profile-editor-read.spec.ts",
    "proposal-factual-wording.spec.ts",
    "referral-pro-acceptance.spec.ts",
+   "register-draft-row-fits.spec.ts",
    "registration-email-confirmation.spec.ts",
    "registration-result-portability.spec.ts",
    "remarriage-filters.spec.ts",
@@ -493,5 +496,8 @@
    "whatsapp-claims.spec.ts"
   ]
  },
- "total_seconds": 4256.4
+ "total_seconds": 4256.4,
+ "estimate_notes": {
+  "register-draft-row-fits.spec.ts": "12.0s is an ESTIMATE: two tests, three widths each, no run has timed it yet. Replace it at the next run that times every file."
+ }
 }
