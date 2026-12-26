@@ -6,7 +6,7 @@ import fs from 'node:fs';
 // Fictional signed-in editor only. Every API is intercepted; no real token or writes.
 async function setup(page:Page,lang:string,religion=''){
  const writes:string[]=[];
-photo_url:'',religion};
+ const profile={tsap_id:'SYN-EDITOR',full_name:'Synthetic Editor',gender:'Bride',dob:'1998-01-01',height:`5'4"`,marital_status:'Pelli Kaledu',caste:'Kapu',education:'B.Tech / B.E.',job:'Engineer',state:'TS',district:'Hyderabad',photo_url:'',religion};
  await page.addInitScript(language=>{localStorage.setItem('tsap_lang',language);localStorage.setItem('tsap_id','SYN-EDITOR')},lang);
  await page.route('**/api/**',async route=>{
   const path=new URL(route.request().url()).pathname;if(path==='/api/auth/verify')return route.fulfill({json:{valid:true,tsap_id:'SYN-EDITOR'}});
