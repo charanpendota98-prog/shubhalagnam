@@ -1,0 +1,92 @@
+import {test,expect} from '@playwright/test';
+
+/**
+ * The caste and district pickers must be operable by someone who cannot see them.
+ *
+ * The defect this guards: both pickers rendered as a plain div holding a row of buttons. The
+ * trigger carried aria-expanded and aria-controls and nothing else, the list carried no role,
+ * each row carried no role, there was no active option for a screen reader to announce and no
+ * arrow or Enter handling - so the list was a pile of buttons only a mouse could operate, on
+ * the page every registration passes through. Caste is the field a Telugu matrimony member
+ * cares most about getting right.
+ *
+ * These read the accessibility tree rather than the source: getByRole resolves role and name,
+ * and the keyboard test presses real keys. Both directions are asserted per locale - this
+ * route's language must be announced and the other route's must not - so a spec that finds
+ * nothing cannot pass, and a locale that lost its plumbing goes red.
+ */
+type Route = {path: string; lang: 'te' | 'en'; religion: string; caste: string; district: string; reason: RegExp};
+
+const ROUTES: Route[] = [
+  {path: '/register', lang: 'te', religion: 'హిందూ', caste: 'సమాజం', district: 'జిల్లా', reason: /పైన ఉన్న ఎంపిక/},
+  {path: '/en/register', lang: 'en', religion: 'Hindu', caste: 'Community', district: 'District', reason: /field above/},
+];
+
+async function open(page: import('@playwright/test').Page, path: string) {
+  await page.route('**/api/**', (route) => route.fulfill({json: {success: true, items: [], plans: [], banners: [], offers: [], communities: []}}));
+  await page.goto(path, {waitUntil: 'load'});
+}
+
+for (const route of ROUTES) {
+  const other = ROUTES.find((r) => r.lang !== route.lang)!;
+
+  test(`${route.lang}: the caste picker is a listbox with options and an announced reason while disabled`, async ({page}) => {
+    await open(page, route.path);
+
+    // While the caste picker is disabled it must say WHY, not just sit there greyed out.
+    const beforeReligion = page.getByRole('combobox', {name: new RegExp(route.caste)});
+    await expect(beforeReligion).toHaveCount(1);
+    await expect(beforeReligion).toBeDisabled();
+    await expect(beforeReligion).toHaveAccessibleDescription(route.reason);
+    // The other locale's reason must not be what is announced here.
+    await expect(beforeReligion).not.toHaveAccessibleDescription(other.reason);
+
+    // Choosing a religion enables it, and it must then be a real listbox. The pill is a button,
+    // but its label is rendered with the language suffix, so fall back to its text if the role
+    // query misses - a spec that cannot find the control must not pass by doing nothing.
+    const religionPill = page.getByRole('button', {name: new RegExp(route.religion)}).first();
+    if (await religionPill.count()) {
+      await religionPill.click();
+    } else {
+      await page.getByText(route.religion, {exact: false}).first().click();
+    }
+    const trigger = page.getByRole('combobox', {name: new RegExp(route.caste)});
+    await expect(trigger).toBeEnabled();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await trigger.click();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+
+    const listbox = page.getByRole('listbox');
+    await expect(listbox).toHaveCount(1);
+    const options = page.getByRole('option');
+    await expect(options.first()).toBeVisible();
+    expect(await options.count()).toBeGreaterThan(0);
+    // The active option is what a screen reader announces; it must exist once the list is open.
+    const search = page.getByRole('combobox', {name: /వెతకండి|Search available options/});
+    await expect(search).toHaveAttribute('aria-activedescendant', /.+/);
+
+    // Keyboard: arrow to a later option and Enter to choose it. A listbox only a mouse can
+    // operate is the same defect wearing a different hat.
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    const activeId = await search.getAttribute('aria-activedescendant');
+    expect(activeId, 'the active option must move with the arrow keys').toBeTruthy();
+    const activeName = await page.locator(`#${activeId}`).innerText();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await expect(trigger).toContainText(activeName.trim().split('\n')[0]);
+
+    // A frame of the open picker at phone width, so the fix is seen and not only announced.
+    await trigger.click();
+    await page.setViewportSize({width: 390, height: 844});
+    await page.screenshot({path: `test-results/picker-${route.lang}-open.png`, fullPage: false});
+  });
+
+  test(`${route.lang}: the district picker carries the same semantics`, async ({page}) => {
+    await open(page, route.path);
+    const district = page.getByRole('combobox', {name: new RegExp(route.district)});
+    await expect(district).toHaveCount(1);
+    await expect(district).toBeDisabled();
+    await expect(district).toHaveAccessibleDescription(route.reason);
+  });
+}

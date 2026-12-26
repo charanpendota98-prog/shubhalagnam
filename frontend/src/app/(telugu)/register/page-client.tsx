@@ -488,9 +488,14 @@ function SearchSelect({
   const [q, setQ] = useState("");
   const fieldId = useId();
   const optionsId = `${fieldId}-options`;
+  const reasonId = `${fieldId}-why`;
   const errorId = `${fieldId}-error`;
   const boxRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  // The active option is what a screen reader announces while the list is open, and what Enter
+  // selects. Without it the list is a pile of buttons only a mouse can operate.
+  const [active, setActive] = useState(0);
 
   useEffect(() => {
     const onDoc = (e: PointerEvent) => {
@@ -503,6 +508,19 @@ function SearchSelect({
   useEffect(() => {
     if (disabled) setOpen(false);
   }, [disabled]);
+
+  useEffect(() => {
+    setActive((current) => Math.min(current, Math.max(0, list.length - 1)));
+  }, [list.length]);
+
+  const activeOptionId = list.length ? `${optionsId}-opt-${active}` : undefined;
+
+  const choose = (option: string) => {
+    onChange(option);
+    setOpen(false);
+    setQ("");
+    triggerRef.current?.focus();
+  };
 
   const list = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -524,10 +542,12 @@ function SearchSelect({
         id={fieldId}
         type="button"
         aria-labelledby={`${fieldId}-label ${fieldId}-value`}
+        role="combobox"
+        aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={optionsId}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
+        aria-describedby={disabled ? reasonId : error ? errorId : undefined}
         aria-disabled={disabled || undefined}
         disabled={disabled}
         onClick={() => setOpen(!open)}
@@ -541,25 +561,53 @@ function SearchSelect({
         <span className="text-slate-400 text-[10px]">▼</span>
       </button>
       {error && <p id={errorId} className="text-[11px] font-bold text-rose-700">{error}</p>}
+      {disabled && (
+        <span id={reasonId} className="sr-only">
+          {registrationCopy("ముందుగా పైన ఉన్న ఎంపికను ఎంచుకోండి, తర్వాత ఇది అందుబాటులోకి వస్తుంది.", "Choose the field above first; this list becomes available after that.") as string}
+        </span>
+      )}
 
       {open && (
-        <div
-          id={optionsId}
-          className="absolute top-full left-0 right-0 z-50 mt-1 bg-white border border-slate-200 rounded-2xl shadow-xl p-2 max-h-60 overflow-y-auto space-y-1"
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              event.preventDefault();
-              setOpen(false);
-              triggerRef.current?.focus();
-            }
-          }}
-        >
+        <div className="absolute top-full left-0 right-0 z-50 mt-1 bg-white border border-slate-200 rounded-2xl shadow-xl p-2 max-h-60 overflow-y-auto space-y-1">
           <input
+            ref={searchRef}
             name="option-search"
             autoFocus
             type="search"
+            role="combobox"
+            aria-expanded
+            aria-controls={optionsId}
+            aria-activedescendant={activeOptionId}
+            aria-autocomplete="list"
             value={q}
             onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.preventDefault();
+                setOpen(false);
+                triggerRef.current?.focus();
+                return;
+              }
+              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                event.preventDefault();
+                if (!list.length) return;
+                setActive((current) => {
+                  const next = event.key === "ArrowDown" ? current + 1 : current - 1;
+                  return (next + list.length) % list.length;
+                });
+                return;
+              }
+              if (event.key === "Home" || event.key === "End") {
+                event.preventDefault();
+                if (!list.length) return;
+                setActive(event.key === "Home" ? 0 : list.length - 1);
+                return;
+              }
+              if (event.key === "Enter") {
+                event.preventDefault();
+                if (list[active]) choose(list[active]);
+              }
+            }}
             aria-label={lang === "te" ? "అందుబాటులో ఉన్న ఎంపికలను వెతకండి" : "Search available options"}
             placeholder={registrationCopy("వెతకండి / Type to filter…") as string}
             className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-maroon mb-1"
@@ -567,23 +615,26 @@ function SearchSelect({
           {list.length === 0 ? (
             <div className="p-3 text-center text-xs text-slate-400">{registrationCopy("ఎలాంటి ఫలితాలు లేవు")}</div>
           ) : (
-            list.map((o) => (
+            <div role="listbox" id={optionsId} aria-label={registrationCopy(label, "Options") as string} className="space-y-1">
+            {list.map((o, index) => (
               <button
                 key={o}
+                id={`${optionsId}-opt-${index}`}
                 type="button"
-                onClick={() => {
-                  onChange(o);
-                  setOpen(false);
-                  setQ("");
-                }}
+                role="option"
+                aria-selected={value === o}
+                tabIndex={-1}
+                onMouseEnter={() => setActive(index)}
+                onClick={() => choose(o)}
                 className={`w-full text-left px-3 py-2 rounded-lg text-xs transition flex items-center justify-between ${
-                  value === o ? "bg-maroon-soft text-maroon font-bold" : "hover:bg-slate-50 text-slate-700"
+                  value === o ? "bg-maroon-soft text-maroon font-bold" : index === active ? "bg-slate-100 text-slate-900" : "hover:bg-slate-50 text-slate-700"
                 }`}
               >
                 <span>{lang === "te" && teMap && teMap[o] ? `${teMap[o]} (${o})` : o}</span>
                 {value === o && <span className="text-maroon"><Check aria-hidden="true" className="h-4 w-4" /></span>}
               </button>
-            ))
+            ))}
+            </div>
           )}
         </div>
       )}
