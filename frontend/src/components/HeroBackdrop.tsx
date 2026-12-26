@@ -29,6 +29,9 @@ export default function HeroBackdrop({
   const root = useRef<HTMLDivElement | null>(null);
   // Chosen after mount, so exactly one clip is ever requested and only when motion is allowed.
   const [clip, setClip] = useState<string | null>(null);
+  // The still the video paints before its first frame. Same file the <picture> above already
+  // chose, so the video never introduces a second image.
+  const [clipPoster, setClipPoster] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
@@ -55,7 +58,15 @@ export default function HeroBackdrop({
     // competed with that poster for the same bandwidth. Measured on a 400 kbps / 400 ms throttle:
     // requesting at mount put LCP 452 ms later than requesting after load, on the same page and
     // the same poster. Nothing is lost by waiting - the poster is what the visitor sees either way.
-    const start = () => setClip(chosen);
+    const start = () => {
+      setClip(chosen);
+      // The poster must be the file the <picture> actually chose, not the scene default:
+      // with a srcset the chosen file is the 780-wide candidate on a phone, and pointing the
+      // video at the 900-wide file fetches a second image late and paints it as a new, large
+      // element - which is how the video wins LCP at 6 to 9 seconds.
+      const still = root.current?.querySelector('img.hero-bd__media') as HTMLImageElement | null;
+      setClipPoster(still?.currentSrc || (phone ? posterPhone : poster));
+    };
     if (document.readyState === "complete") start();
     else {
       window.addEventListener("load", start, { once: true });
@@ -111,13 +122,24 @@ export default function HeroBackdrop({
     <div className="hero-bd" ref={root} aria-hidden="true">
       <picture>
         <source media="(max-width: 767px)" srcSet={posterPhone} />
-        <img className="hero-bd__media" src={poster} alt="" />
+        {/* fetchPriority matches the preload link in the page head, so the two agree and a later
+            refactor cannot silently undo one half of it. */}
+        <img className="hero-bd__media" src={poster} alt="" fetchPriority="high" />
       </picture>
       {clip ? (
+        /* The poster matters: without it the video paints its first frame as a new, large paint
+           when it mounts after load, and on a slow link that paint can land after the still and
+           become the LCP element. Measured at 390x844 on 1.6 Mbps: 1 of 6 baseline runs took LCP
+           on home-cinema-tall.mp4 at 7,352 ms against a still already painted at 4,748 ms; with
+           this poster set, 6 of 6 runs kept LCP on the still, worst 4,616 ms. preload="none" was
+           measured in the same session and declined - autoplay fetches the clip regardless
+           (readyState 4 in every run of both arms), so it neither stops the bytes competing nor
+           moves the metric. */
         <video
           className="hero-bd__clip"
           data-ready={playing ? "1" : "0"}
           src={clip}
+          poster={clipPoster ?? undefined}
           autoPlay
           muted
           loop

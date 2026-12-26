@@ -4,6 +4,7 @@ import "@/components/wedding-tools-workspace.css";
 
 
 import { apiDisplayMessage, readApiJson } from "@/lib/api";
+import { biodataProfileFields } from "./biodata-map.mjs";
 /**
  * 🎴 MANA VIVAHA — FREE TELUGU MARRIAGE BIODATA HD JPG STUDIO
  * ====================================================================
@@ -78,6 +79,8 @@ const createEmptyBiodata = () => ({
   motherOccupation: "",
   siblings: "",
   nativePlace: "",
+  houseName: "",
+  diet: "",
   properties: "",
   familyValues: "",
   // Contact
@@ -87,6 +90,85 @@ const createEmptyBiodata = () => ({
   address: "",
   photoUrl: "",
 });
+
+/**
+ * The one marker this document uses for a field that exists and is empty.
+ *
+ * Decided 2026-12-25 from an export of both traditions on main 37571b60, not from
+ * reading the code. That export marks an empty field three ways, not four: an em
+ * dash through the community and horoscope grid and the profile-ID badge, a hyphen
+ * on siblings, native place, property and address, and nothing at all beside
+ * Community / sub-community.
+ *
+ * There is NO lone period in this document. An earlier reading of the 21:26 export
+ * put one on native place and address; the export refuted it, the value there is a
+ * hyphen, and a hyphen and a period are hard to tell apart at the size a 2.5x JPG
+ * is read on a phone. That is why the period is not listed above and why it should
+ * not be re-opened: the document never had one.
+ *
+ * An em dash wins because it is what the document's largest block already used, and
+ * because it is what an Indian printed form uses for "no value". A hyphen reads as a
+ * minus or as a bullet continuation, and on a line like Property / land it can be
+ * taken for a value. A blank cell reads as a field the export forgot - and the blank
+ * one was the first cell of the six-cell horoscope grid, the position the eye lands
+ * on first. The same field printed a bare hyphen alone under its heading on the
+ * Other-tradition branch, which nobody had exported before that day, so the worst
+ * two instances of this defect were the ones nobody had looked at.
+ *
+ * What a reader sees is a rhythm failure as much as a character one: five em dashes
+ * in a tidy grid, then hyphens in the same cadence in the very next section, so the
+ * marker changes character partway down the page.
+ *
+ * WHICH FIELDS ARE MARKED. A FIXED slot is one the document promises: a label the
+ * template prints whether or not there is a value (the horoscope grid, the family
+ * rows, the contact rows, the profile-ID badge), or the member's name, which has no
+ * label but is the document's subject and cannot be left blank without the page
+ * reading as a broken export. An empty fixed slot prints the marker, because a blank
+ * beside a printed label is indistinguishable from a dropped value.
+ *
+ * WHICH ARE NOT. An OPTIONAL slot exists only because there is content: the quick
+ * chips under the name, the company / work-location line, the salary, the photo. It
+ * is omitted when empty. Marking those would invent fields the document does not
+ * promise, and a page of em dashes is noise rather than a deliberate document.
+ *
+ * THE NAME IS THE ONE CASE THAT NEEDS BOTH RULES. It is a fixed slot, so it prints
+ * the marker and is not special-cased to render nothing - a hole where the subject
+ * goes, with nothing to explain it, is worse than a mark. What keeps an empty one out
+ * of a finished document is the export gate below, not the render: the JPG and the
+ * WhatsApp summary both require a name, the preview does not. So the marker stays the
+ * rule and the gate is what makes its one awkward instance unreachable.
+ */
+const EMPTY_FIELD = "—";
+
+/** A fixed slot's value, or the marker when it is empty. */
+const fixedField = (value: unknown): string => String(value ?? "").trim() || EMPTY_FIELD;
+
+/** "A (B)", "A", "(B)" - no dangling brackets, no doubled space. */
+const pairText = (first: unknown, second: unknown): string => {
+  const a = String(first ?? "").trim();
+  const b = String(second ?? "").trim();
+  if (a && b) return `${a} (${b})`;
+  if (a) return a;
+  return b ? `(${b})` : "";
+};
+
+/** A fixed slot holding two values, or the marker when both are empty. */
+const fixedPair = (first: unknown, second: unknown): string => pairText(first, second) || EMPTY_FIELD;
+
+/**
+ * The download's file name, built from the name rather than from the gate.
+ *
+ * A name that is empty, or only spaces, produced "_ManaVivaha_Biodata.jpg" - a leading
+ * underscore that travels with the file into whatever the family forwards. Trim,
+ * collapse whitespace, drop the characters a file name cannot carry, and fall back to
+ * the plain product name when nothing is left. The gate refuses an empty name before
+ * this runs, and this stays correct anyway: a gate and a file-name builder are two
+ * places, and one of them will drift.
+ */
+const exportFileName = (fullName: string): string => {
+  const base = String(fullName ?? "").trim().replace(/\s+/g, "_").replace(/[\\/:*?"<>|]+/g, "");
+  return base ? `${base}_ManaVivaha_Biodata.jpg` : "ManaVivaha_Biodata.jpg";
+};
 
 const RELIGION_HEADERS: Record<Religion, LanguageCopy> = {
   Hindu: {
@@ -186,6 +268,7 @@ export default function BiodataPage() {
   // A download that succeeds silently looks identical to a button that did nothing.
   const [downloadDone, setDownloadDone] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [nameError, setNameError] = useState("");
   const [qrData, setQrData] = useState<{ profileId: string; dataUrl: string } | null>(null);
   const qrDataUrl = qrData?.profileId === documentProfileId ? qrData.dataUrl : "";
 
@@ -193,6 +276,7 @@ export default function BiodataPage() {
   const previewHostRef = useRef<HTMLDivElement>(null);
   const [previewFit, setPreviewFit] = useState({ scale: 1, height: 0 });
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
   const queryAutofillHandled = useRef(false);
 
   // Form Data
@@ -234,7 +318,7 @@ export default function BiodataPage() {
     return te ? text : apiDisplayMessage({ message_en: text }, false, fallback);
   };
   const displayBiodataField = (value: unknown) => biodataField(value, te ? "" : "Not available in English");
-  const joinedBiodataFields = (...values: string[]) => values.map(value => value.trim()).filter(Boolean).join(" · ") || "-";
+  const joinedBiodataFields = (...values: string[]) => values.map(value => value.trim()).filter(Boolean).join(" · ");
   const biodataMaritalStatus = (() => {
     const normalized = data.maritalStatus.trim().toLowerCase();
     if (te) return data.maritalStatus;
@@ -313,27 +397,14 @@ export default function BiodataPage() {
       setDocumentProfileId(cleanId);
 
       // Each successful import starts a new document, never a blend of people.
+      // The field list lives in biodata-map.mjs so it can be tested without a browser:
+      // this block used to name nineteen fields and silently drop the rest, which is
+      // why father, mother, siblings and the member's own native place printed empty.
       setData({
         ...createEmptyBiodata(),
-        fullName: p.full_name || "",
-        gender: p.gender || "Bride",
+        ...biodataProfileFields(p, p.state ? stateFullName(p.state, te) : ""),
         maritalStatus: mStatus,
         isSecondMarriage: isRemarriage,
-        dob: p.dob || "",
-        height: p.height || "",
-        caste: p.caste || "",
-        subCaste: p.sub_caste || "",
-        gothram: p.gothram || "",
-        star: p.star || "",
-        rasi: p.rasi || "",
-        education: p.education || "",
-        educationDetail: p.education_detail || "",
-        job: p.job || "",
-        company: p.company || "",
-        salary: p.salary || "",
-        workLocation: p.work_location || [p.district, p.state ? stateFullName(p.state, te) : ""].filter(Boolean).join(", "),
-        nativePlace: [p.district, p.state ? stateFullName(p.state, te) : ""].filter(Boolean).join(", "),
-        photoUrl: p.photo_url || "",
       });
       setLookupMessage({ ok: true, text: pRel
         ? (te ? "ప్రొఫైల్ వివరాలు నింపబడ్డాయి. మతం ఎంపికను ఒకసారి చూసుకోండి." : "Profile details loaded. Review the religion choice.")
@@ -374,8 +445,36 @@ export default function BiodataPage() {
     return () => clearTimeout(timer);
   }, [downloadDone]);
 
+  /**
+   * A name is required by the two artefacts that leave the browser - the JPG and the
+   * WhatsApp summary - and by nothing else. The preview stays open without one, so a
+   * family can see the layout before typing; only what goes to another family is
+   * gated. That split is why this is not just a bossy form.
+   *
+   * It is also why the JPG and the share text can no longer describe an empty name two
+   * different ways - the JPG printing the document's marker where the name goes, the
+   * share text dropping the line. Both are unreachable with no name, so they agree by
+   * construction rather than by two conditionals being kept in step.
+   *
+   * The attribute `required` is on the input as well, and it is not the guard: there is
+   * no form submit to run it, and a client can bypass anything. This is the guard.
+   */
+  const requireName = () => {
+    if (data.fullName.trim()) return true;
+    setNameError(te
+      ? "JPG డౌన్‌లోడ్ లేదా WhatsApp షేర్ చేయడానికి పూర్తి పేరు ఇవ్వండి."
+      : "Add the full name to download the JPG or share it on WhatsApp.");
+    setIsEditing(true);
+    window.setTimeout(() => {
+      nameInputRef.current?.scrollIntoView({ block: "center" });
+      nameInputRef.current?.focus();
+    }, 0);
+    return false;
+  };
+
   const downloadHDJpg = async () => {
     if (!canvasRef.current || !religion || loading) return;
+    if (!requireName()) return;
     setDownloading(true);
     try {
       const dataUrl = await toJpeg(canvasRef.current, {
@@ -388,7 +487,7 @@ export default function BiodataPage() {
         style: { margin: "0", transform: "none" },
       });
       const link = document.createElement("a");
-      link.download = `${data.fullName.replace(/\s+/g, "_")}_ManaVivaha_Biodata.jpg`;
+      link.download = exportFileName(data.fullName);
       link.href = dataUrl;
       link.click();
       setDownloadDone(true);
@@ -403,6 +502,7 @@ export default function BiodataPage() {
   // other English-mode fields are hidden when an English value is unavailable.
   const shareOnWhatsApp = () => {
     if (!religion || loading) return;
+    if (!requireName()) return;
     const brand = te ? "మన వివాహ (Mana Vivaha)" : "Mana Vivaha (మన వివాహ)";
     const field = (value: unknown) => biodataField(value, te ? "" : "Not available in English");
     const headerPrefix = `👑 *${brand} — ${biodataTitle}*\n${headerText}`;
@@ -622,15 +722,64 @@ export default function BiodataPage() {
             <h2 className="text-base font-black text-maroon border-b border-slate-100 pb-2">
               <FileText aria-hidden="true" className="mr-1 inline-block h-3.5 w-3.5 align-text-bottom" /> {te ? "బయోడేటా వివరాలను ఎడిట్ చేయండి" : "Edit biodata details"}
             </h2>
+            {/* This panel edits the document in front of you and saves nothing. It used
+                to look like a form, so a member could type twenty fields, print, and
+                lose every one. It now says what it is and points at the page that
+                does save, with a link per field that is still empty. */}
+            <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-xs space-y-1.5">
+              <p className="font-bold text-amber-900">
+                {te
+                  ? "ఇక్కడ మార్చినవి ఈ డాక్యుమెంట్‌కు మాత్రమే — సేవ్ అవ్వవు. శాశ్వతంగా ఉండాలంటే మీ ఖాతా పేజీలో నింపండి."
+                  : "Changes here are for this document only and are not saved. To keep them, fill them on your account page."}
+              </p>
+              {(() => {
+                const links = [
+                  { key: "full_name", dataKey: "fullName", te: "పూర్తి పేరు", en: "Full name" },
+                  { key: "dob", dataKey: "dob", te: "పుట్టిన తేదీ", en: "Date of birth" },
+                  { key: "height", dataKey: "height", te: "ఎత్తు", en: "Height" },
+                  { key: "education", dataKey: "education", te: "విద్య", en: "Education" },
+                  { key: "job", dataKey: "job", te: "ఉద్యోగం", en: "Occupation" },
+                  { key: "salary", dataKey: "salary", te: "వార్షిక ఆదాయం", en: "Annual income" },
+                  { key: "gothram", dataKey: "gothram", te: "గోత్రం", en: "Gothram" },
+                  { key: "star", dataKey: "star", te: "నక్షత్రం", en: "Nakshatram" },
+                  { key: "rasi", dataKey: "rasi", te: "రాశి", en: "Rasi" },
+                  { key: "native_place", dataKey: "nativePlace", te: "సొంత ఊరు", en: "Native place" },
+                  { key: "properties", dataKey: "properties", te: "స్థిరాస్తులు / భూములు", en: "Property / land" },
+                  { key: "address", dataKey: "address", te: "చిరునామా", en: "Address" },
+                ].filter((link) => !String((data as Record<string, unknown>)[link.dataKey] || "").trim());
+                if (!links.length) return null;
+                return <p className="text-amber-900">
+                  <span className="font-bold">{te ? "ఇంకా ఖాళీగా ఉన్నవి: " : "Still empty: "}</span>
+                  {links.map((link, index) => (
+                    <span key={link.key}>
+                      {index ? " · " : ""}
+                      <a className="underline font-bold text-maroon" href={`/me#me-${link.key}`}>{te ? link.te : link.en}</a>
+                    </span>
+                  ))}
+                </p>;
+              })()}
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs">
               <div>
                 <label className="font-bold text-slate-700 block mb-1">{te ? "పూర్తి పేరు" : "Full name"}</label>
                 <input aria-label={te ? "పూర్తి పేరు" : "Full name"}
+                  ref={nameInputRef}
                   type="text"
+                  required
+                  aria-invalid={nameError ? true : undefined}
+                  aria-describedby={nameError ? "biodata-name-error" : undefined}
                   value={data.fullName}
-                  onChange={(e) => setData({ ...data, fullName: e.target.value })}
-                  className="w-full p-2 border rounded-xl"
+                  onChange={(e) => {
+                    setData({ ...data, fullName: e.target.value });
+                    if (nameError && e.target.value.trim()) setNameError("");
+                  }}
+                  className={`w-full p-2 border rounded-xl${nameError ? " border-red-500" : ""}`}
                 />
+                {nameError && (
+                  <p id="biodata-name-error" role="alert" className="mt-1 text-[11px] font-bold text-red-700">
+                    {nameError}
+                  </p>
+                )}
               </div>
               <div>
                 <label className="font-bold text-slate-700 block mb-1">{te ? "పుట్టిన తేదీ" : "Date of birth"}</label>
@@ -909,21 +1058,27 @@ export default function BiodataPage() {
               {/* Name & Quick Badges */}
               <div className="min-w-0 flex-1 space-y-2">
                 <div className="flex items-start justify-between gap-3">
-                  <h2 className={`min-w-0 flex-1 text-2xl font-black ${selectedTheme.accent} tracking-tight whitespace-normal [overflow-wrap:anywhere]`}>{data.fullName}</h2>
+                  <h2 className={`min-w-0 flex-1 text-2xl font-black ${selectedTheme.accent} tracking-tight whitespace-normal [overflow-wrap:anywhere]`}>{fixedField(data.fullName)}</h2>
                   <span className="shrink-0 font-mono text-xs font-black bg-amber-50 text-maroon border border-gold/40 px-3 py-1 rounded-xl shadow-xs">
-                    ID: {documentProfileId || "—"}
+                    ID: {fixedField(documentProfileId)}
                   </span>
                 </div>
 
                 <div className="flex flex-wrap gap-2 pt-1">
                   {(religion === "Muslim" || religion === "Christian" || displayBiodataField(data.caste) || displayBiodataField(data.subCaste)) && <span className={`px-3 py-1 rounded-full text-xs font-bold ${selectedTheme.pill}`}>
-                    {religion === "Muslim" ? "Muslim" : religion === "Christian" ? "Christian" : `${displayBiodataField(data.caste)} ${displayBiodataField(data.subCaste) ? `(${displayBiodataField(data.subCaste)})` : ""}`}
+                    {religion === "Muslim" ? "Muslim" : religion === "Christian" ? "Christian" : `${pairText(displayBiodataField(data.caste), displayBiodataField(data.subCaste))}`}
                   </span>}
                   {(data.dob || displayBiodataField(data.height)) && <span className={`px-3 py-1 rounded-full text-xs font-bold ${selectedTheme.pill}`}>
                     <CalendarDays aria-hidden="true" className="mr-1 inline-block h-3 w-3" /> {joinedBiodataFields(data.dob, displayBiodataField(data.height))}
                   </span>}
-                  {displayBiodataField(data.education) && <span className={`px-3 py-1 rounded-full text-xs font-bold ${selectedTheme.pill}`}>
-                    <GraduationCap aria-hidden="true" className="mr-1 inline-block h-3 w-3" /> {displayBiodataField(data.education)}
+                  {biodataMaritalStatus && <span className={`px-3 py-1 rounded-full text-xs font-bold ${selectedTheme.pill}`}>
+                    {te ? "వైవాహిక స్థితి" : "Marital status"}: {biodataMaritalStatus}
+                  </span>}
+                  {(displayBiodataField(data.education) || displayBiodataField(data.educationDetail)) && <span className={`px-3 py-1 rounded-full text-xs font-bold ${selectedTheme.pill}`}>
+                    <GraduationCap aria-hidden="true" className="mr-1 inline-block h-3 w-3" /> {joinedBiodataFields(displayBiodataField(data.education), displayBiodataField(data.educationDetail))}
+                  </span>}
+                  {displayBiodataField(data.diet) && <span className={`px-3 py-1 rounded-full text-xs font-bold ${selectedTheme.pill}`}>
+                    {te ? "ఆహార అలవాటు" : "Diet"}: {displayBiodataField(data.diet)}
                   </span>}
                   {displayBiodataField(data.job) && <span className={`px-3 py-1 rounded-full text-xs font-bold ${selectedTheme.pill}`}>
                     <BriefcaseBusiness aria-hidden="true" className="mr-1 inline-block h-3 w-3" /> {displayBiodataField(data.job)}
@@ -947,15 +1102,15 @@ export default function BiodataPage() {
                   <div className="grid grid-cols-3 gap-y-2 gap-x-4 text-xs bg-emerald-50/50 p-3 rounded-2xl border border-emerald-200">
                     <div>
                       <span className="text-slate-500 font-medium block">{te ? "ఫిర్కా / శాఖ" : "Sect / maslak"}</span>
-                      <span className="font-bold text-slate-900">{displayBiodataField(data.islamicSect) || "—"}</span>
+                      <span className="font-bold text-slate-900">{fixedField(displayBiodataField(data.islamicSect))}</span>
                     </div>
                     <div>
                       <span className="text-slate-500 font-medium block">{te ? "జమాత్ / శాఖ" : "Jamath"}</span>
-                      <span className="font-bold text-slate-900">{displayBiodataField(data.islamicJamath) || "—"}</span>
+                      <span className="font-bold text-slate-900">{fixedField(displayBiodataField(data.islamicJamath))}</span>
                     </div>
                     <div>
                       <span className="text-slate-500 font-medium block">{te ? "నమాజ్ / దీన్ స్టేటస్" : "Prayer / faith practice"}</span>
-                      <span className="font-bold text-emerald-800">{displayBiodataField(data.namazStatus) || "—"}</span>
+                      <span className="font-bold text-emerald-800">{fixedField(displayBiodataField(data.namazStatus))}</span>
                     </div>
                   </div>
                 </>
@@ -967,15 +1122,15 @@ export default function BiodataPage() {
                   <div className="grid grid-cols-3 gap-y-2 gap-x-4 text-xs bg-indigo-50/50 p-3 rounded-2xl border border-indigo-200">
                     <div>
                       <span className="text-slate-500 font-medium block">{te ? "తెగ / డినామినేషన్" : "Denomination"}</span>
-                      <span className="font-bold text-slate-900">{displayBiodataField(data.christianDenomination) || "—"}</span>
+                      <span className="font-bold text-slate-900">{fixedField(displayBiodataField(data.christianDenomination))}</span>
                     </div>
                     <div>
                       <span className="text-slate-500 font-medium block">{te ? "చర్చి పేరు / ప్లేస్" : "Church / parish"}</span>
-                      <span className="font-bold text-slate-900">{displayBiodataField(data.churchName) || "—"}</span>
+                      <span className="font-bold text-slate-900">{fixedField(displayBiodataField(data.churchName))}</span>
                     </div>
                     <div>
                       <span className="text-slate-500 font-medium block">{te ? "బాప్టిజం స్టేటస్" : "Baptism status"}</span>
-                      <span className="font-bold text-indigo-900">{displayBiodataField(data.baptismStatus) || "—"}</span>
+                      <span className="font-bold text-indigo-900">{fixedField(displayBiodataField(data.baptismStatus))}</span>
                     </div>
                   </div>
                 </>
@@ -990,34 +1145,34 @@ export default function BiodataPage() {
                   <div className="grid grid-cols-3 gap-y-2 gap-x-4 text-xs bg-amber-50/40 p-3 rounded-2xl border border-gold/30">
                     <div>
                       <span className="text-slate-500 font-medium block">{te ? "కులం / ఉపకులం" : "Community / sub-community"}</span>
-                      <span className="font-bold text-slate-900">{displayBiodataField(data.caste)} {displayBiodataField(data.subCaste) ? `(${displayBiodataField(data.subCaste)})` : ""}</span>
+                      <span className="font-bold text-slate-900">{fixedPair(displayBiodataField(data.caste), displayBiodataField(data.subCaste))}</span>
                     </div>
                     <div>
                       <span className="text-slate-500 font-medium block">{te ? "గోత్రం" : "Gothram"}</span>
-                      <span className="font-bold text-slate-900">{displayBiodataField(data.gothram) || "—"}</span>
+                      <span className="font-bold text-slate-900">{fixedField(displayBiodataField(data.gothram))}</span>
                     </div>
                     <div>
                       <span className="text-slate-500 font-medium block">{te ? "నక్షత్రం" : "Nakshatra"}</span>
-                      <span className="font-bold text-maroon">{displayBiodataField(data.star) || "—"}</span>
+                      <span className="font-bold text-maroon">{fixedField(displayBiodataField(data.star))}</span>
                     </div>
                     <div>
                       <span className="text-slate-500 font-medium block">{te ? "రాశి" : "Moon sign"}</span>
-                      <span className="font-bold text-slate-900">{displayBiodataField(data.rasi) || "—"}</span>
+                      <span className="font-bold text-slate-900">{fixedField(displayBiodataField(data.rasi))}</span>
                     </div>
                     <div>
                       <span className="text-slate-500 font-medium block">{te ? "లగ్నం" : "Ascendant"}</span>
-                      <span className="font-bold text-slate-900">{displayBiodataField(data.lagnam) || "—"}</span>
+                      <span className="font-bold text-slate-900">{fixedField(displayBiodataField(data.lagnam))}</span>
                     </div>
                     <div>
                       <span className="text-slate-500 font-medium block">{te ? "కుజ దోషం (owner-entered reference)" : "Manglik status (owner-entered reference)"}</span>
-                      <span className="font-bold text-emerald-800">{displayBiodataField(data.dosham) || "—"}</span>
+                      <span className="font-bold text-emerald-800">{fixedField(displayBiodataField(data.dosham))}</span>
                     </div>
                   </div>
                 </>
               ) : religion === "Other" ? (
                 <div className="text-xs">
                   <h3 className={`font-bold ${selectedTheme.accent}`}>{te ? "సమాజం" : "Community"}</h3>
-                  <p>{joinedBiodataFields(displayBiodataField(data.caste), displayBiodataField(data.subCaste))}</p>
+                  <p>{fixedPair(displayBiodataField(data.caste), displayBiodataField(data.subCaste))}</p>
                 </div>
               ) : null}
             </div>
@@ -1030,23 +1185,27 @@ export default function BiodataPage() {
               <div className="grid grid-cols-2 gap-y-2.5 gap-x-6 text-xs">
                 <div className="flex justify-between border-b border-slate-100 pb-1">
                   <span className="text-slate-500 font-medium">{te ? "తండ్రి పేరు / ఉద్యోగం" : "Father's name / occupation"}</span>
-                  <span className="font-bold text-slate-900">{joinedBiodataFields(data.fatherName, displayBiodataField(data.fatherOccupation))}</span>
+                  <span className="font-bold text-slate-900">{fixedField(joinedBiodataFields(data.fatherName, displayBiodataField(data.fatherOccupation)))}</span>
                 </div>
                 <div className="flex justify-between border-b border-slate-100 pb-1">
                   <span className="text-slate-500 font-medium">{te ? "తల్లి పేరు / ఉద్యోగం" : "Mother's name / occupation"}</span>
-                  <span className="font-bold text-slate-900">{joinedBiodataFields(data.motherName, displayBiodataField(data.motherOccupation))}</span>
+                  <span className="font-bold text-slate-900">{fixedField(joinedBiodataFields(data.motherName, displayBiodataField(data.motherOccupation)))}</span>
                 </div>
                 <div className="flex justify-between border-b border-slate-100 pb-1">
                   <span className="text-slate-500 font-medium">{te ? "తోబుట్టువులు" : "Siblings"}</span>
-                  <span className="font-bold text-slate-900">{displayBiodataField(data.siblings) || "-"}</span>
+                  <span className="font-bold text-slate-900">{fixedField(displayBiodataField(data.siblings))}</span>
                 </div>
                 <div className="flex justify-between border-b border-slate-100 pb-1">
+                  <span className="text-slate-500 font-medium">{te ? "ఇంటిపేరు" : "House / family name"}</span>
+                  <span className="font-bold text-slate-900">{displayBiodataField(data.houseName) || "-"}</span>
+                </div>
+                <div>
                   <span className="text-slate-500 font-medium">{te ? "సొంత ఊరు" : "Native place"}</span>
-                  <span className="font-bold text-slate-900">{displayBiodataField(data.nativePlace) || "-"}</span>
+                  <span className="font-bold text-slate-900">{fixedField(displayBiodataField(data.nativePlace))}</span>
                 </div>
                 <div className="flex justify-between border-b border-slate-100 pb-1 col-span-2">
                   <span className="text-slate-500 font-medium">{te ? "స్థిరాస్తులు / భూములు" : "Property / land"}</span>
-                  <span className="font-bold text-slate-900">{displayBiodataField(data.properties) || "-"}</span>
+                  <span className="font-bold text-slate-900">{fixedField(displayBiodataField(data.properties))}</span>
                 </div>
               </div>
             </div>
@@ -1059,11 +1218,11 @@ export default function BiodataPage() {
               <div className="grid grid-cols-2 gap-y-2 gap-x-6 text-xs bg-slate-50 p-3 rounded-2xl border border-slate-200">
                 <div>
                   <span className="text-slate-500 font-medium block">{te ? "సంప్రదించవలసిన వ్యక్తి" : "Contact person"}</span>
-                  <span className="font-bold text-slate-900">{joinedBiodataFields(data.contactPerson, data.phone)}</span>
+                  <span className="font-bold text-slate-900">{fixedField(joinedBiodataFields(data.contactPerson, data.phone))}</span>
                 </div>
                 <div>
                   <span className="text-slate-500 font-medium block">{te ? "చిరునామా" : "Address"}</span>
-                  <span className="font-bold text-slate-900">{displayBiodataField(data.address) || "-"}</span>
+                  <span className="font-bold text-slate-900">{fixedField(displayBiodataField(data.address))}</span>
                 </div>
               </div>
             </div>

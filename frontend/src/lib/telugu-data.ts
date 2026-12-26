@@ -908,13 +908,13 @@ export const MUSLIM_COMMUNITIES_DETAILED: CasteInfo[] = [
     glossTe: "తెలుగు మాట్లాడే పత్తి దూదేకుల వర్గం; నూర్‌బాషా, లద్దాఫ్, పింజారి అని కూడా అంటారు."
   },
   { en: "Labbai", te: "లబ్బాయి", display: "లబ్బాయి (Labbai)", subcastes: ["Labbai (Any)", "Labbi"] , gloss: "Tamil-origin Muslim trading families settled in Andhra and Telangana.", glossTe: "ఆంధ్ర, తెలంగాణలో స్థిరపడిన తమిళ మూలాల వర్తక కుటుంబాలు." },
-  { en: "Mughal", te: "మొఘల్", display: "మొఘల్ (Mughal)", subcastes: ["Mughal (Any)", "Moghal"] , gloss: "Families who claim Mughal descent.", glossTe: "మొఘల్ వంశానికి చెందినమని చెప్పుకునే కుటుంబాలు." },
+  { en: "Mughal", te: "మొఘల్", display: "మొఘల్ (Mughal)", subcastes: ["Mughal (Any)"] , gloss: "Families who claim Mughal descent.", glossTe: "మొఘల్ వంశానికి చెందినమని చెప్పుకునే కుటుంబాలు." },
   { en: "Other Muslim", te: "ఇతర ముస్లిం", display: "ఇతర ముస్లిం (Other Muslim)", subcastes: [] },
-  { en: "Pathan", te: "పఠాన్", display: "పఠాన్ (Pathan)", subcastes: ["Pathan (Any)", "Khan"] , gloss: "Families who claim Pashtun descent; also called Khan.", glossTe: "పఠాన్ (పష్తూన్) వంశీయుల కుటుంబాలు; ఖాన్ అని కూడా అంటారు." },
+  { en: "Pathan", te: "పఠాన్", display: "పఠాన్ (Pathan)", subcastes: ["Pathan (Any)"] , gloss: "Families who claim Pashtun descent; also called Khan.", glossTe: "పఠాన్ (పష్తూన్) వంశీయుల కుటుంబాలు; ఖాన్ అని కూడా అంటారు." },
   { en: "Qureshi", te: "ఖురేషి", display: "ఖురేషి (Qureshi)", subcastes: ["Qureshi (Any)", "Khasab"] , gloss: "Butcher families; also called Khasab.", glossTe: "కసాయి వృత్తి కుటుంబాలు; ఖసబ్ అని కూడా అంటారు." },
-  { en: "Sheikh", te: "షేక్", display: "షేక్ (Sheikh)", subcastes: ["Sheikh (Any)", "Shaik"] , gloss: "The broadest Muslim community label in Telangana, used by many local convert and trader families.", glossTe: "తెలంగాణలో అత్యధిక మంది ఉపయోగించే ముస్లిం సమాజ పేరు." },
+  { en: "Sheikh", te: "షేక్", display: "షేక్ (Sheikh)", subcastes: ["Sheikh (Any)"] , gloss: "The broadest Muslim community label in Telangana, used by many local convert and trader families.", glossTe: "తెలంగాణలో అత్యధిక మంది ఉపయోగించే ముస్లిం సమాజ పేరు." },
   { en: "Siddi", te: "సిద్ధి", display: "సిద్ధి (Siddi)", subcastes: ["Siddi (Any)", "Yaba", "Habshi"] , gloss: "African-descent families; also called Habshi or Yaba.", glossTe: "ఆఫ్రికా మూలాల కుటుంబాలు; హబ్షి, యాబ అని కూడా అంటారు." },
-  { en: "Syed", te: "సయ్యద్", display: "సయ్యద్ (Syed)", subcastes: ["Syed (Any)", "Sayyad"] , gloss: "Families who claim descent from the Prophet; the strictest marriage line among Telugu Muslims.", glossTe: "ప్రవక్త వంశీయులమని చెప్పుకునే కుటుంబాలు; వివాహంలో కఠినమైన సరిహద్దు." },
+  { en: "Syed", te: "సయ్యద్", display: "సయ్యద్ (Syed)", subcastes: ["Syed (Any)"] , gloss: "Families who claim descent from the Prophet; the strictest marriage line among Telugu Muslims.", glossTe: "ప్రవక్త వంశీయులమని చెప్పుకునే కుటుంబాలు; వివాహంలో కఠినమైన సరిహద్దు." },
 ].map((community) => ({
   ...community,
   subcastes: sortUniqueOptions(community.subcastes),
@@ -923,17 +923,34 @@ export const MUSLIM_COMMUNITIES_DETAILED: CasteInfo[] = [
 // =========================================================================
 // ✝️ TELUGU CHRISTIAN COMMUNITIES (క్రైస్తవ సమాజాలు)
 // =========================================================================
-// Caste background is the community (the equivalent of Reddy or Kamma), and the
-// denomination is a separate question answered by CHRISTIAN_DENOMINATIONS. Both
-// are real: Telugu Christian matrimony sites list "Christian, Mala" and
-// "Christian, Madiga" (gtcmatrimony.com, matchfinder.in) while the big Telugu
-// sites list CSI, Lutheran and Pentecost instead (telugumatrimony.com). Flattening
-// the two into one list would ask a member to choose between a community and a
-// church, so the directory and registration keep them apart.
+// Caste background is the community, and the denomination is a separate question
+// answered by CHRISTIAN_DENOMINATIONS. Flattening the two into one list would ask
+// a member to choose between a community and a church, so they stay apart.
+//
+// KAMMA IS NOT OFFERED HERE, AND THE OTHER FOUR ARE. Converted Christian, Mala,
+// Madiga and Reddy are each attested as a label Telugu Christian families state:
+// Kiranmai Marriage Links names Converted Christian in its own Andhra/Telangana
+// title, Mala and Madiga are reported as Dalit Christian backgrounds (Indian
+// Express; Moche on Dalit Christians in South India), and Matchfinder carries
+// member profiles titled "Christian Reddy / Reddy Christian" from Kurnool,
+// Hyderabad and Kadapa - a member stating it rather than a service asserting it.
+// Kamma has no such evidence: the only Kamma profiles on that site are on the
+// general side, which means Hindu Kamma, and the single claim that pastors are
+// Kamma converts describes pastors rather than a label a family states. A
+// directory that says who a community contains is a public statement about that
+// community, so Kamma waits for a source.
+//
+// The field stays required: seven options remain, four of them named backgrounds
+// (Converted Christian, Madiga, Mala, Reddy) and three generic (no preference,
+// other Christian, the member's own words), so withdrawing one narrows the list
+// without locking anyone out. The backend keeps
+// Kamma accepted for a profile that already holds it (CHRISTIAN_LEGACY_GROUPS),
+// and CASTE_TELUGU below still carries its Telugu spelling so a stored value
+// renders. The store held no Christian profile at all on 24 December 2026, 22:15;
+// re-count at merge time rather than trusting this note.
 export const CHRISTIAN_COMMUNITIES_DETAILED: CasteInfo[] = [
   { en: "Caste No Bar", te: "కుల పట్టింపు లేదు", display: "కుల పట్టింపు లేదు (Caste No Bar)", subcastes: [] },
   { en: "Converted Christian", te: "మతం మారిన క్రైస్తవులు", display: "మతం మారిన క్రైస్తవులు (Converted Christian)", subcastes: [] , gloss: "Families who do not claim a caste background.", glossTe: "కుల నేపథ్యం చెప్పుకోని క్రైస్తవ కుటుంబాలు." },
-  { en: "Kamma", te: "కమ్మ", display: "కమ్మ (Kamma)", subcastes: [] , gloss: "Kamma families who converted; mainly in the Guntur area.", glossTe: "మతం మారిన కమ్మ కుటుంబాలు; ఎక్కువగా గుంటూరు ప్రాంతంలో." },
   { en: "Madiga", te: "మాదిగ", display: "మాదిగ (Madiga)", subcastes: [] , gloss: "Dalit community; Christian Madigas are BC-C, not SC.", glossTe: "దళిత సమాజం; క్రైస్తవ మాదిగలు BC-C, SC కాదు." },
   { en: "Mala", te: "మాల", display: "మాల (Mala)", subcastes: [] , gloss: "Dalit community; most Telugu Protestant converts came from here, and Christian Malas are BC-C.", glossTe: "దళిత సమాజం; తెలుగు ప్రొటెస్టంట్ మతమార్పిడిలో ఎక్కువ మంది ఇక్కడి నుంచే; క్రైస్తవ మాలలు BC-C." },
   { en: "Other Christian", te: "ఇతర క్రైస్తవ", display: "ఇతర క్రైస్తవ (Other Christian)", subcastes: [] },
@@ -943,6 +960,49 @@ export const CHRISTIAN_COMMUNITIES_DETAILED: CasteInfo[] = [
   subcastes: sortUniqueOptions(community.subcastes),
 })).sort((a, b) => a.en.localeCompare(b.en, "en", { sensitivity: "base" }));
 /** Denominations Telugu Christian families name as their own. */
+/* What the denomination field prints in Telugu, per value the register offers.
+ *
+ * Sourced 25 December 2026 from published Telugu usage, not from a speaker: Telugu
+ * Wikipedia (తెలుగు క్రైస్తవులు and the denomination articles), Telugu press (ABP Desam,
+ * TV9 Telugu, Andhra Jyothy, Praja Vani, Namitha News) and the church bodies' own Telugu
+ * names. The rule for each is the one this file already uses: the everyday form a Telugu
+ * Christian reads, never a transliteration of the English spelling.
+ *
+ * Four of the twelve are not plain names and say so in DENOMINATION_NOTES:
+ * - Born Again stays in Latin on usage, not on kind: Telugu Christians say it in English,
+ *   so the Latin form is the spoken form. It is not an English word left untranslated -
+ *   docs/telugu-vocabulary.json, the decided rule, writes a common English term in Telugu
+ *   script, and applied here that would print "బార్న్ ఎగైన్", which nobody says.
+ * - Brethren is provisional: బ్రదరన్ is what the movement's own Telugu pages print and
+ *   nothing else does, so it is marked rather than settled.
+ * - Seventh-day Adventist takes the fuller form, with the spaces around Wikipedia's
+ *   hyphen closed up (spacing only, not a join). The newspaper variant is recorded.
+ * - Other denomination is a catch-all, not a denomination, and reads as one in Telugu.
+ */
+export const DENOMINATION_TELUGU: Record<string, string> = {
+  "Baptist": "బాప్టిస్ట్",
+  "Born Again": "Born Again",
+  "Brethren": "బ్రదరన్",
+  "Church of God": "చర్చ్ ఆఫ్ గాడ్",
+  "CSI": "సీఎస్ఐ",
+  "Lutheran (AELC)": "ఆంధ్ర ఎవాంజెలికల్ లూథరన్ చర్చి",
+  "Methodist": "మెథడిస్ట్",
+  "Other denomination": "ఇతర చర్చి",
+  "Pentecostal": "పెంటెకోస్టల్",
+  "Roman Catholic": "రోమన్ కాథలిక్",
+  "Salvation Army": "సాల్వేషన్ ఆర్మీ",
+  "Seventh-day Adventist": "సెవెన్త్ డే అడ్వెంటిస్ట్ చర్చి",
+};
+
+/* The note beside a name, never inside it. Same rule as CASTE_NAMES.provisional_notes:
+   an annotation inside a Telugu value is one spread away from rendering to a member. */
+export const DENOMINATION_NOTES: Record<string, string> = {
+  "Born Again": "Telugu Christians say it in English, so the Latin form is the spoken form; the vocabulary rule would otherwise write it బార్న్ ఎగైన్",
+  "Brethren": "provisional: only the movement's own Telugu pages print బ్రదరన్; no encyclopedia or newspaper does",
+  "Seventh-day Adventist": "Telugu Wikipedia prints సెవెన్త్ - డే అడ్వెంటిస్ట్ చర్చి; the spaces around the hyphen are closed up here. Praja Vani, 7 Dec 2026, prints the shorter సెవెంత్ డే చర్చి",
+  "Other denomination": "a catch-all, not a denomination; ఇతర చర్చి says 'some other church'",
+};
+
 export const CHRISTIAN_DENOMINATIONS: string[] = sortUniqueOptions([
   "Baptist", "Born Again", "Brethren", "Church of God", "CSI", "Lutheran (AELC)",
   "Methodist", "Other denomination", "Pentecostal", "Roman Catholic",
@@ -973,13 +1033,25 @@ export const CASTES: string[] = sortUniqueOptions(CASTES_DETAILED.map((c) => c.e
  * as a native speaker; they are marked so "settled" and "waiting on his check" are
  * distinguishable where the names are defined, not only in a report. */
 export const CASTE_NAMES = {
+  /* The note that used to sit inside each value lives here, beside it. A Telugu value
+     holds only Telugu: an English annotation inside a value is one spread away from
+     rendering to a member as their community's name, in Telugu script, which is the
+     worst possible version of the defect this file already fixed once. */
+  "provisional_notes": {
+    "Agnikula Kshatriya": "transliteration, unconfirmed by the native check",
+    "Kshatriya": "transliteration, unconfirmed by the native check",
+    "Valmiki": "transliteration, unconfirmed by the native check",
+    "Mangali": "transliteration, unconfirmed by the native check; was నాయీ బ్రాహ్మణ, a different community",
+    "Vysya": "transliteration, unconfirmed by the native check; was ఆర్య వైశ్య, a community inside Vysya",
+    "Viswakarma": "transliteration, unconfirmed by the native check; was విశ్వబ్రాహ్మణ, a community inside Viswakarma"
+  },
   "provisional": {
-    "Agnikula Kshatriya": "అగ్నికుల క్షత్రియ - transliteration, unconfirmed by the native check",
-    "Kshatriya": "క్షత్రియ - transliteration, unconfirmed by the native check",
-    "Valmiki": "వాల్మీకి - transliteration, unconfirmed by the native check",
-    "Mangali": "మంగలి - transliteration, unconfirmed by the native check; was నాయీ బ్రాహ్మణ, a different community",
-    "Vysya": "వైశ్య - transliteration, unconfirmed by the native check; was ఆర్య వైశ్య, a community inside Vysya",
-    "Viswakarma": "విశ్వకర్మ - transliteration, unconfirmed by the native check; was విశ్వబ్రాహ్మణ, a community inside Viswakarma"
+    "Agnikula Kshatriya": "అగ్నికుల క్షత్రియ",
+    "Kshatriya": "క్షత్రియ",
+    "Valmiki": "వాల్మీకి",
+    "Mangali": "మంగలి",
+    "Vysya": "వైశ్య",
+    "Viswakarma": "విశ్వకర్మ"
   },
   "preference_labels": [
     "Intercaste"
@@ -1071,6 +1143,7 @@ export const CASTE_NAMES = {
 
 export const CASTE_TELUGU: Record<string, string> = { ...CASTE_NAMES.communities };
 export const CASTE_NAMES_PROVISIONAL: Record<string, string> = { ...CASTE_NAMES.provisional };
+export const CASTE_NAMES_PROVISIONAL_NOTES: Record<string, string> = { ...CASTE_NAMES.provisional_notes };
 
 export const CASTE_SUBCASTES: Record<string, string[]> = (() => {
   const map: Record<string, string[]> = {};
@@ -1101,7 +1174,8 @@ export const COMMUNITIES_BY_RELIGION: Record<string, string[]> = {
   Hindu: sortUniqueOptions([...CASTES, "Agnikula Kshatriya", "Dasari", "Jalari", "Jogi", "Kshatriya",
     "Mangali", "Vadabalija", "Valmiki", "Viswakarma", "Vysya", "Yadav", OTHER_COMMUNITY_OPTION]),
   Muslim: sortUniqueOptions(["Caste No Bar", "Chaush", "Dudekula", "Labbai", "Mughal", "Other Muslim", "Pathan", "Qureshi", "Sheikh", "Siddi", "Syed", OTHER_COMMUNITY_OPTION]),
-  Christian: sortUniqueOptions(["Caste No Bar", "Converted Christian", "Kamma", "Madiga", "Mala", "Other Christian", "Reddy", OTHER_COMMUNITY_OPTION]),
+  // No Kamma: see the note above CHRISTIAN_COMMUNITIES_DETAILED.
+  Christian: sortUniqueOptions(["Caste No Bar", "Converted Christian", "Madiga", "Mala", "Other Christian", "Reddy", OTHER_COMMUNITY_OPTION]),
 };
 
 const CATALOGUE_BY_RELIGION: Record<string, CasteInfo[]> = {
@@ -1181,11 +1255,16 @@ export const CHILDREN_FILTER_OPTIONS = [
   { value: "3+", en: "3 or more children", te: "3 లేదా అంతకంటే ఎక్కువ పిల్లలు" },
 ] as const;
 
-export function heightLabel(h: string): string {
+export function heightLabel(h: string, te = false): string {
   const m = /^(\d)'(\d{1,2})"?$/.exec((h || "").trim());
   if (!m) return h;
   const cm = Math.round(Number(m[1]) * 30.48 + Number(m[2]) * 2.54);
-  return `${m[1]} ft ${m[2]} in (${cm} cm)`;
+  // The unit words are the part a member reads, so a Telugu page says them in Telugu. Feet and
+  // inches are the spoken units here; centimetres are the bracketed conversion, as on the English
+  // side. The second argument defaults to false so every existing caller keeps its English text.
+  return te
+    ? `${m[1]} అడుగులు ${m[2]} అంగుళాలు (${cm} సెం.మీ)`
+    : `${m[1]} ft ${m[2]} in (${cm} cm)`;
 }
 
 export const FAMILY_TYPES = ["Nuclear", "Joint"];

@@ -119,6 +119,11 @@ STAFF_KEY = os.getenv("STAFF_KEY", "").strip()
 MEMBER_COOKIE_SESSIONS_OPT_OUT = _flag("MEMBER_COOKIE_SESSIONS") in ("0", "false", "no", "off")
 MEMBER_COOKIE_SESSIONS = PRODUCTION or not MEMBER_COOKIE_SESSIONS_OPT_OUT
 MEMBER_SESSION_COOKIE = "mv_member_session"
+# A closed account keeps the promise it was shown - "sign in and take the account
+# back" - without keeping a session. Its token carries this scope, which opens
+# nothing on its own: token_from_request refuses it everywhere, and only the two
+# closed-account endpoints read it, through closed_identity().
+CLOSED_SCOPE = "closed"
 MEMBER_CSRF_COOKIE = "mv_member_csrf"
 
 # automation key (bots / bridge / cron) — optional; set TSAP_API_KEY in prod
@@ -380,7 +385,32 @@ def token_from_request(request: Request) -> Optional[Dict[str, Any]]:
         raw = str(request.cookies.get(MEMBER_SESSION_COOKIE) or "").strip()
     if not raw:
         return None
-    return verify_token(raw)
+    ident = verify_token(raw)
+    # A closed account's credential is a key to one door, not a session. Refusing
+    # it here rather than in each handler means no route can open by forgetting to
+    # check: every caller that asks who this is gets "nobody", and the closed
+    # screen is the only thing that reads it, through closed_identity().
+    if ident and str(ident.get("scope") or "") == CLOSED_SCOPE:
+        return None
+    return ident
+
+
+def closed_identity(request: Request) -> Optional[Dict[str, Any]]:
+    """The identity behind a closed-account credential, and only that credential.
+
+    Returns None for an ordinary member token, so a live session can never be
+    mistaken for a closed one and a closed credential cannot be used to widen a
+    normal session.
+    """
+    raw = _header_token(request)
+    if not raw and MEMBER_COOKIE_SESSIONS and request is not None:
+        raw = str(request.cookies.get(MEMBER_SESSION_COOKIE) or "").strip()
+    if not raw:
+        return None
+    ident = verify_token(raw)
+    if not ident or str(ident.get("scope") or "") != CLOSED_SCOPE:
+        return None
+    return ident
 
 
 def member_cookie_is_used(request: Request) -> bool:
@@ -574,6 +604,29 @@ def client_ip(request: Request) -> str:
         return "unknown"
 
 
+def network_limit_messages(retry_after: int, subject_en: str = "requests",
+                           subject_te: str = "రిక్వెస్ట్‌లు") -> Dict[str, str]:
+    """The 429 sentence for a bucket keyed on the client ADDRESS.
+
+    One public IPv4 is shared in India: a family, an office, a hostel, and every
+    subscriber a carrier's CGNAT puts behind the same address. The reader may have
+    made one request while someone else on that address spent the budget, so the
+    sentence says the limit is shared, the same shape as the registration quota's
+    "from this network this hour", instead of telling the reader they were the one
+    going too fast. Only an address-keyed bucket may use it: viewer_rate_limit_hit()
+    is keyed on the member and is not shared, so it must not borrow this sentence.
+    """
+    seconds = int(retry_after)
+    return {
+        "message_en": (f"Too many {subject_en} from this network right now. This limit is shared by "
+                       f"everyone on the same internet connection, so someone else may have used it. "
+                       f"Try again in {seconds} seconds."),
+        "message_telugu": (f"ఈ నెట్‌వర్క్ నుంచి ఇప్పుడు {subject_te} చాలా ఎక్కువగా వెళ్తున్నాయి. "
+                           f"ఈ పరిమితి ఒకే ఇంటర్నెట్ కనెక్షన్ వాడే అందరికీ కలిపి ఉంటుంది. "
+                           f"మీరు కాకుండా మరొకరు వాడి ఉండొచ్చు. {seconds} సెకన్ల తర్వాత మళ్లీ ప్రయత్నించండి."),
+    }
+
+
 def rate_limit_hit(request: Request, extra_key: str = "") -> Optional[Dict[str, Any]]:
     """Sliding window. Limit cross అయితే dict return (caller 429 isthadu), else None."""
     if RL_DISABLED or dev_mode():
@@ -613,7 +666,7 @@ def rate_limit_hit(request: Request, extra_key: str = "") -> Optional[Dict[str, 
             ABUSE["rate_limit_by_route"][rule_key] = ABUSE["rate_limit_by_route"].get(rule_key, 0) + 1
             abuse_log("rate_limit", f"{request.method} {safe_request_path(request)}", {"ip": identity, "retry_after": retry})
             return {"limit": max_hits, "window_seconds": window, "retry_after": retry,
-                    "message_telugu": f"చాలా fast గా try చేస్తున్నారు — {retry} sec తర్వాత మళ్లీ try చెయ్యండి"}
+                    **network_limit_messages(retry)}
         bucket.append(now)
     return None
 
@@ -918,7 +971,18 @@ def require_owner(request: Request, tsap_id: str) -> None:
             "message_en": "This record belongs to another account. You are signed in, but you cannot act on it.",
             "message_te": "ఈ record వేరే ఖాతాకు చెందినది. మీరు లాగిన్ అయ్యారు, కానీ దీనిపై మీరు చర్య తీసుకోలేరు.",
         })
-    raise HTTPException(401, "🔒 మీ account కి login చెయ్యండి — ఫోన్ నంబర్ మరియు పాస్‌వర్డ్ (OTP ఉపయోగించబడదు). Token లేకపోతే ఈ data చూడలేరు.")
+    # The Telugu below is the sentence this guard already wrote; it was sitting in an unlabelled
+    # `detail`, where the client rejects it in BOTH locales - Telugu because an unlabelled field
+    # containing Latin letters is refused, English because any text containing Telugu is refused.
+    # Labelling it puts the sentence the server already wrote in front of the Telugu visitor, and
+    # gives the English visitor the same fact instead of a generic line. `en` is the key the
+    # English extractor reads inside an object (it reads `detail_en` only at the top level of a
+    # body, which an HTTPException detail is not).
+    raise HTTPException(401, {
+        "detail_te": "🔒 మీ account కి login చెయ్యండి — ఫోన్ నంబర్ మరియు పాస్‌వర్డ్ (OTP ఉపయోగించబడదు). Token లేకపోతే ఈ data చూడలేరు.",
+        "detail_en": "Sign in to your account with your phone number and password (OTP is not used). Without a token this data is not visible.",
+        "en": "Sign in to your account with your phone number and password (OTP is not used). Without a token this data is not visible.",
+    })
 
 
 def require_admin(request: Request, staff_ok: bool = False) -> str:
@@ -982,9 +1046,17 @@ def apply_security_headers(headers) -> None:
 
 
 def too_many(limit_info: Dict[str, Any]) -> JSONResponse:
+    """The one 429 body. Whatever the limiter decided travels in limit_info.
+
+    A limiter that knows why it refused adds message_en and message_telugu, and the
+    client shows the sentence in the member's language. Without message_en an English
+    member was shown the bare error code (rate_limited) as the sentence, which says
+    nothing about what happened or what to do.
+    """
     return JSONResponse(status_code=429, content={
         "success": False, "error": "rate_limited", **limit_info,
-        "help_telugu": "Anti-spam protection — కొంచెం ఆగి మళ్లీ try చెయ్యండి."},
+        "help_telugu": "స్పామ్ ఆపడానికి ఇది పెట్టాం — కొంచెం ఆగి మళ్లీ ప్రయత్నించండి.",
+        "help_en": "This is anti-spam protection. Wait a moment and try again."},
         headers={"Retry-After": str(limit_info.get("retry_after", 60))})
 
 

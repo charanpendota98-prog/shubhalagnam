@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "comment": "One entry per migration, naming the store it applies to. The flip refuses when the release carries a migration whose store has not recorded it. A migration that is additive and safe to leave unapplied says so here, with the reason, and the reason is the thing a reviewer argues with. additive_safe now does two jobs, in this order: the apply reads it as the licence to apply an unrecorded migration, and the gate reads it as the reason an unrecorded one is acceptable. Because the apply runs first, the flag can no longer be a way for a flip to pass with nothing having applied.",
+  "stores": {
+    "identity_sqlite": {
+      "ledger": "table schema_migrations(version, applied_at)",
+      "database": "${MANA_VIVAHA_STATE_DIR}/identity_phase2.sqlite3"
+    },
+    "member_store_json": {
+      "ledger": "file member_store_migrations.json beside the store, {\"applied\": [versions]}",
+      "database": "${TSAP_DB_FILE}"
+    }
+  },
+  "migrations": [
+    {
+      "file": "backend/migrations/001_phase2_identity.sql",
+      "store": "identity_sqlite",
+      "additive_safe": true,
+      "reason": "Additive by measurement, not by intent: the file's only statements are 5 CREATE TABLE IF NOT EXISTS and 3 CREATE INDEX IF NOT EXISTS, with no ALTER, no DROP, no INSERT, no UPDATE and no DELETE, checked statement by statement on 2026-12-23. Running it against a store that already has the schema is a measured no-op: 40 objects before and after, both applied_at values unchanged. It is safe to apply while the old colour is serving because it can only add objects that nothing has yet read."
+    },
+    {
+      "file": "backend/migrations/002_phase3_to_12_enterprise.sql",
+      "store": "identity_sqlite",
+      "additive_safe": true,
+      "reason": "Additive by measurement: the file's only statements are 9 CREATE TABLE IF NOT EXISTS and 8 CREATE INDEX IF NOT EXISTS, with no ALTER, no DROP, no INSERT, no UPDATE and no DELETE, checked statement by statement on 2026-12-23. Same measured no-op against an already-populated store as 001. Safe while the old colour serves for the same reason: it only adds objects."
+    },
+    {
+      "file": "backend/migrations/003_public_preview_consent.py",
+      "store": "member_store_json",
+      "additive_safe": true,
+      "reason": "up writes nothing at all, even with --apply: it prints row counts and stops. The field it describes, public_preview_consent, is absent on every record, and the running code reads it as u.get(field) is True, so absent, null, 0 and the string true all fail closed. Leaving it unapplied changes no behaviour; applying it also changes no behaviour."
+    }
+  ]
+}

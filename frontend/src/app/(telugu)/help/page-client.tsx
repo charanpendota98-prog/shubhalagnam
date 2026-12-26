@@ -2,7 +2,6 @@
 
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
-import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
 
 /**
  * /help — one place that points at the answers the site already has.
@@ -19,7 +18,7 @@ const TOPICS: { href: string; te: string; en: string; teNote: string; enNote: st
   { href: "/privacy", te: "గోప్యతా విధానం", en: "Privacy policy", teNote: "మీ వివరాలు ఎలా వాడుతాం, ఏం పబ్లిక్‌గా కనిపిస్తుంది.", enNote: "How your details are used and what stays public." },
   { href: "/channels", te: "ఛానల్ డైరెక్టరీ", en: "Channel directory", teNote: "ప్రొఫైల్ ఏ ఛానల్‌లలో పోస్ట్ అవుతుంది.", enNote: "Which channels a profile can be posted in." },
   { href: "/status", te: "సైట్ స్టేటస్", en: "Site status", teNote: "ఇప్పుడు ఏమి పని చేస్తోంది అనే లైవ్ చెక్.", enNote: "A live check of what is working right now." },
-  { href: "/contact", te: "సంప్రదింపు", en: "Contact", teNote: "ఇమెయిల్, ఫిర్యాదు మార్గం.", enNote: "Email and the complaints route." },
+  { href: "/contact", te: "సంప్రదింపు", en: "Contact", teNote: "ఫిర్యాదు మార్గం.", enNote: "The complaints route." },
 ];
 
 export default function HelpPageClient() {
@@ -59,10 +58,10 @@ export default function HelpPageClient() {
         </h2>
         <p className="mt-2">
           {te
-            ? "మీ ప్రొఫైల్ ID తో ఇమెయిల్ చెయ్యండి. ఇమెయిల్ అందిన 24 గంటల్లో స్పందిస్తాం."
-            : "Email us with your profile ID. We reply within 24 hours of your email."}{" "}
-          <Link href={`mailto:${POLICY_SUPPORT_EMAIL}`} className="break-all font-bold text-emerald-700 underline">
-            {POLICY_SUPPORT_EMAIL}
+            ? "మీ ప్రొఫైల్ ID తో ఇక్కడే ticket పెట్టండి. Ticket అందిన 24 గంటల్లో స్పందిస్తాం."
+            : "Raise a ticket with your profile ID right here. We reply within 24 hours of your ticket."}{" "}
+          <Link href="/help" className="font-bold text-emerald-700 underline">
+            {te ? "సహాయ కేంద్రం" : "Help centre"}
           </Link>
         </p>
         <p className="mt-2">

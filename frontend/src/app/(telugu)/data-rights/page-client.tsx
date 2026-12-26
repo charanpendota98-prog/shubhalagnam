@@ -2,46 +2,51 @@
 
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
-import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
+import { SUPPORT_ROUTE } from "@/lib/policy-facts";
 
 /**
  * /data-rights — what a member can ask for, and where to ask.
  *
- * Every line here points at a route that exists: the support email, /data-deletion,
+ * Every line here points at a route that exists: the Help centre ticket, /data-deletion,
  * /privacy and /contact. No individual officer is named, by the owner's standing
  * decision, and no field is left blank in place of a name.
+ *
+ * This comment used to name "the support email" as one of those routes. It was true when
+ * it was written and stopped being true when the address was removed, which is how the
+ * page kept telling members to email for a month after the mailbox was gone - a comment
+ * cannot be tested, so it has to be re-read whenever the thing it describes changes.
  */
 const RIGHTS: { te: string; en: string; teWhat: string; enWhat: string; href?: string }[] = [
   {
     te: "తెలుసుకోవడం (access)",
     en: "Know what we hold (access)",
-    teWhat: "మీ ప్రొఫైల్ ID తో ఇమెయిల్ చెయ్యండి. మీ గురించి మా దగ్గర ఉన్న వివరాల సారాంశం పంపిస్తాం.",
-    enWhat: "Email us with your profile ID and we send a summary of what we hold about you.",
+    teWhat: "మీ ప్రొఫైల్ ID తో సహాయ కేంద్రంలో ticket పెట్టండి. మీ గురించి మా దగ్గర ఉన్న వివరాల సారాంశం పంపిస్తాం.",
+    enWhat: "Raise a ticket in the Help centre with your profile ID and we send a summary of what we hold about you.",
   },
   {
     te: "సరిదిద్దడం (correction)",
     en: "Correct it",
-    teWhat: "మీ ప్రొఫైల్ లో మీరే మార్చుకోవచ్చు. లాక్ అయిన ఫీల్డ్ ఉంటే ఇమెయిల్ చెయ్యండి.",
-    enWhat: "Edit your own profile, or email us for a field you cannot change yourself.",
+    teWhat: "మీ ప్రొఫైల్ లో మీరే మార్చుకోవచ్చు. లాక్ అయిన ఫీల్డ్ ఉంటే సహాయ కేంద్రంలో ticket పెట్టండి.",
+    enWhat: "Edit your own profile, or raise a ticket in the Help centre for a field you cannot change yourself.",
   },
   {
     te: "తొలగింపు (erasure)",
     en: "Delete it (erasure)",
-    teWhat: "ఖాతా తొలగింపు ఏమి చేస్తుంది, పూర్తి erasure ఎలా అడగాలి అనేది తొలగింపు పేజీలో ఉంది.",
-    enWhat: "The deletion page explains what account deletion does and how to ask for full erasure.",
+    teWhat: "ఖాతా తొలగింపు ఏమి చేస్తుంది, మీరు స్వయంగా erasure ఎలా చేసుకోవాలి, sign in అవ్వలేకపోతే ఎలా అడగాలి — అన్నీ తొలగింపు పేజీలో ఉన్నాయి.",
+    enWhat: "The deletion page explains what account deletion does, how to erase your own account, and how to ask us if you cannot sign in.",
     href: "/data-deletion",
   },
   {
     te: "సమ్మతి ఉపసంహరణ (withdraw consent)",
     en: "Withdraw consent",
-    teWhat: "ప్రొఫైల్‌ను search నుంచి hide చెయ్యవచ్చు, ఛానల్/WhatsApp షేరింగ్ ఆపవచ్చు. మిగతా ప్రాసెసింగ్ ఆపాలంటే ఇమెయిల్ చెయ్యండి.",
-    enWhat: "Hide your profile from search and stop channel/WhatsApp sharing in your settings; email us to stop the rest.",
+    teWhat: "ప్రొఫైల్‌ను search నుంచి hide చెయ్యవచ్చు, ఛానల్/WhatsApp షేరింగ్ ఆపవచ్చు. మిగతా ప్రాసెసింగ్ ఆపాలంటే సహాయ కేంద్రంలో ticket పెట్టండి.",
+    enWhat: "Hide your profile from search and stop channel/WhatsApp sharing in your settings; raise a ticket in the Help centre to stop the rest.",
   },
   {
     te: "ఫిర్యాదు (grievance)",
     en: "Complain (grievance)",
-    teWhat: "ఇమెయిల్ చెయ్యండి. 24 గంటల్లో అందిందని చెప్పి, 7 రోజుల్లో పరిష్కరిస్తాం.",
-    enWhat: "Email us. We acknowledge within 24 hours and resolve within 7 days.",
+    teWhat: "సహాయ కేంద్రంలో ticket పెట్టండి. 24 గంటల్లో అందిందని చెప్పి, 7 రోజుల్లో పరిష్కరిస్తాం.",
+    enWhat: "Raise a ticket in the Help centre. We acknowledge within 24 hours and resolve within 7 days.",
   },
   {
     te: "నామినేషన్ (nomination)",
@@ -66,8 +71,8 @@ export default function DataRightsPageClient() {
         </h1>
         <p className="telugu mt-2 max-w-2xl text-sm text-amber-100/90">
           {te
-            ? "ఏ హక్కు కోసం ఎక్కడ అడగాలో ఇక్కడ ఉంది. ప్రతి అభ్యర్థన ఇమెయిల్ ద్వారానే వస్తుంది."
-            : "This page says where to ask for each right. Every request comes through email."}
+            ? "ఏ హక్కు కోసం ఎక్కడ అడగాలో ఇక్కడ ఉంది."
+            : "This page says where to ask for each right."}
         </p>
       </header>
 
@@ -117,14 +122,14 @@ export default function DataRightsPageClient() {
           {te ? "ఎక్కడ అడగాలి" : "Where to ask"}
         </h2>
         <p className="mt-2">
-          <Link href={`mailto:${POLICY_SUPPORT_EMAIL}`} className="break-all font-bold text-emerald-700 underline">
-            {POLICY_SUPPORT_EMAIL}
+          <Link href={SUPPORT_ROUTE} className="font-bold text-emerald-700 underline">
+            {te ? "సహాయ కేంద్రం" : "Help centre"}
           </Link>
         </p>
         <p className="mt-2">
           {te
-            ? "మీ ప్రొఫైల్ ID రాయండి. ఇమెయిల్ అందిన 24 గంటల్లో స్పందిస్తాం. ప్రత్యేక అధికారి పేరు ఇవ్వము; అన్ని అభ్యర్థనలు ఈ ఇమెయిల్ ద్వారానే వస్తాయి."
-            : "Include your profile ID. We reply within 24 hours of your email. We do not name an individual officer; every request comes through this email."}
+            ? "మీ ప్రొఫైల్ ID రాయండి. ప్రత్యేక అధికారి పేరు ఇవ్వము."
+            : "Include your profile ID. We do not name an individual officer."}
         </p>
         <p className="mt-2">
           <Link href="/contact" className="font-bold underline">{te ? "సంప్రదింపు పేజీ" : "Contact page"}</Link>

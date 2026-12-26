@@ -641,3 +641,23 @@ def boost_rank_key(user: Dict[str, Any]) -> int:
 load_stories()
 load_story_seq()
 load_push()
+
+
+def erase_member_stories(tsap_id: str) -> Dict[str, int]:
+    """Remove an erased member's success stories.
+
+    A story is something the member wrote for publication, with their own and
+    their partner's names in it. It is not a financial or safety record, so the
+    rows go rather than being blanked; nothing downstream reconciles against a
+    story id.
+    """
+    tid = str(tsap_id or "").strip().upper()
+    if not tid:
+        return {"stories": 0}
+    keep = [s for s in STORIES if not (isinstance(s, dict) and str(s.get("tsap_id") or "").upper() == tid)]
+    removed = len(STORIES) - len(keep)
+    if removed:
+        STORIES[:] = keep
+        if not save_stories():
+            raise RuntimeError("stories store could not be saved after erasure")
+    return {"stories": removed}

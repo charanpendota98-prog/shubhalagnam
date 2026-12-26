@@ -76,11 +76,42 @@ if (running.length === 0) {
 }
 
 // `--plan` prints the discovery plan and exits. Every other argument is forwarded to
-// run-playwright unchanged: CI calls `test:visual -- --list` and `--list --shard=N/M`
-// to count and shard the suite, so hijacking `--list` here would break the shard job
-// by making the suite look empty.
+// run-playwright unchanged, EXCEPT --shard=N/M, which is answered here from the manifest
+// rather than by Playwright.
+//
+// Playwright's own --shard splits by test count. That put 33m28s and more than 37m of work
+// into single shards and the step timeout killed one of them with 578 tests listed and none
+// reported, so the split is by measured duration instead (tests/visual-shards.json). The
+// manifest is the source of truth: it is built over this same discovered run set, and
+// scripts/visual-shards.test.mjs fails if a running spec is missing from it or appears
+// twice, so a new spec cannot quietly stop being run.
 if (process.argv.includes("--plan")) process.exit(0);
-const forwarded = process.argv.slice(2);
+
+let forwarded = process.argv.slice(2);
+const shardArg = forwarded.find((a) => a.startsWith("--shard="));
+if (shardArg) {
+  const [n, m] = shardArg.slice("--shard=".length).split("/").map(Number);
+  const manifest = JSON.parse(fs.readFileSync(path.join(testsDir, "visual-shards.json"), "utf8"));
+  if (!Number.isInteger(n) || !Number.isInteger(m) || m !== manifest.shards || n < 1 || n > m) {
+    console.error(
+      `::error title=Visual shard::--shard=${shardArg.slice(8)} does not match tests/visual-shards.json, which declares ${manifest.shards} shards`,
+    );
+    process.exit(1);
+  }
+  const bucket = new Set(manifest.buckets[String(n)] ?? []);
+  const selected = running.filter((f) => bucket.has(f.replace(/^tests\//, "")));
+  if (selected.length === 0) {
+    console.error(`::error title=Visual shard::shard ${n} of ${m} selected no tests, which means the split is wrong`);
+    process.exit(1);
+  }
+  console.log(`shard ${n} of ${m}: ${selected.length} of ${running.length} spec files, from tests/visual-shards.json`);
+  forwarded = forwarded.filter((a) => a !== shardArg);
+  const result = spawnSync(process.execPath, [path.join(scriptDir, "run-playwright.mjs"), ...selected, ...forwarded], {
+    stdio: "inherit",
+    cwd: frontendRoot,
+  });
+  process.exit(result.status ?? 1);
+}
 
 const result = spawnSync(process.execPath, [path.join(scriptDir, "run-playwright.mjs"), ...running, ...forwarded], {
   stdio: "inherit",

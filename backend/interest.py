@@ -409,6 +409,16 @@ def safe_user(u: Optional[Dict]) -> Dict:
     # The viewer comes from the request scope main.py binds; no viewer means withheld.
     public = profile_grants.view_public_profile(
         u.get("tsap_id"), profile_grants.current_viewer(), public, surface="safe_user")
+    # A birth key is emitted only when it has a value. Withheld and never-filled then look
+    # the same to every caller - absent - which is the only shape where comparing two
+    # members tells you nothing. Emitting them empty instead made a member who filled her
+    # details in and restricted them distinguishable from one who left them blank, by the
+    # presence of the key alone. The field names are schema, identical for every member, so
+    # nothing is lost by omitting the empty ones; every consumer reads the property and
+    # already defaults it (p.star || ""), so absent and empty are the same value to the UI.
+    for _birth_key in profile_grants.PUBLIC_BIRTH_KEYS:
+        if not public.get(_birth_key):
+            public.pop(_birth_key, None)
     # P1-9 - the payload may only advertise a photo the photo route would serve. The
     # member's per-viewer choice is the same decision on both sides: a member who
     # restricted their photo to named viewers is not shown as having an openable photo
@@ -613,6 +623,15 @@ def respond_interest(rec: Dict, owner: Dict, requester: Dict, action: str) -> Di
 def interest_to_owner_text(requester: Dict, owner: Dict, rec: Dict) -> str:
     """Owner కి message — requester profile (idi user adigina 'profile share')."""
     r = safe_user(requester)
+    # The horoscope line quotes the SENDER's star to the OWNER. Whether the owner
+    # may see it is the sender's setting, not the owner's, so it is resolved here
+    # the same way the scorer resolves it: a sender who restricted her birth
+    # details to named viewers is not quoted in a WhatsApp card either.
+    try:
+        _show_birth = profile_grants.birth_public_visible(
+            str(r.get("tsap_id") or ""), str(owner.get("tsap_id") or ""), surface="interest_card")
+    except Exception:
+        _show_birth = False
     observations = "\n".join(f"  • {x}" for x in (rec.get("observations") or [])[:3])
     verification_fact = {
         "phone": "📱 Phone OTP check recorded",
@@ -630,8 +649,11 @@ def interest_to_owner_text(requester: Dict, owner: Dict, rec: Dict) -> str:
         f"💰 {r['salary']}  |  📏 {r['height']}\n"
         f"📍 {r['district']}, {r['state']}{'  •  💼 ' + r['work_location'] if r['work_location'] else ''}\n"
         f"💍 {r['caste']}{' / ' + r['sub_caste'] if r['sub_caste'] else ''}"
-        f"{'  |  గోత్రం: ' + r['gothram'] if r['gothram'] else ''}\n"
-        f"🌟 నక్షత్రం / రాశి (సభ్యుడు నమోదు చేసినవి; verify అయిన జాతకం కాదు): {r['star'] or '—'}  |  {r['rasi'] or '—'}\n"
+        # Read with .get: a birth key is only present when it has a value, so a member who
+        # never filled hers has no key at all and a subscript raises. The line is built the
+        # same way either way - an absent value and an empty one read identically here.
+        f"{'  |  గోత్రం: ' + r.get('gothram', '') if _show_birth and r.get('gothram') else ''}\n"
+        + (f"🌟 నక్షత్రం / రాశి (సభ్యుడు నమోదు చేసినవి; verify అయిన జాతకం కాదు): {r.get('star') or '—'}  |  {r.get('rasi') or '—'}\n" if _show_birth else "")
         + (f"📝 *చూడటానికి profile వివరాలు (match verdict కాదు):*\n{observations}\n" if observations else "")
         + (f"📝 *సందేశం:* \"{rec['note']}\"\n" if rec.get("note") else "")
         + f"━━━━━━━━━━━━━━━━\n"
@@ -721,6 +743,20 @@ def interest_notify_text(requester: Dict, owner: Dict, rec: Dict) -> str:
 
 
 # ------------------------------------------------------------------ inbox views
+REMOVED_MEMBER = "Removed member"
+
+
+def _profile_erased(u: Optional[Dict]) -> bool:
+    """True when this member asked for deletion and the erasure has run.
+
+    The request row survives so the counterparty's record and the credit audit stay
+    true; the person in it does not. The row renders them as "Removed member"
+    rather than as a blank name, so the other member sees what happened to the
+    record instead of a broken one.
+    """
+    return isinstance(u, dict) and str(u.get("erasure_state") or "") == "erased"
+
+
 def _profile_deactivated(u: Optional[Dict]) -> bool:
     """A deactivated profile is hidden from the other member, not deleted from the row.
 
@@ -744,7 +780,37 @@ def _profile_deactivated(u: Optional[Dict]) -> bool:
 profile_deactivated = _profile_deactivated
 
 
-def inbox_for(user: Dict, users: List[Dict], interests: List[Dict]) -> Dict:
+def _never_connected(row: Dict) -> bool:
+    """True when this request never became a connection between the two members.
+
+    A row the other member accepted is a connection: each person holds the other's
+    number, and the row is part of a conversation already under way. Anything else
+    (pending, withdrawn, declined, expired) is a name that was only ever sitting in
+    a queue.
+    """
+    before = str(row.get("status_before_deactivation") or "").strip().lower()
+    if before:
+        return before != "accepted"
+    return str(row.get("status") or "").strip().lower() != "accepted"
+
+
+def counterpart_unavailable(row: Dict, counterpart: Optional[Dict]) -> bool:
+    """Whether this row must stop showing the other member.
+
+    A hidden profile keeps the row, so the counterparty's record and the credit
+    audit stay true, and it keeps the name and the note where the two members were
+    actually in touch. Where nobody ever answered, the row shows a neutral label
+    and the note is withdrawn: the person in it asked not to be seen, and a note
+    nobody replied to is their words, not a conversation.
+
+    Read-time projection only. The stored row keeps the name and the note, so a
+    restore puts the name back and erasure stays the only path that rewrites rows.
+    """
+    return _profile_deactivated(counterpart) and _never_connected(row)
+
+
+def inbox_for(user: Dict, users: List[Dict], interests: List[Dict],
+              member_visible_fn=None) -> Dict:
     """Received requests — contact owner accept చేసిన తర్వాత మాత్రమే కనిపిస్తుంది."""
     me = user["tsap_id"]
     recv = [i for i in interests if i["to_id"] == me]
@@ -756,16 +822,33 @@ def inbox_for(user: Dict, users: List[Dict], interests: List[Dict]) -> Dict:
         # Strip old numeric match/trust fields and generated reasons from persisted requests.
         for key in ("score", "match_score", "compatibility_score", "trust_score", "grade", "reasons"):
             item.pop(key, None)
-        item["requester"] = {} if _profile_deactivated(req_user) else safe_user(req_user)
+        member_visible = (bool(member_visible_fn(req_user)) if member_visible_fn
+                          else not _profile_deactivated(req_user))
+        item["requester"] = ({"full_name": REMOVED_MEMBER} if _profile_erased(req_user)
+                             else safe_user(req_user) if member_visible else {})
+        if _profile_erased(req_user):
+            item["from_name"] = REMOVED_MEMBER
+        elif not member_visible:
+            # Keep the request record but never reuse the name snapshot after the
+            # member is no longer eligible to be shown.
+            item["from_name"] = "Unavailable member"
+        # An erased member is shown as "Removed member", not as this neutral label:
+        # erasure is the permanent act and says so. This mask is for a hidden member
+        # who can come back.
+        item["counterpart_unavailable"] = (not member_visible and not _profile_erased(req_user))
+        if item["counterpart_unavailable"]:
+            # The note is the member's own words to someone who never answered it.
+            item["note"] = ""
+            item["note_en"] = ""
         # Only a live pending row invites an accept; a closed row must not print a
         # string that asks for an action it no longer offers.
-        if i.get("contact_shared") and not _profile_deactivated(req_user):
+        if i.get("contact_shared") and member_visible:
             item["requester_phone"] = mask_phone((req_user or {}).get("phone", ""))
-        elif i.get("status") == "pending":
+        elif i.get("status") == "pending" and member_visible:
             item["requester_phone"] = "🔒 accept చెయ్యండి"
         else:
             item["requester_phone"] = "🔒"
-        item["actions"] = ["accept", "decline"] if i.get("status") == "pending" else []
+        item["actions"] = ["accept", "decline"] if i.get("status") == "pending" and member_visible else []
         out.append(item)
     return {
         "tsap_id": me,
@@ -777,7 +860,8 @@ def inbox_for(user: Dict, users: List[Dict], interests: List[Dict]) -> Dict:
     }
 
 
-def sent_for(user: Dict, users: List[Dict], interests: List[Dict]) -> Dict:
+def sent_for(user: Dict, users: List[Dict], interests: List[Dict],
+             member_visible_fn=None) -> Dict:
     me = user["tsap_id"]
     sent = [i for i in interests if i["from_id"] == me]
     sent.sort(key=lambda x: x.get("created_at", ""), reverse=True)
@@ -789,9 +873,20 @@ def sent_for(user: Dict, users: List[Dict], interests: List[Dict]) -> Dict:
         # Factual observations on newly-created requests are neutral and explicit.
         for key in ("score", "match_score", "compatibility_score", "trust_score", "grade", "reasons"):
             item.pop(key, None)
-        item["profile"] = {} if _profile_deactivated(to_user) else safe_user(to_user)
+        member_visible = (bool(member_visible_fn(to_user)) if member_visible_fn
+                          else not _profile_deactivated(to_user))
+        item["profile"] = ({"full_name": REMOVED_MEMBER} if _profile_erased(to_user)
+                           else safe_user(to_user) if member_visible else {})
+        if _profile_erased(to_user):
+            item["to_name"] = REMOVED_MEMBER
+        elif not member_visible:
+            item["to_name"] = "Unavailable member"
+        item["counterpart_unavailable"] = (not member_visible and not _profile_erased(to_user))
+        if item["counterpart_unavailable"]:
+            item["note"] = ""
+            item["note_en"] = ""
         item["contact"] = (mask_phone((to_user or {}).get("phone", ""))
-                           if i.get("status") == "accepted" and not _profile_deactivated(to_user)
+                           if i.get("status") == "accepted" and member_visible
                            else "🔒 accept అయ్యాక")
         out.append(item)
     return {

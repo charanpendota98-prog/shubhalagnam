@@ -8,11 +8,12 @@ import { apiGet } from "@/lib/api";
 import { Duo, useDuo } from "@/lib/duo";
 import {baseLocalePath} from "@/lib/locale-path";
 import { LangToggle, useLang } from "@/lib/lang";
+import { useSupportBot } from "@/components/SupportBotProvider";
 import {
   Home, HeartHandshake, RefreshCw, Star, Megaphone, Users, Wallet, Gift,
   Sparkles, ChevronDown, ScrollText, Scale, Coffee, IdCard, MapPin,
   CalendarDays, BookOpen, Store, ShieldCheck, BadgeCheck, UserCircle2,
-  UserPlus, Landmark, ClipboardList, LogOut, Smartphone,
+  UserPlus, Landmark, ClipboardList, LogOut, Smartphone, HelpCircle,
   type LucideIcon,
 } from "lucide-react";
 
@@ -51,6 +52,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
   "/vendors": Store,
   "/safety": ShieldCheck,
   "/verify": BadgeCheck,
+  "/help": HelpCircle,
 };
 const NavIcon = ({ href, className = "w-4 h-4" }: { href: string; className?: string }) => {
   const Icon = ICON_MAP[href] || Sparkles;
@@ -125,6 +127,16 @@ export default function SiteHeader() {
   const router = useLocaleRouter();
   const { lang } = useLang();
   const te = lang === "te";
+  const support = useSupportBot();
+  // A local ref on the button, handed to the provider in an effect: the launcher's element is
+  // never read during render (react-hooks/refs), only registered so the panel can return focus
+  // to it when it closes.
+  const helpButtonRef = useRef<HTMLButtonElement | null>(null);
+  const registerLauncher = support?.setLauncher;
+  useEffect(() => {
+    registerLauncher?.(helpButtonRef.current);
+    return () => registerLauncher?.(null);
+  }, [registerLauncher]);
   const [studiosOpen, setStudiosOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -280,7 +292,10 @@ export default function SiteHeader() {
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   const groupTitle = (en: string, teL: string) => (
-    <div data-drawer-group="" className="px-4 pt-3 pb-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-gold-deep">
+    // Gold for a label this size has to clear 4.5:1 on the cream panel: gold-deep (#B8912A) measures
+    // 2.78:1 there, which is why axe flagged all three group labels. --ds-gold-text (#8A6A1F) is the
+    // palette's own text-safe gold and measures 4.76:1. The size and weight are unchanged.
+    <div data-drawer-group="" className="px-4 pt-3 pb-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[color:var(--ds-gold-text)]">
       {te ? teL : en}
     </div>
   );
@@ -462,6 +477,18 @@ export default function SiteHeader() {
               inert={!moreOpen}
               className={`absolute right-0 top-full mt-1.5 w-64 max-h-[min(75vh,36rem)] overflow-y-auto bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-gold/30 p-2 transition-all duration-200 z-50 ${moreOpen ? "visible opacity-100 translate-y-0" : "invisible pointer-events-none opacity-0 translate-y-2"}`}
             >
+              {/* The menu disclosure is hidden from 1366 up, so the same entry lives
+                  here for the widths where that menu does not exist. */}
+              <Link
+                href="/help"
+                aria-current={isActive("/help") ? "page" : undefined}
+                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition ${isActive("/help") ? "bg-maroon text-white" : "text-ink/80 hover:bg-gold/10 hover:text-maroon"}`}
+              >
+                <span className="w-5 flex items-center justify-center shrink-0">
+                  <NavIcon href="/help" className="w-4 h-4" />
+                </span>
+                <Duo en="Help" te="సహాయం" />
+              </Link>
               {NAV_DESKTOP_MORE.map((item) => (
                 <Link
                   key={item.href}
@@ -481,6 +508,24 @@ export default function SiteHeader() {
 
         {/* Right actions */}
         <div className="header-actions flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Help sits in the control row beside the language toggle: it is the one row a
+              thumb reaches without scrolling on every route. It used to sit in the page
+              flow at the end of the shell, where on a 390x844 phone its box measured
+              y = 1,373 in one run and y = 2,426 in another, so finding support meant
+              scrolling to the bottom of the page. The button renders from the first client
+              render and only a definite "off" from /api/support-bot/config hides it. */}
+          {support?.available && (
+            <button
+              type="button"
+              ref={helpButtonRef}
+              onClick={() => support.setOpen(true)}
+              aria-label={te ? "హెల్ప్ chat తెరవండి" : "Open help chat"}
+              className="header-auth-pill focus-brand inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-maroon/25 px-2 text-[13px] font-bold text-maroon hover:bg-maroon-soft transition"
+            >
+              <HelpCircle className="w-[15px] h-[15px]" strokeWidth={2.25} aria-hidden="true" />
+              <span className="hidden min-[1366px]:inline">{te ? "సహాయం" : "Help"}</span>
+            </button>
+          )}
           {/* One language control at every width: the labelled toggle. Its two
               buttons each carry the accessible name of the language they select
               and aria-pressed for the current one, which is the contract
@@ -551,6 +596,23 @@ export default function SiteHeader() {
               className="mobile-menu min-[1366px]:hidden"
             >
               <div ref={mobileMenuPanelRef} className="mobile-menu__panel bg-[#fffdf8] shadow-xl border-t border-gold/25 px-4 pt-1 pb-4 overscroll-contain menu-scroll">
+                {/* Help is the first thing in the menu, on every route. It used to be
+                    a floating pill in the bottom-right corner, which covered the
+                    contents index on /privacy at 390 (the link's own centre returned
+                    the pill from elementFromPoint) and the max-height select on the
+                    home search card at 1280. The launcher itself now sits in its slot
+                    above the footer; this entry is what keeps help reachable from
+                    anywhere without a floating layer. */}
+                <Link
+                  href="/help"
+                  aria-current={isActive("/help") ? "page" : undefined}
+                  className="mb-2 flex min-h-11 items-center gap-2.5 rounded-xl border border-maroon/25 bg-white px-3 py-2.5 text-sm font-bold text-maroon"
+                >
+                  <span className="w-6 flex items-center justify-center text-maroon/70">
+                    <NavIcon href="/help" className="w-[18px] h-[18px]" />
+                  </span>
+                  <Duo en="Help" te="సహాయం" />
+                </Link>
                 <div className={`mb-2 grid ${sessionOk ? "grid-cols-2 gap-2" : "grid-cols-1"} border-b border-gold/25 pb-3`}>
                   <Link
                     href={sessionOk ? "/me" : "/login"}

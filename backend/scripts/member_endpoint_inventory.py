@@ -36,6 +36,10 @@ MEMBER_PARAMS = {"tsap_id", "id", "member_id", "profile_id", "user_id", "owner",
 MEMBER_BODY_KEYS = ("tsap_id", "member_id", "profile_id", "user_id", "owner")
 GUARD_TOKENS = {
     "require_owner(": "require_owner",
+    # The session check that runs before the member id is looked up. It is a guard in
+    # its own right: a handler whose only check is this one still refuses a stranger,
+    # and it refuses them without revealing whether the id exists.
+    "_require_session_before_lookup(": "require_session_before_lookup",
     "require_admin(": "require_admin",
     "staff_ok=True": "staff_ok",
     "CONTROL_AUTH": "control_session",
@@ -51,8 +55,8 @@ PUBLIC_ALLOWLIST = {
     # un-guarding pass the test.
     "/api/search/{tsap_id}": "ID search is open by design; the phone stays hidden until an interest is accepted.",
     "/api/profiles/{tsap_id}/similar": "Returns other approved profiles of the same gender, like a search result.",
-    "/api/astro/chart/{tsap_id}": "Returns an 'unavailable' placeholder for an approved public profile; no chart data exists.",
-    "/api/astro/dosha/{tsap_id}": "Returns an 'unavailable' placeholder for an approved public profile; no dosha is inferred.",
+    "/api/astro/chart/{tsap_id}": "Answers a signed-in caller an 'unavailable' placeholder for an approved public profile; no chart data exists. A signed-out caller gets the one astro refusal for every id, so the status cannot say which ids are members.",
+    "/api/astro/dosha/{tsap_id}": "Answers a signed-in caller an 'unavailable' placeholder for an approved public profile; no dosha is inferred. A signed-out caller gets the one astro refusal for every id, so the status cannot say which ids are members.",
     "/api/og/profile/{tsap_id}": "Public WhatsApp/link share card for an approved profile.",
     "/api/og/profile/{tsap_id}.png": "Public share card (same handler as above).",
 }
@@ -63,11 +67,18 @@ PUBLIC_ALLOWLIST = {
 # Routes that enforce their own rule instead of calling require_owner. The live
 # probe below still has to see the stranger refused; this note only records where
 # the check lives.
+_RESTORE_GUARD = (
+    "The restore handler accepts a closed-session credential only for its matching account in the "
+    "grace window; otherwise `_lifecycle_actor` checks the owner session or authorized staff/automation."
+)
+
 INLINE_GUARDED = {
+    "/api/profile/{tsap_id}/restore": _RESTORE_GUARD,
+    "/api/user/restore-visibility": _RESTORE_GUARD,
     "/api/voice/{tsap_id}": "Voice intros are private: the handler serves the owner or an opted-in member and 404s otherwise.",
     "/api/referral/{tsap_id}/poster": "Thin alias: delegates to referral_poster, which calls require_owner on the same request. The probe confirms the stranger gets 401.",
     "/api/og/profile/{tsap_id}/card.png": "The member card renders name, community, education and star, so the handler requires a session and the same per-viewer grant the profile payload uses, and 404s everyone else, anonymous callers and unknown ids included. The public share path /api/og/profile/{tsap_id}.png answers the site card to anyone.",
-    "/api/profile/{tsap_id}/birth-details": "The owner always gets their own bundle, built from the member row before any grant logic runs; any other caller needs a live per-viewer grant, and an ungranted or blocked viewer gets the same 403 in the same bytes. Anonymous is 401 before anything else.",
+    "/api/profile/{tsap_id}/birth-details": "The owner always gets their own bundle, built from the member row before any grant logic runs; any other caller needs a live per-viewer grant, and an ungranted or blocked viewer gets the same 403 in the same bytes. Anonymous is 401 before the member is looked up, so an absent id and a real one answer the same. This note used to claim that order without it being true: anonymous on an absent id answered 404 Profile not found while an existing id answered 401, which told a stranger whether the member existed.",
     "/api/verification/{tsap_id}/badges": "A member's verification badges are their own and staff's. The handler resolves the caller before it looks the member up: anyone who is not the member and not staff gets the same 404 an unknown id gets, so the refusal cannot be used to learn that a member exists.",
 }
 

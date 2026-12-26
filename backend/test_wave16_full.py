@@ -177,16 +177,22 @@ check("D4 public serializer hides stale first-marriage child count",
 section("E–F. FRONTEND STATIC + HEIGHT MATH")
 # ═══════════════════════════════════════════════════════════════════════════
 reg_src = src_page("frontend/src/app/(telugu)/register/page.tsx")
+# Read once, above E3: the height check below asserts the Telugu labels the second
+# argument exists for, and those live in this file.
+td = src_page("frontend/src/lib/telugu-data.ts")
 check("E1 PillGroup atom", "function PillGroup" in reg_src)
 check("E2 SelectField atom", "function SelectField" in reg_src)
-check("E3 height dropdown ft/cm", "heightLabel(h)" in reg_src and "Select your height" in reg_src)
+# The register page calls heightLabel(h, te) now, so a Telugu member reads the height in
+# Telugu units. Asserting only the call shape would pass on a page that passes te and then
+# renders English, so the Telugu unit words are asserted too.
+check("E3 height dropdown ft/cm", "heightLabel(h, te)" in reg_src and "Select your height" in reg_src
+      and "అడుగులు" in td and "అంగుళాలు" in td)
 check("E4 gender-aware widow(er)", '"Widower" : "Widow"' in reg_src)
 check("E5 conditional children", "!isNeverMarriedStatus(f.marital_status)" in reg_src)
 check("E6 children validation", "Select the number of children" in reg_src
       and "!isNeverMarriedStatus(f.marital_status) && !f.children" in reg_src)
 check("E7 religion dropdown", "Select religion" in reg_src and "<option" in reg_src)
 check("E8 physical pills", "Physically challenged" in reg_src and "దివ్యాంగులు" in reg_src)
-td = src_page("frontend/src/lib/telugu-data.ts")
 check("E9 canonical statuses", '"Awaiting Divorce"' in td and '"Widower"' in td and "CHILDREN_OPTIONS" in td)
 # The matches page is a server page plus a client component now, and the 👶 emoji in the
 # card became the Baby icon in the emoji-to-icon sweep. Same filter, same card, new home.
@@ -197,12 +203,18 @@ check("E10 matches children filter+card", 'setF("children"' in mp
 pv = src_page("frontend/src/app/(telugu)/search/[id]/ProfileView.tsx")
 check("E11 profile children row", '"Children", displayChildren, Baby' in pv and '"పిల్లలు"' in pv and "aria-hidden" in pv
       and "!isNeverMarriedStatus(profile.marital_status)" in pv)
-m = re.search(r"export function heightLabel\(h: string\): string \{(.*?)\n\}", td, re.S)
-node_src = "function heightLabel(h){" + m.group(1).replace(": string", "") + "\n}" if m else ""
+# The signature gained a second argument when the labels became bilingual, and the old
+# pattern then matched nothing: node ran an empty program, out was empty, and F1 and F2
+# failed on an empty string rather than on a wrong answer. The pattern accepts the optional
+# argument, and F0 makes "the extraction found nothing" a failure of its own.
+m = re.search(r"export function heightLabel\(h: string(?:, te = false)?\): string \{(.*?)\n\}", td, re.S)
+check("F0 heightLabel is extractable from telugu-data.ts", m is not None,
+      "the extraction found no heightLabel body, so F1 and F2 would have measured an empty program")
+node_src = "function heightLabel(h, te = false){" + m.group(1).replace(": string", "") + "\n}" if m else ""
 out = ""
 if m:
     try:
-        r = subprocess.run(["node", "-e", node_src + "\nconsole.log(heightLabel(\"5'6\\\"\"));console.log(heightLabel(\"4'8\\\"\"));"],
+        r = subprocess.run(["node", "-e", node_src + "\nconsole.log(heightLabel(\"5'6\\\"\", false));console.log(heightLabel(\"4'8\\\"\", false));"],
                            capture_output=True, text=True, timeout=15)
         out = (r.stdout or "").strip()
     except Exception as e:

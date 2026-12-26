@@ -18,6 +18,8 @@ os.environ['REFERRAL_POSTER_DIR'] = os.path.join(ROOT, 'referral-posters')
 import main as M
 import auth_policy as A
 import production_gates as G
+import erasure
+import erasure_ledger
 from fastapi.testclient import TestClient
 C = TestClient(M.app)
 
@@ -30,11 +32,69 @@ class SupportedAuthTests(unittest.TestCase):
         Path(self.path).write_text(json.dumps(payload))
         return G.validate_core_database(self.path)
 
-    def test_manifest_matches_actual_40_module_paths(self):
+    def test_manifest_matches_actual_module_paths(self):
+        # 43 since the erasure escalation log joined the audit log beside the ledger: the
+        # count is asserted against the manifest, not hard-coded against a number the product
+        # outgrew. The guard is what caught the audit log being added to main.py's list and
+        # not to configured_paths - see the two variable cases below.
         actual = {label: (os.path.realpath(v), d) for label,v,d in M._production_storage_paths()}
         resolved = {label: (os.path.realpath(v), d) for label,v,d in G.configured_paths(os.environ)}
-        self.assertEqual(len(actual), 40)
+        self.assertEqual(len(actual), 43)
         self.assertEqual(actual, resolved)
+
+    def _assert_erasure_store_parity(self):
+        # Both files of the erasure store, against the module functions that actually
+        # write them. A default-only comparison proves the default agrees with itself.
+        resolved = {label: (os.path.realpath(v), d) for label, v, d in G.configured_paths(os.environ)}
+        for label, expected in (('erasure ledger', erasure_ledger.ledger_path()),
+                                ('erasure audit log', erasure.audit_log_path())):
+            self.assertIn(label, resolved)
+            self.assertEqual(resolved[label], (os.path.realpath(expected), False), label)
+
+    def test_erasure_store_parity_when_the_log_file_points_outside_the_release(self):
+        # The variable that actually moves the audit log, set to a path outside both the
+        # state directory and the release tree. The ledger is untouched by it.
+        outside = os.path.join(ROOT, 'outside-release', 'audit.jsonl')
+        release = os.path.dirname(os.path.realpath(M.__file__))
+        self.assertFalse(os.path.realpath(outside).startswith(release + os.sep))
+        with patch.dict(os.environ, {'MANA_VIVAHA_ERASURE_LOG_FILE': outside}):
+            self._assert_erasure_store_parity()
+            self.assertEqual(os.path.realpath(erasure.audit_log_path()), os.path.realpath(outside))
+
+    def test_erasure_store_parity_when_only_the_state_dir_is_set(self):
+        # No log-file and no ledger-dir variable: both files fall back to the ledger
+        # directory under the state root, and the manifest has to fall back the same way
+        # rather than to the release tree.
+        env = {k: v for k, v in os.environ.items()
+               if k not in ('MANA_VIVAHA_ERASURE_LOG_FILE', 'MANA_VIVAHA_ERASURE_LEDGER_DIR')}
+        env['MANA_VIVAHA_STATE_DIR'] = os.path.join(ROOT, 'state-only')
+        with patch.dict(os.environ, env, clear=True):
+            self._assert_erasure_store_parity()
+            root = os.path.realpath(env['MANA_VIVAHA_STATE_DIR']) + os.sep
+            self.assertTrue(os.path.realpath(erasure.audit_log_path()).startswith(root))
+            self.assertTrue(os.path.realpath(erasure_ledger.ledger_path()).startswith(root))
+
+    def test_erasure_store_parity_when_the_ledger_dir_is_set(self):
+        # ledger_dir() returns this variable as the directory itself, not as a parent to
+        # append 'erasure' to. An entry that appends it anyway agrees in every other
+        # environment and disagrees here, which is why this case exists.
+        env = {k: v for k, v in os.environ.items() if k != 'MANA_VIVAHA_ERASURE_LOG_FILE'}
+        env['MANA_VIVAHA_ERASURE_LEDGER_DIR'] = os.path.join(ROOT, 'ledger-dir')
+        with patch.dict(os.environ, env, clear=True):
+            self._assert_erasure_store_parity()
+            self.assertEqual(os.path.realpath(erasure.audit_log_path()),
+                             os.path.realpath(os.path.join(ROOT, 'ledger-dir', 'audit.jsonl')))
+
+    def test_erasure_store_parity_when_only_the_app_state_dir_is_set(self):
+        # The third variable in the chain, with no state dir: the store still resolves
+        # under the app state directory rather than the code directory.
+        env = {k: v for k, v in os.environ.items()
+               if k not in ('MANA_VIVAHA_ERASURE_LOG_FILE', 'MANA_VIVAHA_ERASURE_LEDGER_DIR', 'MANA_VIVAHA_STATE_DIR')}
+        env['MANA_VIVAHA_APP_STATE_DIR'] = os.path.join(ROOT, 'app-state-only')
+        with patch.dict(os.environ, env, clear=True):
+            self._assert_erasure_store_parity()
+            root = os.path.realpath(env['MANA_VIVAHA_APP_STATE_DIR']) + os.sep
+            self.assertTrue(os.path.realpath(erasure_ledger.ledger_path()).startswith(root))
 
     def test_shared_authority(self):
         tree = ast.parse(Path(M.__file__).read_text())
@@ -114,7 +174,7 @@ class SupportedAuthTests(unittest.TestCase):
         self.assertEqual(response.status_code,200)
         self.assertFalse(data['phone_otp']);self.assertFalse(data['email_recovery_configured']);self.assertFalse(data['passkeys_configured'])
         self.assertEqual(data['login_identifier'],'phone')
-        self.assertEqual(set(data),{'password_login','login_identifier','phone_otp','email_recovery_configured','passkeys_configured','email_optional_at_registration'})
+        self.assertEqual(set(data),{'password_login','login_identifier','phone_otp','email_recovery_configured','passkeys_configured','email_optional_at_registration','erasure_self_service'})
         self.assertIn('no-store',response.headers['cache-control'])
         self.assertFalse(A.capabilities({'MSG91_KEY':'test','WHATSAPP_MODE':'bridge','WA_INSTANCES':'[]'})['phone_otp'])
 
@@ -164,8 +224,17 @@ class SupportedAuthTests(unittest.TestCase):
             self.assertEqual(reset().status_code,400)
             self.assertTrue(M._check_password('old-test-password',user['password_hash']))
             record(datetime.utcnow()+timedelta(minutes=10))
+            # THE RULE CHANGED ON 26 DEC 2026, deliberately: an address does not have to be
+            # verified before a recovery code can be sent to it, because sending the code there
+            # and requiring it back IS the verification. Requiring verification first meant the
+            # only recoverable accounts were the ones that never needed recovering - 14 of 21
+            # members here had a password hash and no verified address. So this leg now
+            # completes, and the completed reset verifies the address.
             user['email_verified']=False
-            self.assertEqual(reset().status_code,400)
+            self.assertEqual(reset().status_code,200)
+            self.assertTrue(user['email_verified'])
+            self.assertEqual(user.get('email_verified_source'),'password_recovery')
+            record(datetime.utcnow()+timedelta(minutes=10))
             user['email_verified']=True
             self.assertEqual(reset().status_code,200)
             self.assertEqual(reset().status_code,400)

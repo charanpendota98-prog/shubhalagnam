@@ -168,7 +168,10 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
     @router.get("/api/support-bot/config")
     def api_bot_config():
         on = enabled()
-        return {"success": True, "enabled": on, "support_email": KB.SUPPORT_EMAIL if on else "",
+        # No support mailbox is published (the old address hard-bounced on 20 December
+        # 2026). The widget renders the ticket route instead of a mailto, so this stays
+        # empty until a verified address exists.
+        return {"success": True, "enabled": on, "support_email": "",
                 "chips": ["register", "plans", "referral", "safety", "human"] if on else []}
 
     @router.post("/api/support-bot/chat")

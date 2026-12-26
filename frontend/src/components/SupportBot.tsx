@@ -2,12 +2,14 @@
 
 /**
  * Support chat (Tier 0, no AI model). Answers come from approved help cards.
- * Rendered only when the backend says the bot is enabled; the launcher is
- * absent otherwise, so the flag-off state changes nothing on the page.
+ * The launcher is a button in the header's control row (SiteHeader) and its on/off
+ * state lives in SupportBotProvider; this component owns the panel and the reserved
+ * in-flow slot that keeps the footer clear of the fixed bottom nav.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useLang } from "@/lib/lang";
+import { useSupportBot, type SupportBotState } from "@/components/SupportBotProvider";
 
 type Bi = { en: string; te: string };
 type Card = { id: string; topic: string; source: string; title: Bi; summary: Bi; body: Bi };
@@ -59,11 +61,13 @@ async function post(path: string, body: Record<string, unknown>) {
   }
 }
 
+/** Rendered without the provider (a test or a story), the panel simply stays shut. */
+const NO_SUPPORT: SupportBotState = { available: false, open: false, setOpen: () => {}, setAvailable: () => {}, setLauncher: () => {}, launcherRef: { current: null } };
+
 export default function SupportBot() {
   const { lang } = useLang();
   const te = lang === "te";
-  const [enabled, setEnabled] = useState(false);
-  const [open, setOpen] = useState(false);
+  const { available, open, setOpen, setAvailable, launcherRef } = useSupportBot() ?? NO_SUPPORT;
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -75,23 +79,8 @@ export default function SupportBot() {
   const [trap, setTrap] = useState("");
   const sid = useRef("");
   const endRef = useRef<HTMLDivElement | null>(null);
-  const launcherRef = useRef<HTMLButtonElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const wasOpen = useRef(false);
-
-  useEffect(() => {
-    let alive = true;
-    const t = window.setTimeout(() => {
-      fetch("/api/support-bot/config")
-        .then((r) => (r.ok ? r.json() : { enabled: false }))
-        .then((j) => alive && setEnabled(Boolean(j && j.enabled)))
-        .catch(() => undefined);
-    }, 1500);
-    return () => {
-      alive = false;
-      window.clearTimeout(t);
-    };
-  }, []);
 
   useEffect(() => {
     // showTicket belongs here: opening the ticket form on a short panel left the label, the hint and
@@ -103,7 +92,7 @@ export default function SupportBot() {
     if (open) inputRef.current?.focus();
     else if (wasOpen.current) launcherRef.current?.focus();
     wasOpen.current = open;
-  }, [open]);
+  }, [open, launcherRef]);
 
   const send = useCallback(
     async (text: string) => {
@@ -122,9 +111,9 @@ export default function SupportBot() {
         setNote(
           r.status === 429
             ? te ? "చాలా messages పంపారు. ఒక నిమిషం ఆగండి." : "Too many messages. Please wait a minute."
-            : te ? "ఇప్పుడు సమాధానం ఇవ్వలేకపోతున్నాను. manavivaha@gmail.com కి రాయండి." : "I cannot answer right now. Please email manavivaha@gmail.com.",
+            : te ? "ఇప్పుడు సమాధానం ఇవ్వలేకపోతున్నాను. దయచేసి సహాయ కేంద్రంలో ticket పెట్టండి." : "I cannot answer right now. Please raise a ticket in the Help centre.",
         );
-        if (r.status === 404) setEnabled(false);
+        if (r.status === 404) setAvailable(false);
         return;
       }
       const j = r.json as { message_id: string; type: string; cards: Card[]; text?: Bi; handoff: boolean; lang: string; masked?: string; stale_note?: Bi | null };
@@ -136,7 +125,7 @@ export default function SupportBot() {
         { role: "bot", stale: j.stale_note || undefined, id: j.message_id, kind: j.type, cards: j.cards || [], text: j.text, handoff: Boolean(j.handoff), show: j.lang === "en" ? "en" : te ? "te" : "en" },
       ]);
     },
-    [busy, te],
+    [busy, te, setAvailable],
   );
 
   const flip = (i: number) =>
@@ -190,41 +179,23 @@ export default function SupportBot() {
     setNote(te ? "ఈ chat డిలీట్ అయింది" : "This chat was deleted");
   };
 
-  const title = te ? "సహాయం" : "Help";
-  // The launcher lives in the page flow above the footer, not in a floating
-  // layer: a fixed pill sat over the వధువు/వరుడు toggle on the home page, over a
-  // textarea on /lagna-patrika and over the advance-money warning on /porutham.
-  // Nothing that opens help may cover the page it is helping with.
-  //
-  // Whether the bot is on is only known after a config round trip, so the slot
-  // is in the first paint either way and the button fills it when the answer
-  // arrives. Before this, the whole block mounted late and pushed the footer
-  // down by its own height (136px on phones, 80px from 1024) on every page.
-  // The reserved slot also keeps the footer clear of the fixed bottom nav when
-  // the bot is off, which the launcher's own bottom padding used to do only
-  // when the bot was on.
-  if (!open || !enabled) return (
+  // This slot is the page's last block and it owns the clearance under the footer. It used to
+  // hold the launcher, whose 44px button sat between the copyright line and the viewport edge;
+  // with the launcher in the header the block lost exactly that 44px at lg, and the fixed
+  // "Back to top" button then covered the copyright line: 553px^2 of text ("©" 189, "2026" 364)
+  // on /, /channels, /pricing, /help, /terms, /about, /matches and /castes at 1280. So the lg
+  // bottom padding carries the 44px the button used to add (24 + 44 = 68px = 4.25rem), and the
+  // block is the same 80px tall at lg as it was when the launcher lived in it.
+  // The launcher is a button in the header's control row, so a thumb reaches it without
+  // scrolling on every route; this component owns only the panel. What is left here is the
+  // reserved in-flow slot: it keeps the footer clear of the fixed bottom nav (5rem of bottom
+  // padding at phone widths) exactly as it did when the launcher lived inside it.
+  if (!open || !available) return (
     <div
-      className="no-print mx-auto w-full max-w-6xl px-4 pt-3 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-6"
+      className="no-print mx-auto flex w-full max-w-6xl justify-end px-4 pt-3 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-[4.25rem]"
       data-support-bot-slot
-      {...(enabled ? { "data-support-bot": "" } : {})}
-    >
-      {enabled ? (
-      <button
-        type="button"
-        ref={launcherRef}
-        onClick={() => setOpen(true)}
-        aria-label={te ? "హెల్ప్ chat తెరవండి" : "Open help chat"}
-        style={{backgroundColor:"#7a1f3d",color:"#fff",bottom:"calc(var(--bottom-nav-h, 0px) + 1rem)",right:"1rem"}}
-        className="focus-brand fixed z-[65] inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2 text-sm font-bold shadow-sm"
-      >
-        <span aria-hidden="true">?</span>
-        {title}
-      </button>
-      ) : (
-        <span aria-hidden="true" className="focus-brand invisible inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2 text-sm font-bold">?</span>
-      )}
-    </div>
+      {...(available ? { "data-support-bot": "" } : {})}
+    />
   );
 
   return (

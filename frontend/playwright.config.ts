@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { PROBE_APP_PORT, PROBE_BACKEND_URL, PROBE_BASE_URL } from "./tests/probe-endpoints.mjs";
 
 /**
  * Playwright configuration — responsive and accessibility QA.
@@ -68,6 +69,8 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
+      // The read-count probe runs in its own project, against its own app instance.
+      testIgnore: /profile-read-count\.spec\.ts$/,
       use: {
         ...devices["Desktop Chrome"],
         // Allow a pre-installed Chromium (CI image, sandbox) to be used instead
@@ -76,6 +79,18 @@ export default defineConfig({
           ? { launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } }
           : {}),
       },
+    },
+    {
+      // The read-count probe gets its own app instance, pointed at the stub backend the
+      // spec starts, on ports shared through tests/probe-endpoints.mjs.
+      //
+      // Why a project and not a skip: a spec that skips when its environment is missing
+      // is a check that cannot fail. Here the project starts both ends, so if the app
+      // does not come up the spec FAILS, and the number it reports was measured on an
+      // app that was pointed at the stub and nowhere else.
+      name: "profile-read-count",
+      testMatch: /profile-read-count\.spec\.ts$/,
+      use: { ...devices["Desktop Chrome"], baseURL: PROBE_BASE_URL },
     },
   ],
   ...(startServer
@@ -122,6 +137,32 @@ export default defineConfig({
             // the way it does in CI with no backend, because the verifier kills
             // those sockets.
             env: { BACKEND_URL: controlVerifierOrigin },
+          },
+          {
+            // The read-count probe's own app instance, pointed at the stub backend its
+            // spec starts, on ports shared through tests/probe-endpoints.mjs.
+            //
+            // This lives in the config-level array because playwright 1.63 wires up only
+            // that one: a webServer declared on a project is accepted by the types and
+            // never started (measured - the probe project ran against nothing and got
+            // ECONNREFUSED). The project still owns testMatch and baseURL, so the spec
+            // runs only here and against this instance.
+            //
+            // This entry is NOT unused: it starts on every gate run, including runs that
+            // filter the probe project out, because a config-level webServer has no way to
+            // be conditional on the selection. That is the price of the probe failing
+            // rather than skipping when its app is missing, and it was accepted knowingly.
+            command: productionServer
+              ? `sh -c 'rm -rf .next/standalone/public .next/standalone/.next/static && cp -r public .next/standalone/ && mkdir -p .next/standalone/.next && cp -r .next/static .next/standalone/.next/ && PORT=${PROBE_APP_PORT} HOSTNAME=127.0.0.1 node .next/standalone/server.js'`
+              : `npm run dev -- --hostname 127.0.0.1 --port ${PROBE_APP_PORT}`,
+            url: PROBE_BASE_URL,
+            reuseExistingServer: false,
+            // 60s, not the 180s the main app entry allows: a standalone server that starts
+            // in one to two seconds does not need three minutes, and 180s was read as a
+            // timeout against the combined gate's 90s budget. The main app entry is
+            // deliberately left at 180_000 - its budget was never the problem.
+            timeout: 60_000,
+            env: { BACKEND_URL: PROBE_BACKEND_URL },
           },
         ],
       }

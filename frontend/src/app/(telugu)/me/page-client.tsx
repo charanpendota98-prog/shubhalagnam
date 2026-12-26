@@ -11,6 +11,7 @@ import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import ProfileReviewPanel from "@/components/ProfileReviewPanel";
 import { memberVisibility } from "@/lib/member-visibility";
+import { recoveryPromptDismissUntil, recoveryPromptKey, shouldShowRecoveryPrompt } from "@/lib/recovery-email.mjs";
 import TrustBadge from "@/components/TrustBadge";
 import PhotoFlow from "@/components/PhotoFlow";
 import dynamic from "next/dynamic";
@@ -37,6 +38,8 @@ import { apiDisplayMessage, apiGet, apiPost, authHeaders, readApiJson} from "@/l
 // any profile by guessing a tsap_id). authHeaders() attaches that token.
 import { Duo } from "@/lib/duo";
 import { useLang } from "@/lib/lang";
+import { erasureDeadlineDate, memberTimeZone } from "@/lib/erasure-deadline";
+import { useErasureSelfService } from "@/lib/erasure-availability";
 import { useMemberId } from "@/lib/member-id";
 import Tilt3D from "@/components/Tilt3D";
 import SceneStage from "@/components/SceneStage";
@@ -93,10 +96,77 @@ const TABS: [Tab, string, string][] = [
 const TAB_ICONS = { preferences: Target, edit: Pencil, family: Users, ledger: CreditCard, privacy: LockKeyhole, devices: KeyRound, support: Ticket, streak: Flame, unlocks: ClipboardList, boost: Zap, voice: Mic, jathakam: Orbit, share: Share2, alerts: Bell };
 function AccountTabLabel({ tab, children }: { tab: Tab; children: React.ReactNode }) { const Icon = TAB_ICONS[tab]; return <span className="flex items-center gap-2"><Icon aria-hidden="true" className="h-4 w-4 shrink-0" /><span>{children}</span></span>; }
 
+/**
+ * One prompt, once, for a member who could not recover a forgotten password.
+ *
+ * A member with no verified address has no way back into their account if they forget the
+ * password: recovery needs an address to send a code to. Until now nothing ever asked anyone
+ * to add one, so the only way to become unrecoverable was to never be asked.
+ *
+ * This asks on the page a member opens about themselves, and then gets out of the way: nothing
+ * for a member with a verified address, nothing for seven days after a dismissal, nothing that
+ * blocks any part of the page. It points at the existing form in the privacy tab rather than
+ * repeating it, so there is one place that handles the credential, not two.
+ */
+function RecoveryEmailPrompt({ myId, te, onOpenEmail }: { myId: string; te: boolean; onOpenEmail: () => void }) {
+  const [show, setShow] = useState(false);
+  const key = recoveryPromptKey(myId);
+  useEffect(() => {
+    let active = true;
+    let dismissedUntil: number | undefined;
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw !== null) dismissedUntil = Number(raw);
+    } catch {
+      /* storage unavailable: read the profile, the prompt is dismissible for this visit */
+    }
+    // A live dismissal saves the profile read; the decision below re-checks it with the profile.
+    if (!shouldShowRecoveryPrompt({ tsap_id: myId }, dismissedUntil, Date.now())) return;
+    void apiGet<Record<string, any>>(`/api/profile/${encodeURIComponent(myId)}`).then((res) => {
+      if (!active) return;
+      const p = res.ok && res.data && res.data.success === true ? res.data.profile : null;
+      setShow(shouldShowRecoveryPrompt(p, dismissedUntil, Date.now()));
+    });
+    return () => {
+      active = false;
+    };
+  }, [myId, key]);
+  if (!show) return null;
+  const dismiss = () => {
+    try {
+      localStorage.setItem(key, String(recoveryPromptDismissUntil(Date.now())));
+    } catch {
+      /* nothing to store; it will simply show again next visit */
+    }
+    setShow(false);
+  };
+  return (
+    <div role="status" className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-stone-800">
+      <p className="font-bold">
+        {te ? "ఈ account కి వెరిఫై చేసిన email లేదు. పాస్‌వర్డ్ గుర్తులేకపోతే account కి తిరిగి రాలేరు." : "You have no verified email. If you forget your password, there is no way back into your account."}
+      </p>
+      <p className="mt-1">
+        {te ? "ఒక email verify చేయండి — అప్పుడు పాస్‌వర్డ్ గుర్తులేకపోయినా తిరిగి రావచ్చు." : "Verify an email so you can get back in if you forget your password."}
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button type="button" onClick={onOpenEmail} className="focus-brand min-h-11 rounded-xl bg-[#7A0C2E] px-4 text-sm font-bold text-white">
+          {te ? "Email verify చేయండి" : "Verify an email"}
+        </button>
+        <button type="button" onClick={dismiss} className="focus-brand min-h-11 rounded-xl border border-stone-300 px-4 text-sm font-bold">
+          {te ? "తర్వాత" : "Later"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function MePage() {
   // A stored profile ID is a convenience, not a session: only a verified one
   // may be presented as this visitor's account.
   const { authenticated: sessionAuthenticated, ready: sessionReady } = useSession();
+  // The erase card is a promise that the route will accept the call. Ask the
+  // route's own answer rather than assuming the flag is set in this environment.
+  const erasureSelfService = useErasureSelfService();
   const { lang } = useLang();
   const te = lang === "te";
   const { id: myId } = useMemberId();
@@ -132,6 +202,15 @@ export default function MePage() {
     congratulations: boolean;
     message: string;
   } | null>(null);
+  // Erasure (DPDP). Separate state from the hide flow on purpose: the two actions
+  // must never share a confirmation, a checkbox or a success message.
+  const [showEraseModal, setShowEraseModal] = useState(false);
+  const [erasurePreview, setErasurePreview] = useState<any>(null);
+  const [erasureLoading, setErasureLoading] = useState(false);
+  const [erasureBusy, setErasureBusy] = useState(false);
+  const [erasureError, setErasureError] = useState<string | null>(null);
+  const [erasureDone, setErasureDone] = useState<{ due_at: string; message: string } | null>(null);
+  const [confirmEraseCheck, setConfirmEraseCheck] = useState(false);
 
   useEffect(() => {
     if (!myId) return;
@@ -225,6 +304,67 @@ export default function MePage() {
       alert(te ? "నెట్‌వర్క్ సమస్య ఏర్పడింది. ప్లీజ్ మళ్లీ ప్రయత్నించండి." : "A network error occurred. Please try again.");
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const openEraseModal = async () => {
+    if (!myId) return;
+    setShowEraseModal(true);
+    setErasureError(null);
+    setErasureDone(null);
+    setConfirmEraseCheck(false);
+    setErasureLoading(true);
+    try {
+      const res = await fetch(`/api/user/erasure-preview?tsap_id=${encodeURIComponent(myId)}`, {
+        headers: authHeaders(),
+      });
+      const data = await readApiJson(res);
+      if (res.ok && data.success) {
+        setErasurePreview(data);
+      } else {
+        setErasureError(apiDisplayMessage(data, te, te
+          ? "తొలగింపు వివరాలు తెచ్చుకోలేకపోయాం. మళ్లీ ప్రయత్నించండి."
+          : "The deletion details could not be loaded. Please try again."));
+      }
+    } catch {
+      setErasureError(te ? "నెట్‌వర్క్ సమస్య. మళ్లీ ప్రయత్నించండి." : "Network problem. Please try again.");
+    } finally {
+      setErasureLoading(false);
+    }
+  };
+
+  const handleEraseAccount = async () => {
+    if (!myId || !confirmEraseCheck) return;
+    setErasureBusy(true);
+    setErasureError(null);
+    try {
+      const res = await fetch("/api/user/delete-account", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ tsap_id: myId, intent: "delete", reason: deleteReason }),
+      });
+      const data = await readApiJson(res);
+      if (res.ok && data.success) {
+        const due = String(data?.erasure?.due_at || "");
+        setErasureDone({
+          due_at: due,
+          message: apiDisplayMessage(data, te, te
+            ? "ఖాతా మూసివేయబడింది. తొలగింపు తేది పైన ఉంది."
+            : "The account is closed. The erasure date is above."),
+        });
+        setVisibility("hidden");
+        localStorage.removeItem("tsap_id");
+        localStorage.removeItem("tsap_token");
+        localStorage.removeItem("tsap_last_id");
+      } else {
+        setErasureError(apiDisplayMessage(data, te, te
+          ? "తొలగింపు మొదలు పెట్టలేకపోయాం. ఏమీ మార్చలేదు."
+          : "The deletion could not be started. Nothing was changed."));
+      }
+    } catch {
+      setErasureError(te ? "నెట్‌వర్క్ సమస్య. మళ్లీ ప్రయత్నించండి." : "Network problem. Please try again.");
+    } finally {
+      setErasureBusy(false);
     }
   };
 
@@ -420,6 +560,7 @@ export default function MePage() {
             {tab === "share" && <SharePanel />}
             {tab === "alerts" && <Phase2MemberWorkspace key={`${myId}:alerts`} myId={myId} mode="alerts" />}
           </div>
+          <RecoveryEmailPrompt myId={myId} te={te} onOpenEmail={() => setTab("privacy")} />
           {/* Outside #account-task-panel: its own load/error state must not leak into the task panel's. */}
           {tab === "privacy" && <AccountEmailPanel key={`${myId}:email`} myId={myId} />}
 
@@ -631,8 +772,15 @@ export default function MePage() {
                 </div>
 
                 <p className="text-xs leading-relaxed text-slate-600">
-                  {te ? "మీ వివరాలు ఇతరులకు వెతుకుడులో కనిపించవు. అంగీకరించిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన సంప్రదింపు అనుమతి రద్దు అవుతుంది. సేవ్ చేసిన వివరాలు, చెల్లింపు వివరాలు, చెక్ రికార్డులు, పాత రికార్డులు డిలీట్ అవ్వవు. యాప్ వెలుపల సేవ్ చేసిన కాపీలు మిగలవచ్చు. వివరాలను తొలగించమని కోరడానికి " : "This hides the profile from public search and revokes in-app contact access through accepted requests. Stored, payment, audit, and archive records are not erased, and copies saved outside the app may remain. For an erasure request, see "}
-                  <Link href="/privacy" className="font-bold text-maroon underline">{te ? "గోప్యత, ఫిర్యాదుల సంప్రదింపు వివరాలు" : "Privacy & grievance contact"}</Link>.
+                  {te ? "మీ వివరాలు ఇతరులకు వెతుకుడులో కనిపించవు. అంగీకరించిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన సంప్రదింపు అనుమతి రద్దు అవుతుంది. సేవ్ చేసిన వివరాలు, చెల్లింపు వివరాలు, చెక్ రికార్డులు, పాత రికార్డులు డిలీట్ అవ్వవు. యాప్ వెలుపల సేవ్ చేసిన కాపీలు మిగలవచ్చు. డేటాను పూర్తిగా తొలగించాలంటే ఈ పేజీలోనే " : "This hides the profile from public search and revokes in-app contact access through accepted requests. Stored, payment, audit, and archive records are not erased, and copies saved outside the app may remain. To erase the data itself, use "}
+                  <b>{te ? "నా ఖాతాను తొలగించండి" : "Delete my account"}</b>{te ? " వాడండి." : " on this page."}
+                </p>
+                {/* Hiding also changes what the OTHER member's inbox shows. Say it
+                    here, before the button: a member must not learn it afterwards. */}
+                <p className="text-xs leading-relaxed text-slate-600">
+                  {te
+                    ? "మీరు దాచిన తర్వాత, ఎవరూ స్పందించని requests లో మీ ప్రొఫైల్ \"ఇప్పుడు అందుబాటులో లేదు\" అని కనిపిస్తుంది, ఆ note కూడా తీసేస్తాం. ఎవరైనా ఇప్పటికే అంగీకరించిన request మాత్రం యథాతథంగా ఉంటుంది."
+                    : "Requests nobody answered will show your profile as no longer available, and your note on them is withdrawn. A request another member already accepted stays as it is."}
                 </p>
                 {/* Say the permanent part before the member commits, as a CONDITION:
                     a member who has accepted nothing must not be told they are losing
@@ -680,6 +828,178 @@ export default function MePage() {
           </div>
         </div>, document.body
       )}
+      {/* ERASURE LIVES IN THE COMPONENT THAT OWNS ITS STATE. The card and the
+          dialog were pasted into PartnerPreferencesPanel, where none of the state
+          they read exists. They render here, under the hide control, which is the
+          only place a member decides between hiding and erasing. */}
+            {/* Erasure is a different act with a different outcome. It gets its own
+                control, its own words and its own confirmation, never the hide
+                modal: a member who means "hide" must not erase, and the reverse. */}
+            {erasureSelfService === true && (
+            <div className="mt-4 rounded-2xl border border-rose-200 bg-rose-50/50 p-4 text-left">
+              <p className="text-xs font-bold text-rose-900">
+                {te ? "మీ ఖాతా, మీ డేటా శాశ్వతంగా తొలగించాలా?" : "Want your account and data erased for good?"}
+              </p>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-700">
+                {te
+                  ? "మీ పేరు, ఫోన్, ఇమెయిల్, పాస్‌వర్డ్, ప్రొఫైల్ వివరాలన్నీ, మీరు అప్‌లోడ్ చేసిన ఫోటోలు, ఫైళ్లు, registration draft, verification పత్రాలు, మరియు interest notes తొలగించబడతాయి. మీరు ఒప్పుకున్న 14 రోజుల తర్వాత ఇది జరుగుతుంది; ఆ ఖచ్చితమైన తేదిని ముందే చూపిస్తాం, అప్పటి వరకు sign in చేసి తిరిగి పొందవచ్చు."
+                  : "Your name, phone, email, password, every profile detail, the photographs and files you uploaded, the registration draft, verification documents and your interest notes are erased. It runs 14 days after you confirm, and we show you that exact date first; until then you can sign in and take the account back."}
+              </p>
+              <p className="mt-2 text-[11px] font-bold text-slate-800">
+                {te ? "మిగిలేది, ఎందుకు:" : "What stays, and why:"}
+              </p>
+              <ul className="mt-1 list-disc space-y-1 pl-4 text-[11px] leading-relaxed text-slate-700">
+                <li>{te ? "చట్టం కోసం ఉంచే payment రికార్డులు" : "Payment records, because the law requires them"}</li>
+                <li>{te ? "తొలగింపు జరిగిందని చూపించడానికి ఒక audit లైన్" : "One audit line, because a deletion has to be showable"}</li>
+                <li>{te ? "note తీసేసిన interest requests, ఎదుటి సభ్యుడి రికార్డ్ నిజంగా ఉండాలి" : "The interest requests with your note removed, so the other member's record stays true"}</li>
+              </ul>
+              <p className="mt-2 text-[11px] leading-relaxed text-slate-700">
+                {te ? "ఇవి ఏవీ మిమ్మల్ని గుర్తించవు. మీ ప్రొఫైల్, మీరు ఇచ్చినదంతా పోతుంది." : "None of it identifies you. The profile itself and everything you gave us is gone."}
+              </p>
+              <button type="button"
+                onClick={() => { void openEraseModal(); }}
+                className="mt-3 min-h-11 rounded-xl border border-rose-300 bg-white px-4 py-2 text-xs font-extrabold text-rose-800 hover:bg-rose-100"
+              >
+                {te ? "నా ఖాతాను తొలగించండి" : "Delete my account"}
+              </button>
+            </div>
+            )}
+      {/* DELETE MY ACCOUNT — erasure, with what is erased, what is kept and the
+          exact date on screen before the member can confirm. */}
+      {showEraseModal && typeof document !== "undefined" && createPortal(
+        <div className="fixed inset-0 z-[120] bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="erase-title" className="max-h-[90dvh] overflow-y-auto bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border-2 border-rose-300 space-y-4">
+            <div className="flex items-start justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 id="erase-title" className="font-black text-rose-800 text-base">
+                  {te ? "నా ఖాతాను తొలగించండి" : "Delete my account"}
+                </h3>
+                <p className="text-xs text-slate-500 font-mono">ID: {myId}</p>
+              </div>
+              <button type="button"
+                aria-label={te ? "క్లోజ్ చేయండి" : "Close"}
+                onClick={() => setShowEraseModal(false)}
+                className="w-11 h-11 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold"
+              >✕</button>
+            </div>
+
+            {erasureDone ? (
+              <div className="space-y-3">
+                <p className="text-sm font-bold text-rose-900">
+                  {te ? "మీ ఖాతా మూసివేయబడింది." : "Your account is closed."}
+                </p>
+                <p className="text-xs leading-relaxed text-slate-700">
+                  {te
+                    ? `మీ డేటా ${erasureDone.due_at ? erasureDeadlineDate(erasureDone.due_at, "te-IN", memberTimeZone()) : ""} నాడు (మీ సమయం ప్రకారం) శాశ్వతంగా తొలగించబడుతుంది. అప్పటి వరకు sign in చేసి ఖాతాను తిరిగి పొందవచ్చు.`
+                    : `Your data is erased permanently on ${erasureDone.due_at ? erasureDeadlineDate(erasureDone.due_at, "en-IN", memberTimeZone()) : "the date shown"} (your local time). Until then you can sign in and take the account back.`}
+                </p>
+                <p className="text-[11px] leading-relaxed text-slate-600">{erasureDone.message}</p>
+                <Link href="/" className="inline-block px-5 py-2.5 rounded-2xl maroon-gradient text-white font-extrabold text-xs shadow-md">
+                  {te ? "హోమ్‌పేజీకి వెళ్లండి" : "Go home"}
+                </Link>
+              </div>
+            ) : erasureLoading ? (
+              <p className="text-xs text-slate-600">{te ? "వివరాలు తెస్తోంది…" : "Loading the details…"}</p>
+            ) : (
+              <>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3">
+                    <p className="text-[10px] font-black uppercase tracking-wide text-rose-800">
+                      {te ? "తొలగించబడుతుంది" : "Erased"}
+                    </p>
+                    <ul className="mt-2 space-y-1 text-[11px] leading-relaxed text-slate-800">
+                      {(erasurePreview?.erased || []).map((row: any, i: number) => (
+                        <li key={`e${i}`}>{te ? row.te : row.en}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="rounded-xl border border-stone-200 bg-stone-50 p-3">
+                    <p className="text-[10px] font-black uppercase tracking-wide text-stone-700">
+                      {te ? "ఉంటుంది" : "Kept"}
+                    </p>
+                    <ul className="mt-2 space-y-1 text-[11px] leading-relaxed text-slate-800">
+                      {(erasurePreview?.kept || []).map((row: any, i: number) => (
+                        <li key={`k${i}`}>{te ? row.te : row.en}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-amber-300 bg-amber-50 p-3">
+                  <p className="text-xs font-bold text-amber-900">
+                    {te ? "తొలగింపు తేది" : "Erasure date"}:{" "}
+                    {erasurePreview?.due_at ? erasureDeadlineDate(String(erasurePreview.due_at), te ? "te-IN" : "en-IN", memberTimeZone()) : "—"} {te ? "(మీ సమయం ప్రకారం)" : "(your local time)"}
+                  </p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-slate-700">
+                    {te ? erasurePreview?.note_te : erasurePreview?.note_en}
+                  </p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-slate-700">
+                    {te
+                      ? `క్రెడిట్లు: ${erasurePreview?.credits ?? 0}. తొలగింపు డబ్బు రూపంలో ఇవ్వదు; ఖాతా తొలగించాక ఆ బ్యాలెన్స్ వాడలేరు.`
+                      : `Credits: ${erasurePreview?.credits ?? 0}. Deleting does not pay them out in cash, and the balance cannot be used once the account is erased.`}
+                  </p>
+                </div>
+
+                <div>
+                  <label htmlFor="erase-reason" className="text-[11px] font-bold text-slate-600 block mb-1">
+                    {te ? "కారణం (తప్పనిసరి)" : "Reason (required)"}
+                  </label>
+                  <select
+                    id="erase-reason"
+                    value={deleteReason}
+                    onChange={(e) => setDeleteReason(e.target.value)}
+                    className="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium focus:border-rose-600 focus:outline-none"
+                  >
+                    <option value="privacy_other">{te ? "వ్యక్తిగత గోప్యత లేదా ఇతర కారణాలు" : "Privacy or another reason"}</option>
+                    <option value="pausing_search">{te ? "ప్రస్తుతానికి అన్వేషణ ఆపాము" : "I am pausing my search"}</option>
+                    <option value="married_elsewhere">{te ? "బయట వివాహం కుదిరింది" : "I found a match elsewhere"}</option>
+                    <option value="married_via_manavivaha">{te ? "మన వివాహ ద్వారా వివాహం కుదిరింది" : "I found my match through Mana Vivaha"}</option>
+                  </select>
+                </div>
+
+                <div className="bg-rose-50/70 p-3 rounded-2xl border border-rose-200 text-xs text-rose-950 flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    id="confirmErase"
+                    checked={confirmEraseCheck}
+                    onChange={(e) => setConfirmEraseCheck(e.target.checked)}
+                    className="mt-0.5 h-5 w-5 shrink-0 accent-rose-700 cursor-pointer"
+                  />
+                  <label htmlFor="confirmErase" className="cursor-pointer font-medium leading-relaxed">
+                    {te
+                      ? `${erasurePreview?.due_at ? erasureDeadlineDate(String(erasurePreview.due_at), "te-IN", memberTimeZone()) : "ఈ"} నాడు నా డేటా శాశ్వతంగా తొలగించబడుతుందని, తర్వాత తిరిగి పొందలేనని అర్థమైంది.`
+                      : `I understand my data is erased permanently on ${erasurePreview?.due_at ? erasureDeadlineDate(String(erasurePreview.due_at), "en-IN", memberTimeZone()) : "the date shown"} and cannot be brought back after that.`}
+                  </label>
+                </div>
+
+                {erasureError && (
+                  <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-900">
+                    {erasureError}
+                  </p>
+                )}
+
+                <div className="flex gap-2 pt-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setShowEraseModal(false)}
+                    className="flex-1 py-2.5 rounded-2xl border border-slate-300 font-bold text-xs text-slate-600 hover:bg-slate-100 transition"
+                  >
+                    {te ? "వద్దు, ఉంచండి" : "Keep my account"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!confirmEraseCheck || erasureBusy || !erasurePreview}
+                    onClick={() => { void handleEraseAccount(); }}
+                    className="flex-1 py-2.5 rounded-2xl bg-rose-700 hover:bg-rose-800 text-white font-extrabold text-xs shadow-md transition disabled:opacity-50"
+                  >
+                    {erasureBusy ? (te ? "తొలగిస్తోంది…" : "Deleting…") : (te ? "Delete my account" : "Delete my account")}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>, document.body
+      )}
     </div>
   );
 }
@@ -710,6 +1030,18 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
   // note when the live language has moved on.
   const liveLang = useRef(lang);
   useEffect(() => { liveLang.current = lang; }, [lang]);
+
+  /* A link from the biodata panel arrives as /me#me-<field>. The panel is a viewer,
+     not a form that saves, so the link has to land on the control the member is
+     meant to fill rather than at the top of a long page. */
+  useEffect(() => {
+    const target = String(window.location.hash || "").replace(/^#/, "");
+    if (!target.startsWith("me-")) return;
+    const control = document.getElementById(target);
+    if (!control) return;
+    control.scrollIntoView({ block: "center" });
+    (control as HTMLElement).focus?.();
+  }, []);
   const setMsg = useCallback((m: { ok: boolean; text: string } | null) => { if (m && lang !== liveLang.current) return; setMsgState(m); }, [lang]);
   // This note is composed at event time in whichever language was active then, and /me
   // swaps its document in place on a header toggle. Nothing can restyle the stored text,
@@ -1075,6 +1407,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
               <span><Heart aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /></span>
               <span>{te ? "కుల లిమిట్ లేదు" : "Any community"}</span>
             </button>
+
           </div>
         </div>
 
@@ -1298,6 +1631,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
                 </button>
               )}
             </div>
+
           </div>
 
           <div className="flex flex-wrap gap-1.5 p-2 border border-slate-100 rounded-2xl bg-slate-50/50">
@@ -1973,7 +2307,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
             </ul>
             <p className="text-[10px] leading-relaxed text-slate-500">
               {T(
-                "ఇవి ఐచ్ఛికం. నొక్కితే ఆ ఫీల్డ్ దగ్గరికి వెళ్తుంది; మీరు save చేసే వరకు ఏమీ మారదు, ఎవరితోనూ పంచుకోదు.",
+                "ఇవి ఐచ్ఛికం. నొక్కితే ఆ ఫీల్డ్ దగ్గరికి వెళ్తుంది; మీరు సేవ్ చేసే వరకు ఏమీ మారదు, ఎవరితోనూ పంచుకోదు.",
                 "These are optional. Tapping jumps to that field — nothing changes and nothing is shared until you save.",
               )}
             </p>
@@ -1988,7 +2322,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
             {T("నా షార్ట్‌లిస్ట్", "My shortlist")}
           </Link>
           <Link href="/saved-searches" className="inline-flex min-h-11 items-center rounded-full border border-maroon/30 px-4 py-2 text-xs font-bold text-maroon">
-            {T("నా saved searches", "My saved searches")}
+            {T("నా సేవ్ చేసిన వెతుకుడులు", "My saved searches")}
           </Link>
           <Link href="/public-preview" className="inline-flex min-h-11 items-center rounded-full border border-maroon/30 px-4 py-2 text-xs font-bold text-maroon">
             {T("పబ్లిక్ ప్రివ్యూ", "Public preview")}
@@ -2039,7 +2373,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
                 <option value="">{T("ఎంచుకోండి", "Select…")}</option>
                 {HEIGHTS.map((h) => (
                   <option key={h} value={h}>
-                    {heightLabel(h)}
+                    {heightLabel(h, te)}
                   </option>
                 ))}
               </select>
@@ -2156,7 +2490,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
               </select>
             </div>
             <div>
-              <label htmlFor="me-dosham" className="font-bold text-slate-800 block mb-1">{T("కుజ దోషం (సభ్యుడు నమోదు చేసిన reference)", "Manglik / dosham (member-entered reference)")}:</label>
+              <label htmlFor="me-dosham" className="font-bold text-slate-800 block mb-1">{T("కుజ దోషం (సభ్యుడు నమోదు చేసినది)", "Manglik / dosham (member-entered reference)")}:</label>
               <select id={`me-dosham`}
                 value={profile.dosham || ""}
                 onChange={(e) => setField("dosham", e.target.value)}
@@ -2318,6 +2652,96 @@ function EditProfilePanel({ myId }: { myId: string }) {
                 value={profile.sisters ?? ""}
                 onChange={(e) => setField("sisters", e.target.value)}
                 placeholder={T("ఉదా: 1", "e.g. 1")}
+                className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
+              />
+            </div>
+            <div>
+              <label htmlFor="me-house_name" className="font-bold text-slate-800 block mb-1">{T("ఇంటిపేరు", "House / family name")}:</label>
+              <input id={`me-house_name`}
+                type="text"
+                value={profile.house_name ?? ""}
+                onChange={(e) => setField("house_name", e.target.value)}
+                placeholder={T("ఉదా: పెండోట", "e.g. Pendota")}
+                className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
+              />
+            </div>
+            <div>
+              <label htmlFor="me-properties" className="font-bold text-slate-800 block mb-1">{T("స్థిరాస్తులు / భూములు", "Property / land")}:</label>
+              <input id={`me-properties`}
+                type="text"
+                value={profile.properties ?? ""}
+                onChange={(e) => setField("properties", e.target.value)}
+                placeholder={T("ఉదా: 3 ఎకరాలు", "e.g. 3 acres")}
+                className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
+              />
+            </div>
+            <div>
+              <label htmlFor="me-contact_person" className="font-bold text-slate-800 block mb-1">{T("సంప్రదించవలసిన వ్యక్తి", "Contact person")}:</label>
+              <input id={`me-contact_person`}
+                type="text"
+                value={profile.contact_person ?? ""}
+                onChange={(e) => setField("contact_person", e.target.value)}
+                placeholder={T("ఉదా: రామారావు, 98480 00000", "e.g. Rama Rao, 98480 00000")}
+                className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
+              />
+            </div>
+            <div>
+              <label htmlFor="me-address" className="font-bold text-slate-800 block mb-1">{T("చిరునామా", "Address")}:</label>
+              <input id={`me-address`}
+                type="text"
+                value={profile.address ?? ""}
+                onChange={(e) => setField("address", e.target.value)}
+                placeholder={T("ఇంటి నంబర్, వీధి, ఊరు", "Door number, street, town")}
+                className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
+              />
+            </div>
+            <div>
+              <label htmlFor="me-islamic_sect" className="font-bold text-slate-800 block mb-1">{T("శాఖ (సున్నీ, షియా…)", "Sect (Sunni, Shia…)")}:</label>
+              <input id={`me-islamic_sect`}
+                type="text"
+                value={profile.islamic_sect ?? ""}
+                onChange={(e) => setField("islamic_sect", e.target.value)}
+                placeholder={T("ఉదా: సున్నీ", "e.g. Sunni")}
+                className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
+              />
+            </div>
+            <div>
+              <label htmlFor="me-islamic_jamath" className="font-bold text-slate-800 block mb-1">{T("జమాత్", "Jamat")}:</label>
+              <input id={`me-islamic_jamath`}
+                type="text"
+                value={profile.islamic_jamath ?? ""}
+                onChange={(e) => setField("islamic_jamath", e.target.value)}
+                placeholder={T("ఉదా: జమాత్", "e.g. Jamat")}
+                className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
+              />
+            </div>
+            <div>
+              <label htmlFor="me-namaz_status" className="font-bold text-slate-800 block mb-1">{T("నమాజ్ / దీన్ ఆచరణ", "Prayer / faith practice")}:</label>
+              <input id={`me-namaz_status`}
+                type="text"
+                value={profile.namaz_status ?? ""}
+                onChange={(e) => setField("namaz_status", e.target.value)}
+                placeholder={T("ఉదా: రోజుకు ఐదు సార్లు", "e.g. five times daily")}
+                className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
+              />
+            </div>
+            <div>
+              <label htmlFor="me-christian_denomination" className="font-bold text-slate-800 block mb-1">{T("క్రైస్తవ తెగ", "Christian denomination")}:</label>
+              <input id={`me-christian_denomination`}
+                type="text"
+                value={profile.christian_denomination ?? ""}
+                onChange={(e) => setField("christian_denomination", e.target.value)}
+                placeholder={T("ఉదా: లూథరన్", "e.g. Lutheran")}
+                className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
+              />
+            </div>
+            <div>
+              <label htmlFor="me-church_name" className="font-bold text-slate-800 block mb-1">{T("చర్చి పేరు", "Church name")}:</label>
+              <input id={`me-church_name`}
+                type="text"
+                value={profile.church_name ?? ""}
+                onChange={(e) => setField("church_name", e.target.value)}
+                placeholder={T("ఉదా: సెయింట్ పాల్ చర్చి", "e.g. St. Paul's Church")}
                 className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
               />
             </div>

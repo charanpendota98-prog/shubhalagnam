@@ -673,7 +673,7 @@ export default function MatchesPage() {
     if (filters.height_min || filters.height_max) {
       chips.push({
         key: "height",
-        label: `${filters.height_min ? heightLabel(String(filters.height_min)) : (te ? "ఏదైనా" : "Any")} – ${filters.height_max ? heightLabel(String(filters.height_max)) : (te ? "ఏదైనా" : "Any")}`,
+        label: `${filters.height_min ? heightLabel(String(filters.height_min), te) : (te ? "ఏదైనా" : "Any")} – ${filters.height_max ? heightLabel(String(filters.height_max), te) : (te ? "ఏదైనా" : "Any")}`,
         clear: () => { setF("height_min", ""); setF("height_max", ""); },
       });
     }
@@ -1607,14 +1607,14 @@ export default function MatchesPage() {
                   <span>{te ? "కనిష్ఠ ఎత్తు" : "Min Height"}</span>
                   <select aria-label={te ? "కనిష్ఠ ఎత్తు" : "Min Height"} value={filters.height_min || ""} onChange={(e) => setRangeFilter("height_min", e.target.value)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs">
                     <option value="">{te ? "ఏదైనా" : "Any"}</option>
-                    {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height)}</option>)}
+                    {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height, te)}</option>)}
                   </select>
                 </label>
                 <label className="block space-y-1 text-[11px] font-bold text-slate-700">
                   <span>{te ? "గరిష్ఠ ఎత్తు" : "Max Height"}</span>
                   <select aria-label={te ? "గరిష్ఠ ఎత్తు" : "Max Height"} value={filters.height_max || ""} onChange={(e) => setRangeFilter("height_max", e.target.value)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs">
                     <option value="">{te ? "ఏదైనా" : "Any"}</option>
-                    {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height)}</option>)}
+                    {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height, te)}</option>)}
                   </select>
                 </label>
                 {heightAdjusted && <p role="status" className="text-xs leading-relaxed text-amber-900 col-span-2">{te ? "కనిష్ఠ ఎత్తు Max Heightను మించకూడదు. రెండు పరిమితులను సమానంగా మార్చాం." : "Minimum height cannot exceed maximum height. Both limits have been set to the selected height."}</p>}
@@ -2452,7 +2452,7 @@ export default function MatchesPage() {
                         className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium"
                       >
                         <option value="">{te ? "ఏదైనా" : "Any"}</option>
-                        {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height)}</option>)}
+                        {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height, te)}</option>)}
                       </select>
                     </label>
                     <label className="block space-y-1 text-xs font-bold text-slate-800">
@@ -2463,7 +2463,7 @@ export default function MatchesPage() {
                         className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium"
                       >
                         <option value="">{te ? "ఏదైనా" : "Any"}</option>
-                        {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height)}</option>)}
+                        {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height, te)}</option>)}
                       </select>
                     </label>
                     {heightAdjusted && <p role="status" className="text-xs leading-relaxed text-amber-900 sm:col-span-2">{te ? "కనిష్ఠ ఎత్తు Max Heightను మించకూడదు. రెండు పరిమితులను సమానంగా మార్చాం." : "Minimum height cannot exceed maximum height. Both limits have been set to the selected height."}</p>}

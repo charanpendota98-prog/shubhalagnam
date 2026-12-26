@@ -56,10 +56,15 @@ def test_api_rejection_never_creates_profile_or_stores_photo(monkeypatch):
  import main as M
  from fastapi.testclient import TestClient
  c=TestClient(M.app);before=list(M.DB_USERS)
+ # The photo directory is shared with every other test in this matrix run, so the assertion
+ # below compares against a snapshot rather than demanding the directory be empty: the
+ # property under test is that THIS request stores nothing, not that the filesystem is
+ # pristine. Demanding an empty directory made this test pass only when it ran first.
+ photos_before=set(Path(M.PHOTO_MEDIA_DIR).glob('*'))
  data={'gender':'Bride','full_name':'Face Eligibility Fixture','dob':'1998-01-15','phone':'9911001998','password':'isolated-test-only','religion':'Hindu','caste':'Reddy','state':'TS','district':'Hyderabad','photo_private':'false','photo_consent_confirmed':'true','consent_confirmed':'true'}
  for reason,body,status in [('NO_FACE',noise(),422),('MULTIPLE_FACES',composite(),422)]:
   r=c.post('/api/register',data=data,files={'photo_file':('fixture.jpg',body,'image/jpeg')});assert r.status_code==status and r.json()['detail']['reason']==reason
-  assert M.DB_USERS==before and not list(Path(M.PHOTO_MEDIA_DIR).glob('*'))
+  assert M.DB_USERS==before and set(Path(M.PHOTO_MEDIA_DIR).glob('*'))==photos_before, "a rejected registration stored a photo" 
  with patch.object(M,'check_photo_face',return_value=F._failure('FACE_CHECK_UNAVAILABLE')):
   r=c.post('/api/register',data=data,files={'photo_file':('fixture.jpg',PORTRAIT,'image/jpeg')});assert r.status_code==503
  assert M.DB_USERS==before

@@ -79,14 +79,29 @@ export default function LegalSectionIndex({
   if (list.length < 2) return null;
 
   return (
-    <nav
-      aria-label={te ? "ఈ పేజీలోని విభాగాలు" : "Sections on this page"}
+    /* A disclosure below 640, open from 640 up. Measured at 390 on the live site: the open
+       index is 482px on /terms, 410 on /privacy and 239 on /refund, so a phone spent 482px
+       of an 844px screen on a table of contents before the first clause. Collapsed it is
+       71px on all three, and the first clause moves up 412, 339 and 169px respectively.
+       The links stay in the DOM at every width, so nothing is hidden from a crawler or a
+       find-in-page; only the phone's default state changes. Native details, no JS state:
+       the `open` attribute is server-rendered and the script below removes it before first
+       paint on a phone, so there is no flash of an open index and no layout shift when it
+       closes. */
+    <details
+      open
+      data-legal-index
+      suppressHydrationWarning
       className="mt-5 rounded-2xl border border-[#7A0C2E]/15 bg-white p-3"
     >
-      <p className="text-[11px] font-bold uppercase tracking-widest text-slate-500">
-        {te ? "ఈ పేజీలో" : "On this page"}
-      </p>
-      <ol className="mt-2 grid grid-cols-2 gap-x-4 gap-y-0.5 sm:grid-cols-3">
+      <summary className="cursor-pointer list-none text-[11px] font-bold uppercase tracking-widest text-slate-500">
+        {te ? "ఈ పేజీలో" : "On this page"} · {list.length} {te ? "విభాగాలు" : "sections"}
+      </summary>
+      <nav
+        aria-label={te ? "ఈ పేజీలోని విభాగాలు" : "Sections on this page"}
+        className="mt-2"
+      >
+      <ol className="grid grid-cols-2 gap-x-4 gap-y-0.5 sm:grid-cols-3">
         {list.map((item) => (
           <li key={item.id}>
             <a
@@ -104,6 +119,15 @@ export default function LegalSectionIndex({
           </li>
         ))}
       </ol>
-    </nav>
+      </nav>
+      <script
+        // Runs during parse, before the first paint, and only on a phone. React never
+        // re-applies `open` because the element is marked suppressHydrationWarning.
+        dangerouslySetInnerHTML={{
+          __html:
+            "try{if(window.matchMedia('(max-width:639px)').matches){var d=document.currentScript&&document.currentScript.parentElement;if(d)d.removeAttribute('open')}}catch(e){}",
+        }}
+      />
+    </details>
   );
 }

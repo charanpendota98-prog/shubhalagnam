@@ -19,12 +19,6 @@
       "text": "పుట్టిన తేదీ (Date of Birth)"
     },
     {
-      "key": "src/app/(telugu)/register/page-client.tsx|digit mobile number",
-      "file": "src/app/(telugu)/register/page-client.tsx",
-      "phrase": "digit mobile number",
-      "text": "10 అంకెల ఫోన్ నంబర్ ఇవ్వండి (Enter 10-digit mobile number)"
-    },
-    {
       "key": "src/app/(telugu)/register/page-client.tsx|District City",
       "file": "src/app/(telugu)/register/page-client.tsx",
       "phrase": "District City",
@@ -61,60 +55,6 @@
       "text": "ధనిక / ఎలైట్ (Rich / Affluent (Elite))"
     },
     {
-      "key": "src/app/(telugu)/register/page-client.tsx|Select annual salary range",
-      "file": "src/app/(telugu)/register/page-client.tsx",
-      "phrase": "Select annual salary range",
-      "text": "వార్షిక వేతనం ఎంచుకోండి (Select annual salary range)"
-    },
-    {
-      "key": "src/app/(telugu)/register/page-client.tsx|Select Bride Groom",
-      "file": "src/app/(telugu)/register/page-client.tsx",
-      "phrase": "Select Bride Groom",
-      "text": "వధువు / వరుడు ఎంచుకోండి (Select Bride / Groom)"
-    },
-    {
-      "key": "src/app/(telugu)/register/page-client.tsx|Select caste community",
-      "file": "src/app/(telugu)/register/page-client.tsx",
-      "phrase": "Select caste community",
-      "text": "${community.noun} ఎంచుకోండి (Select caste / community)"
-    },
-    {
-      "key": "src/app/(telugu)/register/page-client.tsx|Select date of birth",
-      "file": "src/app/(telugu)/register/page-client.tsx",
-      "phrase": "Select date of birth",
-      "text": "పుట్టిన తేదీ ఎంచుకోండి (Select date of birth)"
-    },
-    {
-      "key": "src/app/(telugu)/register/page-client.tsx|Select district city",
-      "file": "src/app/(telugu)/register/page-client.tsx",
-      "phrase": "Select district city",
-      "text": "జిల్లా / నగరం ఎంచుకోండి (Select district / city)"
-    },
-    {
-      "key": "src/app/(telugu)/register/page-client.tsx|Select district location",
-      "file": "src/app/(telugu)/register/page-client.tsx",
-      "phrase": "Select district location",
-      "text": "జిల్లా / దేశం ఎంచుకోండి (Select district / location)"
-    },
-    {
-      "key": "src/app/(telugu)/register/page-client.tsx|Select education",
-      "file": "src/app/(telugu)/register/page-client.tsx",
-      "phrase": "Select education",
-      "text": "విద్యార్హత ఎంచుకోండి (Select education)"
-    },
-    {
-      "key": "src/app/(telugu)/register/page-client.tsx|Select marital status",
-      "file": "src/app/(telugu)/register/page-client.tsx",
-      "phrase": "Select marital status",
-      "text": "వైవాహిక స్టేటస్ ఎంచుకోండి (Select marital status)"
-    },
-    {
-      "key": "src/app/(telugu)/register/page-client.tsx|Select occupation",
-      "file": "src/app/(telugu)/register/page-client.tsx",
-      "phrase": "Select occupation",
-      "text": "ఉద్యోగం / హోదా ఎంచుకోండి (Select occupation)"
-    },
-    {
       "key": "src/app/(telugu)/register/page-client.tsx|Select religion",
       "file": "src/app/(telugu)/register/page-client.tsx",
       "phrase": "Select religion",
@@ -125,24 +65,6 @@
       "file": "src/app/(telugu)/register/page-client.tsx",
       "phrase": "Select state",
       "text": "రాష్ట్రం ఎంచుకోండి (Select state)"
-    },
-    {
-      "key": "src/app/(telugu)/register/page-client.tsx|Select state region",
-      "file": "src/app/(telugu)/register/page-client.tsx",
-      "phrase": "Select state region",
-      "text": "రాష్ట్రం / ప్రాంతం ఎంచుకోండి (Select state / region)"
-    },
-    {
-      "key": "src/app/(telugu)/register/page-client.tsx|Select Work Sector",
-      "file": "src/app/(telugu)/register/page-client.tsx",
-      "phrase": "Select Work Sector",
-      "text": "వృత్తి / ఉద్యోగ రంగం ఎంచుకోండి (Select Work Sector)"
-    },
-    {
-      "key": "src/app/(telugu)/register/page-client.tsx|Select your height",
-      "file": "src/app/(telugu)/register/page-client.tsx",
-      "phrase": "Select your height",
-      "text": "ఎత్తు ఎంచుకోండి (Select your height)"
     },
     {
       "key": "src/app/(telugu)/register/page-client.tsx|Sub caste Optional",
@@ -178,7 +100,7 @@
       "key": "src/app/(telugu)/vendors/register/vendor-register-client.tsx|External posting",
       "file": "src/app/(telugu)/vendors/register/vendor-register-client.tsx",
       "phrase": "External posting",
-      "text": "Package ధరలు కన్ఫర్మ్ చేయలేకపోయాం. తాజా ధరలు, terms వచ్చిన తర్వాతే ఎంపిక చేసుకోండి. External posting లేదా reach గ్యారంటీ"
+      "text": "Package ధరలు కన్ఫర్మ్ చేయలేకపోయాం. తాజా ధరలు, terms వచ్చిన తర్వాతే ఎంపిక చేసుకోండి. External posting లేదా reach హామీ లేద"
     },
     {
       "key": "src/app/(telugu)/vendors/register/vendor-register-client.tsx|PhonePe UPI",

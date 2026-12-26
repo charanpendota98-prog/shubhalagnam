@@ -92,7 +92,13 @@ function check(files, table, wired, label) {
       problems.push(`${file}: the exception needs a reason someone can act on`);
     }
     if (!fs.existsSync(path.join(ROOT, file))) {
-      problems.push(`${file}: listed as not gating, but the file does not exist; delete the entry`);
+      // Same wrong-repair shape as the specs block below: "the file does not exist" reads as an
+      // instruction to delete a declaration whose only fault is a missing prefix. Name the form.
+      problems.push(
+        `${file}: no file exists at ${file} under frontend/, so this declaration proves nothing. ` +
+          "A declaration is the file's path relative to frontend/, scripts/<name>.test.mjs; " +
+          "delete the entry only if the file itself is gone",
+      );
     }
   }
   for (const file of files) {
@@ -131,7 +137,14 @@ const browserSpecs = listing("tests", (name) => name.endsWith(".spec.ts"));
       problems.push(`${file}: the exception needs a reason someone can act on`);
     }
     if (!fs.existsSync(path.join(ROOT, file))) {
-      problems.push(`${file}: listed as not gating, but the file does not exist; delete the entry`);
+      // The form is the spec's path relative to frontend/, because the path is what proves the file
+      // exists; a bare name cannot, without a search. Saying only "the file does not exist" sends the
+      // author to delete a declaration whose only fault is a missing prefix, so name the form here.
+      problems.push(
+        `${file}: no file exists at ${file} under frontend/, so this declaration proves nothing. ` +
+          "A declaration is the spec's path relative to frontend/, tests/<name>.spec.ts; " +
+          "delete the entry only if the spec itself is gone",
+      );
     }
   }
   if (browserSpecs.length === 0) problems.push("browser specs: found no files at all, which means this check is blind");
@@ -267,6 +280,24 @@ for (const workflow of listingRepo(".github/workflows", (name) => name.endsWith(
 // this, a docstring that MENTIONS a guard marks that guard as carried by it: this
 // file's own header names copy-pins-gate.mjs, which made the check blind to the
 // one guard it was written for. A guard is carried when the code names it.
+// True when `text` runs a file called `base`, rather than merely mentioning it. The three shapes
+// that count: an interpreter invocation (`bash path/base`, `node base`), a sourced file
+// (`source path/base`, `. path/base`), and a command of its own (`./base`, `/abs/path/base` at the
+// start of a command). Everything else - a printf argument, an echo, a redirection target, a name
+// inside a longer word - is a mention and proves nothing about execution.
+const runsGuard = (text, base) => {
+  const b = base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const atCommandStart = new RegExp(
+    String.raw`(^|[;&|(]|\bthen\b|\bdo\b|\belse\b)\s*(\S*/)?${b}(?=[\s;|&)]|$)`,
+  );
+  const afterInterpreter = new RegExp(
+    String.raw`\b(bash|sh|zsh|source|exec|node|python3?)\s+(\S*/)?${b}(?=[\s;|&)]|$)`,
+  );
+  return text
+    .split("\n")
+    .some((line) => atCommandStart.test(line) || afterInterpreter.test(line));
+};
+
 const withoutComments = (text) =>
   text
     .replace(/\/\*[\s\S]*?\*\//g, "")
@@ -293,10 +324,26 @@ while (grew) {
       grew = true;
       continue;
     }
-    // Named by a guard that is itself executed: the wrapper carries the scan.
+    // Run by a guard that is itself executed: the wrapper carries the scan.
+    //
+    // This used to be a substring test - "the name appears anywhere in the text" - and that
+    // counted a filename inside a printf fixture as coverage. On 2026-12-23 the backup script's
+    // self-test writes `printf ... > "$root/x/hbin/mv-flip.sh"`, so mv-flip.sh, mv-restore.sh and
+    // three others were reported as executed when nothing ran them. A coverage counter that
+    // inflates is worse than one that misses: it removes the entry that would have said so.
+    // Now the name has to appear where a shell would run it: after an interpreter, after
+    // source/exec, or as a command of its own. A string, an echo or a redirection target does not
+    // count, which is the point.
     const base = posix.basename(file);
     for (const running of executedGuards) {
-      if ((guardText.get(running) ?? "").includes(base)) {
+      // A shell guard must RUN the file to cover it: printf, echo and redirection targets are
+      // exactly how a filename ends up in a script without ever being executed. A JS or Python
+      // guard keeps the looser mention test, because those build the path in a string and hand it
+      // to spawn/exec one line later, and following that needs dataflow, not a regex.
+      const covers = /\.(sh|bash)$/.test(running)
+        ? runsGuard(guardText.get(running) ?? "", base)
+        : (guardText.get(running) ?? "").includes(base);
+      if (covers) {
         executedGuards.add(file);
         grew = true;
         break;
@@ -312,7 +359,14 @@ while (grew) {
       problems.push(`${file}: the guards entry needs a reason someone can act on`);
     }
     if (!fs.existsSync(path.join(REPO, file))) {
-      problems.push(`${file}: listed as not executed, but the file does not exist; delete the entry`);
+      // This table is repository-relative, not frontend-relative like the two above, so the form it
+      // expects is a different prefix. Saying only "the file does not exist" invites deleting a
+      // declaration whose only fault is the wrong root, so name the form.
+      problems.push(
+        `${file}: no file exists at ${file} in the repository, so this declaration proves nothing. ` +
+          "A guards entry is the guard's path from the repository root, such as frontend/scripts/<name>.mjs " +
+          "or deploy/<name>.sh; delete the entry only if the guard itself is gone",
+      );
     }
   }
   for (const file of guardFiles) {

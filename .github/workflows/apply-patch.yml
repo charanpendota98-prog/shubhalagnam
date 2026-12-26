@@ -1,0 +1,85 @@
+name: apply-patch
+# Dispatched only, and only ever from a branch: this workflow pushes branches, never main,
+# and refuses any patch that touches .github/workflows so it cannot modify CI or itself.
+# It exists because the browser editor cannot carry a file over 256 KB and backend/main.py
+# is 1 MB, while the patch that changes it is 1.8 KB.
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 'Branch to create or reset from base'
+        required: true
+      base:
+        description: 'Base ref to apply the patch to'
+        required: true
+        default: 'main'
+      patch_b64:
+        description: 'base64 of the unified diff, applied with -p1'
+        required: true
+      patch_sha256:
+        description: 'sha256 of the decoded patch'
+        required: true
+      message:
+        description: 'Commit message'
+        required: true
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Refuse main, refuse workflow changes, verify the digest
+        env:
+          BRANCH: ${{ inputs.branch }}
+          PATCH_B64: ${{ inputs.patch_b64 }}
+          PATCH_SHA256: ${{ inputs.patch_sha256 }}
+        run: |
+          set -euo pipefail
+          if [ "$BRANCH" = "main" ]; then echo "refusing: this workflow does not push main"; exit 1; fi
+          printf '%s' "$PATCH_B64" | base64 -d > /tmp/apply.patch
+          printf '%s  /tmp/apply.patch\n' "$PATCH_SHA256" | sha256sum -c -
+          if grep -qE '^(---|\+\+\+) [ab]/\.github/workflows/' /tmp/apply.patch; then
+            echo "refusing: the patch touches .github/workflows"; exit 1
+          fi
+          if grep -qE '^diff --git a/\.github/workflows/' /tmp/apply.patch; then
+            echo "refusing: the patch touches .github/workflows"; exit 1
+          fi
+          wc -c /tmp/apply.patch
+      - name: Refuse a protected target branch
+        env:
+          BRANCH: ${{ inputs.branch }}
+          REPO: ${{ github.repository }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Ask the API rather than hard-coding a branch name: this survives a rename of the
+          # default branch, and it refuses any other protected branch for the same reason.
+          body=$(curl -sS -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" \
+                 "https://api.github.com/repos/$REPO/branches/$BRANCH" || true)
+          protected=$(printf '%s' "$body" | jq -r 'if .protected then "true" else "false" end' 2>/dev/null || echo false)
+          echo "target branch $BRANCH protected=$protected"
+          if [ "$protected" = "true" ]; then echo "refusing: $BRANCH is a protected branch"; exit 1; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.base }}
+          fetch-depth: 0
+      - name: Apply, commit as the patch bot, push the branch, print the tree
+        env:
+          BRANCH: ${{ inputs.branch }}
+          MESSAGE: ${{ inputs.message }}
+          PATCH_SHA256: ${{ inputs.patch_sha256 }}
+        run: |
+          set -euo pipefail
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git apply -p1 --check /tmp/apply.patch
+          echo "files the patch changes (added/deleted counts):"
+          git apply -p1 --numstat /tmp/apply.patch
+          git apply -p1 --stat /tmp/apply.patch
+          git apply -p1 /tmp/apply.patch
+          git add -A
+          git commit -m "$MESSAGE" -m "patch sha256: $PATCH_SHA256"
+          echo "commit: $(git rev-parse HEAD)"
+          echo "tree:   $(git rev-parse HEAD^{tree})"
+          git push --force origin "$BRANCH"

@@ -1,0 +1,11 @@
+[Unit]
+Description=Manavivaha backup hourly at :15 UTC (RandomizedDelaySec=300)
+
+[Timer]
+OnCalendar=*-*-* *:15:00 UTC
+Persistent=true
+RandomizedDelaySec=300
+Unit=mv-backup.service
+
+[Install]
+WantedBy=timers.target

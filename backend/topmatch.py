@@ -7,9 +7,33 @@ candidate data meets those preferences. Missing data is left unknown.
 """
 from __future__ import annotations
 
+import contextlib
+import threading
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 import match_fit as MATCH_FIT
+import profile_grants as GRANTS
+
+# Set only by idless_comparisons_allowed(), which is for tests. A comparison between
+# records that carry no tsap_id hides every birth key unless this is set.
+_IDLESS_FIXTURE = threading.local()
+
+
+@contextlib.contextmanager
+def idless_comparisons_allowed():
+    """Test-only: allow a comparison between records that carry no tsap_id.
+
+    Production records always carry one, and an id-less record now hides every birth
+    key because there is no member to ask about. A test that builds dicts by hand says
+    so here, in the test, instead of getting the allowance for free from a field that
+    is missing for some other reason.
+    """
+    previous = getattr(_IDLESS_FIXTURE, "allowed", False)
+    _IDLESS_FIXTURE.allowed = True
+    try:
+        yield
+    finally:
+        _IDLESS_FIXTURE.allowed = previous
 from interest import sanitize_public_payload
 from quality import _height_cm, diet_preference_match, income_range_comparison, ranking_completeness_percent
 
@@ -261,7 +285,65 @@ def _engine_preference_rows(user: Dict[str, Any], match: Dict[str, Any]) -> List
     return rows
 
 
+def _birth_keys_hidden(viewer: Dict[str, Any], target: Dict[str, Any]) -> frozenset:
+    """Birth keys this comparison may not quote, resolved from the two records.
+
+    The sentence a birth row prints quotes BOTH members ("...: VIEWER-STAR and
+    MEMBER-STAR"), and the same payload is read by the sender on the interest
+    route and by the recipient through the stored observations. So the row is
+    only safe when each side's birth details are visible to the other side, and
+    when they are not it is omitted entirely rather than emptied: an omitted row
+    makes a member who withheld her horoscope produce the same payload as a
+    member who never filled one, which is the whole point.
+
+    Resolved HERE, once, rather than at the nine call sites: a wrapper that
+    callers may skip is a convention, and the next route someone writes would
+    call the raw function and reopen the prose oracle.
+
+    A record with no tsap_id has no member to ask about, and the answer is now the
+    FULL hidden set rather than nothing. Hiding everything is the only safe reading:
+    an id-less record cannot be checked, so the comparison may not quote birth fields
+    from it. Tests that build dicts by hand opt in explicitly through
+    idless_comparisons_allowed(), which makes the allowance a line in the test rather
+    than a property of a missing field.
+    """
+    viewer_id = _text(viewer.get("tsap_id"))
+    target_id = _text(target.get("tsap_id"))
+    if not viewer_id or not target_id:
+        if getattr(_IDLESS_FIXTURE, "allowed", False):
+            return frozenset()
+        return frozenset(GRANTS.BIRTH_DETAIL_KEYS)
+    try:
+        # No surface argument on purpose: a comparison is not a view. Passing one
+        # makes birth_public_visible write a read-log row per side, which is two
+        # rows for a screen nobody opened, and it invents a surface name that the
+        # read log's own contract has never carried.
+        target_visible = GRANTS.birth_public_visible(target_id, viewer_id)
+        viewer_visible = GRANTS.birth_public_visible(viewer_id, target_id)
+    except Exception:
+        # A grant store that cannot answer is not permission to quote the field.
+        return frozenset(GRANTS.BIRTH_DETAIL_KEYS)
+    if target_visible and viewer_visible:
+        return frozenset()
+    return frozenset(GRANTS.BIRTH_DETAIL_KEYS)
+
+
 def score_match_v2(user: Dict[str, Any], match: Dict[str, Any], include_mutual: bool = False) -> Dict[str, Any]:
+    """The only public entry point. Resolves birth visibility, then scores.
+
+    Callers pass the records they hold; what the viewer may see of the other
+    member is decided here, not by the caller, so no route can forget it.
+    """
+    viewer = user if isinstance(user, dict) else {}
+    target = match if isinstance(match, dict) else {}
+    hidden = _birth_keys_hidden(viewer, target)
+    if hidden:
+        viewer = {k: v for k, v in viewer.items() if k not in hidden}
+        target = {k: v for k, v in target.items() if k not in hidden}
+    return _score_match_v2_raw(viewer, target, include_mutual)
+
+
+def _score_match_v2_raw(user: Dict[str, Any], match: Dict[str, Any], include_mutual: bool = False) -> Dict[str, Any]:
     """Legacy name retained for callers; returns facts and never returns a score.
 
     ``include_mutual`` is intentionally ignored: profile fields cannot establish

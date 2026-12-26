@@ -23,7 +23,6 @@ import re
 from datetime import date
 from typing import Callable, Dict, List, Optional
 
-SUPPORT_EMAIL = "manavivaha@gmail.com"      # checked against frontend/src/lib/policy-facts.ts
 REVIEW_MAX_DAYS = 120
 
 # Named policy numbers. Each one is checked in tests against the published page.
@@ -139,16 +138,12 @@ def ph_qr_minutes(lang: str) -> str:
     return str(int(_lazy("contact_reveal").TTL_SECONDS) // 60)
 
 
-def ph_support_email(lang: str) -> str:
-    return SUPPORT_EMAIL
+def ph_erasure_grace_days(lang: str) -> str:
+    return str(_lazy("erasure").grace_days())
 
 
 def ph_support_form(lang: str) -> str:
-    """The support form in the chat: the route that provably works.
-
-    The address beside it is the owner's chosen public contact (14 Nov 2026). Whether mail sent to it is
-    read has never been established, so it is offered as the second way to reach him, not the only one.
-    """
+    """Name the in-chat ticket handoff, not a public support mailbox."""
     return ("the support form (Support → Talk to a person)" if lang == "en"
             else "support form (Support → Talk to a person)")
 
@@ -166,8 +161,8 @@ PLACEHOLDERS: Dict[str, Callable[[str], str]] = {
     "REQUEST_VALID_DAYS": ph_request_valid_days,
     "DAILY_REQUEST_CAP": ph_daily_cap,
     "QR_MINUTES": ph_qr_minutes,
-    "SUPPORT_EMAIL": ph_support_email,
     "SUPPORT_FORM": ph_support_form,
+    "ERASURE_GRACE_DAYS": ph_erasure_grace_days,
 }
 for _k, _v in POLICY.items():
     PLACEHOLDERS[_k] = (lambda val: (lambda lang: val))(_v)
@@ -234,8 +229,8 @@ CARDS: List[Dict] = [
     C("pwd_forgot", "account", "/login",
       ("Forgot password", "Password మర్చిపోయాను"),
       ("You can reset it if you added an email; otherwise contact support.", "Email add చేసి ఉంటే reset చేయవచ్చు; లేకపోతే support ని సంప్రదించండి."),
-      ("Use Forgot password on the Login page. A reset code goes to the email you added to your account. If you never added an email, raise a ticket in {{SUPPORT_FORM}}, or write to {{SUPPORT_EMAIL}} from any email and tell us the phone number on your profile. We will never ask for your password or any code.",
-       "Login page లో Forgot password వాడండి. మీ account కి add చేసిన email కి reset code వస్తుంది. Email ఎప్పుడూ add చేయకపోతే {{SUPPORT_FORM}} లో ticket పెట్టి, లేదా {{SUPPORT_EMAIL}} కి రాసి, profile లోని phone number చెప్పండి. మేము మీ password గానీ code గానీ ఎప్పుడూ అడగము."),
+      ("Use Forgot password on the Login page. A reset code goes to the email you added to your account. If you never added an email, raise a ticket in {{SUPPORT_FORM}} and tell us the phone number on your profile. We will never ask for your password or any code.",
+       "Login page లో Forgot password వాడండి. మీ account కి add చేసిన email కి reset code వస్తుంది. Email ఎప్పుడూ add చేయకపోతే {{SUPPORT_FORM}} లో ticket పెట్టి, profile లోని phone number చెప్పండి. మేము మీ password గానీ code గానీ ఎప్పుడూ అడగము."),
       ["i forgot my password", "reset password", "password change cheyali", "how to recover my account",
        "password marchipoyanu", "password marchipoya ela reset cheyali", "password marchipoyam",
        "పాస్‌వర్డ్ మర్చిపోయాను", "పాస్‌వర్డ్ ఎలా మార్చాలి", "password reset చేయాలి"],
@@ -243,8 +238,8 @@ CARDS: List[Dict] = [
     C("never_share", "security", "/safety",
       ("Never share your password or codes", "Password, code ఎవరికీ చెప్పకండి"),
       ("No. Never share your password, any code or card details with anyone.", "కాదు. మీ password, code, card వివరాలు ఎవరికీ చెప్పకండి."),
-      ("Mana Vivaha staff will never ask for your password or a code. This chat will not ask for them either. If someone asks you for them, do not share, and report it in {{SUPPORT_FORM}}, or write to {{SUPPORT_EMAIL}}.",
-       "Mana Vivaha team మీ password గానీ code గానీ ఎప్పుడూ అడగదు. ఈ chat కూడా అడగదు. ఎవరైనా అడిగితే ఇవ్వకండి, {{SUPPORT_FORM}} లో report చేయండి, లేదా {{SUPPORT_EMAIL}} కి report చేయండి."),
+      ("Mana Vivaha staff will never ask for your password or a code. This chat will not ask for them either. If someone asks you for them, do not share, and report it in {{SUPPORT_FORM}}.",
+       "Mana Vivaha team మీ password గానీ code గానీ ఎప్పుడూ అడగదు. ఈ chat కూడా అడగదు. ఎవరైనా అడిగితే ఇవ్వకండి, {{SUPPORT_FORM}} లో report చేయండి."),
       ["is it ok to tell my password to support", "should i share my otp", "someone asked for my password", "is it safe to give my otp", "do you ask for my password",
        "otp evariki cheppali", "password evaraina adigaru", "otp share cheyocha",
        "OTP ఎవరికైనా చెప్పాలా", "నా password ఎవరో అడిగారు"],
@@ -314,8 +309,8 @@ CARDS: List[Dict] = [
     C("hide_profile", "privacy", "/privacy",
       ("Hide your profile", "Profile hide చేయడం"),
       ("Yes. You can hide your profile from your account page. Contact access you gave earlier stops working.", "అవును, account page నుంచి profile hide చేయవచ్చు. ముందు ఇచ్చిన contact access పనిచేయడం ఆగిపోతుంది."),
-      ("Use the delete or marriage-fixed option on your account page. Your profile is hidden from public search and the contact access you gave earlier stops working. Copies someone already saved outside Mana Vivaha cannot be taken back. It does not erase every stored record; for that, raise a ticket in {{SUPPORT_FORM}}, or write to {{SUPPORT_EMAIL}}.",
-       "Account page లోని delete లేదా marriage-fixed option వాడండి. మీ profile public search నుంచి hide అవుతుంది, ముందు ఇచ్చిన contact access పనిచేయడం ఆగిపోతుంది. ఇప్పటికే ఎవరైనా బయట save చేసుకున్న copies ని తిరిగి తీసుకోలేము. అన్ని stored records erase అవ్వవు; దాని కోసం {{SUPPORT_FORM}} లో ticket పెట్టండి, లేదా {{SUPPORT_EMAIL}} కి రాయండి."),
+      ("Use the delete or marriage-fixed option on your account page. Your profile is hidden from public search and the contact access you gave earlier stops working. Copies someone already saved outside Mana Vivaha cannot be taken back. It does not erase every stored record; for that, raise a ticket in {{SUPPORT_FORM}}.",
+       "Account page లోని delete లేదా marriage-fixed option వాడండి. మీ profile public search నుంచి hide అవుతుంది, ముందు ఇచ్చిన contact access పనిచేయడం ఆగిపోతుంది. ఇప్పటికే ఎవరైనా బయట save చేసుకున్న copies ని తిరిగి తీసుకోలేము. అన్ని stored records erase అవ్వవు; దాని కోసం {{SUPPORT_FORM}} లో ticket పెట్టండి."),
       ["hide my profile", "make profile private", "i got married how to hide profile", "stop showing my profile",
        "profile hide cheyali", "naa profile private cheyali", "pelli ayindi profile aapali", "profile ela hide cheyyali",
        "ప్రొఫైల్ hide చేయాలి", "నా profile ఆపేయాలి", "పెళ్లి అయింది profile తీసేయాలి"],
@@ -332,8 +327,8 @@ CARDS: List[Dict] = [
     C("checkout_status", "payments", "/pricing",
       ("Can I pay now?", "ఇప్పుడు pay చేయవచ్చా?"),
       ("{{CHECKOUT_SUMMARY}}", "{{CHECKOUT_SUMMARY}}"),
-      ("{{CHECKOUT_STATUS}} Never send money by personal UPI, bank transfer or a link someone sent you. If you are unsure whether a payment request is real, raise a ticket in {{SUPPORT_FORM}}, or write to {{SUPPORT_EMAIL}} first.",
-       "{{CHECKOUT_STATUS}} Personal UPI, bank transfer లేదా ఎవరో పంపిన link ద్వారా డబ్బు పంపకండి. ఒక payment request నిజమో కాదో తెలియకపోతే ముందు {{SUPPORT_FORM}} లో ticket పెట్టండి, లేదా {{SUPPORT_EMAIL}} కి రాయండి."),
+      ("{{CHECKOUT_STATUS}} Never send money by personal UPI, bank transfer or a link someone sent you. If you are unsure whether a payment request is real, raise a ticket in {{SUPPORT_FORM}} first.",
+       "{{CHECKOUT_STATUS}} Personal UPI, bank transfer లేదా ఎవరో పంపిన link ద్వారా డబ్బు పంపకండి. ఒక payment request నిజమో కాదో తెలియకపోతే ముందు {{SUPPORT_FORM}} లో ticket పెట్టండి."),
       ["where can i pay for a plan", "ippudu plan kontunna ela cheyali", "can i pay now", "payment option not showing", "how to pay", "where to pay", "payment page not opening", "someone asked me to pay on upi",
        "ippudu pay cheyocha", "payment ela cheyali", "dabbulu ekkada kattali", "pay option kanapadatledu", "upi ki dabbulu pampamannaru",
        "ఇప్పుడు pay చేయవచ్చా", "డబ్బులు ఎక్కడ కట్టాలి", "చెల్లింపు ఎలా చేయాలి"],
@@ -341,8 +336,8 @@ CARDS: List[Dict] = [
     C("payment_failed", "payments", "/refund",
       ("Paid but credits missing", "Paid చేసాను కానీ credits రాలేదు"),
       ("Yes, this is covered. Send us the details and we will fix it or refund.", "అవును, దీనికి పరిష్కారం ఉంది. వివరాలు పంపండి, fix లేదా refund చేస్తాం."),
-      ("If your payment went through but credits were not added, raise a ticket in {{SUPPORT_FORM}}, or write to {{SUPPORT_EMAIL}} with your Profile ID, payment date, amount, the payment reference or transaction ID, and a screenshot. If one order was paid twice, we verify and refund in {{DUP_REFUND_MIN}} to {{DUP_REFUND_MAX}} working days. For a missing-credits problem we target a fix or refund within {{TECH_FIX_HOURS}} hours of your report. You can also tap Talk to a person to log it with our team.",
-       "Payment అయింది కానీ credits రాకపోతే, Profile ID, payment date, amount, payment reference లేదా transaction ID, screenshot తో {{SUPPORT_FORM}} లో ticket పెట్టండి, లేదా {{SUPPORT_EMAIL}} కి రాయండి. ఒకే order రెండుసార్లు pay అయితే verify చేసి {{DUP_REFUND_MIN}} నుంచి {{DUP_REFUND_MAX}} working days లో refund చేస్తాం. Credits రాకపోతే, మీరు report చేసిన {{TECH_FIX_HOURS}} గంటల్లో fix లేదా refund చేయడం మా లక్ష్యం. మా team కి తెలియజేయడానికి Talk to a person కూడా నొక్కవచ్చు."),
+      ("If your payment went through but credits were not added, raise a ticket in {{SUPPORT_FORM}} with your Profile ID, payment date, amount, the payment reference or transaction ID, and a screenshot. If one order was paid twice, we verify and refund in {{DUP_REFUND_MIN}} to {{DUP_REFUND_MAX}} working days. For a missing-credits problem we target a fix or refund within {{TECH_FIX_HOURS}} hours of your report. You can also tap Talk to a person to log it with our team.",
+       "Payment అయింది కానీ credits రాకపోతే, Profile ID, payment date, amount, payment reference లేదా transaction ID, screenshot తో {{SUPPORT_FORM}} లో ticket పెట్టండి. ఒకే order రెండుసార్లు pay అయితే verify చేసి {{DUP_REFUND_MIN}} నుంచి {{DUP_REFUND_MAX}} working days లో refund చేస్తాం. Credits రాకపోతే, మీరు report చేసిన {{TECH_FIX_HOURS}} గంటల్లో fix లేదా refund చేయడం మా లక్ష్యం. మా team కి తెలియజేయడానికి Talk to a person కూడా నొక్కవచ్చు."),
       ["i paid two times by mistake", "paid twice by mistake", "money deducted plan not active", "payment done but credits not added", "money deducted credits not received", "paid twice", "double payment", "payment failed but money cut",
        "payment ayindi credits raaledu", "dabbulu cut ayyayi credits ledu", "rendu sarlu payment ayindi", "payment fail ayindi dabbulu poyayi",
        "డబ్బులు కట్ అయ్యాయి credits రాలేదు", "రెండుసార్లు payment అయింది", "payment అయింది కానీ credits రాలేదు"],
@@ -359,8 +354,8 @@ CARDS: List[Dict] = [
     C("refund_how", "payments", "/refund",
       ("How to ask for a refund", "Refund ఎలా అడగాలి"),
       ("Email us the payment details; we reply within {{REFUND_REPLY_DAYS}} working days.", "Payment వివరాలతో email చేయండి; {{REFUND_REPLY_DAYS}} working days లో reply ఇస్తాం."),
-      ("Raise a ticket in {{SUPPORT_FORM}}, or write to {{SUPPORT_EMAIL}} with your Profile ID, payment date, amount, payment reference or transaction ID, and one line on the reason. We tell you approve or decline within {{REFUND_REPLY_DAYS}} working days. If approved, the money is credited to your bank or UPI, and reaches it in {{REFUND_CREDIT_MIN}} to {{REFUND_CREDIT_MAX}} working days, depending on your bank. You can also tap Talk to a person to log it with our team.",
-       "Profile ID, payment date, amount, payment reference లేదా transaction ID, కారణం ఒక్క లైన్ లో {{SUPPORT_FORM}} లో ticket పెట్టండి, లేదా {{SUPPORT_EMAIL}} కి రాయండి. {{REFUND_REPLY_DAYS}} working days లో approve లేదా decline తెలియజేస్తాం. Approve అయితే మీ bank లేదా UPI కి డబ్బు వస్తుంది, bank బట్టి {{REFUND_CREDIT_MIN}} నుంచి {{REFUND_CREDIT_MAX}} working days పడుతుంది. మా team కి తెలియజేయడానికి Talk to a person కూడా నొక్కవచ్చు."),
+      ("Raise a ticket in {{SUPPORT_FORM}} with your Profile ID, payment date, amount, payment reference or transaction ID, and one line on the reason. We tell you approve or decline within {{REFUND_REPLY_DAYS}} working days. If approved, the money is credited to your bank or UPI, and reaches it in {{REFUND_CREDIT_MIN}} to {{REFUND_CREDIT_MAX}} working days, depending on your bank. You can also tap Talk to a person to log it with our team.",
+       "Profile ID, payment date, amount, payment reference లేదా transaction ID, కారణం ఒక్క లైన్ లో {{SUPPORT_FORM}} లో ticket పెట్టండి. {{REFUND_REPLY_DAYS}} working days లో approve లేదా decline తెలియజేస్తాం. Approve అయితే మీ bank లేదా UPI కి డబ్బు వస్తుంది, bank బట్టి {{REFUND_CREDIT_MIN}} నుంచి {{REFUND_CREDIT_MAX}} working days పడుతుంది. మా team కి తెలియజేయడానికి Talk to a person కూడా నొక్కవచ్చు."),
       ["how to claim refund", "refund request process", "how long does refund take", "when will i get my refund", "refund status",
        "refund ela adagali", "refund ki entha time", "refund eppudu vastundi", "refund process enti",
        "రిఫండ్ ఎలా అడగాలి", "రిఫండ్ ఎప్పుడు వస్తుంది", "refund కి ఎంత సమయం"],
@@ -368,8 +363,8 @@ CARDS: List[Dict] = [
     C("gst_invoice", "payments", "/refund",
       ("GST invoice", "GST invoice"),
       ("Yes. Ask within {{GST_HOURS}} hours of payment.", "అవును. Payment అయిన {{GST_HOURS}} గంటల్లో అడగండి."),
-      ("For a GST invoice, raise a ticket in {{SUPPORT_FORM}}, or write to {{SUPPORT_EMAIL}} within {{GST_HOURS}} hours of payment and send your GSTIN if you have one. A receipt for every payment comes by email or WhatsApp.",
-       "GST invoice కోసం payment అయిన {{GST_HOURS}} గంటల్లో {{SUPPORT_FORM}} లో ticket పెట్టండి, లేదా {{SUPPORT_EMAIL}} కి రాయండి, GSTIN ఉంటే పంపండి. ప్రతి payment కి receipt email లేదా WhatsApp లో వస్తుంది."),
+      ("For a GST invoice, raise a ticket in {{SUPPORT_FORM}} within {{GST_HOURS}} hours of payment and send your GSTIN if you have one. A receipt for every payment comes by email.",
+       "GST invoice కోసం payment అయిన {{GST_HOURS}} గంటల్లో {{SUPPORT_FORM}} లో ticket పెట్టండి, GSTIN ఉంటే పంపండి. ప్రతి payment కి receipt email లో వస్తుంది."),
       ["i need gst invoice", "invoice for my payment", "payment receipt", "bill copy", "gstin",
        "gst invoice kavali", "receipt ela techukovali", "bill kavali", "invoice ela",
        "GST invoice కావాలి", "రసీదు ఎలా పొందాలి", "బిల్లు కావాలి"],
@@ -440,8 +435,8 @@ CARDS: List[Dict] = [
     C("safety_report", "safety", "/safety",
       ("Report a profile", "Profile report చేయడం"),
       ("Yes. You can report any profile, and we review reports.", "అవును. ఏ profile నైనా report చేయవచ్చు, reports ని మేము చూస్తాం."),
-      ("Open the profile and use Report. Tell us what looks wrong. For anything urgent or involving harassment or threats, also raise a ticket in {{SUPPORT_FORM}}, or write to {{SUPPORT_EMAIL}}. If you feel unsafe, contact your local police or emergency number first. Read the Safety page before you meet anyone.",
-       "Profile తెరిచి Report వాడండి. ఏమి తప్పుగా ఉందో చెప్పండి. అత్యవసరం, వేధింపులు, బెదిరింపులు ఉంటే {{SUPPORT_FORM}} లో కూడా ticket పెట్టండి, లేదా {{SUPPORT_EMAIL}} కి రాయండి. మీకు ప్రమాదం అనిపిస్తే ముందు police కి లేదా emergency number కి కాల్ చేయండి. ఎవరినైనా కలిసే ముందు Safety page చదవండి."),
+      ("Open the profile and use Report. Tell us what looks wrong. For anything urgent or involving harassment or threats, also raise a ticket in {{SUPPORT_FORM}}. If you feel unsafe, contact your local police or emergency number first. Read the Safety page before you meet anyone.",
+       "Profile తెరిచి Report వాడండి. ఏమి తప్పుగా ఉందో చెప్పండి. అత్యవసరం, వేధింపులు, బెదిరింపులు ఉంటే {{SUPPORT_FORM}} లో కూడా ticket పెట్టండి. మీకు ప్రమాదం అనిపిస్తే ముందు police కి లేదా emergency number కి కాల్ చేయండి. ఎవరినైనా కలిసే ముందు Safety page చదవండి."),
       ["report a profile", "fake profile", "someone is harassing me", "this person is asking for money", "abusive messages", "i feel unsafe",
        "fake profile report ela", "evaro vedhistunnaru", "dabbulu adugutunnaru", "report cheyali", "bedirinchutunnaru",
        "ఫేక్ ప్రొఫైల్ report చేయాలి", "ఎవరో వేధిస్తున్నారు", "డబ్బులు అడుగుతున్నారు"],
@@ -449,17 +444,24 @@ CARDS: List[Dict] = [
     C("safety_money", "safety", "/safety",
       ("Never pay a person to get a match", "Match కోసం ఎవరికీ డబ్బు ఇవ్వకండి"),
       ("No. Do not send advance money to any profile or agent.", "కాదు. ఏ profile కి లేదా agent కి advance డబ్బు పంపకండి."),
-      ("Asking for advance money, gifts or fees before a meeting is a warning sign. Do not send money to a profile, even if the story sounds real. Report it from the profile and raise a ticket in {{SUPPORT_FORM}}, or write to {{SUPPORT_EMAIL}}. Accounts that ask for advance money can be banned.",
-       "కలవక ముందే advance డబ్బు, gifts, fees అడగడం ప్రమాద సూచన. కథ నిజంలా అనిపించినా ఏ profile కి డబ్బు పంపకండి. Profile నుంచి report చేసి {{SUPPORT_FORM}} లో ticket పెట్టండి, లేదా {{SUPPORT_EMAIL}} కి రాయండి. Advance డబ్బు అడిగే accounts ban అవ్వవచ్చు."),
+      ("Asking for advance money, gifts or fees before a meeting is a warning sign. Do not send money to a profile, even if the story sounds real. Report it from the profile and raise a ticket in {{SUPPORT_FORM}}. Accounts that ask for advance money can be banned.",
+       "కలవక ముందే advance డబ్బు, gifts, fees అడగడం ప్రమాద సూచన. కథ నిజంలా అనిపించినా ఏ profile కి డబ్బు పంపకండి. Profile నుంచి report చేసి {{SUPPORT_FORM}} లో ticket పెట్టండి. Advance డబ్బు అడిగే accounts ban అవ్వవచ్చు."),
       ["profile asked me to send money", "advance money for marriage", "is it safe to send money to a profile", "gift money before meeting", "loan request from match",
        "match dabbulu adigaru", "advance ga dabbulu pampala", "marriage ki mundu dabbulu ivvala", "gift ki dabbulu adigaru",
        "ప్రొఫైల్ డబ్బులు అడిగింది", "పెళ్లికి ముందు డబ్బులు పంపాలా"],
       sensitive=True, keywords=["advance", "money", "scam", "fraud", "cheating"]),
     C("account_delete", "privacy", "/privacy",
       ("Delete my account", "Account delete చేయడం"),
-      ("You can delete your account. Deleting hides your profile; full erasure needs a separate request.", "Account delete చేయవచ్చు. Delete చేస్తే profile hide అవుతుంది; పూర్తి erasure కి వేరే request కావాలి."),
-      ("Deleting your account hides your profile from public search, and unused credits are forfeited. It does not erase every stored record. For full erasure, raise an erasure request in {{SUPPORT_FORM}}, or send it to {{SUPPORT_EMAIL}}; we verify your identity and process it under applicable law.",
-       "Account delete చేస్తే మీ profile public search నుంచి hide అవుతుంది, వాడని credits పోతాయి. అన్ని stored records erase అవ్వవు. పూర్తి erasure కోసం {{SUPPORT_FORM}} లో erasure request పెట్టండి, లేదా {{SUPPORT_EMAIL}} కి పంపండి; మీ identity verify చేసి వర్తించే చట్టం ప్రకారం process చేస్తాం."),
+      ("Yes. Use Delete my account if it appears on your account page. Hide profile keeps your record.",
+       "అవును. మీ ఖాతా పేజీలో Delete my account కనిపిస్తే దాన్ని వాడండి. Hide profile చేస్తే మీ రికార్డు అలాగే ఉంటుంది."),
+      ("Hide profile takes you out of search, withdraws open requests and ends access to contacts you accepted. You can sign in to show your profile again. "
+       "For deletion, the account page shows what is erased, what stays and the scheduled date before you confirm. The grace period is {{ERASURE_GRACE_DAYS}} days from confirmation. You can sign in and restore your account before that date. Once erasure is complete, it cannot be undone. "
+       "Some payment and audit records stay, and older backups may still contain data until they rotate out. Deletion does not pay out credits in cash. "
+       "If you cannot sign in or do not see Delete my account, ask for help with erasure in {{SUPPORT_FORM}}.",
+       "Hide profile చేస్తే మీ profile search లో కనిపించదు, ఇంకా తెరిచి ఉన్న requests వెనక్కి వెళ్తాయి, మీరు accept చేసిన contacts కి access ఆగిపోతుంది. మళ్లీ sign in చేసి మీ profile చూపించుకోవచ్చు. "
+       "Delete my account చేస్తే ఏమి తొలగుతుంది, ఏమి ఉంటుంది, తొలగింపుకు నిర్ణయించిన తేదీ ఏది అనేవి మీరు confirm చేసే ముందే మీ ఖాతా పేజీలో కనిపిస్తాయి. Confirm చేసిన తర్వాత {{ERASURE_GRACE_DAYS}} రోజుల గడువు ఉంటుంది. ఆ తేదీకి ముందు sign in చేసి మీ ఖాతాను తిరిగి పొందవచ్చు. తొలగింపు పూర్తయ్యాక ఖాతాను తిరిగి పొందలేరు. "
+       "కొన్ని payment, audit రికార్డులు ఉంటాయి. పాత backups తొలగే వరకు వాటిలో మీ వివరాలు ఉండొచ్చు. ఖాతా తొలగిస్తే credits డబ్బుగా రావు. "
+       "Sign in అవ్వలేకపోతే లేదా Delete my account కనిపించకపోతే, ఖాతా తొలగింపుకు {{SUPPORT_FORM}} లో సహాయం అడగండి."),
       ["delete my account", "how to delete my data", "remove my profile permanently", "erase my information", "close my account",
        "account delete ela", "naa data delete cheyali", "profile permanent ga teeseyali", "account close cheyali",
        "అకౌంట్ డిలీట్ చేయాలి", "నా data తొలగించాలి", "ప్రొఫైల్ శాశ్వతంగా తీసేయాలి"],
@@ -467,8 +469,8 @@ CARDS: List[Dict] = [
     C("privacy_data", "privacy", "/privacy",
       ("Privacy and your data", "Privacy, మీ data"),
       ("Your contact numbers are not public; they are shared only after the profile owner accepts.", "మీ contact numbers public కాదు; profile owner accept చేసాకే share అవుతాయి."),
-      ("Numbers are shared only after the profile owner accepts. You control hiding your profile. You can ask for your data to be corrected or erased by raising a ticket in {{SUPPORT_FORM}} or writing to {{SUPPORT_EMAIL}}. Complaints are acknowledged within {{ACK_HOURS}} hours and resolved within {{GRIEVANCE_DAYS}} days. Read the Privacy page for the full policy.",
-       "Profile owner accept చేసాకే numbers share అవుతాయి. Profile hide చేయడం మీ చేతిలోనే. మీ data సరిచేయడానికి లేదా erase చేయడానికి {{SUPPORT_FORM}} లో ticket పెట్టవచ్చు, లేదా {{SUPPORT_EMAIL}} కి రాయవచ్చు. Complaints {{ACK_HOURS}} గంటల్లో అందిందని చెప్పి, {{GRIEVANCE_DAYS}} రోజుల్లో పరిష్కరిస్తాం. పూర్తి విధానం కోసం Privacy page చదవండి."),
+      ("Numbers are shared only after the profile owner accepts. You control hiding your profile. You can ask for your data to be corrected or erased by raising a ticket in {{SUPPORT_FORM}}. Complaints are acknowledged within {{ACK_HOURS}} hours and resolved within {{GRIEVANCE_DAYS}} days. Read the Privacy page for the full policy.",
+       "Profile owner accept చేసాకే numbers share అవుతాయి. Profile hide చేయడం మీ చేతిలోనే. మీ data సరిచేయడానికి లేదా erase చేయడానికి {{SUPPORT_FORM}} లో ticket పెట్టవచ్చు. Complaints {{ACK_HOURS}} గంటల్లో అందిందని చెప్పి, {{GRIEVANCE_DAYS}} రోజుల్లో పరిష్కరిస్తాం. పూర్తి విధానం కోసం Privacy page చదవండి."),
       ["నా వివరాలు ఎవరు చూడగలరు", "who can see my details", "is my data safe", "who can see my phone number", "privacy policy", "how do you use my data", "complaint about privacy",
        "naa data safe aa", "naa number evariki kanipistundi", "privacy policy enti", "data ela vadutaru",
        "నా data భద్రమేనా", "నా నంబర్ ఎవరికి కనిపిస్తుంది", "ప్రైవసీ పాలసీ ఏమిటి"],
@@ -520,9 +522,9 @@ CARDS: List[Dict] = [
       keywords=["language", "telugu", "english"]),
     C("support_contact", "support", "/refund",
       ("Contact support", "Support ని సంప్రదించడం"),
-      ("Yes. Raise a ticket in {{SUPPORT_FORM}}, or email {{SUPPORT_EMAIL}}; we reply within {{SUPPORT_REPLY_HOURS}} hours on working days.", "అవును. {{SUPPORT_FORM}} లో ticket పెట్టండి, లేదా {{SUPPORT_EMAIL}} కి email చేయండి; working days లో {{SUPPORT_REPLY_HOURS}} గంటల్లో reply ఇస్తాం."),
-      ("Raise a ticket in {{SUPPORT_FORM}}, or write to {{SUPPORT_EMAIL}}. Our working hours are Monday to Saturday, {{WORK_FROM}} AM to {{WORK_TO}} PM IST, with a reply within {{SUPPORT_REPLY_HOURS}} hours. There is no live agent chat. You can also tap Talk to a person here to log your question with our team.",
-       "{{SUPPORT_FORM}} లో ticket పెట్టండి, లేదా {{SUPPORT_EMAIL}} కి రాయండి. పని సమయాలు సోమవారం నుంచి శనివారం, {{WORK_FROM}} AM నుంచి {{WORK_TO}} PM వరకు (IST), {{SUPPORT_REPLY_HOURS}} గంటల్లో reply. Live agent chat లేదు. మీ ప్రశ్నను మా team కి తెలియజేయడానికి ఇక్కడ Talk to a person నొక్కండి."),
+      ("Yes. Raise a ticket in {{SUPPORT_FORM}}; we reply within {{SUPPORT_REPLY_HOURS}} hours on working days.", "అవును. {{SUPPORT_FORM}} లో ticket పెట్టండి; working days లో {{SUPPORT_REPLY_HOURS}} గంటల్లో reply ఇస్తాం."),
+      ("Raise a ticket in {{SUPPORT_FORM}}. Our working hours are Monday to Saturday, {{WORK_FROM}} AM to {{WORK_TO}} PM IST, with a reply within {{SUPPORT_REPLY_HOURS}} hours. There is no live agent chat. You can also tap Talk to a person here to log your question with our team.",
+       "{{SUPPORT_FORM}} లో ticket పెట్టండి. పని సమయాలు సోమవారం నుంచి శనివారం, {{WORK_FROM}} AM నుంచి {{WORK_TO}} PM వరకు (IST), {{SUPPORT_REPLY_HOURS}} గంటల్లో reply. Live agent chat లేదు. మీ ప్రశ్నను మా team కి తెలియజేయడానికి ఇక్కడ Talk to a person నొక్కండి."),
       ["how to contact support", "customer care number", "support email", "talk to someone", "complaint where to write", "who can help me",
        "support ni ela contact avvali", "customer care number enti", "complaint ekkada cheyali", "evarini adagali",
        "సపోర్ట్ ని ఎలా సంప్రదించాలి", "కస్టమర్ కేర్ నంబర్", "ఫిర్యాదు ఎక్కడ చేయాలి"],
@@ -539,8 +541,8 @@ CARDS: List[Dict] = [
     C("human_handoff", "support", "/refund",
       ("Talk to a person", "మా team తో మాట్లాడండి"),
       ("Yes. Tap Talk to a person and our team will see your question.", "అవును. Talk to a person నొక్కండి, మీ ప్రశ్న మా team కి కనిపిస్తుంది."),
-      ("Tap Talk to a person to pass your question to our team. You can also raise a ticket in {{SUPPORT_FORM}}, or write to {{SUPPORT_EMAIL}} with your Profile ID. We reply by email within {{SUPPORT_REPLY_HOURS}} hours on working days. There is no live agent chat or phone callback through this chat.",
-       "Talk to a person నొక్కితే మీ ప్రశ్న మా team కి వెళ్తుంది. Profile ID తో {{SUPPORT_EMAIL}} కి కూడా రాయవచ్చు. మేము working days లో {{SUPPORT_REPLY_HOURS}} గంటల్లో email ద్వారా reply ఇస్తాం. ఈ chat ద్వారా live agent chat లేదా phone callback లేదు."),
+      ("Tap Talk to a person to pass your question to our team. You can also raise a ticket in {{SUPPORT_FORM}} with your Profile ID. We reply by email within {{SUPPORT_REPLY_HOURS}} hours on working days. There is no live agent chat or phone callback through this chat.",
+       "Talk to a person నొక్కితే మీ ప్రశ్న మా team కి వెళ్తుంది. Profile ID తో {{SUPPORT_FORM}} లో కూడా ticket పెట్టవచ్చు. మేము working days లో {{SUPPORT_REPLY_HOURS}} గంటల్లో email ద్వారా reply ఇస్తాం. ఈ chat ద్వారా live agent chat లేదా phone callback లేదు."),
       ["i want to talk to a human", "connect me to an agent", "talk to a person", "need a real person", "escalate my issue",
        "manishitho matladali", "agent tho matladali", "human kavali", "naa problem team ki pampandi",
        "మనిషితో మాట్లాడాలి", "ఏజెంట్ తో మాట్లాడాలి", "నా సమస్య team కి పంపండి"],
@@ -627,12 +629,12 @@ REFUSALS: Dict[str, Dict] = {
         "te": "దయచేసి మీ password, OTP, card, UPI PIN, ఆధార్ లేదా PAN నంబర్ ఇక్కడ టైప్ చేయకండి. మీ message లో ఆ భాగాన్ని దాచేశాను. అవసరమైనంతే చెప్పండి, ఇవి ఎవరికీ ఇవ్వకండి.",
     },
     "unsure": {
-        "en": "I am not sure about this one, and I do not want to guess. I can log your question with our team. Tap Talk to a person, or raise a ticket in {{SUPPORT_FORM}}, or write to {{SUPPORT_EMAIL}} with your Profile ID, and they will reply by email.",
-        "te": "దీని గురించి నాకు ఖచ్చితంగా తెలియదు, ఊహించి చెప్పడం ఇష్టం లేదు. మీ ప్రశ్నను మా team కి నమోదు చేయగలను. Ticket number తో {{SUPPORT_FORM}} లో ticket పెట్టండి, లేదా {{SUPPORT_EMAIL}} కి రాయండి, వారు email ద్వారా సమాధానం ఇస్తారు.",
+        "en": "I am not sure about this one, and I do not want to guess. I can log your question with our team. Tap Talk to a person, or raise a ticket in {{SUPPORT_FORM}} with your Profile ID, and they will reply by email.",
+        "te": "దీని గురించి నాకు ఖచ్చితంగా తెలియదు, ఊహించి చెప్పడం ఇష్టం లేదు. మీ ప్రశ్నను మా team కి నమోదు చేయగలను. Ticket number తో {{SUPPORT_FORM}} లో ticket పెట్టండి, వారు email ద్వారా సమాధానం ఇస్తారు.",
     },
     "stale": {
-        "en": "This answer may be out of date. Please raise a ticket in {{SUPPORT_FORM}}, or write to {{SUPPORT_EMAIL}}, to confirm.",
-        "te": "ఈ సమాధానం పాతదై ఉండవచ్చు. దయచేసి {{SUPPORT_FORM}} లో ticket పెట్టి, లేదా {{SUPPORT_EMAIL}} కి రాసి నిర్ధారించుకోండి.",
+        "en": "This answer may be out of date. Please raise a ticket in {{SUPPORT_FORM}}, to confirm.",
+        "te": "ఈ సమాధానం పాతదై ఉండవచ్చు. దయచేసి {{SUPPORT_FORM}} లో ticket పెట్టి నిర్ధారించుకోండి.",
     },
     "off_topic": {
         "en": "I can only help with Mana Vivaha questions. Try asking about registration, login, interest requests, plans, payments, referrals or safety.",

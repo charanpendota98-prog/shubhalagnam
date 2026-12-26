@@ -10,7 +10,7 @@ type MetadataLang = "te" | "en";
  * Both routes call this. Before, the English route copied the Telugu route's
  * title and description verbatim. Give each route its own localized copy.
  */
-export function buildCasteMetadata(slug: string, lang: MetadataLang): Metadata {
+export function buildCasteMetadata(slug: string, lang: MetadataLang, empty = false): Metadata {
   const parsed = parseSlug(slug);
   if (!parsed) return { title: "Caste Matrimony Channels" };
   const { caste, role, district } = parsed;
@@ -40,6 +40,10 @@ export function buildCasteMetadata(slug: string, lang: MetadataLang): Metadata {
       `telugu matrimony ${district?.name || "telangana"}`, "Telugu matrimony", "manavivaha",
     ],
     alternates: { canonical: `${SITE_CONFIG.siteUrl}${canonical}`,languages:{"te-IN":path,"en-IN":`/en${path}`,"x-default":path} },
+    // An empty community page stays reachable and keeps its self-canonical; it just does not
+    // ask to be indexed. follow stays on so the links to the community's other pages and to
+    // the hub still count. Unknown (backend down) arrives here as false and stays indexed.
+    ...(empty ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       type: "website",
       url: `${SITE_CONFIG.siteUrl}${canonical}`,

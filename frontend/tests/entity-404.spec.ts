@@ -19,6 +19,10 @@ for (const [family, path] of [["vendors", "/vendors"], ["search", "/search"]] as
   test(`${family}: a missing id answers 404 with the app's own document`, async ({request}) => {
     const res = await request.get(`${path}/MISSING-0001`);
     expect(res.status(), `${path}/MISSING-0001 status`).toBe(404);
+    // The header on the wire, not the config: a miss must not be shareable. A public
+    // rule here let a CDN answer "this does not exist" for ten minutes after it did.
+    expect(res.headers()["cache-control"] || "", `${path}/MISSING-0001 cache-control`)
+      .toContain("no-store");
     const raw = await res.text();
     expect(raw, "the document must carry a lang attribute").toMatch(/<html[^>]*lang="(te|en)-IN"/);
     expect(raw, "the document must carry the app header, not a bare shell").toMatch(/<header|<nav/);
@@ -35,6 +39,17 @@ for (const [family, path] of [["vendors", "/vendors"], ["search", "/search"]] as
   test(`${family}: a real id still answers 200`, async ({request}) => {
     const res = await request.get(`${path}/PRESENT-0001`);
     expect(res.status()).toBe(200);
+    // A real id still serves, and it is NOT shareable: this route has a dynamic segment, so
+    // it can answer 404 for an id it cannot resolve, and a public rule on it would let a CDN
+    // keep answering "this does not exist" for ten minutes after the listing went live.
+    // The cost is deliberate: these 22 entity routes gave up CDN caching so that a miss
+    // cannot be cached. The alternative was middleware rewriting the header on a 404, which
+    // is a hop on every request for every visitor. Measured on this branch, a hit answers
+    // `private, no-store, max-age=0, must-revalidate`. Getting the cache back needs a cache
+    // design that can tell a hit from a miss, not this header.
+    const header = res.headers()["cache-control"] || "";
+    expect(header, `${path}/PRESENT-0001 cache-control`).toContain("no-store");
+    expect(header, `${path}/PRESENT-0001 must not be share-cached`).not.toContain("s-maxage");
   });
 }
 
