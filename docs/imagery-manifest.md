@@ -151,7 +151,8 @@ The home hero is the only page with a clip. It is cut from its own scene still b
 | `home-cinema-tall.mp4` | 540x676, 6s, 24fps, no audio | 96,711 | hero at 767px and narrower |
 
 The still paints first and the clip fades in only once it can play. No clip is requested at all
-under `prefers-reduced-motion: reduce`, Save-Data, or a 2G/3G connection.
+under `prefers-reduced-motion: reduce`, Save-Data, or a slow-2g/2g connection (3g keeps the clip:
+it is 97-175 KB behind an already-painted poster).
 
 `public/editorial/mana-motion-hands.mp4` and `mana-motion-lamps.mp4` stay in the repo and are
 **not** wired: both are 480x360, which the hero would upscale 2.7x at 1280px wide. They are kept
