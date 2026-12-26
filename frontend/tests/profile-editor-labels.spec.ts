@@ -25,10 +25,10 @@ for(const lang of ['en','te'])for(const width of [320,390,1280])test(`profile ed
  await page.setViewportSize({width,height:900});
  const writes=await setup(page,lang);
  const controls=page.locator('form input[id^="me-"],form select[id^="me-"],form textarea[id^="me-"]');
- // 41 since the biodata fields landed: nine labelled controls added to the
- // same form - house name, property, contact person, address and the five
- // religion-specific ones. The markup is unchanged; the count follows it.
- expect(await controls.count()).toBe(41);
+// 36 because the five religion-specific controls are gated: they render only for a
+// member whose community has them, so this fixture sees the other 36. The markup
+// is unchanged for those; the count follows it.
+ expect(await controls.count()).toBe(36);
  const labels=await controls.evaluateAll(es=>es.map(e=>({id:e.id,labels:Array.from((e as HTMLInputElement).labels||[]).map(l=>({for:l.htmlFor,text:l.textContent?.trim()}))})));
  for(const control of labels){
   expect(control.labels,`One visible label for ${control.id}`).toHaveLength(1);
