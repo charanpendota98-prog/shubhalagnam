@@ -14667,11 +14667,16 @@ def advanced_search(
     # Computed for the page slice only, so the cost is linear in `limit` (at most
     # 100 rows) rather than in the pool, and only for a member who has confirmed
     # choices: a member with none gets no summary at all rather than "0 of 0".
+    # Whether this member has saved choices at all. Paired in the response with
+    # whether the order she is looking at used them, because "saved and not used"
+    # is the state the page must state rather than paper over.
+    preferences_saved = False
     fit_by_id: Dict[str, dict] = {}
     if viewer is not None:
         _fit_prefs = viewer.get("partner_preferences") if isinstance(viewer.get("partner_preferences"), dict) else {}
         _fit_confirmed = _fit_prefs.get("confirmed") if isinstance(_fit_prefs.get("confirmed"), list) else []
         if _fit_confirmed:
+            preferences_saved = True
             import match_fit as _MATCH_FIT
             _fit_must = _fit_prefs.get("must_have") if isinstance(_fit_prefs.get("must_have"), list) else []
             for _fit_candidate in target_slice:
@@ -14774,6 +14779,11 @@ def advanced_search(
         "compatibility_score_calculated": bool(score_by_id),
         "compatibility_score_version": "score-v1" if score_by_id else None,
         "score_sort_ignored": score_sort_ignored,
+        # Saved choices exist, and whether the order in front of her used them. The
+        # score order is the only thing on this route that reads them for ranking,
+        # so "requested and honoured" is the honest test, not "the flag is on".
+        "preferences_saved": preferences_saved,
+        "preferences_used_in_ranking": bool(sort == "score" and not score_sort_ignored),
         "results": results_page,
         "facets": facets_payload,
         "message_telugu": f"🔎 {total_matched} profiles dorikayi (filters: caste={caste or 'Any'}, district={district or 'Any'}, age={age_min}-{age_max})",

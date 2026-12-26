@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { readMatchPage } from "../src/lib/match-response.ts";
-import { FIT_COPY, fitCardLine } from "../src/lib/match-fit-copy.mjs";
+import { FIT_COPY, fitCardLine, listSubtitle } from "../src/lib/match-fit-copy.mjs";
 
 const page = fs.readFileSync("src/app/(telugu)/matches/page-client.tsx", "utf8");
 
@@ -86,7 +86,7 @@ test("a wider list is labelled in both languages, and never left as a bare list"
 
 test("the card shows the member's own count, and a blank field reads as not listed", () => {
   assert.ok(page.includes("fitCardLine(row.fit, lang)"));
-  assert.ok(page.includes("import { FIT_COPY, fitCardLine, fitPanelEnabled }"));
+  assert.ok(page.includes("fitCardLine") && page.includes("fitPanelEnabled") && page.includes("listSubtitle"), "the page imports the copy module it renders from");
   const line = FIT_COPY.en.cardLine(2, 3, 1);
   assert.equal(line, "2 matched of 3 checked, 1 not listed");
   assert.ok(!/does not match|mismatch|no match/i.test(line), "a blank field is unknown, never a refusal");
@@ -117,4 +117,44 @@ test("a choice that excludes nobody is named on the preferences panel", () => {
   assert.ok(me.includes("FIT_COPY.te.needThree") && me.includes("FIT_COPY.en.needThree"));
   // It names a choice; it never judges one.
   assert.ok(!/do not exclude anyone yet[^"]*(bad|wrong|poor|too wide|should)/i.test(me));
+});
+
+test("the subtitle never claims preferences over a list that did not use them", () => {
+  // The false claim: this exact sentence used to render on every visit, over a
+  // newest-first list, for every member. It may only appear when they were applied.
+  assert.equal(listSubtitle({ applied: false, lang: "en", sortLabel: "Recently added" }), "Recently added");
+  assert.equal(listSubtitle({ applied: false, lang: "te", sortLabel: "ఇటీవల జోడించినవి" }), "ఇటీవల జోడించినవి");
+  assert.equal(listSubtitle({ applied: true, lang: "en", sortLabel: "Recently added" }), FIT_COPY.en.matchingPreferences);
+  assert.equal(listSubtitle({ applied: true, lang: "te", sortLabel: "ఇటీవల జోడించినవి" }), FIT_COPY.te.matchingPreferences);
+  // A member who changes the order must see the order she chose, not a stale claim.
+  assert.equal(listSubtitle({ applied: false, lang: "en", sortLabel: "Most matched first" }), "Most matched first");
+});
+
+test("saved-but-unused preferences are a state the response carries", () => {
+  const parsed = readMatchPage({ success: true, results: [], total: 0, count: 0, offset: 0, limit: 24,
+    preferences_saved: true, preferences_used_in_ranking: false }, 0, 24);
+  assert.equal(parsed.preferencesSaved, true);
+  assert.equal(parsed.preferencesUsedInRanking, false);
+  const used = readMatchPage({ success: true, results: [], total: 0, count: 0, offset: 0, limit: 24,
+    preferences_saved: true, preferences_used_in_ranking: true }, 0, 24);
+  assert.equal(used.preferencesUsedInRanking, true);
+  // Absent fields are "not saved", never "used": a missing field must not become a claim.
+  const missing = readMatchPage({ success: true, results: [], total: 0, count: 0, offset: 0, limit: 24 }, 0, 24);
+  assert.equal(missing.preferencesSaved, false);
+  assert.equal(missing.preferencesUsedInRanking, false);
+});
+
+test("the page says so, in both languages, and only while they are unused", () => {
+  assert.ok(FIT_COPY.en.preferencesNotUsed.includes("not used"));
+  assert.ok(FIT_COPY.te.preferencesNotUsed.length > 20, "the Telugu sentence ships");
+  // ONE WORD FOR PREFERENCES, and it is the site's word. The page's button used the
+  // English-derived word while the rest of the site says ప్రాధాన్యత 36 times; a
+  // sentence that names the same thing two ways reads like a translation.
+  assert.ok(!(page.match(/[\u0C00-\u0C7F]+/g) || []).some((t) => t.includes("ఫరెన")), "the button no longer uses the one-off word");
+  assert.ok(page.includes("నా సేవ్ చేసిన ప్రాధాన్యతలు"), "the button uses the site's word");
+  assert.ok(FIT_COPY.te.preferencesNotUsed.includes("ప్రాధాన్యత"));
+  assert.ok(!(FIT_COPY.te.preferencesNotUsed.match(/[\u0C00-\u0C7F]+/g) || []).some((t) => t.includes("ఫరెన")), "one word in the sentence");
+  assert.ok(FIT_COPY.te.preferencesNotUsed.includes("నా సేవ్ చేసిన ప్రాధాన్యతలు"), "quotes the real button");
+  assert.ok(page.includes("prefsNotUsed && !prefApplied"), "hidden once the member applies them");
+  assert.ok(page.includes("data.preferencesSaved && !data.preferencesUsedInRanking"), "the state comes from the response");
 });
