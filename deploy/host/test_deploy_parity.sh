@@ -15,6 +15,10 @@
 #   - anywhere, against an archive the box produced:    ./test_deploy_parity.sh --box-root /tmp/arc/host/bin
 # Every archive carries host/bin/, so the second form needs no box access at all.
 #
+# The same check covers the backup units and their drop-ins against the box's /etc/systemd/system, or
+# against an archive's host/systemd directory, because a unit that differs from the box's is a rebuild
+# that behaves differently from the box.
+#
 # Exit 0 = every pair identical. Exit 1 = at least one pair differs (both sides printed).
 # Exit 2 = a box copy could not be read, which is not the same as agreeing.
 set -u
@@ -41,12 +45,13 @@ deploy/host/mv-flip-finish.sh|mv-flip-finish.sh
 deploy/host/mv-migrate-apply.py|mv-migrate-apply.py
 deploy/host/mv-migration-gate.py|mv-migration-gate.py
 deploy/host/migrations.manifest.json|migrations.manifest.json
+deploy/host/mv-unit-alert.sh|mv-unit-alert.sh
 deploy/build/build-release.sh|/home/ubuntu/build-release.sh
 "
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --box-root) BOX_ROOT="$2"; shift 2 ;;
+    --box-root) BOX_ROOT="$2"; SYSTEMD_ROOT="${2%/bin}/systemd"; shift 2 ;;
     --repo-root) REPO_ROOT="$2"; shift 2 ;;
     --selftest) SELFTEST=1; shift ;;
     *) echo "usage: $0 [--box-root DIR] [--repo-root DIR] [--selftest]" >&2; exit 2 ;;
@@ -101,6 +106,23 @@ selftest() {
 
 if [ "${SELFTEST:-0}" = "1" ]; then selftest; exit $?; fi
 
+# The units, checked the same way and for the same reason: on 2026-12-26 the repo held the backup
+# SCRIPT but not the units that run it, and the units it did hold belonged to a deployment this site
+# does not run. A unit that differs from the box's is a rebuild that behaves differently from the box,
+# and without 50-onfailure a rebuilt box fails its backup silently.
+# The systemd root follows the box root: an archive carries host/bin and host/systemd side by side, so
+# ../systemd from host/bin is the directory /etc/systemd/system is on a live box.
+SYSTEMD_ROOT="${SYSTEMD_ROOT:-${BOX_ROOT%/bin}/systemd}"
+[ -d "$SYSTEMD_ROOT" ] || SYSTEMD_ROOT=/etc/systemd/system
+UNITS="
+deploy/oci/mv-backup.service|mv-backup.service
+deploy/oci/mv-backup.timer|mv-backup.timer
+deploy/oci/mv-unit-alert@.service|mv-unit-alert@.service
+deploy/oci/mv-backup.service.d/50-onfailure.conf|mv-backup.service.d/50-onfailure.conf
+deploy/oci/mv-backup.service.d/60-yield-to-live.conf|mv-backup.service.d/60-yield-to-live.conf
+deploy/oci/mv-backup.service.d/70-retention-override.conf|mv-backup.service.d/70-retention-override.conf
+"
+
 rc=0
 while IFS='|' read -r repo_rel box_name; do
   case "$repo_rel" in ''|'#'*) continue ;; esac
@@ -118,5 +140,15 @@ done <<EOF
 $PAIRS
 EOF
 
-if [ "$rc" -eq 0 ]; then echo "ALL PAIRS IN PARITY"; else echo "PARITY CHECK FAILED (exit $rc)"; fi
+while IFS='|' read -r repo_rel box_name; do
+  case "$repo_rel" in ''|'#'*) continue ;; esac
+  echo "--- $repo_rel"
+  report_and_compare "$REPO_ROOT/$repo_rel" "$SYSTEMD_ROOT/$box_name"
+  r=$?
+  [ "$r" -gt "$rc" ] && rc=$r
+done <<EOF
+$UNITS
+EOF
+
+if [ "$rc" -eq 0 ]; then echo "ALL PAIRS AND UNITS IN PARITY"; else echo "PARITY CHECK FAILED (exit $rc)"; fi
 exit "$rc"
