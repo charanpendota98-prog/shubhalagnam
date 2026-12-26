@@ -61,7 +61,7 @@ import { apiDisplayMessage, apiFetch, apiGet, apiPost, authHeaders, readApiJson 
 import { firstName } from "@/lib/names";
 import TopPicks from "@/components/TopPicks";
 import FitMatchesPanel from "@/components/FitMatchesPanel";
-import { FIT_COPY, fitPanelEnabled } from "@/lib/match-fit-copy.mjs";
+import { FIT_COPY, fitCardLine, fitPanelEnabled } from "@/lib/match-fit-copy.mjs";
 import { Duo, duo } from "@/lib/duo";
 import { useLang } from "@/lib/lang";
 import SceneStage from "@/components/SceneStage";
@@ -1266,6 +1266,18 @@ export default function MatchesPage() {
 
           {/* Optional profile details: factual only, never a compatibility percentage */}
           <div className="border-t border-slate-100 pt-2 text-xs">
+            {/* The member's own confirmed choices, counted against this profile. It
+                changes no order and hides nobody: a profile that misses a choice, or
+                states nothing for one, still sits here and says so. The count comes
+                from the same reader the "By your preferences" list sorts by, and the
+                copy says "not listed" for a blank field - never "does not match",
+                because a value that was never stated is unknown, not a refusal. */}
+            {fitCardLine(row.fit, lang) ? (
+              <p className="mb-1 text-[11px] font-bold text-emerald-800">
+                <Target aria-hidden="true" className="mr-1 inline h-3 w-3" />
+                {fitCardLine(row.fit, lang)}
+              </p>
+            ) : null}
             <div className="flex flex-wrap items-center gap-1.5">
               {star && <span className="rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900"><Star aria-hidden="true" className="mr-1 inline h-3 w-3" />{star}</span>}
               {rasi && <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10.5px] font-semibold text-slate-700">{rasi}</span>}
