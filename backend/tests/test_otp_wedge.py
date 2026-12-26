@@ -103,13 +103,44 @@ def test_distributed_guessing_spends_the_code_and_the_member_can_reissue():
     assert verify_code(store['code'], MEMBER).status_code == 200
 
 
-def test_a_failed_delivery_keeps_the_throttle():
+def test_a_failed_delivery_keeps_the_attempt_history_without_starting_the_cooldown():
+    """The hourly budget counts a failed attempt; the cooldown follows a delivered code only.
+
+    Deleting the record on a failed delivery is the fail-open: anyone who could make delivery
+    fail cleared the hourly cap. Keeping it must not also lock out a member whose code never
+    arrived, so the cooldown stamp is written only after delivery answers ok.
+    """
     seed()
-    M.otp_channel_send = lambda phone, code, users: {'ok': False, 'detail': 'no_channel'}
+    store = {}
+
+    def undelivered(phone, code, users):
+        store['code'] = code
+        return {'ok': False, 'detail': 'no_channel'}
+
+    M.otp_channel_send = undelivered
     failed = send_code(MEMBER)
     assert failed.status_code == 503, failed.status_code
+    assert M.DB_OTPS.get(PHONE) is not None, 'a failed delivery cleared the attempt history'
+    assert len(M.DB_OTPS[PHONE].get('history') or []) == 1, M.DB_OTPS.get(PHONE)
+    # The stored code never reached the member: whatever is stored, it cannot verify.
+    never_delivered = verify_code(store['code'], MEMBER)
+    assert never_delivered.status_code in (400, 429), \
+        f'a code that was never delivered verified: {never_delivered.status_code}'
+    # An immediate retry is not refused; the cooldown has not started.
     retry = send_code(MEMBER)
-    assert retry.status_code == 429, f'a failed delivery must not clear the cooldown: {retry.status_code}'
+    assert retry.status_code != 429, f'a failed delivery started the cooldown: {retry.text}'
+
+
+def test_failed_deliveries_still_spend_the_hourly_budget():
+    """Making delivery fail must not clear the hourly cap: the record counts every attempt."""
+    seed()
+    M.otp_channel_send = lambda phone, code, users: {'ok': False, 'detail': 'no_channel'}
+    for _ in range(M._OTP_PHONE_HOURLY):
+        assert send_code(MEMBER).status_code == 503
+    capped = send_code(MEMBER)
+    assert capped.status_code == 429, \
+        f'the hourly cap was cleared by making delivery fail: {capped.status_code}'
+    assert M.DB_OTPS.get(PHONE) is not None, 'the capped record must stay for the member to reissue'
 
 
 def test_a_delivered_but_unsaved_code_is_not_reported_as_never_sent():
