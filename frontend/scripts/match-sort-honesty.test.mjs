@@ -62,3 +62,24 @@ test("the notice is cleared when a read fails rather than left over stale", () =
   const failBlock = page.slice(page.indexOf("setOrderUnavailable(false);"), page.indexOf("setOrderUnavailable(false);") + 120);
   assert.ok(failBlock.includes("setRequestError(true)"));
 });
+
+test("the audience the list used is read, and an impossible state is rejected", () => {
+  const wider = readMatchPage(envelope({ audience: { applied: false, reason: "gender_unknown" } }), 0, 24);
+  assert.equal(wider.audienceReason, "gender_unknown");
+  const thin = readMatchPage(envelope({ audience: { applied: false, reason: "no_opposite_gender_profiles" } }), 0, 24);
+  assert.equal(thin.audienceReason, "no_opposite_gender_profiles");
+  const normal = readMatchPage(envelope({ audience: { applied: true, reason: "" } }), 0, 24);
+  assert.equal(normal.audienceReason, "");
+  assert.equal(readMatchPage(envelope(), 0, 24).audienceReason, "");
+  assert.throws(() => readMatchPage(envelope({ audience: { applied: true, reason: "gender_unknown" } }), 0, 24));
+  assert.throws(() => readMatchPage(envelope({ audience: { applied: false, reason: "because" } }), 0, 24));
+  assert.throws(() => readMatchPage(envelope({ audience: { applied: "no", reason: "" } }), 0, 24));
+});
+
+test("a wider list is labelled in both languages, and never left as a bare list", () => {
+  assert.ok(page.includes('audienceReason === "gender_unknown"'));
+  assert.ok(page.includes('audienceReason === "no_opposite_gender_profiles"'));
+  assert.ok(page.includes("not limited to the opposite gender"));
+  assert.ok(page.includes("includes every profile you may see"));
+  assert.ok(page.includes("NEEDS_TELUGU_REVIEW"));
+});

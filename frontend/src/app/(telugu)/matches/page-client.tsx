@@ -183,6 +183,9 @@ export default function MatchesPage() {
   // response says so; without this the page would render newest-first and the
   // control would keep claiming the order it never got.
   const [orderUnavailable, setOrderUnavailable] = useState(false);
+  // Which audience this list is. A wider list is labelled rather than passed off as
+  // the opposite-gender list that found nobody. Telugu strings are DRAFTS: NEEDS_TELUGU_REVIEW.
+  const [audienceReason, setAudienceReason] = useState<string>("");
   const [rows, setRows] = useState<Row[]>([]);
   const [signinRequired, setSigninRequired] = useState(false);
   // The signed-out envelope carries real public teaser rows. They were parsed and
@@ -798,6 +801,7 @@ export default function MatchesPage() {
       if (curId === reqId.current) {
         if (!append) setPersonalFilterNote(data.personalFilterNote);
         setOrderUnavailable(sort === "score" && data.scoreSortIgnored === true);
+        if (!append) setAudienceReason(data.audienceReason);
         setRows((previous) => append ? mergeMatchPages(previous, data.rows) : data.rows);
         setTotal(data.total);
         setNextOffset(data.nextOffset);
@@ -812,6 +816,7 @@ export default function MatchesPage() {
           setTotal(0);
           setNextOffset(0);
           setOrderUnavailable(false);
+          setAudienceReason("");
           setRequestError(true);
         }
       }
@@ -1781,6 +1786,18 @@ export default function MatchesPage() {
                         ? (te ? `${total} ప్రొఫైల్స్‌లో ${rows.length} చూపిస్తున్నాం` : `Showing ${rows.length} of ${total} matching profiles`)
                         : (te ? `${total} సరిపోలే ప్రొఫైల్స్ లభించాయి` : `${total} matching profiles found`)}
                 </h2>
+                {audienceReason === "gender_unknown" && (
+                  <p role="status" className="mt-1 text-xs text-slate-600">
+                    {te ? "మీ ప్రొఫైల్‌లో లింగం సరిగా నమోదు కాలేదు, కాబట్టి ఈ జాబితా వ్యతిరేక లింగానికి పరిమితం కాదు."
+                      : "We could not use a gender on your profile, so this list is not limited to the opposite gender."}
+                  </p>
+                )}
+                {audienceReason === "no_opposite_gender_profiles" && (
+                  <p role="status" className="mt-1 text-xs text-slate-600">
+                    {te ? "చూపించడానికి వ్యతిరేక లింగ ప్రొఫైల్స్ ఇంకా లేవు, కాబట్టి ఈ జాబితాలో మీరు చూడగలిగే ప్రొఫైల్స్ అన్నీ ఉన్నాయి."
+                      : "There are no opposite-gender profiles to show yet, so this list includes every profile you may see."}
+                  </p>
+                )}
                 {orderUnavailable && (
                   <p role="status" className="mt-1 text-xs font-bold text-amber-900">
                     {te ? FIT_COPY.te.unavailable : FIT_COPY.en.unavailable}

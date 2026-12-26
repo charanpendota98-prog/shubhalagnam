@@ -14,7 +14,7 @@ function validProfile(v: unknown): v is Row {
 }
 
 /** Reject unknown results instead of converting a malformed successful read to an empty search. */
-export function readMatchPage(value: unknown, offset: number, limit: number): { rows: Row[]; total: number; nextOffset: number; personalFilterNote: string; rankingBasis: string; scoreSortIgnored: boolean } {
+export function readMatchPage(value: unknown, offset: number, limit: number): { rows: Row[]; total: number; nextOffset: number; personalFilterNote: string; rankingBasis: string; scoreSortIgnored: boolean; audienceReason: string } {
   if (!object(value) || (value.success != null && value.success !== true) || !Array.isArray(value.results) || !count(value.total)) throw new Error('Invalid search response');
   const rows: Row[] = value.results;
   if (rows.length > limit || rows.length > Math.max(0, value.total - offset) || (!rows.length && offset < value.total)) throw new Error('Inconsistent search counts');
@@ -29,6 +29,16 @@ export function readMatchPage(value: unknown, offset: number, limit: number): { 
   // otherwise, which is a lie about the one thing the control exists to change.
   if (value.ranking_basis != null && typeof value.ranking_basis !== 'string') throw new Error('Invalid ranking basis');
   if (value.score_sort_ignored != null && typeof value.score_sort_ignored !== 'boolean') throw new Error('Invalid score sort flag');
+  // Which audience the list is. A member whose stored gender the rule cannot use, or
+  // a member base with no opposite-gender profile, gets a wider list; the page has to
+  // say so, or the list looks like the audience rule was applied and simply found
+  // nobody, which is a different and much worse claim.
+  const audience = value.audience;
+  if (audience != null) {
+    if (!object(audience) || typeof audience.applied !== 'boolean' || typeof audience.reason !== 'string') throw new Error('Invalid audience');
+    if (!['', 'gender_unknown', 'no_opposite_gender_profiles'].includes(audience.reason)) throw new Error('Invalid audience reason');
+    if (audience.applied && audience.reason !== '') throw new Error('Invalid audience state');
+  }
   const gothram = value.gothram_exclusion;
   if (gothram != null && (!object(gothram) || typeof gothram.requested !== 'boolean' || typeof gothram.applied !== 'boolean' || !['','sign_in_required','own_gothram_missing'].includes(gothram.reason) || (gothram.applied && !gothram.requested) || (gothram.requested && !gothram.applied && !['sign_in_required','own_gothram_missing'].includes(gothram.reason)) || ((!gothram.requested || gothram.applied) && gothram.reason !== ''))) throw new Error('Invalid personal filter result');
   const missing = new Set(['', '—', '–', '-', 'none', 'not provided', 'na', 'n/a', 'unknown']);
@@ -41,5 +51,6 @@ export function readMatchPage(value: unknown, offset: number, limit: number): { 
   });
   return { rows: displayRows, total: value.total, nextOffset: rows.length ? offset + rows.length : value.total, personalFilterNote: gothram?.requested && !gothram.applied ? (gothram.reason === 'sign_in_required' ? 'sign_in' : 'own_gothram_missing') : '',
     rankingBasis: typeof value.ranking_basis === 'string' ? value.ranking_basis : '',
-    scoreSortIgnored: value.score_sort_ignored === true };
+    scoreSortIgnored: value.score_sort_ignored === true,
+    audienceReason: typeof audience?.reason === 'string' ? audience.reason : '' };
 }
