@@ -1311,8 +1311,8 @@ def control_profile_action(tsap_id: str, payload: dict, request: Request):
             raise HTTPException(409, {
                 "reason": _photo_gate["reason"],
                 "photo_status": _photo_gate["photo_status"],
-                "message_en": "This profile cannot be approved without its photo: approve the photo, or ask the member for one that passes.",
-                "message_te": "ఫోటో లేకుండా ఈ ప్రొఫైల్‌ను ఆమోదించలేము. ఫోటో ఆమోదించండి లేదా సభ్యుడిని మంచి ఫోటో అడగండి.",
+                "message_en": _photo_gate_text(_photo_gate, "en"),
+                "message_te": _photo_gate_text(_photo_gate, "te"),
             })
         # Before the card rebuild below, so the card is built from an approved photo.
         _approve_photo_in_the_same_act(user)
@@ -3076,10 +3076,63 @@ _CARD_LOCK = threading.RLock()
 # and the route refuses rather than publishing a card with no photograph.
 _PHOTO_STATUSES_THAT_BLOCK_APPROVAL = {"rejected", "quarantined", "blocked", "removed"}
 
+# A face check that could not run used to refuse the upload with a 503, so a model or
+# worker fault stopped registrations. It now lets the photo through with a staff hint -
+# and that creates a pending photo nobody has judged. This marker is what keeps such a
+# photo out of the same-act approval and inside the photo review queue. It is not noise.
+FACE_CHECK_UNAVAILABLE_MARK = "unavailable"
+
+
+def _photo_face_unjudged(checks: Optional[dict]) -> bool:
+    """True when the photo's face was never judged, because the check could not run."""
+    return str((checks or {}).get("face_check") or "").strip().lower() == FACE_CHECK_UNAVAILABLE_MARK
+
+
+def _log_photo_refusal(reason: str, checks: Optional[dict]) -> None:
+    """One line per refusal, before the raise: the reason and the check values only.
+
+    No tsap_id, no phone, no photo bytes, no filename. A refusal log that carries the
+    member's identity or their photograph is a copy of the store with worse access
+    control, and the numbers are all that is needed to see which check fired.
+    """
+    c = checks if isinstance(checks, dict) else {}
+
+    def _v(key: str) -> str:
+        val = c.get(key)
+        return "-" if val is None else str(val)
+
+    logging.getLogger("tsap").info(
+        "photo_refused reason=%s blur_var=%s jpeg_density=%s brightness_mean=%s "
+        "face_sharp=%s face_w_frac=%s mode=%s",
+        reason, _v("blur_var"), _v("jpeg_density"), _v("brightness_mean"),
+        _v("face_sharp"), _v("face_w_frac"), _v("quality_mode"))
+
+
+_PHOTO_GATE_MESSAGES = {
+    "PHOTO_FACE_CHECK_UNAVAILABLE": (
+        "This photo's face could not be checked, so it needs its own review: open the photo review queue and approve or replace it before this profile goes live.",
+        "ఈ ఫోటోలో ముఖాన్ని తనిఖీ చేయలేకపోయాం, కాబట్టి దానిని విడిగా సమీక్షించాలి. ప్రొఫైల్ ప్రచురించే ముందు ఫోటో రివ్యూ క్యూలో ఆ ఫోటోను ఆమోదించండి లేదా మార్చండి.",
+    ),
+}
+
+
+def _photo_gate_text(gate: Dict[str, Any], lang: str) -> str:
+    """The 409 a staff member reads. It names the photo when the photo is the reason."""
+    pair = _PHOTO_GATE_MESSAGES.get(str(gate.get("reason") or ""))
+    if pair:
+        return pair[0] if lang == "en" else pair[1]
+    if lang == "en":
+        return "This profile cannot be approved without its photo: approve the photo, or ask the member for one that passes."
+    return "ఫోటో లేకుండా ఈ ప్రొఫైల్‌ను ఆమోదించలేము. ఫోటో ఆమోదించండి లేదా సభ్యుడిని మంచి ఫోటో అడగండి."
+
 
 def _photo_approval_gate(user: Dict[str, Any]) -> Dict[str, Any]:
     """Whether this member's photo may be approved in the same act, and why not."""
     status = str(user.get("photo_status") or "").strip().lower()
+    # Before the status test: a photo whose face was never judged is "pending", which
+    # the status test below lets through. This is the one case where pending must not.
+    if _photo_face_unjudged(user.get("photo_checks")):
+        return {"ok": False, "reason": "PHOTO_FACE_CHECK_UNAVAILABLE", "photo_status": status or "pending"}
     if status in _PHOTO_STATUSES_THAT_BLOCK_APPROVAL:
         return {"ok": False, "reason": "PHOTO_NOT_APPROVABLE", "photo_status": status}
     if not str(user.get("photo_url") or "").strip():
@@ -5704,6 +5757,7 @@ async def register(
         photo_data = await photo_file.read(5 * 1024 * 1024 + 1)
         photo_verdict = validate_photo(photo_data, photo_file.filename or "")
         if not photo_verdict["ok"]:
+            _log_photo_refusal(photo_verdict["reason"], photo_verdict.get("checks"))
             raise HTTPException(422, {
                 "reason": photo_verdict["reason"],
                 "message_en": photo_verdict["en"],
@@ -5714,6 +5768,7 @@ async def register(
             })
         text_verdict = await run_in_threadpool(check_photo_text, photo_data)
         if not text_verdict["ok"]:
+            _log_photo_refusal(text_verdict["reason"], text_verdict.get("checks"))
             raise HTTPException(422, {
                 "reason": text_verdict["reason"],
                 "message_en": text_verdict["en"],
@@ -5724,12 +5779,18 @@ async def register(
             })
         photo_verdict["checks"].update(text_verdict["checks"])
         face_verdict = await run_in_threadpool(check_photo_face, photo_data)
-        if not face_verdict["ok"]:
-            raise HTTPException(503 if face_verdict["reason"] == "FACE_CHECK_UNAVAILABLE" else 422, {
+        if not face_verdict["ok"] and face_verdict.get("reason") != "FACE_CHECK_UNAVAILABLE":
+            _log_photo_refusal(face_verdict["reason"], face_verdict.get("checks"))
+            raise HTTPException(422, {
                 "reason": face_verdict["reason"], "message_en": face_verdict["en"],
                 "message_telugu": face_verdict["te"], "en": face_verdict["en"], "te": face_verdict["te"],
             })
         photo_verdict["checks"].update(face_verdict["checks"])
+        if face_verdict.get("reason") == "FACE_CHECK_UNAVAILABLE":
+            # Our fault, not the member's: the photo lands, marked unjudged, and the
+            # same-act approval refuses it until a staff member looks at it.
+            photo_verdict["checks"]["face_check"] = FACE_CHECK_UNAVAILABLE_MARK
+            _staff_hints["photo_face_check"] = FACE_CHECK_UNAVAILABLE_MARK
         await _photo_quality_gate(photo_data, photo_verdict["checks"], _staff_hints)
         _photo_dup_check(photo_data, photo_verdict["checks"],
                          face_box=(face_verdict.get("checks") or {}).get("face_box"))
@@ -10271,8 +10332,8 @@ def admin_approve(tsap_id: str, request: Request):
         raise HTTPException(409, {
             "reason": _photo_gate["reason"],
             "photo_status": _photo_gate["photo_status"],
-            "message_en": "This profile cannot be approved without its photo: approve the photo, or ask the member for one that passes.",
-            "message_te": "ఫోటో లేకుండా ఈ ప్రొఫైల్‌ను ఆమోదించలేము. ఫోటో ఆమోదించండి లేదా సభ్యుడిని మంచి ఫోటో అడగండి.",
+            "message_en": _photo_gate_text(_photo_gate, "en"),
+            "message_te": _photo_gate_text(_photo_gate, "te"),
         })
     user_before = copy.deepcopy(user)
     # Before the card rebuild below, so the card is built from an approved photo.
@@ -10760,11 +10821,17 @@ async def _photo_quality_gate(data: bytes, checks: dict, staff_hints: Optional[d
         if not _qv["ok"]:
             checks["quality_shadow_reason"] = _qv["reason"]  # distinguishes unavailable from not recorded
         return
-    if not _qv["ok"]:
-        raise HTTPException(503 if _qv["reason"] == "FACE_CHECK_UNAVAILABLE" else 422, {
+    if not _qv["ok"] and _qv.get("reason") != "FACE_CHECK_UNAVAILABLE":
+        _log_photo_refusal(_qv["reason"], _qv.get("checks"))
+        raise HTTPException(422, {
             "reason": _qv["reason"], "message_en": _qv["en"], "message_telugu": _qv["te"],
             "en": _qv["en"], "te": _qv["te"]})
     checks.update(_qv["checks"])
+    if _qv.get("reason") == "FACE_CHECK_UNAVAILABLE":
+        # Same trade as the face-count gate: pass, mark, and let the gate hold it back.
+        checks["face_check"] = FACE_CHECK_UNAVAILABLE_MARK
+        if staff_hints is not None:
+            staff_hints["photo_face_check"] = FACE_CHECK_UNAVAILABLE_MARK
 
 
 def _photo_source_check(data: bytes, staff_hints: dict, filename: str = "") -> None:
@@ -12343,6 +12410,7 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
     if _tid:
         text_verdict = await run_in_threadpool(check_photo_text, data)
         if not text_verdict["ok"]:
+            _log_photo_refusal(text_verdict["reason"], text_verdict.get("checks"))
             raise HTTPException(422, {
                 "reason": text_verdict["reason"], "en": text_verdict["en"], "te": text_verdict["te"],
                 "message_en": text_verdict["en"],
@@ -12351,13 +12419,30 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
             })
         verdict["checks"].update(text_verdict["checks"])
         face_verdict = await run_in_threadpool(check_photo_face, data)
-        if not face_verdict["ok"]:
-            raise HTTPException(503 if face_verdict["reason"] == "FACE_CHECK_UNAVAILABLE" else 422, {
+        if not face_verdict["ok"] and face_verdict.get("reason") != "FACE_CHECK_UNAVAILABLE":
+            _log_photo_refusal(face_verdict["reason"], face_verdict.get("checks"))
+            raise HTTPException(422, {
                 "reason": face_verdict["reason"], "en": face_verdict["en"], "te": face_verdict["te"],
                 "message_en": face_verdict["en"], "message_telugu": face_verdict["te"],
             })
         verdict["checks"].update(face_verdict["checks"])
+        if face_verdict.get("reason") == "FACE_CHECK_UNAVAILABLE":
+            verdict["checks"]["face_check"] = FACE_CHECK_UNAVAILABLE_MARK
+            _staff_hints["photo_face_check"] = FACE_CHECK_UNAVAILABLE_MARK
         await _photo_quality_gate(data, verdict["checks"], _staff_hints)
+        if (verdict["checks"].get("face_check") == FACE_CHECK_UNAVAILABLE_MARK
+                and str(_owner.get("photo_status") or "").strip().lower() == "approved"):
+            # A replacement must not take an APPROVED photo out of service because OUR
+            # check could not run: that is the same shape as the 503 it replaced - our
+            # infrastructure fault becoming the member's problem, one step quieter. So
+            # nothing is refused and nothing changes: the live photo stays and the member
+            # is asked to try again. A first upload has no photo to keep, which is why it
+            # takes the marked-pending path instead; the two cases are not one case.
+            return {"success": False, "unchanged": True,
+                    "url": str(_owner.get("photo_url") or ""), "status": "approved",
+                    "reason": "FACE_CHECK_UNAVAILABLE",
+                    "message_en": "Our photo check could not run just now, so your current photo has been kept. Please try again in a few minutes.",
+                    "message_telugu": "ఇప్పుడు మా ఫోటో తనిఖీ అమలు కాలేదు, కాబట్టి మీ ప్రస్తుత ఫోటో అలాగే ఉంది. కొన్ని నిమిషాల తర్వాత మళ్లీ ప్రయత్నించండి."}
         _photo_dup_check(data, verdict["checks"], exclude_tid=_tid,
                          face_box=(face_verdict.get("checks") or {}).get("face_box"))
         _photo_source_check(data, _staff_hints, file.filename or "")
