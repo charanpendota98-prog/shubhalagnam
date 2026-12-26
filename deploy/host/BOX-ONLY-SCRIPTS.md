@@ -99,3 +99,53 @@ same date, `deploy/oci/mv-backup.sh` is 759 lines and byte-identical to the box'
 15-minute timer rather than `mv-backup.sh`, so the repo's provisioning and the box's timer are
 two different programs for one job. The count above (20 of 28 with no repo file) still holds when
 re-run against `7059c995`.
+
+## 2026-12-26 - twenty-one imported, eight divergences recorded, counted by hash rather than by name
+
+Re-measured from the live box (`/home/ubuntu/bin`, 77 files) against `origin/main` by CONTENT hash,
+because a renamed copy is still a copy and a same-named file with different bytes is the worse case.
+Result: 18 of the 77 had content that already existed somewhere in the repo, 21 had no counterpart at
+any path and are now imported here with a manifest and a test, and 8 have the same NAME as a repo file
+with different bytes and are recorded below rather than imported.
+
+The 21 imported, with their hashes in `BOX-SCRIPTS.sha256` and `test-box-scripts-present.sh` failing on
+any of them missing, changed or non-executable:
+
+  mv-backswap.sh          mv-flip-front.sh        mv-offbox-stamp-check.sh   mv-snapshot.sh
+  mv-backup-watchdog.sh   mv-flip-guard.sh        mv-ownership-guard.py      mv-stub-server.py
+  mv-build-capped.sh      mv-load-curve.py        mv-pm2-stub.sh             mv-ttfb-sample.sh
+  mv-cpu-split.py         mv-load-gate.sh         mv-release-retention.sh    mv-unit-alert-pending.sh
+  mv-drill-eco.py         mv-offbox-freshness.sh  mv-rollback-test.sh        privsep-move.sh
+  mv-eco.py
+
+Of those, the ones a fresh host needs before it can start and flip, as opposed to conveniences:
+`mv-eco.py` (writes the eco that the port guard and the flip both read - without it a new host cannot
+pass its own port guard), `mv-backswap.sh` and `mv-flip-guard.sh` (the rollback's companions),
+`mv-unit-alert-pending.sh` (the consumer side of the alerting: a record nobody reads is the same as no
+record), and `mv-offbox-freshness.sh` with `mv-offbox-stamp-check.sh` (the last mile of the backup
+chain). `mv-load-curve.py`, `mv-load-gate.sh`, `mv-rollback-test.sh`, `mv-drill-eco.py`, `mv-pm2-stub.sh`
+and `mv-stub-server.py` are the rehearsal harnesses - they decide whether a rollback is TRUSTED, not
+whether the host can come up, and `mv-release-retention.sh`, `mv-snapshot.sh`, `mv-build-capped.sh`,
+`mv-cpu-split.py`, `mv-ttfb-sample.sh`, `mv-flip-front.sh` and `privsep-move.sh` are conveniences or
+one-time operations.
+
+The 8 divergences, with the date each side was last written. Five of them are the repo AHEAD, which
+means the box is running an older script than the one that was reviewed:
+
+| script | repo last changed | box mtime | which is newer |
+| --- | --- | --- | --- |
+| `mv-flip-abort.sh` | 2026-12-25 23:06 (the abort that must not lie) | 2026-12-20 06:51 | repo, by five days |
+| `mv-backup.sh` | 2026-12-26 09:34 (#882, stage the whole state dir) | 2026-12-22 12:41 | repo |
+| `mv-restore.sh` | 2026-12-26 09:34 (#882) | 2026-12-22 12:52 | repo |
+| `mv-capture-process-env.sh` | 2026-12-25 20:24 | 2026-12-25 11:20 | repo |
+| `test_deploy_parity.sh` | 2026-12-26 08:05 (#877) | 2026-12-25 21:20 | repo |
+| `mv-plaintext-sweep.sh` | 2026-12-20 23:49 | 2026-12-21 01:44 | box |
+| `mv-caddy-install.sh` | 2026-12-20 23:49 | 2026-12-21 06:18 | box |
+| `mv-preflight-flip.sh` | 2026-12-20 23:49 | 2026-12-23 07:04 | box |
+
+THE FIRST ROW IS THE ONE THAT MATTERS. `mv-flip-abort.sh` is the only rollback this box has, and the
+copy on the box predates the reviewed one by five days. The three where the box is ahead are the sweep
+reconciliation's set, where the box copy is the base and the repo's is the older edit.
+
+Nothing here was imported from the divergent eight. Importing one side of a divergence silently is how
+the wrong copy becomes the record, and which side wins is a decision per file, not a rule.
