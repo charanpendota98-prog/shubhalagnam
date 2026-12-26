@@ -13801,6 +13801,15 @@ def _otp_refuse_if_spent(rec: Dict[str, Any], client: str, purpose: str, phone: 
     The code being spent is not a deletion: the member reissues, and a stranger cannot block
     that reissue because the cooldown is per client.
     """
+    if rec.get("delivered") is False:
+        # The record survives a failed delivery so the hourly budget counts the attempt, but the
+        # code it holds never reached the member: whatever is stored, it cannot verify. Records
+        # written before this flag existed carry no value here and are left to the digest check.
+        abuse_log("otp_undelivered_refused", phone[-4:], {"client": client, "purpose": purpose})
+        raise HTTPException(400, {
+            "detail_en": "That code was never delivered. Request a new one.",
+            "detail_te": "ఆ OTP పంపలేదు. కొత్త OTP అడగండి.",
+        })
     if rec.get("spent"):
         abuse_log("otp_code_spent_refused", phone[-4:], {"client": client, "purpose": purpose})
         raise HTTPException(429, {
@@ -13890,8 +13899,10 @@ def _otp_send_locked(payload: dict, request=None):
 
     code = str(secrets.randbelow(9000) + 1000)
     sent_at = now.isoformat()
+    # Only a delivered code starts the cooldown: the stamp is added after delivery answers ok, so
+    # a member whose code never arrived can ask again at once. The attempt itself is charged to
+    # the hourly history above, delivered or not.
     sends_by_client = {k: list(v) for k, v in (previous.get("sends_by_client") or {}).items()}
-    sends_by_client[client] = (sends_by_client.get(client, []) + [sent_at])[-5:]
     # An explicit reissue: a new code replaces the old one and gets its own fresh budget.
     DB_OTPS[phone] = {
         "code_hash": _otp_digest(code),
@@ -13904,13 +13915,15 @@ def _otp_send_locked(payload: dict, request=None):
         "history": (history + [sent_at])[-10:],
         "sends_by_client": sends_by_client,
         "issued_to": client,
+        "delivered": False,
     }
 
     delivery = otp_channel_send(phone, code, DB_USERS)
     if not isinstance(delivery, dict) or not delivery.get("ok"):
-        # A delivery that never happened must NOT clear the throttle. The record stays, so the
-        # cooldown and the hourly history still count; deleting it made the rate limit fail open
-        # to anyone who could make a delivery fail.
+        # A delivery that never happened must NOT clear the attempt history: the record stays, so
+        # the hourly budget counts this attempt too, and deleting it made the rate limit fail open
+        # to anyone who could make a delivery fail. The cooldown does not start (no stamp above),
+        # and the stored code cannot verify because `delivered` stays False.
         DB_OTPS[phone]["delivery_failed_at"] = sent_at
         _persist_core_state()
         abuse_log("otp_delivery_failed", phone[-4:], {"client": client, "purpose": purpose})
@@ -13918,6 +13931,10 @@ def _otp_send_locked(payload: dict, request=None):
             "detail_en": "The code could not be delivered. Nothing was sent; try again shortly.",
             "detail_te": "OTP పంపలేకపోయాం. ఏమీ పంపలేదు; కొంచెం సేపటి తర్వాత ప్రయత్నించండి.",
         })
+    DB_OTPS[phone]["delivered"] = True
+    DB_OTPS[phone]["delivered_at"] = sent_at
+    sends_by_client[client] = (sends_by_client.get(client, []) + [sent_at])[-5:]
+    DB_OTPS[phone]["sends_by_client"] = sends_by_client
     DB_OTPS[phone]["channel"] = str(delivery.get("channel", "configured"))[:40]
     # Do not return 200 for an OTP that would disappear on restart. The code itself is stored
     # as a digest, and the delivery response never includes it.

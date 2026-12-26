@@ -218,13 +218,18 @@ fake_request = SimpleNamespace(
 check("direct client IP ignores spoofed forwarding headers", H.client_ip(fake_request) == "203.0.113.5", H.client_ip(fake_request))
 
 # 5. OTP delivery and verification are not acknowledged when their durable
-# checkpoint fails; a valid code remains retryable rather than half-consumed.
+# checkpoint fails. The attempt is not forgotten either: the record stays so the
+# hourly budget counts it, which is what stops a failing checkpoint from clearing
+# the rate limit, while the refusal still never claims a send it could not save.
 otp_phone = "9819900010"
 with patch.object(M, "otp_channel_send", return_value={"ok": True, "channel": "test_stub"}), \
      patch.object(M, "_persist_core_state", return_value=False):
     otp_send_failed = client.post("/api/otp/send", json={"phone": otp_phone})
 check("OTP send fails closed when its durable checkpoint fails",
-      otp_send_failed.status_code == 503 and otp_phone not in M.DB_OTPS, otp_send_failed.text[:220])
+      otp_send_failed.status_code == 503 and "expires_in_min" not in otp_send_failed.text
+      and otp_phone in M.DB_OTPS
+      and len(M.DB_OTPS[otp_phone].get("history") or []) == 1,
+      {"response": otp_send_failed.text[:220], "record": M.DB_OTPS.get(otp_phone)})
 M.DB_OTPS[otp_phone] = {
     "code_hash": M._otp_digest("1234"),
     "expires": (datetime.utcnow() + timedelta(minutes=10)).isoformat(),
