@@ -60,6 +60,6 @@ test("partner campaigns require private OTP flow and scoped header",async({page}
  await page.goto(localeHref("/referral/register","en"));await expect(page.getByRole("region",{name:"Creator campaigns"})).toHaveCount(0);
  await page.getByLabel("Partner ID",{exact:true}).fill("SYN-PARTNER");await page.getByRole("button",{name:"View",exact:true}).click();
  await page.getByLabel("Registered 10-digit mobile",{exact:true}).fill("9000014599");await page.getByRole("button",{name:"Send OTP",exact:true}).click();await page.getByLabel("4-digit OTP",{exact:true}).fill("1234");await page.getByRole("button",{name:"Verify & continue",exact:true}).click();
- await expect(page.getByRole("region",{name:"Creator campaigns"})).toBeVisible();await expect(page.getByText("No campaigns yet. Create a link for your first video.")).toBeVisible();expect(campaignRequests).toBeGreaterThan(0);
+ await expect(page.getByRole("region",{name:"Creator campaigns"})).toBeVisible();await expect(page.getByText("No campaigns yet. Create a link for your first video.")).toBeVisible();await expect.poll(()=>campaignRequests).toBeGreaterThan(0);
  await page.locator("input").first().blur();await page.mouse.click(1,1);await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:`${evidence}/ui-partner-private.png`,fullPage:true});
 });
