@@ -1,0 +1,15 @@
+# The same script with the value passed through env, which is the fix: the shell expands a
+# value instead of parsing it. actionlint is silent on this one, so a guard that flags both
+# would be useless.
+name: fixture-clean
+on: pull_request
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    env:
+      HEAD_REF: ${{ github.head_ref }}
+    steps:
+      - run: |
+          for b in one two; do
+            [ "${b}" = "${HEAD_REF}" ] && continue
+          done
