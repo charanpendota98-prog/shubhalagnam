@@ -498,25 +498,32 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
                     entry carries the name, how many registration sub-communities the
                     hub has, and the two hub links. The Telegram / WhatsApp destinations,
                     the category badge and the matches CTA live on the hub page itself. */}
-                <article className={`flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-white px-4 py-3 shadow-sm transition hover:border-amber-400 hover:shadow-md ${layout === "COMPACT" ? "" : ""}`}>
-                  <div className="min-w-0">
+                <div className="castes-hub-card-box">
+                <article className={`castes-hub-card flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-white px-4 py-3 shadow-sm transition hover:border-amber-400 hover:shadow-md ${layout === "COMPACT" ? "" : ""}`}>
+                  <div className="castes-hub-card__text min-w-0">
                     {/* Wraps rather than truncates: at 320 a clipped community name
                         is the one thing the entry cannot afford to lose. */}
                     <h3 lang={te ? "te-IN" : "en-IN"} className={`break-words text-sm font-black leading-snug text-[#7A0C2E] ${te ? "telugu" : ""}`}>
                       {te ? c.teluguName : c.englishName}
                     </h3>
-                    {/* Two lines, not one: the count is what the card exists to carry, and
-                        at a 150px text column every one of these subtitles clipped its own
-                        ending ("5 sub-communit..."). The buttons were never the cause - the
-                        same text wraps to 146px and 59px on two lines inside the same
-                        column - so this costs height the card has, not width it does not. */}
-                    <p className="mt-0.5 line-clamp-2 text-[11px] font-semibold leading-snug text-slate-500">
+                    {/* No clamp: the count is what the card exists to carry, so it wraps to
+                        as many lines as it needs. A two-line clamp still cut the word at the
+                        text-size setting (200%: "8 sub-commun..." at 1280, and at 390 the
+                        column fell to zero width and the label vanished), so the card now
+                        wraps its own row instead: the text keeps a readable floor of
+                        min(9rem, 100%) and the two hub links drop below it when they no
+                        longer fit beside it. */}
+                    {/* text-[11px] is intent, not what renders: community-workspace.css line 2
+                        lifts every small arbitrary size to 0.875rem for readability, so this
+                        label is 14px and is rem, which is why it doubles at the reader's 200%
+                        text setting. Do not size the card against the class name. */}
+                    <p className="mt-0.5 text-[11px] font-semibold leading-snug text-slate-500">
                       {c.subcastes.length
                         ? (te ? `${c.subcastes.length} ఉపసమాజ ఎంపికలు` : `${c.subcastes.length} sub-community options`)
                         : (te ? "స్వయంగా పేరు చెప్పుకోవచ్చు" : "Self-described name supported")}
                     </p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
+                  <div className="castes-hub-card__links flex shrink-0 items-center gap-1.5">
                     <Link href={`/castes/${buildSlug(c.key, "bride")}`} className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-gradient-to-r from-[#7A0C2E] to-[#A0143A] px-3 text-[11px] font-extrabold text-white shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon">
                       {te ? "వధువులు" : "Brides"}
                     </Link>
@@ -525,6 +532,7 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
                     </Link>
                   </div>
                 </article>
+                </div>
               </Reveal>
             );
           })}
