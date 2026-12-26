@@ -10182,11 +10182,24 @@ def admin_export_users(request: Request):
 
 @app.get("/api/admin/export/payments.csv")
 def admin_export_payments(request: Request):
-    """📤 ADMIN — payments sheet (orders + status + UTR)."""
+    """📤 ADMIN — payments sheet (orders + status + UTR + the member's state).
+
+    The sheet carried the payment's own status and nothing about the member, so a support
+    lookup could not tell a live customer from a departed one. Two columns are added and
+    neither replaces the payment status: `member_status` is the raw word from the member
+    record, `member_state` is the same derived four-state answer every other screen uses.
+    A payment with no member on file says so rather than looking live.
+    """
     require_admin(request)
-    hdr = ["order_id", "profile_id", "plan", "amount", "status", "utr", "at"]
-    rows = [[p.get("order_id"), p.get("tsap_id"), p.get("plan") or p.get("kind"), p.get("amount"),
-             p.get("status"), p.get("utr", ""), p.get("at")] for p in DB_PAYMENTS]
+    hdr = ["order_id", "profile_id", "plan", "amount", "status", "utr", "at",
+           "member_status", "member_state"]
+    rows = []
+    for p in DB_PAYMENTS:
+        _member = _find_user(str(p.get("tsap_id") or ""))
+        rows.append([p.get("order_id"), p.get("tsap_id"), p.get("plan") or p.get("kind"),
+                     p.get("amount"), p.get("status"), p.get("utr", ""), p.get("at"),
+                     str(_member.get("status") or "") if _member else "",
+                     member_state(_member) if _member else "unknown"])
     return _csv_response(hdr, rows, "manavivaha_payments.csv")
 
 
