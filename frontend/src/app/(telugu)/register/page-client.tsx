@@ -41,10 +41,12 @@ import { stateFullName, isGroomGender, isHomemakerOccupation, workTypesForGender
 import PhotoFlow from "@/components/PhotoFlow";
 import ProtectedImage from "@/components/ProtectedImage";
 import { TelegramIcon, WhatsAppIcon } from "@/components/BrandIcons";
+import { focusFieldFromSummary as focusSummaryLine } from "@/lib/summary-focus.mjs";
 import {
   BLOOD_GROUPS,
   BODY_TYPES,
   CASTE_SUBCASTES,
+  DENOMINATION_TELUGU,
   CASTE_TELUGU,
   CHILDREN_OPTIONS,
   COMMUNITIES_BY_RELIGION,
@@ -156,6 +158,13 @@ const RELIGION_LABELS: Record<string, string> = {
   Muslim: "ముస్లిం (Muslim)",
   Christian: "క్రైస్తవ (Christian)",
 };
+
+// The homemaker option is the one label a validation message quotes back to the
+// member. The select and the sentence both read this pair, so the warning can
+// never describe an option that reads differently from the one on screen. The
+// stored value below the select is untouched: it is the canonical English string
+// the backend matches on.
+const HOMEMAKER_LABEL = { te: "గృహిణి", en: "Housewife / homemaker" } as const;
 
 const STEPS = [
   { n: 1, label: "Basic Details", labelTe: "ప్రాథమిక వివరాలు", icon: UserRound, hint: "వధువు/వరుడు, పేరు, వయస్సు & ఎత్తు", hintEn: "Bride/Groom, name, age & height" },
@@ -842,6 +851,26 @@ function DobFields({ value, onChange, minAge, error }: { value: string; onChange
  * (photo_validate.py, photo_text.py, photo_face.py, plus PHOTO_REQUIRED). These are
  * shown on the photo card, where the photo is, rather than only in the page banner.
  */
+/**
+ * The ids the register fields already carry, so a summary line links to the field rather
+ * than to a name invented for it. Fields rendered with a generated id (date of birth,
+ * district, caste, full name, mobile) are deliberately absent: the click handler resolves
+ * those through the field's own aria-describedby error element and uses the control's
+ * existing id when it has one.
+ */
+const SUMMARY_FIELD_IDS: Record<string, string> = {
+  religion: "quick-religion",
+  height: "quick-height",
+  marital_status: "quick-marital",
+  family_type: "quick-family-type",
+  state: "state-quick",
+  about_myself: "quick-about",
+  expectations: "quick-expectations",
+  password: "new-password",
+  photo_consent: "registration-consent",
+  photo: "profile-photo-card",
+};
+
 const PHOTO_REJECTION_REASONS = new Set([
   "PHOTO_REQUIRED", "PHOTO_CONSENT_REQUIRED", "PHOTO_REUSED",
   "BAD_FORMAT", "TOO_BIG", "TOO_SMALL_FILE", "LOW_RES", "IMAGE_DIMENSIONS", "ANIMATED",
@@ -864,6 +893,7 @@ function RequiredProfilePhoto({
   photoPrivate,
   photoConsent,
   consentError,
+  requiredError,
   onChoose,
   onRetake,
   onRetry,
@@ -881,6 +911,15 @@ function RequiredProfilePhoto({
   photoPrivate: boolean;
   photoConsent: boolean;
   consentError?: string;
+  /**
+   * The validation message for a missing photo. Until this existed the summary named a
+   * "photo" field that no control on the page ever marked invalid: the card's two file
+   * inputs are hidden and carry no aria-invalid, and the visible buttons carried none
+   * either, so the summary promised a link per invalid field and delivered sixteen to
+   * fifteen. A member who submitted with no photo got a line that jumped to a hidden input
+   * with no invalid state and no description.
+   */
+  requiredError?: string;
   onChoose: (file?: File) => void;
   /** Called before the picker opens from a server rejection, so the reason clears. */
   onRetake: () => void;
@@ -945,10 +984,16 @@ function RequiredProfilePhoto({
               event.currentTarget.value = "";
             }}
           />
+          {/* The picker is a hidden file input: it can be neither focused nor announced, so an
+              invalid state on it would be invisible to everyone. Both the state and the
+              description go on the button that opens it, which is what the summary's photo
+              line resolves to and what a screen reader can actually read. */}
           <button
             type="button"
             onClick={() => cameraRef.current?.click()}
             disabled={preparing || submitting}
+            aria-invalid={requiredError ? true : undefined}
+            aria-describedby={requiredError ? "reg-error-photo" : undefined}
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#7A0C2E] px-4 py-2.5 text-xs font-black text-white shadow-sm transition hover:bg-[#5E0824] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A0C2E] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60"
           >
             <Camera aria-hidden="true" className="mv-registration-result-icon" />{te ? "కెమెరా" : "Use camera"}
@@ -963,6 +1008,10 @@ function RequiredProfilePhoto({
           </button>
         </div>
       </div>
+
+      {requiredError && (
+        <p id="reg-error-photo" className={`px-4 pb-2 text-[11px] font-bold text-rose-700 sm:px-5 ${te ? "telugu" : ""}`}>{requiredError}</p>
+      )}
 
       {preparing || file ? (
         <div className="mx-4 mb-4 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white/90 p-3 sm:mx-5 sm:flex-row sm:items-center">
@@ -1117,7 +1166,33 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
   const [mtOther, setMtOther] = useState(false);
   const [errs, setErrs] = useState<{ field: string; message: string }[]>([]);
   const errSummaryRef = useRef<HTMLDivElement | null>(null);
+  const errListRef = useRef<HTMLDivElement | null>(null);
+  const [errListScrolls, setErrListScrolls] = useState(false);
+
+  /**
+   * Move the member to the field a summary line names.
+   *
+   * The summary used to be a wall of plain text: an alert of 15 lines, taller than the
+   * viewport at 390, with nothing to click and nothing to tab to except the whole form.
+   * Each line is now an anchor whose href is the field's id, and activating it moves
+   * focus to the control itself rather than only scrolling to it.
+   *
+   * The control is found through the wiring the form already has: every field with an
+   * error points its aria-describedby at its own error element, and that element carries
+   * the same string the summary shows. So the line and the field cannot drift apart, and
+   * no second wording is introduced.
+   */
+  const focusFieldFromSummary = (entry: { field: string; message: string }) => {
+    focusSummaryLine(document, entry, scrollTop);
+  };
   const errFor = (field: string) => errs.find((entry) => entry.field === field)?.message;
+  // Does the capped list actually overflow? The bottom fade is drawn only when it does, so a
+  // short list never pretends there is more below it.
+  useEffect(() => {
+    const el = errListRef.current;
+    if (!el) return;
+    setErrListScrolls(el.scrollHeight > el.clientHeight + 1);
+  }, [errs.length]);
   useEffect(() => {
     if (!errs.length) return;
     // Land on the problem. A member who submits from the bottom of a ~5,000px form
@@ -1158,6 +1233,60 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
     (window as any).__mvRegisterFormReady = true;
     return () => { setFormReady(false); (window as any).__mvRegisterFormReady = false; };
   }, []);
+
+  /**
+   * Adopt what was typed before the page was interactive.
+   *
+   * Hydration alone does not touch a controlled field, which is why the value is still in
+   * the DOM when the effect above runs. The value disappears on the NEXT commit - the one
+   * that flips formReady and re-renders every controlled input from React's empty state.
+   * So this effect keys on formReady: it runs after that commit, when the field really is
+   * empty, and its dispatch is a genuine change React can see. Attempted the other way
+   * round - restoring inside the mount effect, before the flip - the DOM still held the
+   * typed value, React's change tracker saw no change, onChange never fired, and the flip
+   * then wiped it: measured, the value came back empty and nothing was logged as restored.
+   *
+   * The recorder is the same server-HTML script that guards the submit, so it exists
+   * before any client code does. Values are put back through React's own handlers - the
+   * native value setter, then input and change - so state and the DOM agree afterwards.
+   * A checkbox or radio is restored by clicking it, the only path that both flips the
+   * control and reaches React. A file input cannot be restored and is skipped.
+   */
+  useEffect(() => {
+    if (!formReady) return;
+    const snapshot = (window as any).__mvPreHydrationInputs as Record<string, { v: string; c: boolean }> | undefined;
+    // Order matters, and reversing these two lines reintroduces the bug this fixes: the
+    // recorder listens on input and change at document level, so if the global is deleted
+    // first, any keystroke landing in between calls record(), which assigns into undefined
+    // and throws "Cannot set properties of undefined (setting 'quick-religion')" - once per
+    // field name, on every field, in both languages, at every width. Stop the listeners
+    // first, then delete the snapshot.
+    const stopRecorder = (window as any).__mvPreHydrationStop;
+    if (typeof stopRecorder === "function") stopRecorder();
+    delete (window as any).__mvPreHydrationInputs;
+    const formEl = document.querySelector<HTMLFormElement>('form[aria-labelledby="register-heading"]');
+    if (!snapshot || !formEl) return;
+    Object.keys(snapshot).forEach((key) => {
+      const saved = snapshot[key];
+      const found = formEl.elements.namedItem(key);
+      const el = (found instanceof HTMLElement ? found : null) as
+        | HTMLInputElement
+        | HTMLSelectElement
+        | HTMLTextAreaElement
+        | null;
+      if (!el || typeof el.value !== "string") return;
+      if (el instanceof HTMLInputElement && el.type === "file") return;
+      if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio")) {
+        if (el.checked !== saved.c) el.click();
+        return;
+      }
+      if (el.value === saved.v) return;
+      const proto = el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(el, saved.v);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }, [formReady]);
   const registrationKeyRef = useRef("");
   const [draftFound, setDraftFound] = useState(false);
   // The save effect decides whether to run when it is scheduled, but the write happens 700ms
@@ -1725,25 +1854,25 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
 
   const validateQuick = (): { field: string; message: string }[] => {
     const e: { field: string; message: string }[] = [];
-    if (!f.gender) e.push({field:"gender", message: T("వధువు / వరుడు ఎంచుకోండి (Select Bride / Groom)", "Select Bride / Groom")});
+    if (!f.gender) e.push({field:"gender", message: T("వధువు / వరుడు ఎంచుకోండి", "Select Bride / Groom")});
     const nameError = registrationNameError(f.full_name, te);
     if (nameError) e.push({field:"full_name", message: nameError});
-    if (!f.dob) e.push({field:"dob", message: T("పుట్టిన తేదీ ఎంచుకోండి (Select date of birth)", "Select date of birth")});
+    if (!f.dob) e.push({field:"dob", message: T("పుట్టిన తేదీ ఎంచుకోండి", "Select date of birth")});
     else if ((ageFromDob(f.dob) ?? 0) < (f.gender === "Groom" ? 21 : 18)) e.push({field:"dob", message: T("చట్టబద్ధమైన కనీస వయస్సు నెరవేరే సరైన పుట్టిన తేదీ ఇవ్వండి", "Enter a DOB meeting the minimum legal age (21 for Groom, 18 for Bride)")});
-    if (!f.religion) e.push({field:"religion", message: T("మతం ఎంచుకోండి (Select religion)", "Select religion")});
-    if (!f.caste) e.push({field:"caste", message: T(`${community.noun} ఎంచుకోండి (Select caste / community)`, "Select caste / community")});
+    if (!f.religion) e.push({field:"religion", message: T("మతం ఎంచుకోండి", "Select religion")});
+    if (!f.caste) e.push({field:"caste", message: T(`${community.noun} ఎంచుకోండి`, "Select caste / community")});
     if (f.caste === "Other / self-described" && !String(f.caste_custom || "").trim()) e.push({field:"caste_custom", message: T(`మీ ${community.noun} పేరు నమోదు చేయండి`, "Enter your community name")});
     if (f.sub_caste === "Other / self-described" && !String(f.sub_caste_custom || "").trim()) e.push({field:"sub_caste_custom", message: T("మీ ఉపకులం / ఉపసమాజం పేరు నమోదు చేయండి", "Enter your subgroup name")});
     // The review gate requires these five, so the quick form asks for them here rather
     // than letting the member discover the wall after the account exists.
-    if (!f.height) e.push({field:"height", message: T("ఎత్తు ఎంచుకోండి (Select your height)", "Select your height")});
-    if (!f.marital_status) e.push({field:"marital_status", message: T("వైవాహిక స్థితి ఎంచుకోండి (Select marital status)", "Select marital status")});
+    if (!f.height) e.push({field:"height", message: T("ఎత్తు ఎంచుకోండి", "Select your height")});
+    if (!f.marital_status) e.push({field:"marital_status", message: T("వైవాహిక స్థితి ఎంచుకోండి", "Select marital status")});
     if (!String(f.family_type || "").trim()) e.push({field:"family_type", message: T("కుటుంబ రకం ఎంచుకోండి", "Select family type")});
     if (!String(f.about_myself || "").trim()) e.push({field:"about_myself", message: T("మీ గురించి 2-3 వాక్యాలు రాయండి", "Write two or three lines about you")});
     if (!String(f.expectations || "").trim()) e.push({field:"expectations", message: T("మీరు ఏం కోరుకుంటున్నారో రాయండి", "Say what you are looking for")});
-    if (!f.state) e.push({field:"state", message: T("రాష్ట్రం / ప్రాంతం ఎంచుకోండి (Select state / region)", "Select state / region")});
-    if (!f.district) e.push({field:"district", message: T("జిల్లా / నగరం ఎంచుకోండి (Select district / city)", "Select district / city")});
-    if (!/^\d{10}$/.test(String(f.phone))) e.push({field:"phone", message: T("10 అంకెల ఫోన్ నంబర్ ఇవ్వండి (Enter 10-digit mobile number)", "Enter a 10-digit mobile number")});
+    if (!f.state) e.push({field:"state", message: T("రాష్ట్రం / ప్రాంతం ఎంచుకోండి", "Select state / region")});
+    if (!f.district) e.push({field:"district", message: T("జిల్లా / నగరం ఎంచుకోండి", "Select district / city")});
+    if (!/^\d{10}$/.test(String(f.phone))) e.push({field:"phone", message: T("10 అంకెల ఫోన్ నంబర్ ఇవ్వండి", "Enter a 10-digit mobile number")});
     if (String(f.password || "").length < 8) e.push({field:"password", message: T("పాస్‌వర్డ్ కనీసం 8 అక్షరాలు ఉండాలి", "Password must contain at least 8 characters")});
     if (!photoFile) e.push({field:"photo", message: T("కొనసాగించే ముందు స్పష్టమైన ప్రొఫైల్ ఫోటోను జోడించండి", "Add a clear profile photo before continuing")});
     // Permission is needed for a photo that exists. Asking a member who has not attached
@@ -1757,38 +1886,38 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
   const validateStep = (s: number): { field: string; message: string }[] => {
     const e: { field: string; message: string }[] = [];
     if (s === 1) {
-      if (!f.gender) e.push({field:"gender", message: T("వధువు / వరుడు ఎంచుకోండి (Select Bride / Groom)", "Select Bride / Groom")});
+      if (!f.gender) e.push({field:"gender", message: T("వధువు / వరుడు ఎంచుకోండి", "Select Bride / Groom")});
       const nameError = registrationNameError(f.full_name, te);
     if (nameError) e.push({field:"full_name", message: nameError});
-      if (!f.dob) e.push({field:"dob", message: T("పుట్టిన తేదీ ఎంచుకోండి (Select date of birth)", "Select date of birth")});
+      if (!f.dob) e.push({field:"dob", message: T("పుట్టిన తేదీ ఎంచుకోండి", "Select date of birth")});
       else if ((ageFromDob(f.dob) ?? 0) < (f.gender === "Groom" ? 21 : 18)) e.push({field:"dob", message: T("చట్టబద్ధమైన కనీస వయస్సు నెరవేరే సరైన పుట్టిన తేదీ ఇవ్వండి", "Enter a DOB meeting the minimum legal age (21 for Groom, 18 for Bride)")});
-      if (!f.height) e.push({field:"height", message: T("ఎత్తు ఎంచుకోండి (Select your height)", "Select your height")});
-      if (!f.marital_status) e.push({field:"marital_status", message: T("వైవాహిక స్టేటస్ ఎంచుకోండి (Select marital status)", "Select marital status")});
-      if (!f.religion) e.push({field:"religion", message: T("మతం ఎంచుకోండి (Select religion)", "Select religion")});
+      if (!f.height) e.push({field:"height", message: T("ఎత్తు ఎంచుకోండి", "Select your height")});
+      if (!f.marital_status) e.push({field:"marital_status", message: T("వైవాహిక స్టేటస్ ఎంచుకోండి", "Select marital status")});
+      if (!f.religion) e.push({field:"religion", message: T("మతం ఎంచుకోండి", "Select religion")});
       if (f.marital_status && !isNeverMarriedStatus(f.marital_status) && !f.children) {
         e.push({field:"children", message: T("పిల్లల సంఖ్య ఎంచుకోండి", "Select the number of children")});
       }
     }
     if (s === 2) {
-      if (!f.religion) e.push({field:"religion", message: T("మతం ఎంచుకోండి (Select religion)", "Select religion")});
-      if (!f.caste) e.push({field:"caste", message: T(`${community.noun} ఎంచుకోండి (Select caste / community)`, "Select caste / community")});
+      if (!f.religion) e.push({field:"religion", message: T("మతం ఎంచుకోండి", "Select religion")});
+      if (!f.caste) e.push({field:"caste", message: T(`${community.noun} ఎంచుకోండి`, "Select caste / community")});
       if (f.caste === "Other / self-described" && !String(f.caste_custom || "").trim()) e.push({field:"caste_custom", message: T(`మీ ${community.noun} పేరు నమోదు చేయండి`, "Enter your community name")});
       if (f.sub_caste === "Other / self-described" && !String(f.sub_caste_custom || "").trim()) e.push({field:"sub_caste_custom", message: T("మీ ఉపకులం / ఉపసమాజం పేరు నమోదు చేయండి", "Enter your subgroup name")});
     }
     if (s === 3) {
-      if (!f.work_type) e.push({field:"work_type", message: T("వృత్తి / ఉద్యోగ రంగం ఎంచుకోండి (Select Work Sector)", "Select Work Sector")});
-      if (!f.education) e.push({field:"education", message: T("విద్యార్హత ఎంచుకోండి (Select education)", "Select education")});
-      if (!f.job) e.push({field:"job", message: T("ఉద్యోగం / హోదా ఎంచుకోండి (Select occupation)", "Select occupation")});
-      if (!f.salary) e.push({field:"salary", message: T("వార్షిక వేతనం ఎంచుకోండి (Select annual salary range)", "Select annual salary range")});
+      if (!f.work_type) e.push({field:"work_type", message: T("వృత్తి / ఉద్యోగ రంగం ఎంచుకోండి", "Select Work Sector")});
+      if (!f.education) e.push({field:"education", message: T("విద్యార్హత ఎంచుకోండి", "Select education")});
+      if (!f.job) e.push({field:"job", message: T("ఉద్యోగం / హోదా ఎంచుకోండి", "Select occupation")});
+      if (!f.salary) e.push({field:"salary", message: T("వార్షిక వేతనం ఎంచుకోండి", "Select annual salary range")});
       // "Housewife / గృహిణి" describes a woman's work — never valid on a Groom.
       if (isGroomGender(f.gender) && (isHomemakerOccupation(f.job) || isHomemakerOccupation(f.work_type))) {
-        e.push({field:"job", message: T("వరుడి ప్రొఫైల్‌కు ‘గృహిణి / Housewife’ ఎంపిక వర్తించదు; ఈ వ్యక్తికి సరిపోయే ఉద్యోగం ఎంచుకోండి.", "‘Housewife / Homemaker’ does not apply to a Groom profile — choose the work that describes this person.")});
+        e.push({field:"job", message: T(`వరుడి ప్రొఫైల్‌కు ‘${HOMEMAKER_LABEL.te}’ ఎంపిక వర్తించదు; ఈ వ్యక్తికి సరిపోయే ఉద్యోగం ఎంచుకోండి.`, `‘${HOMEMAKER_LABEL.en}’ does not apply to a Groom profile — choose the work that describes this person.`)});
       }
     }
     if (s === 4) {
-      if (!f.state) e.push({field:"state", message: T("రాష్ట్రం / ప్రాంతం ఎంచుకోండి (Select state)", "Select state")});
-      if (!f.district) e.push({field:"district", message: T("జిల్లా / దేశం ఎంచుకోండి (Select district / location)", "Select district / location")});
-      if (!/^\d{10}$/.test(String(f.phone))) e.push({field:"phone", message: T("10 అంకెల ఫోన్ నంబర్ ఇవ్వండి (Enter 10-digit mobile number)", "Enter a 10-digit mobile number")});
+      if (!f.state) e.push({field:"state", message: T("రాష్ట్రం / ప్రాంతం ఎంచుకోండి", "Select state")});
+      if (!f.district) e.push({field:"district", message: T("జిల్లా / దేశం ఎంచుకోండి", "Select district / location")});
+      if (!/^\d{10}$/.test(String(f.phone))) e.push({field:"phone", message: T("10 అంకెల ఫోన్ నంబర్ ఇవ్వండి", "Enter a 10-digit mobile number")});
       if (String(f.password || "").length < 8) e.push({field:"password", message: T("పాస్‌వర్డ్ కనీసం 8 అక్షరాలు ఉండాలి", "Password must contain at least 8 characters")});
     }
     if (s === 5) {
@@ -2599,7 +2728,12 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 <span className="block mt-0.5 text-[10px] font-medium">{T("వివరాలు ఈ పరికరంలో మాత్రమే సేవ్ అవుతాయి. ఫోటో ఫైల్, పాస్‌వర్డ్, సమ్మతి సేవ్ కావు; కొనసాగించేటప్పుడు ఫోటోను మళ్లీ ఎంచుకుని అనుమతిని నిర్ధారించండి.", "Details are saved on this device only. Photo files, passwords, and consent are not saved; reselect your photo and confirm permission when you resume.")}</span>
               </span>
             </div>
-            <div className="flex items-center gap-2">
+            {/* The row claims its max-content width: the amber bar is 1120px wide at 1280 and
+                used 165.67 of them, so the space was there and the row was the thing giving it
+                up. Without shrink-0 the row is a shrinkable flex item whose buttons carry
+                min-width:0 and overflow-wrap:anywhere, so a label broke mid-word instead of the
+                row widening. One cause, one rule - the buttons keep their own sizing. */}
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={resumeDraft}
@@ -2646,13 +2780,51 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
           >
             <div className="text-xs font-black text-rose-800 flex items-center gap-1.5">
               <TriangleAlert aria-hidden="true" className="mv-registration-result-icon" />
-              <span>{T("దయచేసి క్రింది వివరాలు సరిచూసుకోండి:", "Please review the following details:")}</span>
+              {/* The heading states the count, so the list can be compact without the member
+                  losing how much is wrong. No line is hidden, shortened or collapsed. */}
+              <span>{T(`${errs.length} వివరాలు సరిచూడాలి:`, `${errs.length} ${errs.length === 1 ? "detail needs" : "details need"} attention:`)}</span>
             </div>
-            {errs.map((entry, idx) => (
-              <div key={`${entry.field}-${idx}`} className="text-xs text-rose-900 telugu font-medium pl-5">
-                • {entry.message}
-              </div>
-            ))}
+            {/* Capped to a share of the viewport and scrolled inside itself, with tabIndex so
+                a keyboard user can scroll it. At 390 an empty submit used to make the alert
+                698px tall in an 844px viewport (956px at 200% text), pushing every field off
+                the screen; the cap keeps the fields in view while every line stays reachable.
+                THE COST, STATED RATHER THAN GLOSSED: the region is one Tab stop and each of
+                the sixteen links inside it is another, so traversing the alert takes
+                seventeen presses and leaving it takes eighteen. A member who already knows
+                which field is wrong pays all of them to get past a summary that exists to
+                help them. That is the price of sixteen links being sixteen ways in, and the
+                one-stop alternative - a single stop with arrow-key movement inside it - is
+                recorded as a design question, not decided here. */}
+            <div className="relative">
+            <div
+              ref={errListRef}
+              tabIndex={0}
+              role="group"
+              aria-label={T("తప్పుల జాబితా", "List of problems")}
+              data-error-list=""
+              className="max-h-[34vh] overflow-y-auto pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-1 rounded-lg"
+            >
+              {errs.map((entry, idx) => (
+                <div key={`${entry.field}-${idx}`} className="text-[11.5px] leading-snug text-rose-900 telugu font-medium pl-4">
+                  <a
+                    href={`#${SUMMARY_FIELD_IDS[entry.field] || `reg-field-${entry.field}`}`}
+                    data-summary-field={entry.field}
+                    onClick={(e) => { e.preventDefault(); focusFieldFromSummary(entry); }}
+                    className="underline decoration-rose-300 decoration-1 underline-offset-2 hover:decoration-rose-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-1 rounded"
+                  >
+                    • {entry.message}
+                  </a>
+                </div>
+              ))}
+            </div>
+            {/* A cap that ends on a line boundary reads as a complete list. The fade only
+                appears when the list really is longer than the box, so it never implies more
+                when there is no more - and it is aria-hidden, because it carries no meaning
+                a screen reader needs. */}
+            {errListScrolls ? (
+              <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-6 rounded-b-lg bg-gradient-to-t from-rose-50 to-transparent" />
+            ) : null}
+            </div>
           </div>
         )}
 
@@ -2697,8 +2869,25 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               {/* Who is registering — asked before the name so the labels can speak to them. */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-800">{T("ఎవరి కోసం ప్రొఫైల్ రిజిస్టర్ చేస్తున్నారు?", "Who are you registering?")}</label>
+                {/* ONE ELEMENT CARRIES BOTH THE INVALID STATE AND THE SENTENCE THAT EXPLAINS IT,
+                    and that is a contract two specs enforce rather than a preference. Each of
+                    them enumerates [aria-invalid="true"] and reads THAT element's
+                    aria-describedby: register-error-announcement asserts every invalid element's
+                    description resolves and has text, and register-summary-links asserts each
+                    summary line matches the error text reached through an invalid element's
+                    description. Split them - invalid on this group, description on the buttons -
+                    and both go red, one in each shard. So the group carries aria-invalid,
+                    aria-describedby, an id and tabindex="0"; the buttons carry aria-pressed only.
+                    role="group" and not "radiogroup": the buttons are toggles with aria-pressed,
+                    and a radiogroup containing toggles would misdescribe its children. tabindex
+                    is 0 rather than -1 because summary-focus.mjs excludes [tabindex="-1"] from
+                    its focusable selector, so a -1 group is skipped and the helper falls through
+                    to the first button again, which is the defect this replaced. */}
                 <div
                   className="grid grid-cols-2 sm:grid-cols-3 gap-2"
+                  role="group"
+                  id="reg-field-gender"
+                  tabIndex={0}
                   aria-invalid={errFor("gender") ? true : undefined}
                   aria-describedby={errFor("gender") ? "reg-error-gender" : undefined}
                 >
@@ -2944,6 +3133,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     options={subcasteOpts}
                     value={f.sub_caste}
                     onChange={setSubcaste}
+                    teMap={String(f.religion || "") === "Christian" ? DENOMINATION_TELUGU : undefined}
                     placeholder={community.subPlaceholder}
                     hint={subcasteLoading ? "ఉపకులాల జాబితా లోడ్ అవుతోంది…" : subcasteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే ఇతర / మీరే రాసుకున్నది ఎంచుకోండి." : "జాబితాలో సరైన పేరు లేకపోతే ఇతర / మీరే రాసుకున్నది ఎంచుకోండి."}
                   />
@@ -3009,7 +3199,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     <option value="">{T("ఉద్యోగం ఎంచుకోండి (ఐచ్ఛికం)", "Select occupation (optional)")}</option>
                     {/* Homemaker describes a woman's work — never offered for a Groom. */}
                     {!isGroomGender(f.gender) && (
-                      <option value="Housewife / Homemaker (గృహిణి)">{te ? "గృహిణి" : "Housewife / homemaker"}</option>
+                      <option value="Housewife / Homemaker (గృహిణి)">{te ? HOMEMAKER_LABEL.te : HOMEMAKER_LABEL.en}</option>
                     )}
                     <option value="Software Engineer">{T("సాఫ్ట్వేర్ ఇంజనీర్", "Software Engineer / IT")}</option>
                     <option value="Govt Employee (Central / State)">{T("ప్రభుత్వ ఉద్యోగం", "Govt Employee / PSU")}</option>
@@ -3136,7 +3326,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     set("referral_code", code);
                     void checkRegistrationReferral(code, "validate");
                   }}
-                  placeholder={T("Referral code (ఐచ్ఛికం)", "Referral code (optional)")}
+                  placeholder={T("రిఫరల్ కోడ్ (ఐచ్ఛికం)", "Referral code (optional)")}
                   disabled={!!refLocked}
                   className="w-full sm:w-48 px-3 py-1.5 bg-white border border-gold/40 rounded-xl uppercase font-mono font-bold text-xs"
                 />
@@ -3174,6 +3364,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 photoPrivate={!!f.photo_private}
                 photoConsent={!!f.photo_consent_confirmed}
                 consentError={errFor("photo_consent")}
+                requiredError={errFor("photo")}
                 onChoose={selectProfilePhoto}
                 onRetake={() => { setPhotoServerError(""); setPhotoServerReason(""); }}
                 onRetry={() => { void executeSubmit(regMode === "quick"); }}
@@ -3316,8 +3507,14 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
 
                     <div className="space-y-1.5">
                       <label className="text-[13px] font-bold text-slate-800">{T("ఎవరి కోసం ప్రొఫైల్ రిజిస్టర్ చేస్తున్నారు?", "Who are you registering?")}</label>
+                      {/* Same wiring as the quick path: one element carries the invalid state and
+                          the description, role="group", tabindex 0 so the summary helper can focus
+                          it. See the comment on the quick path for why the split fails. */}
                       <div
                         className="grid grid-cols-2 sm:grid-cols-3 gap-2"
+                        role="group"
+                        id="reg-field-gender"
+                        tabIndex={0}
                         aria-invalid={errFor("gender") ? true : undefined}
                         aria-describedby={errFor("gender") ? "reg-error-gender" : undefined}
                       >
@@ -3531,6 +3728,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                           options={subcasteOpts}
                           value={f.sub_caste}
                           onChange={setSubcaste}
+                          teMap={String(f.religion || "") === "Christian" ? DENOMINATION_TELUGU : undefined}
                           placeholder={community.subPlaceholder}
                           hint={subcasteLoading ? "ఉపకులాల జాబితా లోడ్ అవుతోంది…" : subcasteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే ఇతర / మీరే రాసుకున్నది ఎంచుకోండి." : "జాబితాలో సరైన పేరు లేకపోతే ఇతర / మీరే రాసుకున్నది ఎంచుకోండి."}
                         />
@@ -3795,6 +3993,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       photoPrivate={!!f.photo_private}
                       photoConsent={!!f.photo_consent_confirmed}
                       consentError={errFor("photo_consent")}
+                      requiredError={errFor("photo")}
                       onChoose={selectProfilePhoto}
                       onRetake={() => { setPhotoServerError(""); setPhotoServerReason(""); }}
                       onRetry={() => { void executeSubmit(false); }}

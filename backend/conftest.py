@@ -89,10 +89,21 @@ def _isolate_module_state():
     import main as M
 
     baseline = deepcopy(M.DB_USERS)
+    # _MEMBER_TRAFFIC is the third leftover, and it was the one nobody reset. A module that
+    # serves one member sets main._MEMBER_TRAFFIC["served"] = True and never puts it back, so
+    # the next module's store-reload route answers 409 reload_refused_member_served where its
+    # test expects 200 - a refusal about traffic that the module never sent. It is per-process
+    # by design (the route refuses once this process has answered a member), so restoring it
+    # between modules is the only thing that makes the multi-module shape mean what the
+    # one-file-per-process gate means.
+    traffic = deepcopy(getattr(M, "_MEMBER_TRAFFIC", None))
     try:
         yield
     finally:
         M.DB_USERS[:] = deepcopy(baseline)
+        if traffic is not None and getattr(M, "_MEMBER_TRAFFIC", None) is not None:
+            M._MEMBER_TRAFFIC.clear()
+            M._MEMBER_TRAFFIC.update(deepcopy(traffic))
         try:
             import hardening
 

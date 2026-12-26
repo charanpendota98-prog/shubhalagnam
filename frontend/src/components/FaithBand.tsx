@@ -1,6 +1,7 @@
 "use client";
 
 import { useLang } from "@/lib/lang";
+import { useEffect, useRef } from "react";
 import { HOME_HERO_SCENES, WEDDING_SCENES, sceneAlt } from "@/lib/wedding-scenes";
 
 /**
@@ -30,8 +31,37 @@ export default function FaithBand({
   priority?: boolean;
 }) {
   const te = useLang().lang === "te";
+
+  /* The hero's first phone screen has to end at the tab bar, and the search card is taller than
+     any phone viewport, so the intro fills whatever is left above the band and the card starts
+     at the fold. That leaves the band's own height as the one number the layout needs, and it
+     is measured here rather than written into the CSS: a hardcoded value is right until the
+     band changes - a different crop, a wrapped label - and then it silently puts the card back
+     under the bar. Same contract the tab bar keeps with --bottom-nav-h, and the CSS keeps
+     var(--hero-photo-h, 190px) so the rule still does something sensible before this runs. */
+  const sectionRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!priority) return;
+    const el = sectionRef.current;
+    const root = document.documentElement;
+    if (!el) return;
+    const apply = () => {
+      const h = el.getBoundingClientRect().height;
+      if (h > 0) root.style.setProperty("--hero-photo-h", `${Math.ceil(h)}px`);
+      else root.style.removeProperty("--hero-photo-h");
+    };
+    apply();
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(apply) : null;
+    observer?.observe(el);
+    window.addEventListener("resize", apply);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", apply);
+      root.style.removeProperty("--hero-photo-h");
+    };
+  }, [priority]);
   return (
-    <section className={`faith-band ${className}`.trim()} aria-label={te ? "మూడు విశ్వాసాల పెళ్లిళ్లు" : "Weddings across three communities"}>
+    <section ref={sectionRef} className={`faith-band ${className}`.trim()} aria-label={te ? "మూడు విశ్వాసాల పెళ్లిళ్లు" : "Weddings across three communities"}>
       {HOME_HERO_SCENES.map((key) => {
         const scene = WEDDING_SCENES[key];
         const label = FAITH_LABEL[scene.faith] ?? { en: "Wedding", te: "పెళ్లి" };

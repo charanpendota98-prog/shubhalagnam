@@ -5,10 +5,11 @@ an archive the box wrote itself. The archive carries these files, so a rebuild *
 them; a rebuild **from the repo** does not. That is the whole point of this list: the archives make
 the gap survivable, which is exactly what makes it easy to leave.
 
-Counts on 2026-12-23: 37 scripts in the archive's `host/bin`, 32 files in the repo's `deploy/host`
-(27) and `deploy/oci` (5), and 20 of the 29 scripts named below have no file of that name anywhere
-in the repo. Nine were brought over by the flip-parity merge the same day; before it the gap was
-28 of 29.
+Counts on 2026-12-24: 37 scripts in the archive's `host/bin`, 32 files in the repo's `deploy/host`
+(27) and `deploy/oci` (5), and 20 of the 31 script names in this file have no file of that name
+anywhere in the repo. Eleven do, most of them brought over by the flip-parity merge on
+2026-12-23. The header said 29 named and 9 present on 23 December; those two drifted as files
+landed, and the 20 archive-only count has not moved.
 
 This file records them and what it would take to close each one. Nothing here is a plan until
 someone picks a tier.
@@ -52,7 +53,7 @@ patched and not yet installed.
 | --- | --- | --- |
 | `mv-flip-guard.sh` | 31 | refuses to act while a flip is in progress |
 | `privsep-move.sh` | 38 | moves pm2 apps from the `ubuntu` user to the `manavivaha` service user, with rollback |
-| `mv-flip-abort.sh` | 42 | aborts a holding flip: Caddy back on the old colour, stop the new colour |
+| `mv-flip-abort.sh` | ~~42~~ **156** | aborts a holding flip: Caddy back on the old colour, stop the new colour. **IMPORTED 2026-12-25** as `deploy/host/mv-flip-abort.sh`, with `deploy/host/test-mv-flip-abort.sh` run by ci.yml. The imported copy also fixes two defects the box's 42-line version has: a failed Caddy reload no longer falls through to stopping the new colour, and the public build id is compared against the old release before anything is deleted. The box still runs the 42-line copy until a pre-flip install |
 | `mv-backswap.sh` | 61 | same-port backend swap |
 | `mv-flip-finish.sh` | 67 | finishes a holding flip once the external gates pass |
 | `mv-release-retention.sh` | 81 | keeps the newest release directories, reclaims the rest |

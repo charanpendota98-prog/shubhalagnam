@@ -623,6 +623,15 @@ def respond_interest(rec: Dict, owner: Dict, requester: Dict, action: str) -> Di
 def interest_to_owner_text(requester: Dict, owner: Dict, rec: Dict) -> str:
     """Owner కి message — requester profile (idi user adigina 'profile share')."""
     r = safe_user(requester)
+    # The horoscope line quotes the SENDER's star to the OWNER. Whether the owner
+    # may see it is the sender's setting, not the owner's, so it is resolved here
+    # the same way the scorer resolves it: a sender who restricted her birth
+    # details to named viewers is not quoted in a WhatsApp card either.
+    try:
+        _show_birth = profile_grants.birth_public_visible(
+            str(r.get("tsap_id") or ""), str(owner.get("tsap_id") or ""), surface="interest_card")
+    except Exception:
+        _show_birth = False
     observations = "\n".join(f"  • {x}" for x in (rec.get("observations") or [])[:3])
     verification_fact = {
         "phone": "📱 Phone OTP check recorded",
@@ -643,8 +652,8 @@ def interest_to_owner_text(requester: Dict, owner: Dict, rec: Dict) -> str:
         # Read with .get: a birth key is only present when it has a value, so a member who
         # never filled hers has no key at all and a subscript raises. The line is built the
         # same way either way - an absent value and an empty one read identically here.
-        f"{'  |  గోత్రం: ' + r.get('gothram', '') if r.get('gothram') else ''}\n"
-        f"🌟 నక్షత్రం / రాశి (సభ్యుడు నమోదు చేసినవి; verify అయిన జాతకం కాదు): {r.get('star') or '—'}  |  {r.get('rasi') or '—'}\n"
+        f"{'  |  గోత్రం: ' + r.get('gothram', '') if _show_birth and r.get('gothram') else ''}\n"
+        + (f"🌟 నక్షత్రం / రాశి (సభ్యుడు నమోదు చేసినవి; verify అయిన జాతకం కాదు): {r.get('star') or '—'}  |  {r.get('rasi') or '—'}\n" if _show_birth else "")
         + (f"📝 *చూడటానికి profile వివరాలు (match verdict కాదు):*\n{observations}\n" if observations else "")
         + (f"📝 *సందేశం:* \"{rec['note']}\"\n" if rec.get("note") else "")
         + f"━━━━━━━━━━━━━━━━\n"
