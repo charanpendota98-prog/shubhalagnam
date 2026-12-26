@@ -13728,7 +13728,13 @@ def reset_email(payload: dict, response: Response, request: Request):
     # are different facts and a later reader must be able to tell them apart.
     if not u.get("email_verified"):
         u["email_verified"] = True
-        u["email_verified_at"] = datetime.utcnow().isoformat()
+        # Zoned, like rejected_at (:1368), saved_at (:12851) and resubmitted_at (:15743). This was
+        # written naive when recovery first marked an address verified; the naive-timestamp guard
+        # caught it on the first run against a merged tree. Stored rows already carry the NAIVE
+        # form, so this field now holds both: nothing reads it today (no backend file outside this
+        # one, no frontend source), and the first reader must tolerate both or the older members'
+        # rows break.
+        u["email_verified_at"] = datetime.now(timezone.utc).isoformat()
         u["email_verified_source"] = "password_recovery"
         MAUD.audit("email_verified_by_recovery", "member", {"tsap_id": u.get("tsap_id", "")})
     # A password reset is a security event — every token issued before this
