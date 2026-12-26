@@ -12430,6 +12430,19 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
             verdict["checks"]["face_check"] = FACE_CHECK_UNAVAILABLE_MARK
             _staff_hints["photo_face_check"] = FACE_CHECK_UNAVAILABLE_MARK
         await _photo_quality_gate(data, verdict["checks"], _staff_hints)
+        if (verdict["checks"].get("face_check") == FACE_CHECK_UNAVAILABLE_MARK
+                and str(_owner.get("photo_status") or "").strip().lower() == "approved"):
+            # A replacement must not take an APPROVED photo out of service because OUR
+            # check could not run: that is the same shape as the 503 it replaced - our
+            # infrastructure fault becoming the member's problem, one step quieter. So
+            # nothing is refused and nothing changes: the live photo stays and the member
+            # is asked to try again. A first upload has no photo to keep, which is why it
+            # takes the marked-pending path instead; the two cases are not one case.
+            return {"success": False, "unchanged": True,
+                    "url": str(_owner.get("photo_url") or ""), "status": "approved",
+                    "reason": "FACE_CHECK_UNAVAILABLE",
+                    "message_en": "Our photo check could not run just now, so your current photo has been kept. Please try again in a few minutes.",
+                    "message_telugu": "ఇప్పుడు మా ఫోటో తనిఖీ అమలు కాలేదు, కాబట్టి మీ ప్రస్తుత ఫోటో అలాగే ఉంది. కొన్ని నిమిషాల తర్వాత మళ్లీ ప్రయత్నించండి."}
         _photo_dup_check(data, verdict["checks"], exclude_tid=_tid,
                          face_box=(face_verdict.get("checks") or {}).get("face_box"))
         _photo_source_check(data, _staff_hints, file.filename or "")
