@@ -24,6 +24,8 @@ type Overview = {
     tsap_id?: string; reachable?: boolean; staff_visible?: boolean; contact?: string;
     replies?: { at: string; author: string; text: string }[];
     reply_accepted?: boolean; reply_to?: string; reply_detail?: string; reply_at?: string;
+    reply_email?: string;   // computed by the server with the same function the send uses
+    called_at?: string; called_by?: string;
     email_accepted?: boolean; email_to?: string; notified?: boolean;
   }[];
 };
@@ -221,11 +223,27 @@ export default function SupportBotAdmin({ me }: { me: Me }) {
                 <ReplyBox
                   ticketId={t.id}
                   disabled={busy}
-                  unreachable={!(t.contact && t.contact.includes("@")) && !t.reachable}
+                  unreachable={!t.reply_email}
                   lastReply={t.replies && t.replies.length > 0 ? t.replies[t.replies.length - 1] : null}
                   delivered={t.reply_accepted}
                   detail={t.reply_detail}
                 />
+                {/* The one route that exists when a ticket has no address. Without it a ticket
+                    someone rang looks exactly like one nobody touched. */}
+                {t.called_at ? (
+                  <span className="text-emerald-800">
+                    {tr("ఫోన్ చేశారు", "called")}: {t.called_at.slice(0, 10)}{t.called_by ? ` (${t.called_by})` : ""}
+                  </span>
+                ) : (!t.reply_email && t.contact) ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void post(`/api/control/support-bot/ticket/${encodeURIComponent(t.id)}/called`, {})}
+                    className="focus-brand min-h-11 rounded border border-gray-400 px-3 text-xs font-bold disabled:opacity-60"
+                  >
+                    {tr("ఫోన్ చేశాను", "I called this member")}
+                  </button>
+                ) : null}
                 <label className="sr-only" htmlFor={`st-${t.id}`}>{tr("Status", "Status")} {t.id}</label>
                 <select
                   id={`st-${t.id}`}
