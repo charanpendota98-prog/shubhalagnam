@@ -12,9 +12,10 @@
 # and the refusal is that bit. That is the property a red proof has to have: not "a bad tree fails
 # somewhere" but "this tree passes, and the same tree fails when this one permission is wrong".
 #
-# THE USER UNDER TEST IS THE CALLER, because a test cannot chown to another account without root.
-# T4 supplies the other branch a different way: a user that is not the caller and cannot be acted
-# as, which is what the build hits when it cannot become the app user and must not assume.
+# THE USER UNDER TEST IS THE CALLER for T1, T2, T3, T5, T6 and T7, because a test cannot chown to
+# another account without privilege. T4 supplies the case that matters for a real deploy - a DIFFERENT
+# user that cannot write the tree - by dropping privilege, and says so plainly when the environment
+# will not let it, rather than passing on a case it never ran.
 #
 # WHAT THIS CANNOT PROVE, said plainly: that Next 16.4.6 writes to exactly these four paths. That
 # was established by reading the installed version (the paths and their source lines are cited in
@@ -44,6 +45,7 @@ fi
 
 PASS=0
 FAIL=0
+SKIPPED=""
 FAILED_NAMES=""
 fail() { FAIL=$((FAIL+1)); FAILED_NAMES="$FAILED_NAMES $1"; echo "FAIL [$1] $2"; }
 pass() { PASS=$((PASS+1)); echo "ok   [$1] $2"; }
@@ -131,18 +133,54 @@ fi
 chmod 755 "$TREE/front/.next"
 
 # ---------------------------------------------------------------------------------------------
-# T4 - a user this build cannot become. The refusal must be "cannot prove", never a silent pass.
-OTHER="root"
-if [ "$ME" = "root" ]; then OTHER="nobody"; fi
-make_tree
-ensure_front_tree_writable "$TREE/front" "$ME" >/dev/null 2>&1
-if assert_front_tree_writable "$TREE/front" "$OTHER"; then
-  fail T4 "assert passed for '$OTHER' without being able to act as it"
+# T4 - THE WRITE REFUSAL EXERCISED AS A DIFFERENT USER, which is the case T2 cannot reach. T2 changes
+# a mode and asks the same user; T4 asks a user that owns nothing in the tree at all, which is what
+# the build does when PM2_USER is the app account and the build runs as someone else.
+#
+# WHY THIS IS NOT THE ORIGINAL T4. The first version used a user the build "cannot become" and
+# expected the refusal that branch produces. On the GitHub runner the process is `runner` with
+# passwordless sudo, so sudo CAN become root, root can write anything, and the assert correctly
+# passed - the case failed for the right reason and proved nothing about writing. It was proved
+# locally as a user without sudo, which is why it never met this. Dropping privilege asks the
+# question that actually matters instead of a question the runner cannot ask.
+DROP=""
+if [ "$(id -u)" = "0" ] && command -v setpriv >/dev/null 2>&1; then
+  DROP="setpriv --reuid=65534 --regid=65534 --clear-groups"
+elif command -v setpriv >/dev/null 2>&1 && command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+  DROP="sudo -n setpriv --reuid=65534 --regid=65534 --clear-groups"
+elif [ "$(id -u)" = "0" ] && command -v runuser >/dev/null 2>&1; then
+  DROP="runuser -u nobody --"
+elif command -v runuser >/dev/null 2>&1 && command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+  DROP="sudo -n runuser -u nobody --"
+fi
+if [ -z "$DROP" ]; then
+  # NOT a quiet skip. The property is named as untested, in the run and in the summary line, so a
+  # green suite cannot be read as proof of something it never exercised.
+  echo "SKIP [T4] no way to drop privilege here (not root, no passwordless sudo, or no setpriv)."
+  echo "     UNTESTED IN THIS ENVIRONMENT: that assert_front_tree_writable refuses a tree when the"
+  echo "     app user is a DIFFERENT user that cannot write it. T2 still proves the same refusal for"
+  echo "     the caller's own tree, so the guard is not unproven - this one property is."
+  SKIPPED="$SKIPPED T4"
 else
-  case "$front_reason" in
-    *"cannot"*) pass T4 "assert refused for '$OTHER' rather than assuming: ${front_reason:0:110}" ;;
-    *) fail T4 "assert refused '$OTHER' for an unexpected reason: $front_reason" ;;
-  esac
+  make_tree
+  ensure_front_tree_writable "$TREE/front" "$ME" >/dev/null 2>&1
+  # traversable by others, writable by nobody: the tree the app user must be refused on
+  chmod 755 "$TREE" "$TREE/front"
+  # the guard files are copied in, so the case does not depend on the checkout being readable by
+  # the dropped user - a permission on the workspace is not the property under test
+  cp "$HERE/env-permission-guard.sh" "$HERE/front-tree-writable.sh" "$TREE/" 2>/dev/null
+  chmod 644 "$TREE"/*.sh 2>/dev/null
+  out=$($DROP bash -c '. "$1/env-permission-guard.sh"; . "$1/front-tree-writable.sh"; assert_front_tree_writable "$2" nobody; echo "rc=$?"; echo "reason=$front_reason"' _ "$TREE" "$TREE/front" 2>&1)
+  rc=$(printf '%s\n' "$out" | sed -n 's/^rc=//p' | tail -1)
+  reason=$(printf '%s\n' "$out" | sed -n 's/^reason=//p' | tail -1)
+  if [ "$rc" != "1" ]; then
+    fail T4 "as nobody the assert returned rc=${rc:-none} instead of refusing; output: $(printf '%s' "$out" | head -3 | tr '\n' ' ')"
+  else
+    case "$reason" in
+      *"cannot write"*) pass T4 "as nobody, the assert refused a tree it cannot write: ${reason:0:110}" ;;
+      *) fail T4 "as nobody, the assert refused for an unexpected reason: $reason" ;;
+    esac
+  fi
 fi
 
 # ---------------------------------------------------------------------------------------------
@@ -192,6 +230,6 @@ else
 fi
 
 echo
-echo "passed: $PASS   failed: $FAIL"
+echo "passed: $PASS   failed: $FAIL   skipped:${SKIPPED:- none}"
 [ "$FAIL" -eq 0 ] || { echo "failed cases:$FAILED_NAMES"; exit 1; }
 exit 0
