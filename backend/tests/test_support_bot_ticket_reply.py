@@ -25,6 +25,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 import main  # noqa: E402
 import email_channel  # noqa: E402
+import hardening  # noqa: E402
 import support_bot_store as STORE  # noqa: E402
 from routers import support_bot_router as R  # noqa: E402
 from hardening import ADMIN_KEY  # noqa: E402
@@ -192,3 +193,65 @@ def test_copy_and_send_use_the_same_predicate(monkeypatch):
     named = R._ticket_reply(ticket_id, True, True, rec["contact"], R._member_reply_address(rec))["reply_email"]
     assert _reply(ticket_id).json()["to"] == named == "member@example.com"
     assert sent == ["member@example.com"]
+
+
+# --------------------------------------------------------------------------- what the mail asks for
+# The one message a member gets after asking for help contained two instructions that could not be
+# followed: "Reply to this email" on a message sent from noreply@ with no Reply-To header, and
+# "Ticket: <site>", a line labelled Ticket that printed the home page. Both are pinned here so
+# neither comes back by accident.
+
+def _captured(monkeypatch):
+    sent = []
+
+    def fake_send(to, subject, body, **kw):
+        sent.append({"to": to, "subject": subject, "body": body, "reply_to": kw.get("reply_to")})
+        return {"ok": True, "detail": "accepted"}
+
+    monkeypatch.setattr(email_channel, "send_email", fake_send)
+    monkeypatch.delenv(R.SUPPORT_REPLY_TO_ENV, raising=False)
+    return sent
+
+
+def test_the_reply_mail_never_asks_for_a_reply_it_cannot_receive(monkeypatch):
+    sent = _captured(monkeypatch)
+    ticket_id = _ticket(contact="member@example.com")
+    _reply(ticket_id)
+    body = sent[0]["body"]
+    assert "Reply to this email" not in body
+    assert "You can reply to this email" not in body
+    assert sent[0]["reply_to"] in ("", None), "no header, so no invitation either"
+    assert "Ticket: " not in body, "the old line was labelled Ticket and printed the site root"
+    assert "Ticket %s." % ticket_id in body
+    assert "open the help chat" in body
+
+
+def test_the_account_pointer_appears_only_on_a_ticket_that_carries_a_member(monkeypatch):
+    sent = _captured(monkeypatch)
+    client.post("/api/support-bot/chat", json={"session_id": SID, "message": "how do I register"})
+    signed_in = client.post("/api/support-bot/escalate",
+                            json={"session_id": SID, "topic": "other",
+                                  "note": "a question from a member", "contact": "member@example.com"},
+                            headers={"Authorization": "Bearer " + hardening.sign_token("MV9401")})
+    assert signed_in.status_code == 200, signed_in.text
+    _reply(signed_in.json()["ticket_id"])
+    assert "/me" in sent[0]["body"], "the account page is where this reply already is"
+    assert "సమాధానం" in sent[0]["body"]
+
+    sent.clear()
+    R.reset_limits()
+    STORE.reset_for_tests()
+    visitor = _ticket(contact="visitor@example.com")   # signed out: no account to point at
+    _reply(visitor)
+    assert "/me" not in sent[0]["body"]
+    assert "open the help chat" in sent[0]["body"]
+
+
+def test_the_invitation_and_the_reply_to_header_arrive_together(monkeypatch):
+    """The day a monitored mailbox exists, one env value turns both on. Neither can appear alone."""
+    sent = _captured(monkeypatch)
+    monkeypatch.setenv(R.SUPPORT_REPLY_TO_ENV, "support@example.test")
+    ticket_id = _ticket(contact="member@example.com")
+    _reply(ticket_id)
+    assert "You can reply to this email if you need anything else." in sent[0]["body"]
+    assert sent[0]["reply_to"] == "support@example.test"
