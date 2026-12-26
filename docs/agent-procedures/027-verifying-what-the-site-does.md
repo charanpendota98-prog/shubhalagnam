@@ -956,7 +956,7 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 
 **Status, 2026-12-25, read against main `a8e3b14`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
 
-**2026-12-26: eight entries.** Five are the same family as the block above, an instrument answering confidently and wrongly (73, 74, 75, 77, 78), and three are about what travels between lanes (76's assertion, 79's patch, 80's verb).
+**2026-12-26: fifteen entries.** Five are the same family as the block above, an instrument answering confidently and wrongly (73, 74, 75, 77, 78). Three are about what travels between lanes (76's assertion, 79's patch, 80's verb), and three about how a batch is cut, finished and split (81, 82, 83). The last four, 84 to 87, came from the same night: three more ways a branch reads as in flight while nothing measures it, evidence that does not carry the identity of its run, a patch that applies onto the wrong tree, and an instrument that cannot load its own config.
 
 ## 73. A single run per arm is not a comparison
 
@@ -1087,5 +1087,52 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 **Check.** A branch's changed files are all docs or all code. A mixed set is split before the push, code first, so the docs are never held behind a gate they cannot pass.
 
 **Enforced by:** ATTENTION, with a buildable half: a check in the batch tooling that fails a branch whose diff spans docs/ and any path outside it, naming both sides. Entry 58's instrument answers the neighbouring question, whether two patches carry the same change.
+
+**Status, 2026-12-26, read against main `f2c6c45`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+## 84. Before treating a branch as in flight, name the run that is measuring it
+
+**Rule.** "BEFORE TREATING A BRANCH AS IN FLIGHT, NAME THE RUN WHOSE HEAD SHA IS THE HEAD YOU CARE ABOUT." There are three ways a branch reads as waiting its turn while nothing is measuring it. A pull request with a merge conflict gets no gate and no failing check, because GitHub cannot build the base-plus-head ref, so no workflow starts and every board shows it as queued. A pull request whose base is not main matches no workflow at all, since `pull_request: branches: [main]` filters the base and not the head, so it produces no run, no failure and no notice. And a run cancelled on a superseded head is a slot spent on a commit that will never be gated, leaving the branch green-pending or grey while its newest commit was measured by nobody. A board that says queued, a check that says expected, and a green from an older sha are the same non-answer.
+
+**Incident.** 2026-12-26, main's rule A. PR 894 sat with zero check runs and was read as a branch waiting its turn; the merge lane found that a conflicting PR is `dirty` against main, that no merge ref can be built, and that no workflow starts. The same night a PR cut from a non-main base produced no run at all, and a cancelled run left its newest commit ungated. The corollary that caught main: a PR re-based onto a non-main base to dodge a conflict trades one no-gate path for another, and the answer is to wait for the parent to land rather than to move the base.
+
+**Check.** A claim that a branch is in flight carries a run id and the head sha that run measured, and the two are equal.
+
+**Enforced by:** YES, narrow and cheap: one API call per open PR, asserting that a run exists whose head_sha equals the PR head and whose conclusion is not null, and failing the report when the only runs are on older shas or on another base. That check is also the natural home for the docs/027 branch report, and neither is in the tree yet.
+
+**Status, 2026-12-26, read against main `f2c6c45`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 85. A frame is evidence only if it came from the build the numbers came from
+
+**Rule.** "EVIDENCE MUST CARRY THE IDENTITY OF THE RUN THAT PRODUCED IT." A frame shot before the last build change is a picture of the defect standing next to numbers from the fix: every number is right, the picture is of the thing that was fixed, and together they read as a fix that did not work. Shoot the frame after the last build change, re-shoot if the build changes at all, and put the commit sha in the frame's filename so a frame from the wrong build is wrong at a glance instead of quietly persuasive.
+
+**Incident.** 2026-12-26, main's rule B. The page healer measured the fixed build at 10:36 and reported a frame shot at 10:34, from the build before the fix. Entry 78 is the same defect in prose, a report that dropped a finding its own data contained, and entry 23 is the same defect in a release summary: a claim whose evidence was produced by something else.
+
+**Check.** Every frame's filename carries the sha of the build it shows, and that sha equals the one the numbers were measured on.
+
+**Enforced by:** YES, in two halves of unequal strength, and the weaker one is worth naming: the filename assertion is a one-line check over a lane's artefacts and catches the case outright; the mtime comparison against the build is weaker, because a re-shot frame and a copied frame look the same. The filename half is the one to build.
+
+**Status, 2026-12-26, read against main `f2c6c45`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 86. A patch that applies is not a patch that matches
+
+**Rule.** "A PATCH THAT APPLIES IS NOT A PATCH THAT MATCHES." `git apply` will fuzz onto a neighbouring tree and produce something nobody measured. Where a patch crosses from one agent to another, the acceptance test is the resulting tree sha equal to the tree that was measured, not a clean apply and not a green from the sender.
+
+**Incident.** 2026-12-26, main's rule C, in the same thread as entry 79's patch that never crossed at all. Entry 58 is the neighbour: a patch file's hash is not an identity for a change, the tree is.
+
+**Check.** A patch handover names the tree it was measured on, and the receiver compares the tree after applying.
+
+**Enforced by:** YES, small: the receiver runs `git rev-parse HEAD^{tree}` after applying and requires equality with the tree in the handover, failing the handover rather than merging it. Entry 58's `scripts/patch-superset.mjs` covers the diff shape; this covers the result, which is the half that catches a fuzz.
+
+**Status, 2026-12-26, read against main `f2c6c45`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 87. An instrument that cannot load its own config must say so and stop
+
+**Rule.** "AN INSTRUMENT THAT CANNOT LOAD ITS OWN CONFIG MUST SAY SO AND STOP." A browser spec that cannot find its project in the sandbox runs nothing; a green from a different environment wearing the same name is worse than no run at all. And the gate that counts is the one that runs on the head commit in CI, not the sender's local run, so a lane says which of the two it is reporting.
+
+**Incident.** 2026-12-26, main's rule D. The page healer could not run the browser spec in its sandbox, said "Project(s) chromium not found", and claimed nothing. Recorded as the correct behaviour rather than a near miss, because the alternative was a green from another environment. Entry 74 is the same rule for a check that reads zero inputs.
+
+**Check.** A lane's report says whether the run it describes is local or CI, and names the head sha either way.
+
+**Enforced by:** ATTENTION for the report line. The behaviour half is a test: a missing browser project must exit non-zero with the project named, which is the runner's own refusal and is not asserted anywhere in the tree.
 
 **Status, 2026-12-26, read against main `f2c6c45`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
