@@ -5186,6 +5186,29 @@ html[data-lang="en"] .brand-name-telugu {
    containment on a 6015px scroll-driven section is a larger change than the
    defect needs. */
 .cs-head { container-type: inline-size; }
+/* The same switcher at 320px wide and NORMAL text: the group runs 302.2px from
+   x 32 in a 288px head, so "Christian" at 222.5 to 328.4 loses 14.2px to the
+   same clip. Same defect class, normal text, and 320 is the width where a small
+   phone starts.
+
+   Here the pill keeps its shape and gives up padding instead of wrapping: at
+   1.15rem each button spends 36.8px on padding, 110px across the three, and
+   14.2px is all that stands between the row and fitting. .9rem takes 24px back
+   and leaves the row 278.2px in 288, 9.8px of margin. Wrapping is right when
+   nothing fits at any padding, which is the 200 percent case; it is wrong here.
+
+   The threshold is 270px, in px rather than em because a container query
+   resolves em against the container's own font size, and it is the head's
+   CONTENT box that is measured, 64px narrower than the viewport at normal text.
+   The row starts at the content edge and needs 302.2px, so it is clipped below
+   a 334px viewport: 270px of content is 334px of viewport, the widest width
+   that still clips. Measured: fires at 320 and 330, not at 340, 360, 375 or
+   390, where the row ends at 334.2 inside the viewport and nothing was ever
+   clipped. This block comes before the 12em one so that at a 200 percent root,
+   where both match, the .3rem padding there wins. */
+@container (max-width: 270px) {
+  .cs-faith { padding-inline: .9rem; }
+}
 @container (max-width: 12em) {
   .cs-faiths {
     display: flex;
