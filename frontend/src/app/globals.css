@@ -5120,4 +5120,39 @@ html[data-lang="en"] .brand-name-telugu {
 .brand-header { container-type: inline-size; }
 @container (max-width: 15em) {
   .header-help-inline { display: none; }
+
+  /* Two rows at that size, because one row cannot hold a brand and a menu and a
+     Register button: the brand gets its 44x44 on the first row beside the
+     language toggle and the menu, and Register takes the whole second row.
+     Register does not go into the drawer - on a matrimony site registration is
+     what the page is for, and burying it one tap deeper at the size where a
+     member is already struggling is the wrong trade. Help moved because help is
+     secondary on every route; Register is not.
+
+     .header-actions and .header-pills become display: contents so their children
+     are flex items of the row itself, which is the only way the menu can stay on
+     the brand's line while Register drops to the next one: they are siblings in
+     the DOM and no reordering of two nested flex containers can split them. */
+  .brand-header .header-row {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 0;
+    row-gap: 0.375rem;
+  }
+  .brand-header .header-actions,
+  .brand-header .header-pills { display: contents; }
+  /* The brand does not grow: it needs 44x44 and nothing more, and a growing
+     brand is what pushed the menu onto a third row at 320. The gap inside the
+     link goes too, because the wordmark beside the logo is already hidden below
+     768 and a gap to nothing is 20px of row. */
+  .brand-header .header-home { order: 0; flex: 0 0 auto; min-width: 44px; gap: 0; }
+  .brand-header .header-home img { width: 44px; height: 44px; }
+  .brand-header .lang-toggle--compact { order: 1; }
+  .brand-header .header-auth-pill:not(.header-auth-pill--register) { order: 2; }
+  .brand-header .header-menu-disclosure { order: 3; }
+  .brand-header .header-auth-pill--register {
+    order: 4;
+    flex: 1 1 100%;
+    justify-content: center;
+  }
 }
