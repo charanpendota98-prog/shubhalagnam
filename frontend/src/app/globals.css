@@ -4922,15 +4922,17 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
     display: grid;
     /* Three across while a column can hold the longest word, one across when it cannot.
        minmax is in em, so the track floor follows the reader's text size instead of the
-       viewport: at 100% it is 112px and the 390px band fits three (352px of content in 374),
-       which is exactly what repeat(3, minmax(0, 1fr)) gave - nothing moves. At the browser's
+       viewport: at 100% it is 96px and both the 375px and 390px bands fit three columns, which
+       is what repeat(3, minmax(0, 1fr)) gave - nothing moves. The floor was 7em first, and at
+       375 that made two columns and pushed the band 192px past the tab bar; the phone first
+       screen ends at the bar, and a caption fix must not spend that budget. At the browser's
        200% setting the same floor is 224px, so the band stacks to one card per row and the
        caption gets the full width instead of a 99px column. Measured before this: at 200% in
        a 99.3px column the painted words were WEDDING 106.3px and CHRISTIAN 119.7px, so the
        caption broke mid-word - HINDU / WEDDIN / G - and capping the tracking alone only got
        CHRISTIAN to 101.4px, still over. Stacking keeps the reader's text size, which capping
        the font-size would not, and keeps the three communities equal: one each, same size. */
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7em), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 6em), 1fr));
     gap: 8px;
     margin: 0 0 16px;
     padding: 0;
