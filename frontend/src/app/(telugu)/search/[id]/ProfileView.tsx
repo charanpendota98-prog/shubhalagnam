@@ -22,6 +22,7 @@ import { apiDisplayMessage, apiGet, apiPost, authHeaders } from "@/lib/api";
 import { contactQrSvg } from "@/lib/qr";
 import { isExplicitTrue } from "@/lib/explicit-truth.mjs";
 import { firstName } from "@/lib/names";
+import { profileName } from "./profile-name.mjs";
 import { useLang } from "@/lib/lang";
 import { useSession } from "@/lib/auth";
 import { SITE_CONFIG } from "@/lib/site-config";
@@ -220,7 +221,7 @@ export default function ProfileView() {
   useEffect(() => {
     if (!data?.profile) return;
     const englishTerm = (value: unknown) => profileText(value, "");
-    const name = String(profile.full_name || profile.name || (te ? "సభ్యుల ప్రొఫైల్" : "Member profile")).trim();
+    const name = String(profileName(profile) || profile.name || (te ? "సభ్యుల ప్రొఫైల్" : "Member profile")).trim();
     const facts = [
       profile.age ? `${profile.age} ${te ? "సంవత్సరాలు" : "years"}` : "",
       te ? profile.caste : englishTerm(profile.caste),
@@ -413,7 +414,7 @@ export default function ProfileView() {
     // it into raw HTML (see escapeHtml() doc comment above for why this matters).
     const e = escapeHtml;
     const field = (value: unknown, fallback = "—") => e(profileText(value, fallback));
-    const nameOrId = e(profile.full_name || profile.tsap_id);
+    const nameOrId = e(profileName(profile) || profile.tsap_id);
     const tsapId = e(profile.tsap_id);
     const copy = te ? {
       pageTitle: "వివాహ బయోడేటా",
