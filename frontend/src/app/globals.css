@@ -5089,4 +5089,35 @@ html[data-lang="en"] .brand-name-telugu {
 #community-directory-search,
 #community-directory-search::placeholder {
   text-overflow: ellipsis;
+
+/* The header row at the reader's text size. Every control in the row is rem
+   sized, so at 200% text the row is 390px wide with 470px of content in English
+   and 447px in Telugu, and the last child, the menu button, sits 80px and 57px
+   past the right edge. Nothing scrolls it back: .header-row, .header-actions and
+   .header-pills are all overflow-x visible and the body clips, so the missing
+   part is gone rather than peeked, and the one control that opens the whole
+   navigation is the one that is cut.
+
+   At that size the help circle leaves the row. Help is already the first item
+   inside the drawer, one tap away on every route, and it is in the footer and on
+   its own page; Register is the action the site exists to produce and the menu
+   button is the way to everything else, so neither of those can go. The circle
+   plus its gap is 94px, which takes the row to 376px in English and 353px in
+   Telugu, inside 390 with the button whole.
+
+   The threshold is 15em of row width. The row starts to overflow at a root font
+   of 390/470*32 = 26.55px, which is 166%; 15em of a 390px row is a 26px root,
+   162.5%, so the trigger lands just before the first pixel of overflow and not
+   at 150%, where the row is 352px and fits. Measured at 390: 200% text hides the
+   circle in both locales and the menu button ends at 382 (English) and 353
+   (Telugu); at 150% and at default text nothing changes.
+
+   The container is the header, not the row: an element cannot match its own
+   container query, and the row is what has to be measured against its own width.
+   The drawer is already full width and on screen when open (position absolute,
+   inset-inline 0, against this header), so it needs no change: a fix that
+   repositioned it would have been fixing a closed element's box. */
+.brand-header { container-type: inline-size; }
+@container (max-width: 15em) {
+  .header-help-inline { display: none; }
 }
