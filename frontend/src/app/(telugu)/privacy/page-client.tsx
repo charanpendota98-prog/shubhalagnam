@@ -42,7 +42,17 @@ export default function PrivacyPage() {
       </h1>
       <div className="text-xs text-gray-500 mt-1">{te ? "చివరిగా అప్‌డేట్ చేసినది" : "Last updated"}: {LAST_UPDATED} • {SITE_CONFIG.legalName} ({SITE_CONFIG.domain})</div>
 
-      <div className="mt-5 rounded-2xl bg-[#FFF8E1] border border-[#B8860B]/30 p-4 text-sm telugu text-[#7A0C2E]">
+      {/* The resolved sentence is longer than the one the server renders, so this block
+        used to grow 60px in Telugu and 40px in English when the capability answered,
+        and carried clause one's heading from 732 to 792 - behind the fixed bar at
+        779. The height is reserved instead of rendered twice: a hidden copy of the
+        resolved sentence would put the promise in the served bytes, which is the
+        thing the guards exist to prevent. The numbers are the measured height of the
+        resolved block at the two widths we ship: 294 at 390, 154 from 768 up, where
+        the content column reaches its 768px maximum. Between those widths the
+        reservation is an upper bound rather than an exact one; the test pins both
+        ends and fails if the copy grows past them. */}
+      <div className="mt-5 min-h-[294px] min-[768px]:min-h-[154px] rounded-2xl bg-[#FFF8E1] border border-[#B8860B]/30 p-4 text-sm telugu text-[#7A0C2E]">
         {te ? (
           <><b>Short గా:</b> మీ data ని <b>అమ్మము, rent కి ఇవ్వము</b>. Photos private mode తో చూపిస్తాం; numbers <b>రెండు వైపులా ఒప్పుక తర్వాతే</b> share అవుతాయి. ప్రొఫైల్‌ను ఎప్పుడైనా మూసివేయవచ్చు — అది public search, directories నుంచి తీస్తుంది; మళ్లీ sign in చేస్తే తిరిగి కనిపిస్తుంది. మీ రికార్డ్, అప్‌లోడ్ చేసిన ఫోటోలు, చెల్లింపు మరియు audit రికార్డులు ఉంచబడతాయి. {erasureSelfService !== true ? "డేటాను తొలగించాలంటే క్రింది privacy సంప్రదింపుకు erasure request పంపండి — support గుర్తింపు నిర్ధారించి, చట్టం ప్రకారం ప్రాసెస్ చేస్తుంది; తర్వాత వెనక్కి తీసుకోలేరు." : "డేటాను తొలగించాలంటే మీ ఖాతా పేజీలో Delete my account వాడండి — 14 రోజుల తర్వాత తొలగింపు జరుగుతుంది, మీరు confirm చేసే ముందే ఆ తేదీ చెబుతాం; తర్వాత వెనక్కి తీసుకోలేరు. Sign in అవ్వలేకపోతే సహాయ కేంద్రంలో (/help) ticket పెట్టండి — గుర్తింపు నిర్ధారించి, చట్టం ప్రకారం ప్రాసెస్ చేస్తాం."}</>
         ) : (
