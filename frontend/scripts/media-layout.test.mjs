@@ -62,6 +62,18 @@ test("the stories route no longer mounts the AI-photo gallery", () => {
   assert.doesNotMatch(storiesPage, /CinematicGallery/);
 });
 
+test("the promo asset directory is gone and must not come back", () => {
+  // Removed 2026-12-26: public/promo/ held ~12 MB of unprovenanced imagery from the September
+  // "AI Telugu vibe" batch, reachable by URL though mounted on no page. Owned artwork belongs in
+  // public/editorial/scenes with a creation record beside it; this gate exists so the next person
+  // who drops a promo asset in gets a red test rather than a quiet 9 MB.
+  assert.equal(
+    fs.existsSync(path.join(ROOT, "public/promo")),
+    false,
+    "public/promo/ was deleted on 2026-12-26. Put owned artwork in public/editorial/scenes with a provenance record instead.",
+  );
+});
+
 test("promo imagery is no longer referenced by any mounted page", () => {
   const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
