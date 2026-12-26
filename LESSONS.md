@@ -287,5 +287,7 @@ so nothing in the routine asked whether the result parses.
 **Rule.** A clean merge is evidence about text, not about the tree. Any claim the batch
 treats as proof - "both merges clean", "two runs produced the same tree" - is a claim
 about bytes; the claim about the tree is a parse or a build.
-`frontend/scripts/check-imports.mjs` is that check over every changed source file, wired
-into `test:static`, so nobody has to remember it.
+`frontend/scripts/check-imports.mjs` is that check over every source file under `src` by
+default - and it exits 2 when a full run scans nothing, so a run that proves nothing cannot
+read as clean. Given an explicit list it checks exactly that list. Wired into `test:static`,
+so nobody has to remember it.

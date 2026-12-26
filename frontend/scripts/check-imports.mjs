@@ -41,7 +41,9 @@
  *   node scripts/check-imports.mjs a.tsx b.ts      exactly these files: a batch, or one
  *   node scripts/check-imports.mjs --json          machine-readable, with the mode
  *
- * Exit codes: 0 clean, 1 findings, 2 a full run that scanned nothing (blind), 3 usage.
+ * Exit codes: 0 clean, 1 findings, 2 a full run that scanned nothing (blind), 3 usage,
+ * 4 the parser is missing so the guard refuses to guess (see the fallback below - 4 is not 3,
+ * because 3 already means usage and two different failures should not share a code).
  */
 import fs from "node:fs";
 import path from "node:path";
