@@ -985,6 +985,8 @@ export default function ProfileView() {
             </Link>
           </section>
 
+          {loadedProfileId ? <SharedBirthDetails tsapId={loadedProfileId} te={te} /> : null}
+
           {myTsapId && loadedProfileId && myTsapId !== loadedProfileId ? (
             <ProfileInsights viewerId={myTsapId} profileId={loadedProfileId} />
           ) : null}
@@ -1112,5 +1114,65 @@ export default function ProfileView() {
         </>
       ) : null}
     </div>
+  );
+}
+
+
+/**
+ * The birth bundle a member has chosen to share with THIS viewer.
+ *
+ * The route behind it (GET /api/profile/{id}/birth-details) answers an ungranted viewer
+ * and a blocked one with the same 403 and the same bytes, so there is nothing here to
+ * tell apart. That is why an ungranted viewer renders NOTHING - no placeholder, no "no
+ * access", no empty frame. A withheld field would disclose that the field exists, which
+ * is a different thing from what the member agreed to share, and a 403 is an ordinary
+ * absence rather than an error to report.
+ */
+const SHARED_BIRTH_FIELDS: Array<[string, string, string]> = [
+  ["star", "Star", "నక్షత్రం"],
+  ["rasi", "Rasi", "రాశి"],
+  ["gothram", "Gothram", "గోత్రం"],
+  ["dosham", "Dosham", "దోషం"],
+  ["dob", "Date of birth", "పుట్టిన తేదీ"],
+  ["birth_time", "Birth time", "పుట్టిన సమయం"],
+  ["birth_place", "Birth place", "పుట్టిన స్థలం"],
+];
+
+function SharedBirthDetails({ tsapId, te }: { tsapId: string; te: boolean }) {
+  const [shared, setShared] = useState<{ values: Array<[string, string]>; note: string } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    if (!tsapId) return;
+    void apiGet<{ birth_details?: Record<string, unknown>; shared_with_viewer?: boolean; note_en?: string; note_telugu?: string }>(
+      `/api/profile/${encodeURIComponent(tsapId)}/birth-details`,
+    ).then(({ ok, data }) => {
+      // ok is false for the 403 an ungranted or blocked viewer gets, and for a 404. Both
+      // are "nothing to show", never an error state.
+      if (!alive || !ok || !data?.shared_with_viewer || !data.birth_details) return;
+      const details = data.birth_details;
+      const values = SHARED_BIRTH_FIELDS
+        .map(([key, en, tel]) => [te ? tel : en, String(details[key] ?? "").trim()] as [string, string])
+        .filter(([, value]) => value);
+      if (!values.length) return;
+      setShared({ values, note: te ? String(data.note_telugu || "") : String(data.note_en || "") });
+    }).catch(() => { /* no grant, no block: nothing to say */ });
+    return () => { alive = false; };
+  }, [tsapId, te]);
+  if (!shared) return null;
+  return (
+    <section className="mv-surface mv-surface__body mt-4" aria-labelledby="profile-shared-birth-title">
+      <h2 id="profile-shared-birth-title" className="text-base font-extrabold text-[#7A0C2E]">
+        {te ? "🪔 మీతో పంచుకున్న జాతక వివరాలు" : "🪔 Birth details shared with you"}
+      </h2>
+      <dl className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {shared.values.map(([label, value]) => (
+          <div key={label} className="min-w-0 rounded-xl border border-[#D4AF37]/40 bg-[#fffaf3] px-3 py-2">
+            <dt className="text-[11px] font-bold text-slate-600">{label}</dt>
+            <dd className="break-words text-sm font-extrabold text-[#3A0616]">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {shared.note ? <p className="mt-2 text-[11px] leading-5 text-slate-600">{shared.note}</p> : null}
+    </section>
   );
 }

@@ -186,6 +186,78 @@
       "status": "proposed - awaiting review, no sourced wording found",
       "note": "Approved as PROPOSED by Instinct on 2026-12-26, under the design authority the member delegated, and awaiting his review: no source has settled this wording, and no Telugu reader has passed it. This entry exists because nothing sourced covers the sentence; shipping it is safe only because the gate refuses composed Telugu the vocabulary file does not carry, so an edit to the sentence forces an edit here. It must not be read as a decided form. Reuses the two sourced strings verbatim.",
       "since": "2026-12-26"
+    },
+    {
+      "form": "మీతో పంచుకున్న జాతక వివరాలు",
+      "english": "Birth details shared with you",
+      "where": "frontend/src/app/(telugu)/search/[id]/ProfileView.tsx - the shared birth block's heading",
+      "status": "proposed - awaiting review, no sourced wording found",
+      "note": "Composed by the page healer task agent (Instinct) on 2026-12-26; star, rasi, gothram and dosham are the words families use, kept as directed.",
+      "proposed_by": "page healer task agent (Instinct)",
+      "since": "2026-12-26"
+    },
+    {
+      "form": "నక్షత్రం",
+      "english": "Star",
+      "where": "ProfileView.tsx - shared birth field label",
+      "status": "proposed - awaiting review, no sourced wording found",
+      "note": "Composed by the page healer task agent (Instinct) on 2026-12-26; star, rasi, gothram and dosham are the words families use, kept as directed.",
+      "proposed_by": "page healer task agent (Instinct)",
+      "since": "2026-12-26"
+    },
+    {
+      "form": "రాశి",
+      "english": "Rasi",
+      "where": "ProfileView.tsx - shared birth field label",
+      "status": "proposed - awaiting review, no sourced wording found",
+      "note": "Composed by the page healer task agent (Instinct) on 2026-12-26; star, rasi, gothram and dosham are the words families use, kept as directed.",
+      "proposed_by": "page healer task agent (Instinct)",
+      "since": "2026-12-26"
+    },
+    {
+      "form": "గోత్రం",
+      "english": "Gothram",
+      "where": "ProfileView.tsx - shared birth field label",
+      "status": "proposed - awaiting review, no sourced wording found",
+      "note": "Composed by the page healer task agent (Instinct) on 2026-12-26; star, rasi, gothram and dosham are the words families use, kept as directed.",
+      "proposed_by": "page healer task agent (Instinct)",
+      "since": "2026-12-26"
+    },
+    {
+      "form": "దోషం",
+      "english": "Dosham",
+      "where": "ProfileView.tsx - shared birth field label",
+      "status": "proposed - awaiting review, no sourced wording found",
+      "note": "Composed by the page healer task agent (Instinct) on 2026-12-26; star, rasi, gothram and dosham are the words families use, kept as directed.",
+      "proposed_by": "page healer task agent (Instinct)",
+      "since": "2026-12-26"
+    },
+    {
+      "form": "పుట్టిన తేదీ",
+      "english": "Date of birth",
+      "where": "ProfileView.tsx - shared birth field label",
+      "status": "proposed - awaiting review, no sourced wording found",
+      "note": "Composed by the page healer task agent (Instinct) on 2026-12-26; star, rasi, gothram and dosham are the words families use, kept as directed.",
+      "proposed_by": "page healer task agent (Instinct)",
+      "since": "2026-12-26"
+    },
+    {
+      "form": "పుట్టిన సమయం",
+      "english": "Birth time",
+      "where": "ProfileView.tsx - shared birth field label",
+      "status": "proposed - awaiting review, no sourced wording found",
+      "note": "Composed by the page healer task agent (Instinct) on 2026-12-26; star, rasi, gothram and dosham are the words families use, kept as directed.",
+      "proposed_by": "page healer task agent (Instinct)",
+      "since": "2026-12-26"
+    },
+    {
+      "form": "పుట్టిన స్థలం",
+      "english": "Birth place",
+      "where": "ProfileView.tsx - shared birth field label",
+      "status": "proposed - awaiting review, no sourced wording found",
+      "note": "Composed by the page healer task agent (Instinct) on 2026-12-26; star, rasi, gothram and dosham are the words families use, kept as directed.",
+      "proposed_by": "page healer task agent (Instinct)",
+      "since": "2026-12-26"
     }
   ]
 }
