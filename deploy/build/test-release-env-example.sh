@@ -69,7 +69,18 @@ if [ $# -ge 1 ]; then
   LIVE="$1"
   [ -f "$LIVE" ] || { echo "no env file at $LIVE" >&2; exit 2; }
   echo "== completeness against $LIVE"
-  live=$(sed -n 's/^export \([A-Z][A-Z0-9_]*\)=.*/\1/p' "$LIVE" | sort -u)
+  live=$(sed -n 's/^export \([A-Z][A-Z0-9_]*\)=.*/\1/p' "$LIVE" 2>/dev/null | sort -u)
+  # A file that cannot be read yields no names, and no names makes both halves below pass
+  # vacuously: "every one of the 0 names is declared" is true and means nothing. Found on
+  # 2026-12-26 running this as a user without read access to a mode-600 run-api.env, which
+  # reported a spurious PASS next to a wall of false "extra" failures. A check that cannot run
+  # must not report a pass, so it refuses here instead.
+  if [ -z "$live" ]; then
+    fail "no names could be read from $LIVE (unreadable, or not an exported env). The completeness half cannot run, so it is not a pass."
+    echo
+    echo "release env example: $PASS passed, $FAIL failed"
+    exit 1
+  fi
   live_count=$(printf '%s\n' "$live" | wc -l)
   missing=$(comm -23 <(printf '%s\n' "$live") <(printf '%s\n%s\n' "$declared" "$dropped" | sed '/^$/d' | sort -u))
   extra=$(comm -13 <(printf '%s\n' "$live") <(printf '%s\n%s\n' "$declared" "$dropped" | sed '/^$/d' | sort -u))
