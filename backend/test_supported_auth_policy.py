@@ -33,14 +33,23 @@ class SupportedAuthTests(unittest.TestCase):
         return G.validate_core_database(self.path)
 
     def test_manifest_matches_actual_module_paths(self):
-        # 43 since the erasure escalation log joined the audit log beside the ledger: the
-        # count is asserted against the manifest, not hard-coded against a number the product
-        # outgrew. The guard is what caught the audit log being added to main.py's list and
-        # not to configured_paths - see the two variable cases below.
+        # The two inventories must name the same paths with the same resolved locations, and
+        # every path the gate declares must appear in what the app serves. There is no count
+        # here on purpose: a literal count is a third copy of a fact the manifest already
+        # holds, and it went red when the manifest legitimately grew by the erasure escalation
+        # log, then again when the member audit trail joined it. A guard that fails on a
+        # correct change teaches the next person to edit the number instead of reading the
+        # assertion - which is exactly how a path added to one list and not the other gets
+        # "fixed" by bumping the number. The set comparison below fails by NAME instead, and
+        # the PATH_SPECS subset assertion keeps the property the count was standing in for: a
+        # store dropped from BOTH lists in one edit still cannot pass by agreeing with itself.
         actual = {label: (os.path.realpath(v), d) for label,v,d in M._production_storage_paths()}
         resolved = {label: (os.path.realpath(v), d) for label,v,d in G.configured_paths(os.environ)}
-        self.assertEqual(len(actual), 43)
         self.assertEqual(actual, resolved)
+        declared = {spec[0] for spec in G.PATH_SPECS}
+        self.assertLessEqual(declared, set(actual),
+                             'a path the gate declares is absent from the served inventory: %s'
+                             % sorted(declared - set(actual)))
 
     def _assert_erasure_store_parity(self):
         # Both files of the erasure store, against the module functions that actually
