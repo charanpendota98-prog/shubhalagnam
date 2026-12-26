@@ -13514,6 +13514,29 @@ def _email_user(addr: str) -> Optional[Dict[str, Any]]:
     return matches[0] if matches else None
 
 
+def _recovery_user(addr: str) -> Optional[Dict[str, Any]]:
+    """Find the user whose email matches for PASSWORD RECOVERY, verified or not.
+
+    The old rule required email_verified before a recovery code could be sent to an address,
+    which is circular: sending a code to an address and requiring that code back IS the
+    verification of the address. Requiring the address to be verified first meant the only
+    accounts that could be recovered were the ones that never needed recovering - 14 of 21
+    members here had a password hash and no verified address, so forgetting a password meant
+    asking an operator to edit the store by hand.
+
+    Ambiguity is still refused rather than guessed at, exactly as before: two records sharing an
+    address must not become a coin flip about whose password is reset.
+    """
+    addr = (addr or "").strip().lower()
+    if not addr:
+        return None
+    matches = [u for u in DB_USERS if str(u.get("email", "")).strip().lower() == addr]
+    if len(matches) > 1:
+        abuse_log("email_ambiguous", addr.split("@")[0][:3])
+        return None
+    return matches[0] if matches else None
+
+
 @app.post("/api/auth/send-verify-email")
 def send_verify_email(payload: dict, request: Request):
     """(Re)send the email verification code. Fresh password re-auth REQUIRED —
@@ -13641,20 +13664,21 @@ def verify_email(payload: dict, request: Request):
 
 @app.post("/api/auth/forgot-email")
 def forgot_email(payload: dict, request: Request):
-    """Start password recovery via a VERIFIED email. Always a generic response —
-    never reveals whether the email belongs to an account."""
+    """Start password recovery via any email on a member record. Always a generic response -
+    never reveals whether the email belongs to an account, and never reveals whether it is
+    verified either."""
     ip = client_ip(request)  # F2: honor TRUSTED_PROXY_CIDRS; bare client.host buckets all users behind Caddy
     _email_ip_guard(ip)
     d = payload or {}
     addr = str(d.get("email", "")).strip().lower()
     if not addr or not _EMAIL_RE.fullmatch(addr):
         raise HTTPException(400, "📧 Email address సరిగా లేదు")
-    u = _email_user(addr)
+    u = _recovery_user(addr)
     if u:
         _email_otp_issue(addr, "reset_email")
     return {"success": True,
-            "message_telugu": "రికవరీ రిక్వెస్ట్ స్వీకరించాం. అర్హత ఉన్న వెరిఫై చేసిన ఖాతా ఉంటే ఈమెయిల్ కోడ్ కోసం ఇన్‌బాక్స్ చూడండి (10 min valid).",
-            "message_en": "Recovery requested. If this email belongs to an eligible verified account, check your inbox for a code (valid for 10 minutes)."}
+            "message_telugu": "రికవరీ రిక్వెస్ట్ స్వీకరించాం. ఈ ఈమెయిల్ ఏదైనా ఖాతాకు ఉంటే, కోడ్ కోసం ఇన్‌బాక్స్ చూడండి (10 min valid).",
+            "message_en": "Recovery requested. If this email belongs to an account, check your inbox for a code (valid for 10 minutes)."}
 
 
 @app.post("/api/auth/reset-email")
@@ -13672,7 +13696,7 @@ def reset_email(payload: dict, response: Response, request: Request):
     _pw_err = _password_policy_error(new_pw)
     if _pw_err:
         raise HTTPException(400, _pw_err)
-    u = _email_user(addr)
+    u = _recovery_user(addr)
     if not u:
         # Generic: account existence must not leak through a different error.
         raise HTTPException(400, "❌ Code తప్పు లేదా invalid — మళ్లీ ప్రయత్నించండి")
@@ -13680,6 +13704,15 @@ def reset_email(payload: dict, response: Response, request: Request):
     user_before = copy.deepcopy(u)
     _email_otp_check(key, code, "reset_email")
     u["password_hash"] = _hash_password_blocking(new_pw)
+    # A code that arrived at this address and came back proves the member holds it, so a
+    # completed recovery verifies an address that was only stored. The audit line says where the
+    # verification came from, because "verified by recovery" and "verified by the binding flow"
+    # are different facts and a later reader must be able to tell them apart.
+    if not u.get("email_verified"):
+        u["email_verified"] = True
+        u["email_verified_at"] = datetime.utcnow().isoformat()
+        u["email_verified_source"] = "password_recovery"
+        MAUD.audit("email_verified_by_recovery", "member", {"tsap_id": u.get("tsap_id", "")})
     # A password reset is a security event — every token issued before this
     # moment stops working immediately; the fresh token below is signed after
     # the bump so it carries the new version.
