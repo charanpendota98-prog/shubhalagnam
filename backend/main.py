@@ -13928,8 +13928,14 @@ def public_window(limit: int = 8):
 # The only writer is the profile owner's own authenticated request. No operator
 # route, migration or fixture sets it on a real record, and there is no bulk path.
 # ---------------------------------------------------------------------------
-PUBLIC_PREVIEW_SHOWN = ["age", "gender", "marital_status", "district", "state",
-                        "review_badges", "whether_a_photo_exists"]
+# The window's row IS _public_teaser(record), so the field set the consent screen
+# promises is that function's key set - derived, not hand-copied. The copy this
+# replaces listed seven names of its own: two of them ("review_badges",
+# "whether_a_photo_exists") the payload has never carried, and it omitted five it
+# does carry (profile_for, has_voice, boosted, placement_label, teaser). Nothing
+# compared the two, so the screen described an exposure that was not quite the one
+# the member had. Deriving it leaves nothing to drift.
+PUBLIC_PREVIEW_SHOWN = list(_public_teaser({}).keys())
 PUBLIC_PREVIEW_HIDDEN = ["full_name", "community", "education", "occupation", "salary",
                          "photo", "phone", "email", "any_contact_or_message"]
 
