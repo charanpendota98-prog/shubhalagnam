@@ -12,6 +12,12 @@ __pycache__/
 *.pyc
 
 # runtime
+# member-data runtime trails and login-throttle state: a test run or a dev server
+# writes these beside the backend, and a member audit row in a public commit is
+# a data-in-repo leak (two branches carried them, see the exposure note)
+backend/member_audit.jsonl
+backend/profile_history.jsonl*
+backend/pw_fails.json
 backend/publish_log.jsonl
 backend/erasure_log.jsonl
 publish_logs/*.jsonl

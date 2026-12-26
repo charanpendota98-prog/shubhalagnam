@@ -42,7 +42,15 @@ _LAST_FAILURE = ""
 def path() -> str:
     """Where the trail lives. Read per call so an isolated test can redirect it."""
     explicit = os.getenv("MANA_VIVAHA_MEMBER_AUDIT_FILE", "").strip()
-    return os.path.abspath(explicit or DEFAULT_FILE)
+    if explicit:
+        return os.path.abspath(explicit)
+    # A state directory, when one is configured, is the durable home the rest of the
+    # backend already writes to. Without this the fallback is the source tree, and a
+    # test run or a dev server leaves a member trail inside the checkout.
+    state_dir = os.getenv("MANA_VIVAHA_STATE_DIR", "").strip()
+    if state_dir:
+        return os.path.join(os.path.abspath(state_dir), "member_audit.jsonl")
+    return DEFAULT_FILE
 
 
 def _now() -> str:
