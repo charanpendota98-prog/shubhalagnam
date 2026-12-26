@@ -187,7 +187,10 @@ checkgrep "and the reason is said out loud" "DO NOT INSTALL IT" "$OUT"
 checkgrep "and the harm is named" "un-record every erasure in between" "$OUT"
 
 D=$ROOT/a_none; mkdir -p "$D"
-run "$SCRIPT" --archive "$AARCH" --objects "$D" --key "$KEY"
+AREC=$ROOT/a.env; : > "$AREC"
+run "$SCRIPT" --archive "$AARCH" --objects "$D" --key "$KEY" --record-to "$AREC"
+checkgrep "shape A records the archive as the source" "ERASURE_LEDGER_SOURCE=archive" "$(cat "$AREC")"
+checkgrep "shape A records the window it leaves" "window_minutes=" "$(cat "$AREC")"
 check "archive with a ledger and no object: passes" 0 "$RC"
 checkgrep "and the window it leaves is stated with a fixed prefix" "LEDGER-WINDOW:" "$OUT"
 checkgrep "and the window is in the machine-readable line too" "use=archive window_minutes=" "$OUT"
@@ -195,6 +198,21 @@ checkgrep "the older-object case states its window as well" "LEDGER-WINDOW:" "$O
 
 run "$SCRIPT" --archive "$AARCH" --objects "$D"
 check "without --key the archive cannot be inspected, so it is a usage error" 64 "$RC"
+
+# ---- the env record: written by the check, only on a pass -----------------------------------
+mkdir -p "$ROOT/arc2"; : > "$ROOT/arc2/data-$ARC.tar.gz.enc"; RARC=$ROOT/arc2/data-$ARC.tar.gz.enc
+D=$ROOT/rec; mk_contract "$D" "$ARC" 2
+REC=$ROOT/rec.env; : > "$REC"
+run "$SCRIPT" --archive "$RARC" --objects "$D" --key "$KEY" --record-to "$REC"
+check "--record-to does not change the verdict" 0 "$RC"
+checkgrep "the record names the object as the source when the archive has no ledger" "ERASURE_LEDGER_SOURCE=object" "$(cat "$REC")"
+checkgrep "the record carries the archive stamp" "archive_stamp=$ARC" "$(cat "$REC")"
+
+D=$ROOT/rec_stale; mk_contract "$D" 20261226T043744Z 1
+REC2=$ROOT/rec2.env; : > "$REC2"
+run "$SCRIPT" --archive "$RARC" --objects "$D" --key "$KEY" --record-to "$REC2"
+check "a refusal still refuses with --record-to" 66 "$RC"
+check "and a refusal writes NOTHING to the record" 0 "$(wc -c < "$REC2" | tr -d ' ')"
 
 # ---- the two stubs, which is what makes the matrix mean something ---------------------------
 STUB=$ROOT/stub

@@ -67,7 +67,7 @@
 set -uo pipefail
 
 PROG=$(basename "$0")
-ARCHIVE=""; ARCHIVE_STAMP=""; OBJECTS=""; KEY=""; QUIET=0
+ARCHIVE=""; ARCHIVE_STAMP=""; OBJECTS=""; KEY=""; QUIET=0; RECORD_TO=""
 FOUND_PATH=""; FOUND_STAMP=""; FOUND_KIND=""
 
 say() { [ "$QUIET" -eq 1 ] || printf '%s\n' "$*"; }
@@ -84,7 +84,11 @@ usage: mv-ledger-fresh.sh --archive <data-<stamp>.tar.gz.enc> --objects <dir> [-
   --key            the backup key, to prove the chosen object opens and to count its lines.
                    Without it the sidecar is still verified and the line count is reported as
                    unchecked, which is weaker and is said out loud rather than assumed.
-  --quiet          print only the final object= line on a pass.
+  --record-to      append one ERASURE_LEDGER_SOURCE= line to this file on a PASS, and nothing on
+                   a refusal. Point it at the rebuilt box's run-api.env: the value has to be written
+                   by this check, not typed by whoever runs the rebuild, or it becomes a comment
+                   saying what someone hoped. The boot prints that line with the rest of the env.
+  --quiet          print only the final use= line on a pass.
 
 On a pass, the last line is machine-readable:
   use=object:<path>   install that object; it is newer than the archive and a full superset
@@ -101,6 +105,7 @@ while [ $# -gt 0 ]; do
     --archive-stamp) ARCHIVE_STAMP=${2:-}; shift 2 ;;
     --objects)       OBJECTS=${2:-}; shift 2 ;;
     --key)           KEY=${2:-}; shift 2 ;;
+    --record-to)     RECORD_TO=${2:-}; shift 2 ;;
     --quiet)         QUIET=1; shift ;;
     -h|--help)       usage ;;
     *) printf 'unknown argument: %s\n' "$1" >&2; usage ;;
@@ -208,6 +213,14 @@ for f in "$OBJECTS"/erasure-*.tar.gz.enc "$OBJECTS"/ledger-*.jsonl; do
 done
 
 NOW_EPOCH=$(date -u +%s)
+# The record is written only on a pass, and only from values this check computed.
+record() { # source window_minutes object_stamp
+  [ -n "$RECORD_TO" ] || return 0
+  {
+    printf 'ERASURE_LEDGER_SOURCE=%s,archive_stamp=%s,window_minutes=%s,object_stamp=%s,checked_at=%s\n' \
+      "$1" "$ARCHIVE_STAMP" "$2" "${3:--}" "$(date -u +%Y%m%dT%H%M%SZ)"
+  } >> "$RECORD_TO" || refuse 65 "could not append the ledger record to $RECORD_TO"
+}
 window_text() { # from_epoch to_epoch
   local m=$(( ($2 - $1) / 60 ))
   if [ "$m" -ge 60 ]; then printf '%dh %dm' $((m / 60)) $((m % 60)); else printf '%dm' "$m"; fi
@@ -239,6 +252,7 @@ if [ "$ARCHIVE_LEDGER" = yes ]; then
     say "  object stamp   : $FOUND_STAMP, $(( (FOUND_EPOCH - ARC_EPOCH) / 60 )) minutes newer"
     [ -n "$LINES" ] && say "  ledger lines   : $LINES" || say "  ledger lines   : unchecked (no --key given)"
     say "  INSTALL THIS OBJECT OVER the archive's ledger: it contains everything the archive's does, plus the erasures recorded after it."
+    record object 0 "$FOUND_STAMP"
     printf 'use=object:%s\n' "$FOUND_PATH"
     exit 0
   fi
@@ -252,6 +266,7 @@ if [ "$ARCHIVE_LEDGER" = yes ]; then
     say "  carried object : none in $OBJECTS"
   fi
   printf 'LEDGER-WINDOW: %s (%s minutes) from the archive stamp to now; every erasure recorded in it is in neither the archive nor an object taken before the archive, so those members come back live and the replay cannot notice. It closes only when the carrier runs and its objects reach this box.\n' "$(window_text "$ARC_EPOCH" "$NOW_EPOCH")" "$LEDGER_WINDOW_MIN"
+  record archive "$LEDGER_WINDOW_MIN" "${FOUND_STAMP:--}"
   printf 'use=archive window_minutes=%s\n' "$LEDGER_WINDOW_MIN"
   exit 0
 fi
@@ -312,5 +327,6 @@ if [ -n "$LINES" ]; then
 else
   say "  ledger lines   : unchecked (no --key given); the sidecar was verified, the contents were not"
 fi
+record object 0 "$FOUND_STAMP"
 printf 'use=object:%s\n' "$FOUND_PATH"
 exit 0

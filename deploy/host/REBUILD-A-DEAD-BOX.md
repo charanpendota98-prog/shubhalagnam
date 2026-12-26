@@ -402,8 +402,19 @@ mkdir -p "$R/carried"     # the erasure-<stamp>* objects go here
 bash /home/ubuntu/shubhalagnam/deploy/host/mv-ledger-fresh.sh \
   --archive "$R/data-<stamp>.tar.gz.enc" \
   --objects "$R/carried" \
-  --key     "$R/backup-key"
+  --key     "$R/backup-key" \
+  --record-to "$R/restored/env/run-api.env"
 ```
+
+`--record-to` appends one line to the rebuilt box's environment, written by the check and not typed by
+you, so the boot record says which ledger the box is actually running on:
+
+```
+ERASURE_LEDGER_SOURCE=archive,archive_stamp=20261226T051744Z,window_minutes=393,object_stamp=-,checked_at=20261226T062101Z
+```
+
+A refusal writes nothing, so a box that booted on the archive's ledger and a box that was never
+checked cannot look the same in the env file.
 
 It verifies the sidecar, opens the object with the key, counts its lines, reads the archive's own
 member list, and compares the two stamps. The last line of a pass says what to do:
@@ -436,8 +447,9 @@ the refusal names both, the window, and the line count of the object it rejected
 object at all and no ledger in the archive: restore nothing until the objects are here.
 
 **A pass is not the end of it.** Whatever ledger you boot with, every erasure recorded after the
-archive's snapshot is in neither the archive nor an object taken before it. That window is the one
-the carrier closes, and the pass output names it as `THE WINDOW`.
+archive's snapshot is in neither the archive nor an object taken before it, so those members come
+back live and the replay cannot notice. That window is the one the carrier closes, and the pass
+output names it on its own line as `LEDGER-WINDOW:`.
 
 ## 3. The release artefact, the release id, and the repository
 
