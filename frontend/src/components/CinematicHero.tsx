@@ -44,7 +44,6 @@ const COPY = {
       "ఫోటో కనిపించడం మీ గోప్యతా ఎంపిక ప్రకారం",
       "ఫోన్ నంబర్ ఉంటే సరిపోదు — వివరాలు స్వయంగా నిర్ధారించండి",
     ],
-    disclaimer: "నేపథ్య కళాకృతి సూచన కోసం మాత్రమే — సభ్యుల ప్రొఫైల్ ఫోటోలు కావు.",
   },
   en: {
     kicker: "For Telugu families · Mana Vivaha",
@@ -60,7 +59,6 @@ const COPY = {
       "Photo visibility follows your profile privacy setting",
       "A phone number alone is not proof of identity — verify details yourself",
     ],
-    disclaimer: "Background artwork is illustrative only — not member profile photos.",
   },
 } as const;
 
@@ -275,7 +273,6 @@ export default function CinematicHero() {
           </div>
         </div>
 
-        <p className="mt-4 text-[11px] leading-relaxed text-white/55">{L.disclaimer}</p>
       </div>
 
       {/* Ornament band: reserved space, strictly below all copy. */}
