@@ -108,7 +108,7 @@ test("the home search card submits natively to the locale's own matches page", (
 test("every control in the home search card carries a name", () => {
   const [form] = forms(read(HOME));
   // data-form-ui marks a control that is part of the card's own interface, not of the
-  // search: the two list search boxes. They carry no name on purpose so what is typed
+  // search: the two list search boxes. They carry no name deliberately, so what is typed
   // there can never become a query parameter.
   const missing = controls(form.inner)
     .filter((c) => !/name=/.test(c.window) && !/data-form-ui/.test(c.window))
