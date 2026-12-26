@@ -176,3 +176,33 @@ creation record beside it, so the folder stays one file to one record:
 That is 89,062 B for the band on a phone against 289,900 B for the originals: 200,838 B less, and
 the picture is the same picture. `srcPhone` in `wedding-scenes.ts` is the only thing that selects
 them, through a `<picture>` source at 767px and narrower.
+
+## Per-community first frames (2026-12-27)
+
+The neutral pair stays the default for anyone who has not said their community. These four frames
+are the counterpart for a visitor who has: the register steps after religion is asked, and the
+community pages. They are **not wired yet**, and they must never be the home hero.
+
+Each is a still life on the same dark polished table in the same upper-right daylight as the neutral
+pair, with nobody in the frame, so the three read as one set.
+
+| Asset | Faith | Scene | Size | Weight |
+| --- | --- | --- | --- | --- |
+| `first-christian-wide.webp` | Christian | White roses and jasmine on ivory linen, a closed book with no lettering, two gold bands, silk falling in from the top right | 1800x771 | 93,322 B |
+| `first-christian-tall.webp` | Christian | The same still life upright, objects in the upper third, the lower two thirds open for a text panel | 900x1125 | 60,526 B |
+| `first-muslim-wide.webp` | Muslim | A brass plate of dates, a blank folded document, a brass rose-water sprinkler and jasmine on ivory cloth | 1800x771 | 90,584 B |
+| `first-muslim-tall.webp` | Muslim | The same still life upright, objects in the upper third, the lower two thirds open for a text panel | 900x1125 | 66,450 B |
+
+Four frames, 310,882 B. Each has its own creation record beside it, and each record carries the
+refusal list the frame was judged against: a Christian frame refuses the church interior that
+`blog-church-wide` already carries; a Muslim frame refuses emerald-and-gold shorthand and requires
+the dates, because henna and bangles cross all three communities in Telangana.
+
+Four clips are cut from them by `scripts/build-hero-motion.mjs` (`first-christian-wide`,
+`first-christian-tall`, `first-muslim-wide`, `first-muslim-tall`), 458,645 B in total. Nothing
+requests them yet: they exist so the pair matches the shape of the neutral pair, and they should be
+deleted rather than carried if no declared surface ever takes motion.
+
+The brief these were made from is `docs/imagery-briefs/per-community-first-frame.md`. Before either
+frame ships, one reader from that community looks at it, and their objection is a block rather than
+an input.

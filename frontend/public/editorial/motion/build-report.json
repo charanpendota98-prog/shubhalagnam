@@ -27,6 +27,42 @@
       "bytes": 96711,
       "sha256": "32bacb32b82e9b148e34fa19a9c4bd4324ca7015454c67ad451a405173be5f37",
       "used_on": "the home hero at 767px and narrower"
+    },
+    {
+      "name": "first-christian-wide.mp4",
+      "source": "public/editorial/scenes/first-christian-wide.webp",
+      "size": "1280x548",
+      "crf": 30,
+      "bytes": 168008,
+      "sha256": "03f437b6749d42a8c9b1a73b5437392c88e2d93d5ee0978e095a87d30fd80e87",
+      "used_on": "the Christian first frame on a declared surface, 768px and wider; not wired yet"
+    },
+    {
+      "name": "first-christian-tall.mp4",
+      "source": "public/editorial/scenes/first-christian-tall.webp",
+      "size": "540x676",
+      "crf": 33,
+      "bytes": 59623,
+      "sha256": "c675eb4ccede31506b66ba360ad79df1e6c021c6bda5dab0b4ea68875f49a5c6",
+      "used_on": "the Christian first frame on a declared surface, 767px and narrower; not wired yet"
+    },
+    {
+      "name": "first-muslim-wide.mp4",
+      "source": "public/editorial/scenes/first-muslim-wide.webp",
+      "size": "1280x548",
+      "crf": 30,
+      "bytes": 167286,
+      "sha256": "3a947b1726f74237168953933e8143349f636e14456ca658673fdd9b0461d147",
+      "used_on": "the Muslim first frame on a declared surface, 768px and wider; not wired yet"
+    },
+    {
+      "name": "first-muslim-tall.mp4",
+      "source": "public/editorial/scenes/first-muslim-tall.webp",
+      "size": "540x676",
+      "crf": 33,
+      "bytes": 63728,
+      "sha256": "5fcc9980a8b8cc66ebb708fdf687d9707e14d637f1455d98f2620938e48a0fd4",
+      "used_on": "the Muslim first frame on a declared surface, 767px and narrower; not wired yet"
     }
   ]
 }
