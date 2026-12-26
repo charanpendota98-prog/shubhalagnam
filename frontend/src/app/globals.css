@@ -4355,6 +4355,13 @@ html[data-lang="te"] .wedding-motion__caption p{font-family:inherit;font-size:18
 .hero-bd { overflow: hidden; }
 .hero-bd picture { display: contents; }
 .hero-bd__media { position: absolute; inset: -4% -30px; width: calc(100% + 60px); max-width: none; height: 108%; object-fit: cover; transform: translate3d(var(--mx, 0px), calc(var(--hy, 0px) + var(--my, 0px)), 0) scale(var(--hs, 1)); will-change: transform; }
+/* The neutral default hero breathes instead of playing a clip: the same slow scale the home hero
+   already uses, on the poster alone. A page whose visitor has not told us their community gets
+   motion for zero extra bytes and no second request, and reduced motion gets nothing because the
+   whole block sits inside no-preference. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-bd[data-scene="neutral-hero"] .hero-bd__media { animation: heroBreathe 26s ease-in-out infinite alternate; }
+}
 /* Layered depth (staging): two drifting gold light layers under the veil, parallaxed against the pointer.
    Rendered only when motion is allowed (HeroBackdrop omits them for reduced-motion, Save-Data, slow networks). */
 .hero-bd__bokeh { position: absolute; left: 0; right: 0; top: 0; bottom: -340px; pointer-events: none; mix-blend-mode: screen; will-change: transform; }

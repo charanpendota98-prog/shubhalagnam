@@ -21,6 +21,7 @@
  */
 
 export type WeddingSceneKey =
+  | "neutral-hero"
   | "home-cinema"
   | "home-cinema-mobile"
   | "home-note-pelli-choopulu"
@@ -69,6 +70,17 @@ export type WeddingScene = {
 };
 
 export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
+  "neutral-hero": {
+    src: "/editorial/scenes/neutral-hero-wide.webp",
+    srcPhone: "/editorial/scenes/neutral-hero-tall.webp",
+    width: 1800,
+    height: 771,
+    faith: "All",
+    alt: {
+      en: "Ivory and gold silk falling over a dark polished wooden table, three loose jasmine blossoms beside it in late-afternoon light",
+      te: "చీకటి మెరుగైన కలప మేజాపై ఐవరీ, బంగారు పట్టు, పక్కన మూడు మల్లెపువ్వులు, సాయంత్రపు వెలుగు",
+    },
+  },
   "home-cinema": {
     src: "/editorial/scenes/home-cinema.webp",
     srcPhone: "/editorial/scenes/home-cinema-mobile.webp",
@@ -348,11 +360,13 @@ export const HOME_HERO_SCENES: WeddingSceneKey[] = ["band-hindu", "band-christia
 /** The home editorial note ("a good introduction starts with a conversation"). */
 export const HOME_NOTE_SCENE: WeddingSceneKey = "home-note-pelli-choopulu";
 
-/** One scene per registration step, in step order. */
+/** One scene per registration step, in step order.
+ *  `register-jewellery` was removed on 2026-12-26: its frame carries a goddess pendant and deity
+ *  figures on the waist belt, so it must not be served to any community. The file stays in the
+ *  repo and in the scene map, and its provenance record says why it is retired. */
 export const REGISTER_STEP_SCENES: WeddingSceneKey[] = [
   "register-haldi",
   "register-mehndi",
-  "register-jewellery",
   "register-garland",
 ];
 
@@ -360,7 +374,7 @@ export const REGISTER_STEP_SCENES: WeddingSceneKey[] = [
  * Neutral scene for a page that has not picked one: no ritual object, suits every community.
  * It must never also be a named page's scene, or the default becomes a repeat.
  */
-export const DEFAULT_HERO_SCENE: WeddingSceneKey = "member-stage-neutral";
+export const DEFAULT_HERO_SCENE: WeddingSceneKey = "neutral-hero";
 
 export function sceneAlt(key: WeddingSceneKey, telugu: boolean): string {
   const scene = WEDDING_SCENES[key];

@@ -21,3 +21,18 @@
  .mv-community-workspace .mv-remarriage-avatar>div:last-child:not(:first-child){position:static;max-width:100%;margin-top:4px;justify-content:flex-start}
  .mv-community-workspace .mv-remarriage-avatar>div:last-child span{font-size:.75rem;line-height:1.5}
 }
+
+/* Hub cards in the community directory (castes, and the same card on its siblings).
+   The card holds a name, the count of registration options and two hub links. When the
+   card is narrow relative to its own type size the two links drop below the text instead
+   of squeezing it: at the browser's 200% text setting the text column used to collapse to
+   zero width at 390 and the count was clipped mid-word at 1280. The threshold is in em, so it
+   tracks the reader's text size rather than a fixed pixel breakpoint: 390 at 100% text is
+   24.4em and has to stay a row, 1280 at 200% text is 18.5em and has to stack, and no single
+   pixel breakpoint can answer those two differently. Do not convert it to pixels. */
+.castes-hub-card-box{container-type:inline-size}
+@container (max-width: 19em){
+  .castes-hub-card{flex-wrap:wrap}
+  .castes-hub-card__text{min-width:min(9rem,100%)}
+  .castes-hub-card__links{margin-left:auto;max-width:100%;flex-wrap:wrap;justify-content:flex-end}
+}
