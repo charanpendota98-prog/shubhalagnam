@@ -97,12 +97,12 @@ One member plus one other, both created the same way.
 A 200 on its own could come from a blind harness. To check the probe is sensitive to the
 fix:
 
-    git -C /workspace/shubhalagnam worktree add --detach /tmp/prefix <sha>
+    git -C $REPO worktree add --detach /tmp/prefix <sha>
     # remove these two lines from _require_session_before_lookup in /tmp/prefix/backend/main.py
     #     if closed_door and closed_identity(request):
     #         return
     HARNESS_BACKEND=/tmp/prefix/backend HARNESS_TREE="<sha> mutated" \
-        /workspace/venv311/bin/python /workspace/harness/probe_restore.py   # expect 401
+        $VENV/bin/python ./harness/probe_restore.py   # expect 401
 
 ## What these probes are not
 
