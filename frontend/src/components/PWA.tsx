@@ -208,10 +208,10 @@ export default function PWA() {
   const iosMode = isIOS && !promptEvent;
 
   return (
-    <div ref={barRef} data-testid="pwa-install-bar" role="dialog" aria-label={te ? "యాప్ ఇన్‌స్టాల్" : "Install app"} className="fixed bottom-36 left-3 right-3 md:bottom-[calc(var(--bottom-nav-h,0px)+1rem)] md:left-auto md:right-4 md:w-[360px] z-40 no-print">
-      <div className="bg-white rounded-2xl border border-gold/40 shadow-brand p-3 flex items-center gap-3 step-slide">
+    <div ref={barRef} data-testid="pwa-install-bar" role="dialog" aria-label={te ? "యాప్ ఇన్‌స్టాల్" : "Install app"} className="pwa-install-bar fixed bottom-36 left-3 right-3 md:bottom-[calc(var(--bottom-nav-h,0px)+1rem)] md:left-auto md:right-4 md:w-[360px] z-40 no-print">
+      <div className="pwa-install-card bg-white rounded-2xl border border-gold/40 shadow-brand p-3 flex items-center gap-3 step-slide">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icons/icon-192.png" alt={te ? "మన వివాహ" : "Mana Vivaha"} className="w-11 h-11 rounded-xl border border-gold/30" />
+        <img src="/icons/icon-192.png" alt={te ? "మన వివాహ" : "Mana Vivaha"} className="pwa-install-icon w-11 h-11 rounded-xl border border-gold/30" />
         <div className="flex-1 min-w-0">
           <div className="text-[12px] font-bold text-maroon">
             {/* The object of "add" is the app. Without it the Telugu line read as
@@ -233,7 +233,7 @@ export default function PWA() {
             </div>
           )}
         </div>
-        <div className="flex flex-col gap-1">
+        <div className="pwa-install-actions flex flex-col gap-1">
           {!iosMode && (
             <button type="button" onClick={install} className="px-3 py-2 rounded-xl maroon-gradient text-white text-[11px] font-bold">{te ? "యాడ్ చేయండి" : "Install"}</button>
           )}

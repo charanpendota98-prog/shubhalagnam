@@ -5056,3 +5056,29 @@ html[data-lang="en"] .brand-name-telugu {
   }
   .mobile-bottom-nav__row[data-nav-rows="wrap"] .mv-bnav-label { overflow-wrap: normal; }
 }
+
+/* The install prompt at the reader's text size. The card is one row of icon,
+   text and buttons, so the text column is whatever is left over: at 390 with
+   200% text it is 69.30px in English and 38.16px in Telugu, and at 38px the
+   Telugu words break mid-word (స్క్రీ/న్కు, సంబం/ధాలు) with eight glyphs of the
+   heading painting outside their own column. The member set 200% on purpose, so
+   the answer is not a smaller font: at that size the buttons take their own
+   full-width row and the icon keeps a fixed 44px, which leaves the text 224px.
+
+   Measured at 390 with 200% text: text column 38.16 to 224, Telugu heading 7
+   lines to 2, body 15 to 2, mid-word breaks 4 to 0, card height 435.9 to 193.8,
+   and the English card 333.6 to 194.3. At default text the query does not match
+   and the card is unchanged at 366 wide with a 209.3px text column.
+
+   The container is the fixed wrapper, not the card: an element cannot match its
+   own container query, and a first draft with container-type on the card left
+   the card's own flex rules silently unapplied while the icon and button rules
+   in the same block did apply, which measured as a zero-width text column. */
+.pwa-install-bar { container-type: inline-size; }
+@container (max-width: 14em) {
+  .pwa-install-card { flex-wrap: wrap; }
+  .pwa-install-icon { width: 44px; height: 44px; flex: none; }
+  .pwa-install-actions { flex: 1 1 100%; flex-direction: row; }
+  .pwa-install-actions > * { flex: 1 1 0; }
+}
+
