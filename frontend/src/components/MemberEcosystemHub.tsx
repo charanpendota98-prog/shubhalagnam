@@ -5,7 +5,7 @@ import { CreditCard, Download, LockKeyhole, Printer, Ticket, Users } from "lucid
 import { useCallback, useEffect, useRef, useState } from "react";
 import { authHeaders, readApiJson } from "@/lib/api";
 import { useLang } from "@/lib/lang";
-import { supportTicketsFrom } from "@/lib/support-tickets";
+import { chatTicketsFrom, supportTicketsFrom, type ChatTicket } from "@/lib/support-tickets";
 import { bucketKindLabel, planDisplayName } from "@/lib/plan-names";
 
 export type EcosystemSection = "family" | "ledger" | "privacy" | "support";
@@ -48,6 +48,11 @@ export default function MemberEcosystemHub({
   const [tickets, setTickets] = useState<any[]>([]);
   const ticketReadEpoch = useRef(0);
   const [ticketRead, setTicketRead] = useState<"loading" | "ready" | "error">("loading");
+  // Help-chat tickets: the member's own question and the team's answer to it. Separate from the
+  // desk tickets above because they are a different record, but shown here so the member has one
+  // place to look for "did anyone answer me".
+  const [chatTickets, setChatTickets] = useState<ChatTicket[]>([]);
+  const [chatRead, setChatRead] = useState<"loading" | "ready" | "error">("loading");
   const [tktCategory, setTktCategory] = useState("general");
   const [tktSubject, setTktSubject] = useState("");
   const [tktMessage, setTktMessage] = useState("");
@@ -106,6 +111,22 @@ export default function MemberEcosystemHub({
         const epoch = ++ticketReadEpoch.current;
         setTicketRead("loading");
         setTickets([]);
+        setChatRead("loading");
+        setChatTickets([]);
+        const readChat = (async () => {
+          try {
+            const cr = await fetch("/api/support-bot/my-tickets", { headers: authHeaders(), credentials: "same-origin", cache: "no-store" });
+            const rows = cr.ok ? chatTicketsFrom(await readApiJson(cr)) : null;
+            if (epoch !== ticketReadEpoch.current) return;
+            if (rows === null) throw new Error("Help chat tickets unavailable");
+            setChatTickets(rows);
+            setChatRead("ready");
+          } catch {
+            if (epoch !== ticketReadEpoch.current) return;
+            setChatTickets([]);
+            setChatRead("error");
+          }
+        })();
         try {
           const sr = await fetch(`/api/support/tickets/${encodeURIComponent(myId)}`, { headers: authHeaders(), credentials: "same-origin" });
           const rows = sr.ok ? supportTicketsFrom(await readApiJson(sr)) : null;
@@ -118,6 +139,7 @@ export default function MemberEcosystemHub({
           setTickets([]);
           setTicketRead("error");
         }
+        await readChat;
       }
     } catch {
       /* ignore */
@@ -630,6 +652,48 @@ export default function MemberEcosystemHub({
               ))}
             </div>
           )}
+
+          {/* The team's answer to a question raised in the help chat. For a member with no email
+              this is the only route that exists: the reply cannot be mailed, so it is read here. */}
+          <div className="space-y-2 border-t border-slate-100 pt-3">
+            <h3 className="text-sm font-extrabold text-[#7A0C2E]">
+              {te ? "సహాయ చాట్ టికెట్లు" : "Help chat requests"}
+            </h3>
+            <p className="text-[11px] text-slate-600">
+              {te
+                ? "మీరు సహాయ చాట్ లో అడిగిన ప్రశ్నలు. మా answer ఇక్కడ కనిపిస్తుంది."
+                : "Questions you raised in the help chat. Our answer appears here."}
+            </p>
+            {chatRead === "loading" && <p role="status" className="text-xs text-slate-600">{te ? "లోడ్ అవుతున్నాయి…" : "Loading…"}</p>}
+            {chatRead === "error" && (
+              <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">
+                <p>{te ? "చాట్ టికెట్లు లోడ్ కాలేదు. ఇది ఖాళీ ఫలితం కాదు." : "Your help chat requests could not be loaded. This is not an empty result."}</p>
+                <button type="button" onClick={() => void loadSection()} className="mt-2 min-h-11 rounded-lg border border-amber-500 px-3 font-bold">{te ? "మళ్లీ లోడ్ చేయండి" : "Retry"}</button>
+              </div>
+            )}
+            {chatRead === "ready" && chatTickets.length === 0 && (
+              <p className="text-xs text-slate-500">{te ? "చాట్ టికెట్లు లేవు." : "No help chat requests."}</p>
+            )}
+            {chatRead === "ready" && chatTickets.length > 0 && (
+              <div className="space-y-2">
+                {chatTickets.map((t) => (
+                  <div key={t.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs space-y-1">
+                    <div className="flex items-start justify-between gap-2 font-bold">
+                      <span className="text-[#7A0C2E]">{t.id} — {t.topic}</span>
+                      <span className="shrink-0 whitespace-nowrap rounded-full bg-white border px-2 py-0.5 text-[10px] uppercase">{t.status}</span>
+                    </div>
+                    {t.note && <div className="text-[11px] text-slate-700"><b>{te ? "మీరు" : "You"}:</b> {t.note}</div>}
+                    {t.replies.map((r, idx) => (
+                      <div key={`${t.id}-r-${idx}`} className="text-[11px] text-slate-900">
+                        <b>{te ? "మా team" : "Support"}:</b> {r.text}
+                        <span className="ml-2 text-[10px] text-slate-500">{r.at.slice(0, 10)}</span>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </section>
       )}
     </div>

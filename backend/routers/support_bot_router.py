@@ -25,6 +25,7 @@ from hardening import client_ip, token_from_request
 
 ENABLED_ENV = "MANA_VIVAHA_SUPPORT_BOT_ENABLED"
 STAFF_EMAIL_ENV = "SUPPORT_STAFF_EMAIL"   # no default: the old one was a mailbox that bounced
+SUPPORT_REPLY_TO_ENV = "SUPPORT_REPLY_TO"  # no default: no monitored member mailbox exists yet
 CHAT_PER_MIN = 12
 CHAT_GLOBAL_PER_MIN = 600   # floor under the per-IP buckets: thousands of distinct IPs cannot flush them for free
 ESCALATE_PER_HOUR_PER_IP = 2
@@ -94,38 +95,44 @@ def _clean_contact(raw: Any) -> str:
     raise HTTPException(400, "Please enter a phone number or an email we can reply to, or leave it blank")
 
 
-def _ticket_reply(tid: str, signed_in: bool, reachable: bool, contact: str) -> dict:
+def _ticket_reply(tid: str, signed_in: bool, reachable: bool, contact: str,
+                  reply_email: str = "") -> dict:
     """What the member is told, and where it points.
 
-    No address: there is no support mailbox this site can prove receives. A contact the visitor typed
-    is the one route back to a signed-out ticket, so it is named first. With identity attached, staff
-    answer on the member's registered details. With neither, the reply says so instead of promising a
-    contact that cannot be made.
+    The copy branches on ONE predicate, the address the reply would actually be sent to, so the
+    sentence and the send cannot disagree: if this names an address, that is the address
+    _send_ticket_reply uses. A phone number is not that address - nothing in this product sends
+    SMS - so a phone-only ticket gets the no-email copy plus the next step, never a promise.
+
+    Honesty and a next step, in that order: saying only that we cannot answer leaves the person
+    at a dead end, and the copy this replaced at least told them what to do. So every no-email
+    branch says what is true and then how to get an answer.
     """
-    if contact:
-        en = ("Ticket %s created. Our team will reply to the contact details you gave with this "
-              "ticket." % tid)
-        te = ("Ticket %s తయారైంది. ఈ ticket తో మీరు ఇచ్చిన contact కి మా team reply ఇస్తుంది." % tid)
-    elif signed_in and reachable:
-        en = ("Ticket %s created. Our team will contact you on the phone or email registered on your "
-              "profile." % tid)
-        te = ("Ticket %s తయారైంది. మీ profile లో నమోదు చేసిన phone లేదా email కి మా team మిమ్మల్ని "
-              "సంప్రదిస్తుంది." % tid)
+    if reply_email:
+        en = ("Ticket %s created. We will email our answer to %s." % (tid, reply_email))
+        te = ("Ticket %s తయారైంది. మా team %s కి email లో answer పంపుతాం." % (tid, reply_email))
     elif signed_in:
-        en = ("Ticket %s created. Your profile has no phone or email on it, so our team has no way to "
-              "contact you about this. Add one on your account page, then raise it again." % tid)
-        te = ("Ticket %s తయారైంది. మీ profile లో phone లేదా email లేదు, కాబట్టి మా team మిమ్మల్ని "
-              "సంప్రదించలేరు. Account page లో ఒకటి add చేసి, మళ్ళీ raise చేయండి." % tid)
+        # A signed-in member's ticket carries their tsap_id, so the answer is in their account
+        # whether or not any mail can leave: /me -> Support lists it. Saying only "we cannot send
+        # you an answer" would now be false in the other direction.
+        en = ("Ticket %s created. There is no email address on this ticket, so we cannot email you. "
+              "Our answer will appear in your account under Support." % tid)
+        te = ("Ticket %s తయారైంది. ఈ ticket కి email లేదు, కాబట్టి మేము email పంపలేము. "
+              "మా answer మీ account లో చూడవచ్చు." % tid)
     else:
-        en = ("Ticket %s created. You are not signed in, so our team has no way to contact you about it. "
-              "Sign in and raise it again from your account and we can answer you." % tid)
-        te = ("Ticket %s తయారైంది. మీరు sign in చేయలేదు, కాబట్టి మా team మిమ్మల్ని సంప్రదించలేరు. "
-              "Sign in చేసి మీ account నుంచి మళ్ళీ raise చేయండి." % tid)
+        en = ("Ticket %s created. There is no email address on this ticket, so we cannot send you an "
+              "answer. Your question is recorded and our team can read it. Sign in with an email on "
+              "your account and raise it again to get a reply." % tid)
+        te = ("Ticket %s తయారైంది. ఈ ticket కి email లేదు, కాబట్టి మేము answer పంపలేము. మీ ప్రశ్న "
+              "record అయింది, మా team చూడగలరు. Email ఉన్న account తో sign in చేసి, మళ్ళీ raise చేయండి." % tid)
     return {"success": True, "ticket_id": tid, "signed_in": bool(signed_in), "reachable": bool(reachable),
-            "contact_given": bool(contact), "message": {"en": en, "te": te}}
+            "contact_given": bool(contact), "reply_email": reply_email,
+            "message": {"en": en, "te": te}}
 
 
-_NOSTORE_PREFIXES = ("/api/control/support-bot", "/api/admin/support-bot")
+_NOSTORE_PREFIXES = ("/api/control/support-bot", "/api/admin/support-bot",
+                     # a member's own tickets are per-session content, never a cacheable page
+                     "/api/support-bot/my-tickets")
 
 
 def _nostore_dep(request: Request, response: Response) -> None:
@@ -155,6 +162,100 @@ def _audit(action: str, request, **meta) -> None:
         pass
 
 
+def _member_reply_address(ticket: Dict[str, Any], member_lookup=None) -> str:
+    """Where a reply to this ticket can actually go, or "" when nowhere.
+
+    A contact the visitor typed is the only route back to a ticket raised while signed out, so it
+    wins when it is an email. A signed-in member's registered email is the second route. A phone
+    number is NOT a route: nothing in this product sends SMS, so a phone-only ticket is recorded
+    as undeliverable rather than quietly treated as sent.
+    """
+    contact = str((ticket or {}).get("contact") or "").strip()
+    if contact and _EMAIL_RE.match(contact):
+        return contact.lower()
+    tid = str((ticket or {}).get("tsap_id") or "").strip().upper()
+    if tid and member_lookup:
+        try:
+            member = member_lookup(tid)
+        except Exception:
+            member = None
+        email = str((member or {}).get("email") or "").strip()
+        if email and _EMAIL_RE.match(email):
+            return email.lower()
+    return ""
+
+
+def _send_ticket_reply(ticket: Dict[str, Any], reply_text: str, member_lookup=None) -> Dict[str, Any]:
+    """Send one reply to the member and record what the provider said. Never raises.
+
+    Delivery is attempted on one condition - there is an address that can receive mail - and the
+    result is written to the ticket either way, so the admin screen can say plainly that a reply
+    was not delivered instead of leaving a staff member typing into a void.
+    """
+    to = _member_reply_address(ticket, member_lookup)
+    if not to:
+        STORE.mark_reply_sent(ticket.get("id", ""), False, "", "no_reachable_address")
+        return {"delivered": False, "reason": "no_reachable_address", "to": ""}
+    slot = STORE.mail_reserve()
+    if not slot:
+        STORE.mark_reply_sent(ticket.get("id", ""), False, to, "capped")
+        return {"delivered": False, "reason": "capped", "to": to}
+    site = os.getenv("SITE_URL", "https://manavivaha.in").rstrip("/")
+    subject = "Reply to your support ticket %s" % ticket.get("id", "")
+    body = _reply_body(ticket, reply_text, site)
+    res = email_channel.send_email(to, subject, body, reply_to=_support_reply_to())
+    accepted = bool(res.get("ok"))
+    detail = str(res.get("detail") or "")
+    if not accepted:
+        STORE.refund_mail(slot)
+    STORE.mark_reply_sent(ticket.get("id", ""), accepted, to if accepted else "", detail)
+    return {"delivered": accepted, "reason": "" if accepted else (detail or "send_failed"),
+            "to": to if accepted else ""}
+
+
+def _support_reply_to() -> str:
+    """The mailbox a member's answer would actually reach, or "" when there is none.
+
+    Read at call time, not at import, because it is a configuration fact that changes: the day a
+    monitored address exists, one env value turns the invitation back on. Empty is the honest
+    default - the product has no mailbox anyone reads, so the mail must not ask for a reply.
+    """
+    return os.getenv(SUPPORT_REPLY_TO_ENV, "").strip()
+
+
+def _reply_body(ticket: Dict[str, Any], reply_text: str, site: str) -> str:
+    """What the member reads, containing only routes that exist.
+
+    The old body ended "Ticket: <site>" (a label that promised the ticket and printed the home
+    page) and "Reply to this email if you need anything else" while the message went out from
+    noreply@ with no Reply-To - two instructions the member could not follow, in the one message
+    they get after asking for help.
+
+    So: the chat, which is the one route that exists for everybody and needs no login; the account
+    page, which is where this reply already is, but only for a ticket that carries a member; and
+    the email invitation only when SUPPORT_REPLY_TO names a mailbox, the same fact that puts the
+    Reply-To header on the message. One predicate, so the sentence and the capability cannot
+    disagree.
+    """
+    tid = str(ticket.get("id") or "")
+    signed_in = bool(str(ticket.get("tsap_id") or "").strip())
+    lines = [
+        "A member of our team replied to your support ticket %s." % tid,
+        "",
+        reply_text.strip(),
+        "",
+        "Ticket %s." % tid,
+    ]
+    if signed_in:
+        lines.append("Your answer is also in your account under Support: %s/me" % site)
+        lines.append("మీ సమాధానం మీ account లో కూడా కనిపిస్తుంది: %s/me" % site)
+    lines.append("If you need anything else, open the help chat on the site.")
+    lines.append("ఇంకా సహాయం కోసం, హెల్ప్ chat తెరవండి.")
+    if _support_reply_to():
+        lines.append("You can reply to this email if you need anything else.")
+    return "\n".join(lines) + "\n"
+
+
 def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRouter:
     router = APIRouter(tags=["support-bot"], dependencies=[Depends(_nostore_dep)])
     require_admin = ctx["require_admin"]
@@ -164,6 +265,20 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
     def _need_enabled():
         if not enabled():
             raise HTTPException(404, "Not found")
+
+    def _overview(limit: int = 50) -> Dict[str, Any]:
+        """overview() plus the one fact the panel must not work out for itself.
+
+        reply_email is _member_reply_address - the function _send_ticket_reply uses to choose its
+        recipient - so the "this reply will not be delivered" warning and the send cannot disagree.
+        The panel used to derive it from `reachable`, which is phone OR email while the send is
+        email only, so the ordinary ticket here (signed-in member, phone on file, no email, nothing
+        typed) carried no warning at all: staff typed, and only the result line said NOT delivered.
+        """
+        data = STORE.overview(limit)
+        for t in data.get("tickets") or []:
+            t["reply_email"] = _member_reply_address(t, member_lookup)
+        return data
 
     @router.get("/api/support-bot/config")
     def api_bot_config():
@@ -241,7 +356,9 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
         reachable = bool(member and (str(member.get("phone") or "").strip() or str(member.get("email") or "").strip()))
         if honeypot:     # same shape and delay profile as a real ticket, nothing stored or mailed
             fake = "SB-%s-%s" % (time.strftime("%y%m%d", time.gmtime()), secrets.token_hex(4).upper())
-            return _ticket_reply(fake, bool(tsap_id), reachable, contact)
+            return _ticket_reply(fake, bool(tsap_id), reachable, contact,
+                                 _member_reply_address({"contact": contact, "tsap_id": tsap_id},
+                                                       member_lookup))
         ok, ticket, err = STORE.create_ticket(sid, topic, note, tsap_id=tsap_id, reachable=reachable,
                                              contact=contact)
         if not ok:
@@ -269,13 +386,36 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
             else:
                 detail = "capped"
         STORE.mark_email_sent(ticket["id"], accepted, to if accepted else "", detail)
-        return _ticket_reply(ticket["id"], bool(tsap_id), reachable, contact)
+        return _ticket_reply(ticket["id"], bool(tsap_id), reachable, contact,
+                             _member_reply_address(ticket, member_lookup))
+
+    # ------------------------------------------------------------------ the member's own view
+    @router.get("/api/support-bot/my-tickets")
+    def api_my_bot_tickets(request: Request):
+        """The member's own help-chat tickets: their question, and the answer to it.
+
+        Identity is the session token and only that. The path carries no tsap_id and no query
+        parameter is read, so there is no key here for a caller to swap; the store filters on the
+        tsap_id the token proves. A family or collaborator token is refused rather than filtered,
+        because its tsap_id is the family scope and not a member's.
+
+        Deliberately NOT behind enabled(): a ticket already raised has to stay readable when the
+        bot is switched off or killed, which is exactly when a member goes looking for the answer.
+        """
+        who = token_from_request(request) or {}
+        tid = str(who.get("tsap_id") or "").strip().upper()
+        scope = str(who.get("scope") or "")
+        if not tid or scope == "family" or tid.startswith("FAMILY:"):
+            raise HTTPException(401, "Sign in to see your support requests",
+                                headers={"Cache-Control": "no-store"})
+        rows = STORE.tickets_for(tid)
+        return {"success": True, "count": len(rows), "tickets": rows}
 
     # ------------------------------------------------------------------ admin
     @router.get("/api/admin/support-bot/overview")
     def api_admin_bot_overview(request: Request = None):
         require_admin(request, staff_ok=False)
-        return {"success": True, "enabled_env": os.environ.get(ENABLED_ENV, "").strip() == "1", **STORE.overview()}
+        return {"success": True, "enabled_env": os.environ.get(ENABLED_ENV, "").strip() == "1", **_overview()}
 
     @router.get("/api/admin/support-bot/ticket/{ticket_id}")
     def api_admin_bot_ticket(ticket_id: str, request: Request = None):
@@ -299,11 +439,40 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
         _audit("support_bot_ticket_status", request, ticket=ticket_id[:40], status=str(payload.get("status") or "")[:20], via="admin")
         return {"success": ok}
 
+    @router.post("/api/admin/support-bot/ticket/{ticket_id}/reply")
+    def api_admin_bot_ticket_reply(ticket_id: str, payload: dict, request: Request = None):
+        role = require_admin(request, staff_ok=False)
+        d = payload or {}
+        tid = ticket_id[:40]
+        ticket = STORE.get_ticket(tid)
+        if not ticket:
+            raise HTTPException(404, "Ticket not found")
+        text = str(d.get("reply") or "").strip()[:2000]
+        if not STORE.add_reply(tid, text, str(d.get("responder") or role or "staff")):
+            raise HTTPException(400, "Reply text required")
+        sent = _send_ticket_reply(ticket, text, member_lookup)
+        _audit("support_bot_ticket_reply", request, ticket=tid,
+               delivered=bool(sent.get("delivered")), reason=str(sent.get("reason") or "")[:40], via="admin")
+        return {"success": True, "delivered": bool(sent.get("delivered")),
+                "reason": sent.get("reason", ""), "to": sent.get("to", ""),
+                "ticket": STORE.get_ticket(tid)}
+
+    @router.post("/api/admin/support-bot/ticket/{ticket_id}/called")
+    def api_admin_bot_ticket_called(ticket_id: str, payload: dict = None, request: Request = None):
+        """A person rang this member. The only route that exists when the ticket has no address."""
+        role = require_admin(request, staff_ok=False)
+        tid = ticket_id[:40]
+        ok = STORE.mark_called(tid, str((payload or {}).get("by") or role or "staff"))
+        if not ok:
+            raise HTTPException(404, "Ticket not found")
+        _audit("support_bot_ticket_called", request, ticket=tid, via="admin")
+        return {"success": True, "ticket": STORE.get_ticket(tid)}
+
     # ------------------------------------------------------------------ /control (owner session cookie + CSRF)
     @router.get("/api/control/support-bot/overview")
     def api_control_bot_overview(request: Request):
         _guarded(control_guard, request, False)
-        return {"success": True, "enabled_env": os.environ.get(ENABLED_ENV, "").strip() == "1", **STORE.overview()}
+        return {"success": True, "enabled_env": os.environ.get(ENABLED_ENV, "").strip() == "1", **_overview()}
 
     @router.get("/api/control/support-bot/ticket/{ticket_id}")
     def api_control_bot_ticket(ticket_id: str, request: Request):
@@ -326,5 +495,34 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
         ok = STORE.set_ticket_status(ticket_id[:40], str(payload.get("status") or ""))
         _audit("support_bot_ticket_status", request, ticket=ticket_id[:40], status=str(payload.get("status") or "")[:20], via="control")
         return {"success": ok}
+
+    @router.post("/api/control/support-bot/ticket/{ticket_id}/reply")
+    def api_control_bot_ticket_reply(ticket_id: str, payload: dict, request: Request):
+        _guarded(control_guard, request, True)
+        d = payload or {}
+        tid = ticket_id[:40]
+        ticket = STORE.get_ticket(tid)
+        if not ticket:
+            raise HTTPException(404, "Ticket not found")
+        text = str(d.get("reply") or "").strip()[:2000]
+        if not STORE.add_reply(tid, text, str(d.get("responder") or "control")):
+            raise HTTPException(400, "Reply text required")
+        sent = _send_ticket_reply(ticket, text, member_lookup)
+        _audit("support_bot_ticket_reply", request, ticket=tid,
+               delivered=bool(sent.get("delivered")), reason=str(sent.get("reason") or "")[:40], via="control")
+        return {"success": True, "delivered": bool(sent.get("delivered")),
+                "reason": sent.get("reason", ""), "to": sent.get("to", ""),
+                "ticket": STORE.get_ticket(tid)}
+
+    @router.post("/api/control/support-bot/ticket/{ticket_id}/called")
+    def api_control_bot_ticket_called(ticket_id: str, payload: dict, request: Request):
+        """A person rang this member. The only route that exists when the ticket has no address."""
+        _guarded(control_guard, request, True)
+        tid = ticket_id[:40]
+        ok = STORE.mark_called(tid, str((payload or {}).get("by") or "control"))
+        if not ok:
+            raise HTTPException(404, "Ticket not found")
+        _audit("support_bot_ticket_called", request, ticket=tid, via="control")
+        return {"success": True, "ticket": STORE.get_ticket(tid)}
 
     return router

@@ -34,11 +34,19 @@ EMAIL_FROM = os.getenv("MANA_VIVAHA_EMAIL_FROM", "").strip()
 APP_NAME = os.getenv("APP_NAME", "Mana Vivaha").strip() or "Mana Vivaha"
 
 
-def send_email(to: str, subject: str, text: str) -> Dict[str, Any]:
-    """Send one plain-text email. Returns {ok, channel, detail} — fail closed."""
+def send_email(to: str, subject: str, text: str, reply_to: str = "") -> Dict[str, Any]:
+    """Send one plain-text email. Returns {ok, channel, detail} — fail closed.
+
+    reply_to is optional and only set when a mailbox that someone reads actually exists: the
+    support reply mail must never invite an answer it cannot receive, so the caller passes this
+    only when it is also willing to print the invitation.
+    """
     to = (to or "").strip().lower()
+    reply_to = (reply_to or "").strip()
     if not to or "@" not in to:
         return {"ok": False, "channel": "email", "detail": "bad_recipient"}
+    if reply_to and "@" not in reply_to:
+        return {"ok": False, "channel": "email", "detail": "bad_reply_to"}
     if EMAIL_MODE == "mock":
         # LOCAL TEST ONLY — body redacted even here; codes never land in logs.
         print(f"[EMAIL:mock] to={to} subject={subject!r} (body redacted)")
@@ -55,6 +63,7 @@ def send_email(to: str, subject: str, text: str) -> Dict[str, Any]:
             "to": [to],
             "subject": subject,
             "text": text,
+            **(({"reply_to": reply_to}) if reply_to else {}),
         }).encode("utf-8")
         req = urllib.request.Request(
             "https://api.resend.com/emails",

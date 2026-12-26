@@ -89,9 +89,10 @@ def test_signed_in_ticket_carries_the_member_and_says_where_the_reply_goes(monke
     # the phone and the email are not copied into the support store; the panel resolves them by tsap_id
     blob = repr(tk)
     assert "9876543210" not in blob and "member@example.test" not in blob
-    # the member is told the team will use their registered details, and no address appears anywhere
-    assert "registered on your profile" in j["message"]["en"]
-    assert "@" not in j["message"]["en"] and "@" not in j["message"]["te"]
+    # 26 Dec: the confirmation now NAMES the address it will use, instead of saying "registered on
+    # your profile". Naming it is the point of the change: the member can see where the answer goes.
+    # The store still holds no address, and the message still carries no link.
+    assert "We will email our answer to member@example.test." in j["message"]["en"]
     assert "mailto" not in j
 
 
@@ -103,7 +104,9 @@ def test_signed_in_with_no_contact_details_is_told_there_is_no_route(monkeypatch
     j = r.json()
     assert j["reachable"] is False and j["signed_in"] is True
     assert STORE.get_ticket(j["ticket_id"])["reachable"] is False
-    assert "no phone or email" in j["message"]["en"]
+    # 26 Dec: the copy says what is true of the ticket (no email address on it) rather than
+    # counting the member's details back at them.
+    assert "There is no email address on this ticket" in j["message"]["en"]
     assert "@" not in j["message"]["en"]
 
 
@@ -115,7 +118,9 @@ def test_signed_out_ticket_keeps_no_identity_and_promises_no_contact(monkeypatch
     assert j["signed_in"] is False and j["reachable"] is False
     tk = STORE.get_ticket(j["ticket_id"])
     assert tk["tsap_id"] == "" and tk["reachable"] is False
-    assert "not signed in" in j["message"]["en"] and "no way to contact you" in j["message"]["en"]
+    # 26 Dec: the next step replaces the diagnosis. "Sign in with an email on your account" tells
+    # a signed-out visitor what to do; it does not name an identity the ticket never carried.
+    assert "Sign in with an email on your account" in j["message"]["en"]
     assert "@" not in j["message"]["en"]
 
 
@@ -192,7 +197,9 @@ def test_a_signed_out_ticket_can_carry_a_contact_the_visitor_chooses(monkeypatch
     assert r.status_code == 200
     j = r.json()
     assert j["contact_given"] is True and j["signed_in"] is False
-    assert "the contact details you gave" in j["message"]["en"] and "@" not in j["message"]["en"]
+    # 26 Dec: a phone contact is recorded but is not a channel, so the copy says so instead of
+    # promising to use "the contact details you gave".
+    assert "There is no email address on this ticket" in j["message"]["en"] and "@" not in j["message"]["en"]
     tk = STORE.get_ticket(j["ticket_id"])
     assert tk["contact"] == "9876543210"          # normalised phone, the only route back to this ticket
     # the staff mail still carries no transcript and no contact: the panel is where staff read it
@@ -221,7 +228,8 @@ def test_a_signed_in_member_needs_no_contact_field(monkeypatch):
     member()
     assert chat().status_code == 200
     j = escalate(headers=signed_in()).json()
-    assert j["contact_given"] is False and "registered on your profile" in j["message"]["en"]
+    assert j["contact_given"] is False
+    assert "We will email our answer to member@example.test." in j["message"]["en"]
     assert STORE.get_ticket(j["ticket_id"])["contact"] == ""
 
 
