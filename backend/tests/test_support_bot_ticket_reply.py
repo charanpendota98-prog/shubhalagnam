@@ -125,3 +125,60 @@ def test_the_reply_route_needs_admin():
     r = client.post("/api/admin/support-bot/ticket/%s/reply" % ticket_id, json={"reply": "hello there"})
     assert r.status_code in (401, 403)
     assert STORE.get_ticket(ticket_id)["replies"] if "replies" in STORE.get_ticket(ticket_id) else True
+
+
+# --------------------------------------------------------------------------- the copy
+# One assertion per branch, each on the EXACT sentence, so a later edit that quietly restores a
+# promise fails here rather than shipping. The predicate is the address the reply would be sent
+# to - the same one _send_ticket_reply uses - so copy and send cannot disagree.
+
+def _msg(signed_in, reachable, contact="", reply_email=""):
+    return R._ticket_reply("SB-TEST-1", signed_in, reachable, contact, reply_email)["message"]
+
+
+def test_copy_email_present_names_the_address_it_will_email():
+    m = _msg(True, True, "member@example.com", "member@example.com")
+    assert m["en"] == "Ticket SB-TEST-1 created. We will email our answer to member@example.com."
+    assert m["te"] == "Ticket SB-TEST-1 తయారైంది. మా team member@example.com కి email లో answer పంపుతాం."
+
+
+def test_copy_signed_in_with_no_email_gives_the_next_step():
+    m = _msg(True, False)
+    assert m["en"] == (
+        "Ticket SB-TEST-1 created. There is no email address on this ticket, so we cannot send you an "
+        "answer. Your question is recorded and our team can read it. Add an email on your account page "
+        "and raise it again to get a reply.")
+    assert m["te"] == (
+        "Ticket SB-TEST-1 తయారైంది. ఈ ticket కి email లేదు, కాబట్టి మేము answer పంపలేము. మీ ప్రశ్న "
+        "record అయింది, మా team చూడగలరు. Account page లో email add చేసి, మళ్ళీ raise చేయండి.")
+
+
+def test_copy_visitor_with_no_email_gives_the_next_step():
+    m = _msg(False, False)
+    assert m["en"] == (
+        "Ticket SB-TEST-1 created. There is no email address on this ticket, so we cannot send you an "
+        "answer. Your question is recorded and our team can read it. Sign in with an email on your "
+        "account and raise it again to get a reply.")
+    assert m["te"] == (
+        "Ticket SB-TEST-1 తయారైంది. ఈ ticket కి email లేదు, కాబట్టి మేము answer పంపలేము. మీ ప్రశ్న "
+        "record అయింది, మా team చూడగలరు. Email ఉన్న account తో sign in చేసి, మళ్ళీ raise చేయండి.")
+
+
+def test_copy_phone_only_never_offers_the_phone():
+    m = _msg(True, True, "+919876543210", "")
+    assert "phone" not in m["en"].lower()
+    assert m["en"].startswith("Ticket SB-TEST-1 created. There is no email address on this ticket")
+    assert "సంప్రదిస్తుంది" not in m["te"]
+
+
+def test_copy_and_send_use_the_same_predicate(monkeypatch):
+    """The address the copy names is the address the send uses. A copy branch testing "is there an
+    address" while the send tested something else is the defect this test exists to prevent."""
+    sent = []
+    monkeypatch.setattr(email_channel, "send_email",
+                        lambda to, subject, body, **kw: sent.append(to) or {"ok": True, "detail": "accepted"})
+    ticket_id = _ticket(contact="member@example.com")
+    rec = STORE.get_ticket(ticket_id)
+    named = R._ticket_reply(ticket_id, True, True, rec["contact"], R._member_reply_address(rec))["reply_email"]
+    assert _reply(ticket_id).json()["to"] == named == "member@example.com"
+    assert sent == ["member@example.com"]
