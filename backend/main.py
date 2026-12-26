@@ -17992,6 +17992,13 @@ def _gender_review_block(user: dict) -> str:
         return "" if recorded and recorded == str(user.get("gender") or "") else "member_said_other"
     if str(user.get("gender_source") or "") == "mismatch":
         return "mismatch"
+    if not str(user.get("gender_source") or "").strip():
+        # A row written before provenance was recorded. Not suspect - UNCONFIRMED: nothing in
+        # the record says whether the member chose this value or a relationship answer set it,
+        # and eight such rows are known to be wrong. One confirmation question settles it, and
+        # until then the row may not be approved. Keying this gate on "mismatch" alone meant it
+        # could only see rows written after the fix, which is the case it was built for missing.
+        return "unconfirmed"
     return ""
 
 
@@ -18081,6 +18088,11 @@ def api_profile_gender_confirm(payload: dict, request: Request):
     review.update({"state": "member_confirmed", "confirmed_gender": value,
                    "confirmed_by": "member:" + clean_id, "confirmed_at": now_iso})
     user["gender_review"] = review
+    # A legacy row has no provenance at all. Record the confirmation as its own value rather
+    # than reusing "chosen": chosen, derived, mismatch, unknown and confirmed-legacy are five
+    # different facts, and collapsing two of them loses the audit trail this field exists for.
+    if not str(user.get("gender_source") or "").strip():
+        user["gender_source"] = "confirmed-legacy"
 
     if not _persist_core_state():
         user.clear()

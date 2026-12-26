@@ -1966,6 +1966,37 @@ function EditProfilePanel({ myId }: { myId: string }) {
   const te = lang === "te";
   const T = (telugu: string, english: string) => (te ? telugu : english);
   const [profile, setProfile] = useState<Row>({});
+  // A row written before provenance was recorded cannot say whether the member chose their
+  // gender. We do not have a record of how it was set, so we ask once rather than assume, and
+  // the answer records its own provenance (confirmed-legacy) instead of pretending it was chosen.
+  const [genderConfirming, setGenderConfirming] = useState(false);
+  const [genderConfirmMsg, setGenderConfirmMsg] = useState<string>("");
+  const confirmGender = async (value: string) => {
+    setGenderConfirming(true);
+    setGenderConfirmMsg("");
+    try {
+      const res = await fetch("/api/profile/gender-confirm", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ tsap_id: myId, gender: value }),
+      });
+      const d = await readApiJson(res);
+      if (res.ok && d?.success) {
+        setProfile((prev) => ({ ...prev, gender_source: "confirmed-legacy" }));
+        setGenderConfirmMsg(
+          d?.matches_record
+            ? T("ధన్యవాదాలు — మీ లింగం నిర్ధారించబడింది.", "Thank you - your gender is confirmed.")
+            : T("మీ సమాధానం నమోదైంది. మార్పు సిబ్బంది పరిశీలన తర్వాత వర్తిస్తుంది.", "Your answer is recorded. The change applies after staff review."),
+        );
+      } else {
+        setGenderConfirmMsg(T("నిర్ధారించలేకపోయాం. మళ్లీ ప్రయత్నించండి.", "We could not confirm that. Please try again."));
+      }
+    } catch {
+      setGenderConfirmMsg(T("నెట్‌వర్క్ సమస్య. మళ్లీ ప్రయత్నించండి.", "Network problem. Please try again."));
+    } finally {
+      setGenderConfirming(false);
+    }
+  };
   const [score, setScore] = useState<number>(0);
   const [missing, setMissing] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -2339,6 +2370,36 @@ function EditProfilePanel({ myId }: { myId: string }) {
 
       {/* Edit Form */}
       <form onSubmit={handleSave} className="bg-white rounded-3xl p-5 sm:p-7 border border-gold/30 shadow-md space-y-6">
+        {profile.gender && !profile.gender_source && (
+          <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 space-y-2">
+            <p className="font-bold text-amber-950">{T("మీ లింగం ఒకసారి నిర్ధారించండి", "Please confirm your gender once")}</p>
+            <p className="text-xs text-amber-900">
+              {T("ఇది ఎలా నమోదు అయిందో మా దగ్గర రికార్డ్ లేదు. ఇది సరైనదేనా?", "We do not have a record of how this was set. Is it right?")}
+            </p>
+            <p className="text-sm font-bold text-amber-950">
+              {profile.gender === "Bride" ? T("వధువు", "Bride") : T("వరుడు", "Groom")}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={genderConfirming}
+                onClick={() => void confirmGender(String(profile.gender))}
+                className="min-h-11 rounded-xl bg-maroon px-4 py-2 text-xs font-bold text-white disabled:opacity-60"
+              >
+                {T("అవును, ఇది సరైనది", "Yes, this is right")}
+              </button>
+              <button
+                type="button"
+                disabled={genderConfirming}
+                onClick={() => void confirmGender(profile.gender === "Bride" ? "Groom" : "Bride")}
+                className="min-h-11 rounded-xl border border-maroon px-4 py-2 text-xs font-bold text-maroon disabled:opacity-60"
+              >
+                {T("కాదు, మార్చాలి", "No, change it")}
+              </button>
+            </div>
+            {genderConfirmMsg && <p role="status" className="text-xs font-bold text-amber-950">{genderConfirmMsg}</p>}
+          </div>
+        )}
         {/* 1. Basic Info */}
         <div className="space-y-4">
           <h3 className="text-sm font-black text-maroon uppercase tracking-wider border-b border-slate-100 pb-2 flex items-center gap-2">
