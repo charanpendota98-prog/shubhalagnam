@@ -25,6 +25,47 @@ FAIL=0
 fail() { FAIL=$((FAIL + 1)); printf '  FAIL %s\n' "$1"; }
 pass() { PASS=$((PASS + 1)); printf '  ok   %s\n' "$1"; }
 
+# ---------------------------------------------------------------------------------------------
+# SELF-TEST - the unreadable-env refusal, exercised rather than assumed.
+#
+# WHY THIS EXISTS. The refusal further down was added on 2026-12-26 after a run as a user without
+# read access to a mode-600 run-api.env printed "every one of the 0 names is declared" in green
+# next to a wall of false "extra" failures. The fix is right and nothing exercised it, so the
+# fallback was read as covered - the same defect one level up. This mode proves the refusal on a
+# file the process genuinely cannot read, and proves the vacuous green is gone.
+#
+# USAGE: test-release-env-example.sh --self-test
+if [ "${1:-}" = "--self-test" ]; then
+  SELF=$(mktemp -d)
+  trap 'chmod -R u+rwX "$SELF" 2>/dev/null; rm -rf "$SELF"' EXIT
+  UNREADABLE="$SELF/run-api.env"
+  printf 'export ADMIN_KEY=placeholder\nexport TSAP_AUTH_SECRET=placeholder\n' > "$UNREADABLE"
+  chmod 000 "$UNREADABLE"
+  if [ -r "$UNREADABLE" ]; then
+    echo "  SKIP [self-test] this user can read a mode-000 file (root?), so the path cannot be reached."
+    echo "       UNTESTED IN THIS ENVIRONMENT: that an unreadable env file is refused rather than passed."
+    exit 0
+  fi
+  # WHICH ASSERTIONS CARRY THE WEIGHT. Red-proved on 2026-12-26 by restoring the old shape,
+  # deleting the refusal so a zero-name read falls through to the two comm passes: two of the
+  # four below failed and two passed. The two that failed are the ones doing the work -
+  # "the refusal names the reason" and "no completeness pass was printed at all". The exit-code
+  # assertion is the weakest: in that reverted run the checker still exited 1, from a wall of
+  # false "extra" failures, which is exactly the symptom that made this look like a template
+  # mismatch. It is kept because a refusal that exits 0 would be worse, but it is not evidence
+  # on its own. The "0 names" line assertion is a tripwire for one wording, not for the property.
+  OUT=$(bash "$HERE/$(basename "$0")" "$UNREADABLE" 2>&1); RC=$?
+  ST_PASS=0; ST_FAIL=0
+  st() { if [ "$2" -eq 0 ]; then echo "  ok   [self-test] $3"; ST_PASS=$((ST_PASS+1)); else echo "  FAIL [self-test] $3"; ST_FAIL=$((ST_FAIL+1)); fi; }
+  [ "$RC" -ne 0 ];                                                       st x $? "an unreadable env file makes the checker exit non-zero (rc=$RC)"
+  grep -q 'no names could be read' <<<"$OUT";                            st x $? "the refusal names the reason"
+  ! grep -q 'every one of the 0 names' <<<"$OUT";                        st x $? "the vacuous green over zero names is gone"
+  ! grep -q 'every one of the .* names the live env exports' <<<"$OUT";  st x $? "no completeness pass was printed at all"
+  echo
+  if [ "$ST_FAIL" -eq 0 ]; then echo "self-test: $ST_PASS passed, 0 failed"; exit 0; fi
+  echo "self-test: $ST_PASS passed, $ST_FAIL failed"; exit 1
+fi
+
 [ -f "$EXAMPLE" ] || { echo "no example at $EXAMPLE" >&2; exit 2; }
 
 echo "== structure: $EXAMPLE"
