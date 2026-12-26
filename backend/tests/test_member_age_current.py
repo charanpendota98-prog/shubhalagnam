@@ -96,3 +96,11 @@ def test_a_record_without_a_usable_dob_keeps_its_stored_age_on_the_teaser():
 
     plain = {"tsap_id": "MVAGE0002", "age": 31, "full_name": "No Dob", "gender": "Groom"}
     assert main._public_teaser(plain)["age"] == 31
+
+
+def test_safe_user_uses_empty_public_values_for_missing_biodata_fields():
+    row = interest.safe_user({"tsap_id": "LEGACY-EMPTY-BIODATA"})
+    for field in ("full_name", "age", "gender", "caste", "education", "job", "salary",
+                  "height", "marital_status", "district"):
+        assert row[field] == "", f"{field} must be empty, not a UI marker"
+    assert "dob" not in row

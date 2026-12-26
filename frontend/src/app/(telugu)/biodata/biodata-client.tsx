@@ -45,6 +45,7 @@ const createEmptyBiodata = () => ({
   maritalStatus: "",
   isSecondMarriage: false,
   dob: "",
+  age: "",
   tob: "",
   height: "",
   complexion: "",
@@ -1068,8 +1069,8 @@ export default function BiodataPage() {
                   {(religion === "Muslim" || religion === "Christian" || displayBiodataField(data.caste) || displayBiodataField(data.subCaste)) && <span className={`px-3 py-1 rounded-full text-xs font-bold ${selectedTheme.pill}`}>
                     {religion === "Muslim" ? "Muslim" : religion === "Christian" ? "Christian" : `${pairText(displayBiodataField(data.caste), displayBiodataField(data.subCaste))}`}
                   </span>}
-                  {(data.dob || displayBiodataField(data.height)) && <span className={`px-3 py-1 rounded-full text-xs font-bold ${selectedTheme.pill}`}>
-                    <CalendarDays aria-hidden="true" className="mr-1 inline-block h-3 w-3" /> {joinedBiodataFields(data.dob, displayBiodataField(data.height))}
+                  {(data.age || data.dob || displayBiodataField(data.height)) && <span className={`px-3 py-1 rounded-full text-xs font-bold ${selectedTheme.pill}`}>
+                    <CalendarDays aria-hidden="true" className="mr-1 inline-block h-3 w-3" /> {joinedBiodataFields(data.age ? `${te ? "వయసు" : "Age"}: ${data.age}` : "", data.dob, displayBiodataField(data.height))}
                   </span>}
                   {biodataMaritalStatus && <span className={`px-3 py-1 rounded-full text-xs font-bold ${selectedTheme.pill}`}>
                     {te ? "వైవాహిక స్థితి" : "Marital status"}: {biodataMaritalStatus}
