@@ -155,6 +155,59 @@ def _audit(action: str, request, **meta) -> None:
         pass
 
 
+def _member_reply_address(ticket: Dict[str, Any], member_lookup=None) -> str:
+    """Where a reply to this ticket can actually go, or "" when nowhere.
+
+    A contact the visitor typed is the only route back to a ticket raised while signed out, so it
+    wins when it is an email. A signed-in member's registered email is the second route. A phone
+    number is NOT a route: nothing in this product sends SMS, so a phone-only ticket is recorded
+    as undeliverable rather than quietly treated as sent.
+    """
+    contact = str((ticket or {}).get("contact") or "").strip()
+    if contact and _EMAIL_RE.match(contact):
+        return contact.lower()
+    tid = str((ticket or {}).get("tsap_id") or "").strip().upper()
+    if tid and member_lookup:
+        try:
+            member = member_lookup(tid)
+        except Exception:
+            member = None
+        email = str((member or {}).get("email") or "").strip()
+        if email and _EMAIL_RE.match(email):
+            return email.lower()
+    return ""
+
+
+def _send_ticket_reply(ticket: Dict[str, Any], reply_text: str, member_lookup=None) -> Dict[str, Any]:
+    """Send one reply to the member and record what the provider said. Never raises.
+
+    Delivery is attempted on one condition - there is an address that can receive mail - and the
+    result is written to the ticket either way, so the admin screen can say plainly that a reply
+    was not delivered instead of leaving a staff member typing into a void.
+    """
+    to = _member_reply_address(ticket, member_lookup)
+    if not to:
+        STORE.mark_reply_sent(ticket.get("id", ""), False, "", "no_reachable_address")
+        return {"delivered": False, "reason": "no_reachable_address", "to": ""}
+    slot = STORE.mail_reserve()
+    if not slot:
+        STORE.mark_reply_sent(ticket.get("id", ""), False, to, "capped")
+        return {"delivered": False, "reason": "capped", "to": to}
+    site = os.getenv("SITE_URL", "https://manavivaha.in").rstrip("/")
+    subject = "Reply to your support ticket %s" % ticket.get("id", "")
+    body = ("A member of our team replied to your support ticket %s.\n\n%s\n\n"
+            "Ticket: %s\nReply to this email if you need anything else.\n" % (
+                ticket.get("id", ""), reply_text.strip(), site))
+    res = email_channel.send_email(to, subject, body)
+    accepted = bool(res.get("ok"))
+    detail = str(res.get("detail") or "")
+    if not accepted:
+        STORE.refund_mail(slot)
+    STORE.mark_reply_sent(ticket.get("id", ""), accepted, to if accepted else "", detail)
+    return {"delivered": accepted, "reason": "" if accepted else (detail or "send_failed"),
+            "to": to if accepted else ""}
+
+
 def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRouter:
     router = APIRouter(tags=["support-bot"], dependencies=[Depends(_nostore_dep)])
     require_admin = ctx["require_admin"]
@@ -299,6 +352,24 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
         _audit("support_bot_ticket_status", request, ticket=ticket_id[:40], status=str(payload.get("status") or "")[:20], via="admin")
         return {"success": ok}
 
+    @router.post("/api/admin/support-bot/ticket/{ticket_id}/reply")
+    def api_admin_bot_ticket_reply(ticket_id: str, payload: dict, request: Request = None):
+        role = require_admin(request, staff_ok=False)
+        d = payload or {}
+        tid = ticket_id[:40]
+        ticket = STORE.get_ticket(tid)
+        if not ticket:
+            raise HTTPException(404, "Ticket not found")
+        text = str(d.get("reply") or "").strip()[:2000]
+        if not STORE.add_reply(tid, text, str(d.get("responder") or role or "staff")):
+            raise HTTPException(400, "Reply text required")
+        sent = _send_ticket_reply(ticket, text, member_lookup)
+        _audit("support_bot_ticket_reply", request, ticket=tid,
+               delivered=bool(sent.get("delivered")), reason=str(sent.get("reason") or "")[:40], via="admin")
+        return {"success": True, "delivered": bool(sent.get("delivered")),
+                "reason": sent.get("reason", ""), "to": sent.get("to", ""),
+                "ticket": STORE.get_ticket(tid)}
+
     # ------------------------------------------------------------------ /control (owner session cookie + CSRF)
     @router.get("/api/control/support-bot/overview")
     def api_control_bot_overview(request: Request):
@@ -326,5 +397,23 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
         ok = STORE.set_ticket_status(ticket_id[:40], str(payload.get("status") or ""))
         _audit("support_bot_ticket_status", request, ticket=ticket_id[:40], status=str(payload.get("status") or "")[:20], via="control")
         return {"success": ok}
+
+    @router.post("/api/control/support-bot/ticket/{ticket_id}/reply")
+    def api_control_bot_ticket_reply(ticket_id: str, payload: dict, request: Request):
+        _guarded(control_guard, request, True)
+        d = payload or {}
+        tid = ticket_id[:40]
+        ticket = STORE.get_ticket(tid)
+        if not ticket:
+            raise HTTPException(404, "Ticket not found")
+        text = str(d.get("reply") or "").strip()[:2000]
+        if not STORE.add_reply(tid, text, str(d.get("responder") or "control")):
+            raise HTTPException(400, "Reply text required")
+        sent = _send_ticket_reply(ticket, text, member_lookup)
+        _audit("support_bot_ticket_reply", request, ticket=tid,
+               delivered=bool(sent.get("delivered")), reason=str(sent.get("reason") or "")[:40], via="control")
+        return {"success": True, "delivered": bool(sent.get("delivered")),
+                "reason": sent.get("reason", ""), "to": sent.get("to", ""),
+                "ticket": STORE.get_ticket(tid)}
 
     return router

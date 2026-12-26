@@ -393,6 +393,47 @@ def mark_email_sent(ticket_id: str, accepted: bool, to: str = "", detail: str = 
     return False
 
 
+def add_reply(ticket_id: str, text: str, responder: str = "") -> bool:
+    """Record a staff reply on a ticket. Recording and sending are separate on purpose.
+
+    The reply is on the ticket whether or not anything can be sent, so a staff member's words are
+    never lost; whether a member was actually reachable is recorded by mark_reply_sent, and the
+    admin screen reads both. Nothing here claims delivery.
+    """
+    body = str(text or "").strip()[:2000]
+    if not body:
+        return False
+    with _LOCK:
+        st = _load()
+        for t in st["tickets"]:
+            if t["id"] == ticket_id:
+                t.setdefault("replies", []).append({
+                    "at": _iso(), "author": str(responder or "staff")[:60], "text": body,
+                })
+                if t.get("status") == "open":
+                    t["status"] = "in_progress"
+                return _save(st)
+    return False
+
+
+def mark_reply_sent(ticket_id: str, accepted: bool, to: str = "", detail: str = "") -> bool:
+    """Record what the member-side send got: provider acceptance, never delivery.
+
+    Same rule as mark_email_sent: the field says the provider took the message and to which
+    address, so a bounce is not written down as "the member was told".
+    """
+    with _LOCK:
+        st = _load()
+        for t in st["tickets"]:
+            if t["id"] == ticket_id:
+                t["reply_accepted"] = bool(accepted)
+                t["reply_to"] = str(to or "")[:120]
+                t["reply_detail"] = str(detail or "")[:120]
+                t["reply_at"] = _iso()
+                return _save(st)
+    return False
+
+
 def set_ticket_status(ticket_id: str, status: str) -> bool:
     if status not in ("open", "in_progress", "closed"):
         return False
