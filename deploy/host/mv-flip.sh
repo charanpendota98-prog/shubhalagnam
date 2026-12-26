@@ -510,6 +510,33 @@ fi
 for f in "$NF_ECO" "$NB_ECO" "$RF_ECO" "$RB_ECO"; do
   [ -f "$f" ] || { result "did_not_start" "missing $f" ""; say "ABORT missing $f"; exit 2; }
 done
+# THE ERASURE-LEDGER FLOOR. A flip is also the rollback path: pointed at a build older than
+# bfd735e6 it would start a colour that cannot replay a non-empty erasure ledger, and that colour
+# refuses at boot - after the old colour has been stopped. Asked HERE, before anything is started,
+# and before the memory gate: an absent or empty ledger is safe, a build that replays the ledger is
+# safe, and a build that cannot replay one is refused while the old colour is still serving.
+FLOOR_HELPER="$(dirname "$0")/mv-ledger-floor.sh"
+[ -f "$FLOOR_HELPER" ] || FLOOR_HELPER=/home/ubuntu/bin/mv-ledger-floor.sh
+if [ -f "$FLOOR_HELPER" ]; then
+  . "$FLOOR_HELPER"
+  if [ -n "${COLD_BACK:-}" ] && [ -d "${COLD_BACK}/backend" ]; then
+    FLOOR_STATE_DIR=${MANA_VIVAHA_STATE_DIR:-${MV_MIG_STATE_DIR:-/home/ubuntu/manavivaha-data/state}}
+    if [ -f "${COLD_BACK}/run-api.env" ]; then
+      FLOOR_FROM_ENV=$(sed -n 's/^\(export[[:space:]]*\)\{0,1\}MANA_VIVAHA_STATE_DIR=//p' "${COLD_BACK}/run-api.env" | head -1 | tr -d '"')
+      [ -n "${FLOOR_FROM_ENV:-}" ] && FLOOR_STATE_DIR="$FLOOR_FROM_ENV"
+    fi
+    if ! ledger_floor_check "${COLD_BACK}/backend" "$FLOOR_STATE_DIR" "flipping to $SHA" "$SHA"; then
+      result "did_not_flip" "ledger floor refused: this build cannot replay a non-empty erasure ledger; nothing started, old colour serving, Caddy untouched" ""
+      say "ABORT ledger floor"
+      exit 3
+    fi
+  else
+    say "ledger floor: COLD_BACK is not a release backend directory, so the floor was NOT checked"
+  fi
+else
+  say "ledger floor: helper not found at $FLOOR_HELPER, so the floor was NOT checked"
+fi
+
 [ "$(bid "$OF_PORT")" = "$PREV" ] || say "WARN old colour on $OF_PORT does not report $PREV"
 
 # Both gates run BEFORE a new colour is started, and the memory gate runs again before the old
