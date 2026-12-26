@@ -41,7 +41,7 @@ GROOM_A = "MVAS00004"
 GROOM_B = "MVAS00005"
 GROOM_C = "MVAS00006"
 
-PAGE_QUERY = "age_min=18&age_max=60&sort=new&limit=24&offset=0"
+PAGE_QUERY = "age_min=18&age_max=60&sort=new&limit=24&offset=0&matches_view=1"
 
 
 def member(tsap_id, gender, **extra):
@@ -126,7 +126,7 @@ class AudienceScope(unittest.TestCase):
 
     def test_a_stated_gender_filter_is_not_narrowed_by_the_rule(self):
         seed("Bride")
-        _response, ids, body = search("age_min=18&age_max=60&gender=Bride&limit=24&offset=0")
+        _response, ids, body = search("age_min=18&age_max=60&gender=Bride&limit=24&offset=0&matches_view=1")
         self.assertEqual(sorted(ids), [BRIDE_A, BRIDE_B])
         self.assertEqual(body["audience"], {"applied": False, "reason": ""})
 
@@ -135,6 +135,19 @@ class AudienceScope(unittest.TestCase):
         self.assertEqual(topmatch.audience_opposite({"gender": " groom "}), frozenset({"bride", "female", "woman"}))
         self.assertEqual(topmatch.audience_opposite({"gender": ""}), frozenset())
         self.assertEqual(topmatch.audience_opposite({"gender": "Other"}), frozenset())
+
+    def test_without_matches_view_the_route_is_a_directory(self):
+        """The scoping decision, pinned: /api/search serves two surfaces, and the
+        matches rules must not leak into the directory one. The second-marriage page
+        reads this route without matches_view, and a member is part of that listing."""
+        seed("Bride")
+        body = client.get("/api/search?age_min=18&age_max=60&limit=24",
+                          headers={"X-Tsap-Token": main.sign_token(VIEWER)}).json()
+        ids = [row.get("tsap_id") for row in body["results"]]
+        self.assertIn(VIEWER, ids, "the directory includes the member herself")
+        self.assertIn(BRIDE_A, ids, "the directory includes both genders")
+        self.assertEqual(body["total"], 6)
+        self.assertEqual(body["audience"], {"applied": False, "reason": ""})
 
     def test_a_signed_out_visitor_still_gets_the_teaser(self):
         seed("Bride")

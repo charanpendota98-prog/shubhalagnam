@@ -43,7 +43,7 @@ OTHERS = ["MVSSE00002", "MVSSE00003", "MVSSE00004", "MVSSE00005"]
 
 # The request /matches sends on load: no gender, no community, the default age
 # band, the default sort, the page size.
-PAGE_QUERY = "age_min=18&age_max=60&sort=new&limit=24&offset=0"
+PAGE_QUERY = "age_min=18&age_max=60&sort=new&limit=24&offset=0&matches_view=1"
 
 
 def member(tsap_id, gender, **extra):
@@ -123,7 +123,7 @@ class SearchNeverListsTheViewer(unittest.TestCase):
 
     def test_a_gender_filter_that_she_passes_does_not_bring_her_back(self):
         """gender=Bride matches her stored gender; only the exclusion removes her."""
-        _response, ids, body = search("age_min=18&age_max=60&gender=Bride&limit=24&offset=0")
+        _response, ids, body = search("age_min=18&age_max=60&gender=Bride&limit=24&offset=0&matches_view=1")
         self.assertNotIn(VIEWER, ids)
         self.assertEqual(body["total"], 0)
 
@@ -139,7 +139,7 @@ class SearchNeverListsTheViewer(unittest.TestCase):
     def test_the_score_order_path_also_excludes_her(self):
         os.environ["MANA_VIVAHA_MATCH_SCORE_ENABLED"] = "1"
         try:
-            _response, ids, body = search("age_min=18&age_max=60&sort=score&limit=24&offset=0")
+            _response, ids, body = search("age_min=18&age_max=60&sort=score&limit=24&offset=0&matches_view=1")
         finally:
             os.environ.pop("MANA_VIVAHA_MATCH_SCORE_ENABLED", None)
         self.assertEqual(body.get("ranking_basis"), "compatibility_score_v1")

@@ -14299,6 +14299,7 @@ def advanced_search(
     star: Optional[str] = None, rasi: Optional[str] = None, min_completeness: int = 0, exclude_viewed: bool = False,
     exclude_interested: bool = False, with_facets: bool = False,
     family_type: Optional[str] = None, diet: Optional[str] = None, skip_same_gothram: bool = False,
+    matches_view: bool = False,
     request: Request = None,
 ):
     """
@@ -14348,15 +14349,22 @@ def advanced_search(
     items = [u for u in DB_USERS if _is_approved_profile(u)]
     if viewer_id:
         items = [u for u in items if not safety.is_blocked(viewer_id, u.get("tsap_id", ""), DB_BLOCKS)]
-        # A member is never one of her own matches. Every other list route drops the
-        # caller before it builds a pool (topmatch.audience_profiles, /api/matches,
-        # partner-preferred, top-matches); this one did not, so the page whose whole
-        # job is to show her other people showed her own profile and counted it in
-        # "N profiles found". One exclusion here covers every way this route returns
-        # a pool - the signed-in page, the profession rerank and the score order all
-        # read this same list - and it makes total_matched the number of OTHER
-        # members, because the total is this list's length, not a count of rows.
-        items = [u for u in items if str(u.get("tsap_id") or "").strip().upper() != viewer_id]
+        # THE MATCHES RULES APPLY TO THE MATCHES VIEW, NOT TO THE DIRECTORY.
+        #
+        # This route is two surfaces. /matches asks for one member's matches: her own
+        # card is not a match, and the audience is the opposite gender. The directory
+        # surfaces ask for a listing - the second-marriage page reads
+        # /api/search?second_marriage=true - and there a member is part of the list and
+        # both genders belong in it. That is what the suites which predate this change
+        # assert: a bride searching as herself finds brides, herself included. Applying
+        # either rule to every caller narrowed those pages silently, and no test covered
+        # it because the tests only ever asserted the directory meaning.
+        #
+        # So the caller says which one it is. matches_view=1 is the matches page. Without
+        # it the route behaves exactly as it did before this change - which also keeps
+        # every one of those suites green rather than teaching them the new behaviour.
+        if matches_view:
+            items = [u for u in items if str(u.get("tsap_id") or "").strip().upper() != viewer_id]
     else:
         items = [u for u in items if not u.get("is_banned")]
 
@@ -14376,7 +14384,7 @@ def advanced_search(
     #   * there is no opposite-gender profile to show yet (a thin member base).
     # The label is in the response, so the page can say which list it is showing.
     audience_scope: Dict[str, str] = {"applied": False, "reason": ""}
-    if viewer_id and not gender:
+    if viewer_id and matches_view and not gender:
         _audience_viewer = _find_user(viewer_id) or {}
         if not topmatch.audience_opposite(_audience_viewer):
             audience_scope = {"applied": False, "reason": "gender_unknown"}
