@@ -407,6 +407,26 @@ def _score_match_v2_raw(user: Dict[str, Any], match: Dict[str, Any], include_mut
     })
 
 
+_GENDER_MEN = frozenset({"groom", "male", "man"})
+_GENDER_WOMEN = frozenset({"bride", "female", "woman"})
+
+
+def audience_opposite(user: Dict[str, Any]) -> frozenset:
+    """The gender values this member may be shown; empty when their own is not recognised.
+
+    The gender half of the audience rule, defined once. A caller that has to tell
+    "no opposite-gender profile exists" apart from "this member's stored gender is not
+    a value the rule recognises" asks here instead of repeating the sets, so the two
+    answers cannot drift from the rule that uses them.
+    """
+    gender = _key((user or {}).get("gender"))
+    if gender in _GENDER_MEN:
+        return _GENDER_WOMEN
+    if gender in _GENDER_WOMEN:
+        return _GENDER_MEN
+    return frozenset()
+
+
 def audience_profiles(user: Dict[str, Any], profiles: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """The profiles this member may be shown at all, in the order given.
 
@@ -417,12 +437,8 @@ def audience_profiles(user: Dict[str, Any], profiles: Iterable[Dict[str, Any]]) 
     before this.
     """
     user = user if isinstance(user, dict) else {}
-    gender = _key(user.get("gender"))
-    if gender in {"groom", "male", "man"}:
-        opposite = {"bride", "female", "woman"}
-    elif gender in {"bride", "female", "woman"}:
-        opposite = {"groom", "male", "man"}
-    else:
+    opposite = audience_opposite(user)
+    if not opposite:
         return []
     out: List[Dict[str, Any]] = []
     for profile in profiles or []:

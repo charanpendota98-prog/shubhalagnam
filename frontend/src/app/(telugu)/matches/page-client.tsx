@@ -61,7 +61,7 @@ import { apiDisplayMessage, apiFetch, apiGet, apiPost, authHeaders, readApiJson 
 import { firstName } from "@/lib/names";
 import TopPicks from "@/components/TopPicks";
 import FitMatchesPanel from "@/components/FitMatchesPanel";
-import { fitPanelEnabled } from "@/lib/match-fit-copy.mjs";
+import { FIT_COPY, fitCardLine, fitPanelEnabled, listSubtitle } from "@/lib/match-fit-copy.mjs";
 import { Duo, duo } from "@/lib/duo";
 import { useLang } from "@/lib/lang";
 import SceneStage from "@/components/SceneStage";
@@ -127,6 +127,10 @@ function salaryAmountLabel(amount: number, te: boolean): string {
 
 const SORTS = [
   { v: "new", l: "Recently added", lTe: "ఇటీవల జోడించినవి" },
+  // The compatibility order the search can already produce. It was reachable only by
+  // calling the API by hand, so a member who set preferences never saw them at work.
+  // Newest stays first and stays the default: nobody's list reorders without asking.
+  { v: "score", l: FIT_COPY.en.sortBestFit, lTe: FIT_COPY.te.sortBestFit },
   { v: "age", l: "Age (low to high)", lTe: "వయస్సు (తక్కువ నుండి)" },
   { v: "boosted", l: "Promoted", lTe: "ప్రమోట్ చేసినవి" },
 ];
@@ -173,8 +177,21 @@ export default function MatchesPage() {
   const [filters, setFilters] = useState<Row>(DEFAULT_FILTERS);
   const [ageAdjusted, setAgeAdjusted] = useState(false);
   const [personalFilterNote, setPersonalFilterNote] = useState("");
+  // Saved choices exist but this order does not use them: say so rather than let the
+  // page look curated. Set from the response, never inferred from a flag in the page.
+  const [prefsNotUsed, setPrefsNotUsed] = useState(false);
+  // Which of the three community states the server says this member is in. "No bar"
+  // and "never answered" both arrive as an empty filter, so the page cannot infer it.
+  const [communityState, setCommunityState] = useState("");
   const [heightAdjusted, setHeightAdjusted] = useState(false);
   const [sort, setSort] = useState<string>("new");
+  // True when the member asked for an order this deployment cannot produce. The
+  // response says so; without this the page would render newest-first and the
+  // control would keep claiming the order it never got.
+  const [orderUnavailable, setOrderUnavailable] = useState(false);
+  // Which audience this list is. A wider list is labelled rather than passed off as
+  // the opposite-gender list that found nobody. Telugu strings are DRAFTS: NEEDS_TELUGU_REVIEW.
+  const [audienceReason, setAudienceReason] = useState<string>("");
   const [rows, setRows] = useState<Row[]>([]);
   const [signinRequired, setSigninRequired] = useState(false);
   // The signed-out envelope carries real public teaser rows. They were parsed and
@@ -357,11 +374,12 @@ export default function MatchesPage() {
           children: "",
         }));
         setPrefApplied(true);
+        setCommunityState(String(data.community_state || ""));
       } else {
-        setSaveNotice({ tone: "error", text: te ? "సేవ్ చేసిన ప్రిఫరెన్సెస్ లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Saved preferences could not be loaded. Please retry." });
+        setSaveNotice({ tone: "error", text: te ? "సేవ్ చేసిన ప్రాధాన్యతలు లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Saved preferences could not be loaded. Please retry." });
       }
     } catch {
-      setSaveNotice({ tone: "error", text: te ? "సేవ్ చేసిన ప్రిఫరెన్సెస్ లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Saved preferences could not be loaded. Please retry." });
+      setSaveNotice({ tone: "error", text: te ? "సేవ్ చేసిన ప్రాధాన్యతలు లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Saved preferences could not be loaded. Please retry." });
     } finally {
       setPrefLoading(false);
     }
@@ -764,6 +782,10 @@ export default function MatchesPage() {
         }
       });
       q.set("sort", sort);
+      // This is the matches view: her own card is not a match and the audience is the
+      // opposite gender. The directory surfaces read the same route without this, so
+      // they keep listing both genders and keep including the member herself.
+      q.set("matches_view", "1");
       q.set("limit", String(MATCH_PAGE_SIZE));
       q.set("offset", String(offset));
 
@@ -789,6 +811,9 @@ export default function MatchesPage() {
       const data = readMatchPage(raw, offset, MATCH_PAGE_SIZE);
       if (curId === reqId.current) {
         if (!append) setPersonalFilterNote(data.personalFilterNote);
+        if (!append) setPrefsNotUsed(data.preferencesSaved && !data.preferencesUsedInRanking);
+        setOrderUnavailable(sort === "score" && data.scoreSortIgnored === true);
+        if (!append) setAudienceReason(data.audienceReason);
         setRows((previous) => append ? mergeMatchPages(previous, data.rows) : data.rows);
         setTotal(data.total);
         setNextOffset(data.nextOffset);
@@ -802,6 +827,8 @@ export default function MatchesPage() {
           setRows([]);
           setTotal(0);
           setNextOffset(0);
+          setOrderUnavailable(false);
+          setAudienceReason("");
           setRequestError(true);
         }
       }
@@ -1251,6 +1278,18 @@ export default function MatchesPage() {
 
           {/* Optional profile details: factual only, never a compatibility percentage */}
           <div className="border-t border-slate-100 pt-2 text-xs">
+            {/* The member's own confirmed choices, counted against this profile. It
+                changes no order and hides nobody: a profile that misses a choice, or
+                states nothing for one, still sits here and says so. The count comes
+                from the same reader the "By your preferences" list sorts by, and the
+                copy says "not listed" for a blank field - never "does not match",
+                because a value that was never stated is unknown, not a refusal. */}
+            {fitCardLine(row.fit, lang) ? (
+              <p className="mb-1 text-[11px] font-bold text-emerald-800">
+                <Target aria-hidden="true" className="mr-1 inline h-3 w-3" />
+                {fitCardLine(row.fit, lang)}
+              </p>
+            ) : null}
             <div className="flex flex-wrap items-center gap-1.5">
               {star && <span className="rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900"><Star aria-hidden="true" className="mr-1 inline h-3 w-3" />{star}</span>}
               {rasi && <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10.5px] font-semibold text-slate-700">{rasi}</span>}
@@ -1771,10 +1810,49 @@ export default function MatchesPage() {
                         ? (te ? `${total} ప్రొఫైల్స్‌లో ${rows.length} చూపిస్తున్నాం` : `Showing ${rows.length} of ${total} matching profiles`)
                         : (te ? `${total} సరిపోలే ప్రొఫైల్స్ లభించాయి` : `${total} matching profiles found`)}
                 </h2>
+                {audienceReason === "gender_unknown" && (
+                  <p role="status" className="mt-1 text-xs text-slate-600">
+                    {te ? "మీ ప్రొఫైల్‌లో లింగం సరిగా నమోదు కాలేదు, కాబట్టి ఈ జాబితా వ్యతిరేక లింగానికి పరిమితం కాదు."
+                      : "We could not use a gender on your profile, so this list is not limited to the opposite gender."}
+                  </p>
+                )}
+                {audienceReason === "no_opposite_gender_profiles" && (
+                  <p role="status" className="mt-1 text-xs text-slate-600">
+                    {te ? "చూపించడానికి వ్యతిరేక లింగ ప్రొఫైల్స్ ఇంకా లేవు, కాబట్టి ఈ జాబితాలో మీరు చూడగలిగే ప్రొఫైల్స్ అన్నీ ఉన్నాయి."
+                      : "There are no opposite-gender profiles to show yet, so this list includes every profile you may see."}
+                  </p>
+                )}
+                {orderUnavailable && (
+                  <p role="status" className="mt-1 text-xs font-bold text-amber-900">
+                    {te ? FIT_COPY.te.unavailable : FIT_COPY.en.unavailable}
+                  </p>
+                )}
+                {communityState === "no_bar" && (
+                  <p role="status" className="mt-1 text-xs text-slate-600">
+                    {te ? FIT_COPY.te.communityNoBar : FIT_COPY.en.communityNoBar}
+                  </p>
+                )}
+                {communityState === "not_answered" && (
+                  <p role="status" className="mt-1 text-xs text-slate-600">
+                    {te ? FIT_COPY.te.communityNotAnswered : FIT_COPY.en.communityNotAnswered}
+                  </p>
+                )}
+                {prefsNotUsed && !prefApplied && (
+                  <p role="status" className="mt-1 text-xs text-slate-600">
+                    {te ? FIT_COPY.te.preferencesNotUsed : FIT_COPY.en.preferencesNotUsed}
+                  </p>
+                )}
                 <p className="text-xs text-slate-500">
                   {filters.verified_only
                     ? (te ? "ఫోన్ OTP, ఫోటో రివ్యూ లేదా గవర్నమెంట్ ID రివ్యూలో మినిమమ్ ఒకటి నమోదు అయింది" : "At least one phone OTP, photo review or government-ID review is recorded")
-                    : (te ? "మీ ప్రాధాన్యతలకు సరిపోయే ప్రొఫైల్స్" : "Profiles matching your preferences")}
+                    : listSubtitle({
+                        applied: prefApplied,
+                        lang: te ? "te" : "en",
+                        sortLabel: (() => {
+                          const current = SORTS.find((option) => option.v === sort);
+                          return te ? (current?.lTe ?? "") : (current?.l ?? "");
+                        })(),
+                      })}
                 </p>
               </div>
 
@@ -2065,7 +2143,7 @@ export default function MatchesPage() {
               }`}
             >
               <span><Target aria-hidden="true" className="h-6 w-6" /></span>
-              <span>{prefLoading ? (te ? "లోడ్ అవుతోంది…" : "Loading…") : prefApplied ? (te ? "✓ నా ప్రిఫరెన్సెస్ అప్లై అయ్యాయి" : "✓ Preferences applied") : <><Target aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "నా సేవ్ చేసిన ప్రిఫరెన్సెస్" : "Apply saved preferences"}</>}</span>
+              <span>{prefLoading ? (te ? "లోడ్ అవుతోంది…" : "Loading…") : prefApplied ? (te ? "✓ నా ప్రాధాన్యతలు అప్లై అయ్యాయి" : "✓ Preferences applied") : <><Target aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "నా సేవ్ చేసిన ప్రాధాన్యతలు" : "Apply saved preferences"}</>}</span>
             </button>
 
             <button type="button"

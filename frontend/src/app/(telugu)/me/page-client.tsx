@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import ProfileReviewPanel from "@/components/ProfileReviewPanel";
 import { memberVisibility } from "@/lib/member-visibility";
 import { recoveryPromptDismissUntil, recoveryPromptKey, shouldShowRecoveryPrompt } from "@/lib/recovery-email.mjs";
+import { FIT_COPY, fitKeyLabel } from "@/lib/match-fit-copy.mjs";
 import TrustBadge from "@/components/TrustBadge";
 import PhotoFlow from "@/components/PhotoFlow";
 import dynamic from "next/dynamic";
@@ -1074,6 +1075,10 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
   const [districtSearch, setDistrictSearch] = useState("");
   const [matchingCount, setMatchingCount] = useState<number>(0);
   const [previewMatches, setPreviewMatches] = useState<any[]>([]);
+  // Which of the member's own saved choices exclude nobody. From the server, never
+  // guessed here: a choice that removes nobody looks, from the member's side, exactly
+  // like a choice the site ignored.
+  const [choiceEffects, setChoiceEffects] = useState<any[]>([]);
   const [myProfile, setMyProfile] = useState<Row | null>(null);
 
   const loadPreferences = useCallback(async () => {
@@ -1103,6 +1108,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
       setNotes(p.notes || "");
       setMatchingCount(data.matching_count || 0);
       setPreviewMatches(data.preview_matches || []);
+      setChoiceEffects(data.choice_effects || []);
     }
     const profRes = await apiGet<Row>(`/api/profile/${encodeURIComponent(myId)}`);
     if (profRes.ok && profRes.data?.profile) {
@@ -1240,6 +1246,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
         setMsg({ ok: true, text: apiDisplayMessage(data, te, te ? "మీ ప్రాధాన్యతలు సేవ్ చేశాం." : "Your preferences have been saved.") });
         setMatchingCount(data.matching_count || 0);
         setPreviewMatches(data.preview_matches || []);
+        setChoiceEffects(data.choice_effects || []);
       } else if (status === 0) {
         setMsg({ ok: false, text: te ? "ప్రిఫరెన్సెస్ సేవ్ అయ్యాయో కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ ట్రై చేసే ముందు రీలోడ్ చేయండి." : "Could not confirm preferences were saved. Reload before retrying." });
       } else {
@@ -1410,6 +1417,25 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
 
           </div>
         </div>
+
+        {/* A choice that excludes nobody, named rather than left silent. It says only
+            that, and it never suggests the member chose badly: a wide choice is a
+            legitimate choice. The Telugu sentence is APPROVED FOR SHIPPING by the main
+            agent and is in front of the copy pass for a yes or a replacement, so it may
+            be replaced later without touching anything else. Choice names come from the
+            site's own vocabulary (fitKeyLabel), so no new word is coined here. */}
+        {choiceEffects.some((effect) => effect?.inactive === true) ? (
+          <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-950">
+            {te ? "ఈ ఎంపికలు ఇప్పుడు ఎవరినీ తొలగించడం లేదు: " : "These choices do not exclude anyone yet: "}
+            {choiceEffects.filter((effect) => effect?.inactive === true)
+              .map((effect) => fitKeyLabel(effect.key, te ? "te" : "en")).join(", ")}
+          </p>
+        ) : null}
+        {/* A member with one or two choices sees no count anywhere, so the panel says
+            why instead of looking broken. Same copy the Best fit panel uses. */}
+        {choiceEffects.length > 0 && choiceEffects.length < 3 ? (
+          <p className="text-[11px] text-slate-600">{te ? FIT_COPY.te.needThree : FIT_COPY.en.needThree}</p>
+        ) : null}
 
         {/* 1. Age & Height Compatibility */}
         <div className="space-y-3">

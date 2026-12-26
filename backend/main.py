@@ -7040,7 +7040,10 @@ def _generate_default_preferences(user: dict) -> dict:
         "height_max": h_max,
         "castes": castes,
         "sub_castes": subcastes,
-        "caste_no_bar": False if castes else True,
+        # A DEFAULT MUST NOT ANSWER A QUESTION. This used to write True whenever the
+        # member had no caste on her profile, which declared "no bar" for someone who
+        # was never asked - and made her indistinguishable from a member who chose it.
+        "caste_no_bar": False,
         "educations": edus,
         "jobs": jobs,
         "min_salary": min_sal,
@@ -7274,6 +7277,71 @@ def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict
     return True, checks
 
 
+# A choice that removes nobody is indistinguishable, from the member's side, from a
+# choice the site ignored. This measures the first so the panel can say it.
+PREFERENCE_EFFECT_POOL_CAP = 2000
+
+
+def _preference_choice_effects(user: dict, prefs: dict) -> List[Dict[str, Any]]:
+    """How many profiles each CONFIRMED choice of this member's removes.
+
+    Measured over the pool the matches page would draw from: approved, not the member,
+    and the opposite gender where that rule can be applied at all (the same fallback
+    the search uses, so a member whose stored gender the rule cannot read is measured
+    against the wider pool rather than against nobody).
+
+    ``excludes`` is how many of those profiles this one choice alone would remove -
+    a value that differs, or, for a must-have, a profile that leaves the field blank.
+    ``inactive`` is True when that number is zero: the choice is saved and honest and
+    it excludes nobody yet. Nothing here changes what any route returns; it is a
+    description of the member's own choices.
+
+    Above the pool cap the answer would cost more than the page is worth, so it is
+    withheld rather than guessed at - an empty list means "not measured", never "no
+    choice excludes anybody".
+    """
+    import match_fit as _MATCH_FIT
+    prefs = prefs if isinstance(prefs, dict) else {}
+    confirmed = prefs.get("confirmed") if isinstance(prefs.get("confirmed"), list) else []
+    if not confirmed:
+        return []
+    must = prefs.get("must_have") if isinstance(prefs.get("must_have"), list) else []
+    viewer_id = str(user.get("tsap_id") or "").strip().upper()
+    pool = [u for u in DB_USERS if _is_approved_profile(u)
+            and str(u.get("tsap_id") or "").strip().upper() != viewer_id]
+    narrowed = topmatch.audience_profiles(user, pool)
+    if narrowed:
+        pool = narrowed
+    if len(pool) > PREFERENCE_EFFECT_POOL_CAP:
+        return []
+    excludes: Dict[str, int] = {}
+    for candidate in pool:
+        try:
+            fit = _MATCH_FIT.evaluate_fit(prefs, candidate, viewer_religion=user.get("religion"),
+                                          viewer=user, confirmed=confirmed, must_have=must,
+                                          report_gates=True)
+        except Exception:
+            continue
+        for check in fit.get("checks") or []:
+            if check.get("status") == "differs":
+                key = str(check.get("key") or "")
+                if key:
+                    excludes[key] = excludes.get(key, 0) + 1
+            elif check.get("status") == "unknown" and check.get("key") in must:
+                # A must-have the profile leaves blank hides it just as a difference does.
+                key = str(check.get("key") or "")
+                excludes[key] = excludes.get(key, 0) + 1
+    effects = []
+    for key in confirmed:
+        if not isinstance(key, str) or not key:
+            continue
+        if not _MATCH_FIT.has_choice(key, prefs):
+            continue          # a confirmed key with no usable value is not a choice
+        count = excludes.get(key, 0)
+        effects.append({"key": key, "excludes": count, "inactive": count == 0})
+    return effects
+
+
 @app.get("/api/profile/preferences")
 def get_partner_preferences(tsap_id: str, request: Request):
     """Fetches user's saved partner preferences, default smart suggestions, and live match count."""
@@ -7312,7 +7380,18 @@ def get_partner_preferences(tsap_id: str, request: Request):
         "tsap_id": clean_id,
         "preferences": prefs,
         "matching_count": len(matching_candidates),
+        # THREE STATES, TOLD RATHER THAN LEFT TO BE INFERRED. "No bar" and "never
+        # answered" both produce an empty community filter, so the page cannot tell them
+        # apart from the list - it has to be told. Derived from the two fields that
+        # already exist, so nothing stored changes and nothing needs backfilling.
+        "community_state": (
+            "filtered" if prefs.get("castes") else
+            ("no_bar" if prefs.get("caste_no_bar") else "not_answered")
+        ),
         "preview_matches": preview_matches,
+        # Which of the member's own choices exclude nobody. Named rather than scored:
+        # no percentage, no advice, and no statement about the pool being wrong.
+        "choice_effects": _preference_choice_effects(user, prefs),
         "ranking_basis": "creation_time_after_explicit_hard_filters",
         "compatibility_score_calculated": False,
     }
@@ -7421,7 +7500,12 @@ def save_partner_preferences(payload: dict, request: Request):
             raise HTTPException(400, f"{field} must be a list.")
         return [str(x).strip()[:60] for x in raw[:10] if str(x).strip()]
 
-    confirmed_choices = _choice_list("confirmed", _MF.NICE_KEYS)
+    # The choices a member may assert include the gates (age, community, marital
+    # status). They were excluded when "confirmed" meant "points in the panel count",
+    # but the card and the order both answer the member's own choices now, and a
+    # member who sets an age band has made a choice like any other. Nothing about
+    # eligibility changes: a gate still gates.
+    confirmed_choices = _choice_list("confirmed", _MF.ALL_KEYS)
     must_have_choices = _choice_list("must_have", _MF.MUST_HAVE_ALLOWED)
     # A must-have that no candidate can satisfy would hide every match, and the
     # member would only find out after saving and reloading. Refuse the save and
@@ -7513,6 +7597,50 @@ def save_partner_preferences(payload: dict, request: Request):
             prefs["dropped_community_choices"] = _foreign[:10]
 
     missing = object()
+    # PRESSING SAVE IS A CONFIRMATION.
+    #
+    # `confirmed` used to be written only when the payload carried it, and the one
+    # editor a member can reach never sent it. So a member saved choices, the page
+    # showed a match count built from a gate evaluator that does not read `confirmed`,
+    # and the ranking - which counts only confirmed choices - used none of them. The
+    # act that would confirm was not offered anywhere they could reach.
+    #
+    # A key this request actually set, and that ended up with a usable value, is the
+    # member's choice: they typed it and pressed Save. The server-generated defaults
+    # stay unconfirmed, because the server wrote those and not the member. A key whose
+    # value this save cleared is dropped, so a removed choice stops being counted. An
+    # explicit `confirmed` in the payload still wins outright, so the confirm panel
+    # keeps its own meaning.
+    if "confirmed" not in payload:
+        def _payload_sets(key: str) -> bool:
+            """Whether THIS request carried the fields that hold this choice.
+
+            A range choice (age, height) is carried as <key>_min / <key>_max, so a
+            plain `key in payload` test would never see it and the age band - the one
+            choice every member sees on the form - would never be confirmed.
+            """
+            field = _MF.BY_KEY.get(key)
+            if field is None:
+                return False
+            if field.kind == "range":
+                return (key + "_min") in payload or (key + "_max") in payload
+            return key in payload
+
+        # What survives from before is what the route has ALREADY decided survives:
+        # prefs["confirmed"] at this point is the stored list after the religion and
+        # community filters have dropped the keys this member may no longer hold. Read
+        # _prev_prefs instead and the drop is silently undone - a member who changed
+        # religion gets her Hindu-only confirmations written back on the next save.
+        _surviving = [k for k in (prefs.get("confirmed") or []) if k in _MF.ALL_KEYS]
+        _touched = {k for k in _MF.ALL_KEYS if _payload_sets(k)}
+        _set_now = [k for k in _touched if _MF.has_choice(k, prefs)]
+        # A key this request says nothing about keeps the confirmation it had: absent
+        # means the member did not address it, not that she withdrew it. A key this
+        # request touched but whose value came back empty is dropped, so a cleared
+        # choice stops being counted.
+        _kept = [k for k in _surviving if k not in _touched]
+        prefs["confirmed"] = [k for k in _MF.ALL_KEYS if k in _set_now or k in _kept]
+
     previous = {key: user.get(key, missing) for key in ("partner_preferences", "exp_filters")}
     user["partner_preferences"] = prefs
     user["exp_filters"] = {
@@ -7570,6 +7698,7 @@ def save_partner_preferences(payload: dict, request: Request):
         "preferences": prefs,
         "matching_count": len(matching_candidates),
         "preview_matches": [row for _, row in matching_candidates[:6]],
+        "choice_effects": _preference_choice_effects(user, prefs),
         "ranking_basis": "creation_time_after_explicit_hard_filters",
         "compatibility_score_calculated": False,
     }
@@ -14191,6 +14320,7 @@ def advanced_search(
     star: Optional[str] = None, rasi: Optional[str] = None, min_completeness: int = 0, exclude_viewed: bool = False,
     exclude_interested: bool = False, with_facets: bool = False,
     family_type: Optional[str] = None, diet: Optional[str] = None, skip_same_gothram: bool = False,
+    matches_view: bool = False,
     request: Request = None,
 ):
     """
@@ -14240,8 +14370,52 @@ def advanced_search(
     items = [u for u in DB_USERS if _is_approved_profile(u)]
     if viewer_id:
         items = [u for u in items if not safety.is_blocked(viewer_id, u.get("tsap_id", ""), DB_BLOCKS)]
+        # THE MATCHES RULES APPLY TO THE MATCHES VIEW, NOT TO THE DIRECTORY.
+        #
+        # This route is two surfaces. /matches asks for one member's matches: her own
+        # card is not a match, and the audience is the opposite gender. The directory
+        # surfaces ask for a listing - the second-marriage page reads
+        # /api/search?second_marriage=true - and there a member is part of the list and
+        # both genders belong in it. That is what the suites which predate this change
+        # assert: a bride searching as herself finds brides, herself included. Applying
+        # either rule to every caller narrowed those pages silently, and no test covered
+        # it because the tests only ever asserted the directory meaning.
+        #
+        # So the caller says which one it is. matches_view=1 is the matches page. Without
+        # it the route behaves exactly as it did before this change - which also keeps
+        # every one of those suites green rather than teaching them the new behaviour.
+        if matches_view:
+            items = [u for u in items if str(u.get("tsap_id") or "").strip().upper() != viewer_id]
     else:
         items = [u for u in items if not u.get("is_banned")]
+
+    # The audience rule: a member's matches are the opposite gender. Every other list
+    # route applies it through topmatch.audience_profiles, which is the one place the
+    # rule lives; this route did not, so a bride's matches included brides.
+    #
+    # It runs only when the caller states no gender. A gender filter is a deliberate
+    # search - a bride looking for brides on purpose - and narrowing it here would
+    # answer that search with nothing.
+    #
+    # Two cases serve the wider list under a label instead of an empty page, because an
+    # empty matches page reads as a verdict on the member:
+    #   * the stored gender is not a value the rule recognises (registration has
+    #     recorded the wrong gender for real members, so this is a live population,
+    #     and for them a gender-keyed rule would return nobody however large the pool);
+    #   * there is no opposite-gender profile to show yet (a thin member base).
+    # The label is in the response, so the page can say which list it is showing.
+    audience_scope: Dict[str, str] = {"applied": False, "reason": ""}
+    if viewer_id and matches_view and not gender:
+        _audience_viewer = _find_user(viewer_id) or {}
+        if not topmatch.audience_opposite(_audience_viewer):
+            audience_scope = {"applied": False, "reason": "gender_unknown"}
+        else:
+            _audience_items = topmatch.audience_profiles(_audience_viewer, items)
+            if _audience_items:
+                items = _audience_items
+                audience_scope = {"applied": True, "reason": ""}
+            else:
+                audience_scope = {"applied": False, "reason": "no_opposite_gender_profiles"}
     if gender:
         _g = {"male": "groom", "female": "bride"}.get(gender.lower(), gender.lower())  # WAVE 29: male/female alias
         items = [u for u in items if str(u.get("gender", "")).lower() == _g]
@@ -14487,6 +14661,47 @@ def advanced_search(
     rerank_profession = bool(profession_first and viewer and not score_by_id)
     target_slice = items if rerank_profession else items[offset:offset + limit]
 
+    # WHAT THIS MEMBER'S OWN SAVED CHOICES SAY ABOUT EACH ROW ON THIS PAGE.
+    #
+    # The reader is match_fit.evaluate_fit - the same one the "By your preferences"
+    # list ranks by - so the number on a card is the number that list sorted by.
+    # The gate evaluator (_evaluate_partner_preferences_match) answers a DIFFERENT
+    # question: may this profile be shown at all. It is not merged into this and
+    # must not be: one decides eligibility, the other counts the member's choices.
+    #
+    # Nothing is hidden by this and no order changes. A profile that misses one of
+    # the member's choices, or states nothing for it, keeps its place and says so.
+    # A blank field is "not listed" - never "does not match", because a value that
+    # was never stated is unknown, not a refusal. That is the same rule that keeps
+    # a preference from emptying the list.
+    #
+    # Computed for the page slice only, so the cost is linear in `limit` (at most
+    # 100 rows) rather than in the pool, and only for a member who has confirmed
+    # choices: a member with none gets no summary at all rather than "0 of 0".
+    # Whether this member has saved choices at all. Paired in the response with
+    # whether the order she is looking at used them, because "saved and not used"
+    # is the state the page must state rather than paper over.
+    preferences_saved = False
+    fit_by_id: Dict[str, dict] = {}
+    if viewer is not None:
+        _fit_prefs = viewer.get("partner_preferences") if isinstance(viewer.get("partner_preferences"), dict) else {}
+        _fit_confirmed = _fit_prefs.get("confirmed") if isinstance(_fit_prefs.get("confirmed"), list) else []
+        if _fit_confirmed:
+            preferences_saved = True
+            import match_fit as _MATCH_FIT
+            _fit_must = _fit_prefs.get("must_have") if isinstance(_fit_prefs.get("must_have"), list) else []
+            for _fit_candidate in target_slice:
+                try:
+                    _fit_result = _MATCH_FIT.evaluate_fit(
+                        _fit_prefs, _fit_candidate, viewer_religion=viewer.get("religion"),
+                        viewer=viewer, confirmed=_fit_confirmed, must_have=_fit_must,
+                        report_gates=True)
+                except Exception:
+                    continue
+                if not _fit_result.get("checks"):
+                    continue
+                fit_by_id[str(_fit_candidate.get("tsap_id") or "").upper()] = _fit_result
+
     def _serialize_search_row(u: dict) -> dict:
         row = safe_user(u)
         row["phone_verified"] = bool(u.get("phone_verified"))
@@ -14522,6 +14737,15 @@ def advanced_search(
         pair_score = score_by_id.get(str(u.get("tsap_id") or "").upper()) if score_by_id else None
         if pair_score is not None:
             row["match_score"] = _MS.public_block(pair_score)
+        # The member's own choices, counted against this profile. Same key and
+        # shape as the "By your preferences" list's rows, so one renderer reads
+        # both and the two cannot show different numbers for the same pair.
+        _fit = fit_by_id.get(str(u.get("tsap_id") or "").upper())
+        if _fit is not None:
+            row["fit"] = {"matched": _fit.get("matched", 0), "checked": _fit.get("checked", 0),
+                          "unknown": _fit.get("unknown", 0), "differs": _fit.get("differs", 0),
+                          "show_count": bool(_fit.get("show_count")), "percent": _fit.get("pct"),
+                          "checks": _fit.get("checks") or []}
         return row
 
     serialized = [_serialize_search_row(u) for u in target_slice]
@@ -14560,9 +14784,17 @@ def advanced_search(
         # a toggle and an order cannot disagree.
         "ranking_basis": ("compatibility_score_v1" if score_by_id else
                           ("creation_time_descending" if sort == "new" else sort)),
+        # Which audience this list is: the opposite gender, or the wider list with the
+        # reason it had to be wider. The page labels it; nothing here is inferred.
+        "audience": audience_scope,
         "compatibility_score_calculated": bool(score_by_id),
         "compatibility_score_version": "score-v1" if score_by_id else None,
         "score_sort_ignored": score_sort_ignored,
+        # Saved choices exist, and whether the order in front of her used them. The
+        # score order is the only thing on this route that reads them for ranking,
+        # so "requested and honoured" is the honest test, not "the flag is on".
+        "preferences_saved": preferences_saved,
+        "preferences_used_in_ranking": bool(sort == "score" and not score_sort_ignored),
         "results": results_page,
         "facets": facets_payload,
         "message_telugu": f"🔎 {total_matched} profiles dorikayi (filters: caste={caste or 'Any'}, district={district or 'Any'}, age={age_min}-{age_max})",

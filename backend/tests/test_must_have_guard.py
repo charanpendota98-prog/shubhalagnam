@@ -88,6 +88,7 @@ def test_the_save_route_answers_409_with_the_field_named(site):
         "_MF": __import__("match_fit"),
         "_match_fit_enabled": lambda: False,
     }
+    scope['_preference_choice_effects'] = lambda user, prefs: []
     exec(compile(ast.Module(body=[node], type_ignores=[]), str(M.__file__), "exec"), scope)
     endpoint = scope["save_partner_preferences"]
     with pytest.raises(HTTPException) as caught:
