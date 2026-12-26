@@ -4244,31 +4244,78 @@ DB_BLOCKS = safety.DB_BLOCKS        # block list (search/interest lo respect avu
 DB_PAYMENTS = []
 
 
-def _persist_core_state():
-    """Persist user, payment, referral, and consent state after money mutations."""
+def _persist_core_state_result() -> Dict[str, Any]:
+    """Save the core snapshot, then say WHICH DERIVED STORES FOLLOWED IT.
+
+    The save is one thing and the four stores derived from it are another, and this function is the
+    only place that knows whether they agreed. It used to wrap all five sync calls in one bare
+    ``except: pass`` and return the save's result, so every caller read True and believed the
+    derived stores matched. An erasure measured what that costs: with the projection rebuild
+    raising, the member left the row and stayed in the projection that search reads.
+
+    Returns ``{"saved": bool, "lagging": [names], "errors": {name: message}}``.
+
+    ``saved`` is the snapshot's own result and nothing else. A lagging store does NOT make the save
+    fail: this runs on the path every mutation takes, and a transient mirror error must not turn a
+    profile edit into a failed write. The caller decides what a lagging store means for it - an
+    erasure treats one as work still outstanding, everything else records it and carries on.
+    """
+    result: Dict[str, Any] = {"saved": False, "lagging": [], "errors": {}}
+
+    def lag(name: str, exc: BaseException) -> None:
+        result["lagging"].append(name)
+        result["errors"][name] = str(exc)[:200]
+        print("[DB] derived store did not follow the save:", name, result["errors"][name])
+
     try:
         saved = DBSTORE.save(DBSTORE.snapshot(DB_USERS, DB_INTERESTS, DB_PAYMENTS, DB_OTPS,
                                               VERIFIED_PHONES, DB_VIEWS, DB_SAVES, DB_DIGEST, DB_REPORTS, DB_BLOCKS), force=True)
-        if saved:
-            try:
-                IDENTITY_REPO.sync_from_users(DB_USERS, token_version_fn=token_version)
-                ESQL.sync_interests_and_blocks(
-                    DB_INTERESTS, DB_BLOCKS,
-                    erased_ids={str(u.get("tsap_id") or "").strip().upper()
-                                for u in DB_USERS
-                                if isinstance(u, dict)
-                                and str(u.get("erasure_state") or "") == ERASURE.STATE_ERASED})
-                ESQL.sync_payment_orders(DB_PAYMENTS)
-                ESQL.rebuild_search_projection(DB_USERS, ECOSYSTEM3.parse_salary_bounds_inr)
-                # The public status page reads a snapshot; a rebuild is the moment its
-                # figures can change, so refresh it here rather than on a visitor's view.
-                EOPS.refresh_public_status(indexed_profiles=ESQL.count_search_projection())
-            except Exception:
-                pass
-        return saved
     except Exception as exc:
         print("[DB] payment-state save failed:", str(exc)[:100])
-        return False
+        return result
+    result["saved"] = bool(saved)
+    if not result["saved"]:
+        return result
+
+    # One try per store, never one around the group: the point of the return value is the name.
+    try:
+        IDENTITY_REPO.sync_from_users(DB_USERS, token_version_fn=token_version)
+    except Exception as exc:
+        lag("identity_mirror", exc)
+    try:
+        ESQL.sync_interests_and_blocks(
+            DB_INTERESTS, DB_BLOCKS,
+            erased_ids={str(u.get("tsap_id") or "").strip().upper()
+                        for u in DB_USERS
+                        if isinstance(u, dict)
+                        and str(u.get("erasure_state") or "") == ERASURE.STATE_ERASED})
+    except Exception as exc:
+        lag("enterprise_interests_blocks", exc)
+    try:
+        ESQL.sync_payment_orders(DB_PAYMENTS)
+    except Exception as exc:
+        lag("enterprise_payment_orders", exc)
+    try:
+        ESQL.rebuild_search_projection(DB_USERS, ECOSYSTEM3.parse_salary_bounds_inr)
+    except Exception as exc:
+        lag("search_projection", exc)
+    try:
+        # The public status page reads a snapshot; a rebuild is the moment its figures can
+        # change, so refresh it here rather than on a visitor's view.
+        EOPS.refresh_public_status(indexed_profiles=ESQL.count_search_projection())
+    except Exception as exc:
+        lag("public_status", exc)
+    return result
+
+
+def _persist_core_state():
+    """Persist user, payment, referral, and consent state after money mutations.
+
+    The bool every caller already reads. Use ``_persist_core_state_result`` when the caller needs
+    to know WHICH derived store did not follow the save; this stays True for a lagging store, so
+    the 178 existing call sites keep their meaning.
+    """
+    return _persist_core_state_result()["saved"]
 
 
 def _restore_user_snapshot(before_values: List[Dict], before_refs: Optional[List[Dict]] = None) -> None:
@@ -4997,12 +5044,14 @@ def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
     #    core snapshot, so they only leave the file on a save. Persist again after
     #    the cleanup above; without this the row is erased but the file still
     #    holds the phone in the OTP and verified-phone tables.
-    core_saved = bool(_persist_core_state())
+    _core = _persist_core_state_result()
+    core_saved = bool(_core["saved"])
     if not core_saved:
         # The phone-keyed tables are in this same snapshot, so a save that did not land
         # leaves the phone in the OTP and verified-phone tables. One immediate retry, and
         # the hourly cycle tries again, instead of waiting for a process restart.
-        core_saved = bool(_persist_core_state())
+        _core = _persist_core_state_result()
+        core_saved = bool(_core["saved"])
     global _ERASURE_CORE_SAVE_PENDING
     _ERASURE_CORE_SAVE_PENDING = not core_saved
     if not core_saved and queued_names:
@@ -5011,6 +5060,10 @@ def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
         user["erasure_media_cleanup"] = sorted(queued_names)
     stores["core_save_after_cleanup"] = {
         "saved": core_saved, "media_queue_previously_durable": bool(queued_names),
+        # Which derived stores did not follow the save. Recorded here rather than inferred later:
+        # the save cannot promise they agreed, and an erasure is the case where that is a privacy
+        # consequence rather than a stale index.
+        "lagging": list(_core["lagging"]),
     }
 
     # The save above cannot promise the derived stores followed it: _persist_core_state wraps
