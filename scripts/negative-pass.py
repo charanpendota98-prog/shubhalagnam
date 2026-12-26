@@ -40,6 +40,39 @@ USAGE
   APP_ENV=test python3 ../scripts/negative-pass.py --strict test_x.py   # also refuse
                                                                         # register/login
 
+HOW TO USE IT: AS A REVIEW STEP, NOT AS A GATE
+----------------------------------------------
+When you tighten a check on a privacy-surfaced file, run this at the BASE commit and at
+your HEAD, and report three columns:
+
+  LEFT the candidate set     checks that stopped passing on a refusal, i.e. the ones you
+                             made load-bearing. This is the evidence that the tightening
+                             was real.
+  JOINED the candidate set   checks that now pass in both runs. Either a new check that
+                             does not depend on a write (fine, say why), or a check you
+                             weakened.
+  DID NOT MOVE               everything else, listed so nobody has to take your word.
+
+A COUNT IS NOT A SIGNAL. Measured, on the file this tool was built for: the
+pre-tightening version yields 28 candidates and the tightened version 25. Both numbers
+read as "the whole file", because most of a suite is unit-level checks and GET
+assertions that never reach a member write. Two lanes read those two runs and reached
+opposite conclusions, neither carelessly: one read the count, one read the membership.
+The only thing that distinguished the broken file from the fixed one was WHICH names
+appeared - set-differenced, exactly 12b, 13c and 14a left the set and nothing joined it.
+
+WHY THIS IS NOT IN THE GATE, so nobody re-opens it by wiring it in:
+  - the FILE VERDICT would red legitimate files. Two of the ten in the first sweep are
+    pure unit suites that make no member writes at all; "every file must depend on a
+    member write" is false.
+  - the DELTA needs two revisions. A merge gate sees one commit, so it would have to
+    fetch the base, run twice and compare, to produce a number a person still has to
+    read. That is real machinery for a judgment, and the first person to make it
+    mechanical will write "the delta must be strictly smaller", which fails any change
+    that legitimately adds a check.
+The lane tightening a privacy check already has both revisions in front of it. That is
+the right place for this, and it costs the gate nothing.
+
 The default exempts session-establishing routes. Without that exemption every file
 dies at its own registration step and the run says nothing about its assertions:
 the question is whether a check survives a refusal, not whether setup survives one.
@@ -52,6 +85,7 @@ import os
 import secrets
 import subprocess
 import sys
+import traceback
 
 # The real body the CSRF middleware returns (main.py, the csrf_required branch).
 # Kept byte-faithful because the checks that fooled themselves were fooled by this
@@ -138,9 +172,43 @@ def run_child(path: str, strict: bool, wrap: bool = True) -> int:
     # dies on this script's own --child/--strict flags before running a single test. That
     # is what made two files in the first list "fail" with zero refusals.
     sys.argv = [path]
+    _install_unittest_naming()
     code = 0
     try:
-        runpy.run_path(path, run_name="__main__")
+        if _is_pytest_style(path):
+            import pytest
+
+            # -v is what makes pytest name each test; without it the run is dots.
+            code = int(pytest.main([path, "-v", "--no-header", "-p", "no:cacheprovider"]))
+        else:
+            # exec rather than runpy: a suite that ends in sys.exit() (every unittest.main
+            # and every collector that prints a summary then exits) raises before runpy can
+            # hand back the globals, so the collector style emitted nothing at all. With an
+            # explicit namespace the exit code is caught and the names are still there.
+            # A real module registered as __main__, not a bare dict: unittest.main()
+            # discovers its tests by importing __main__, so a plain namespace makes it
+            # report "Ran 0 tests" - which is a silent green of exactly the kind this
+            # tool exists to catch, produced by the tool itself.
+            import types
+
+            module = types.ModuleType("__main__")
+            module.__file__ = path
+            module.__builtins__ = __builtins__
+            sys.modules["__main__"] = module
+            namespace = module.__dict__
+            with open(path, "r", encoding="utf-8") as fh:
+                compiled = compile(fh.read(), path, "exec")
+            try:
+                exec(compiled, namespace)  # noqa: S102 - the suite under test, by design
+            except SystemExit as exc:
+                code = int(exc.code or 0)
+            except BaseException:
+                # A suite that dies at its first refused write still has the checks it
+                # collected before dying, and those are exactly the ones worth reading:
+                # the collector style aborted here and emitted nothing until this caught.
+                code = 1
+                traceback.print_exc()
+            _emit_from_namespace(namespace)
     except SystemExit as exc:
         code = int(exc.code or 0)
     finally:
@@ -151,13 +219,99 @@ def run_child(path: str, strict: bool, wrap: bool = True) -> int:
     return code
 
 
+def _install_unittest_naming() -> None:
+    """Make a unittest-style suite print one ✅/❌ line per test, without editing it.
+
+    The suites that already yield check names do it themselves, with their own check()
+    helper. The unittest ones print "Ran 8 tests / OK", which says nothing about WHICH
+    checks passed, so the candidate view cannot see them - three of ten files in the
+    first list. This is the whole fix: unittest.main() is replaced here, in the runner,
+    with one that uses a result class printing a line per test. No test file changes and
+    nothing an assertion says changes.
+    """
+    import unittest
+
+    if getattr(unittest, "_negative_pass_naming", False):
+        return
+
+    class NamingResult(unittest.TextTestResult):
+        def addSuccess(self, test):
+            super().addSuccess(test)
+            print(f"✅ {test.id()}", flush=True)
+
+        def addFailure(self, test, err):
+            super().addFailure(test, err)
+            print(f"❌ {test.id()}", flush=True)
+
+        def addError(self, test, err):
+            super().addError(test, err)
+            print(f"❌ {test.id()}", flush=True)
+
+        def addSkip(self, test, reason):
+            super().addSkip(test, reason)
+            print(f"⏭ {test.id()}", flush=True)
+
+    original = unittest.main
+
+    def naming_main(*args, **kwargs):
+        kwargs.setdefault("testRunner",
+                          unittest.TextTestRunner(resultclass=NamingResult, verbosity=0))
+        return original(*args, **kwargs)
+
+    unittest.main = naming_main
+    unittest._negative_pass_naming = True
+
+
+def _emit_from_namespace(ns: dict) -> None:
+    """Recover per-check names from a suite that only prints a summary.
+
+    A third style collects results and prints {"checks": N, "passed": N, "failures": []}
+    at the end: counts, plus names for the FAILURES only. Passing names never reach the
+    output at all, so no parser can recover them. But runpy.run_path hands back the
+    module's globals, and the collector is usually still there - a list of
+    (label, ok, ...) tuples or of {"case": ..., "pass": ...} dicts. Reading it emits the
+    same ✅/❌ lines the first style prints for itself, without editing the file.
+    """
+    for value in ns.values():
+        if not isinstance(value, list) or not value:
+            continue
+        sample = value[:50]
+        if all(isinstance(r, tuple) and len(r) >= 2 and isinstance(r[0], str)
+               and isinstance(r[1], bool) for r in sample):
+            for row in value:
+                print(("✅ " if row[1] else "❌ ") + row[0], flush=True)
+            return
+        if all(isinstance(r, dict) and isinstance(r.get("pass", r.get("ok")), bool)
+               and isinstance(r.get("case", r.get("name")), str) for r in sample):
+            for row in value:
+                ok = row.get("pass", row.get("ok"))
+                print(("✅ " if ok else "❌ ") + row.get("case", row.get("name")), flush=True)
+            return
+
+
+def _is_pytest_style(path: str) -> bool:
+    """A suite under tests/ is driven by pytest; everything at backend/ root is a script."""
+    parts = os.path.abspath(path).split(os.sep)
+    return "tests" in parts[:-1]
+
+
 def _passing(text: str) -> list[str]:
-    """Check names a suite printed as passing. The suites print their own ✅/❌ lines."""
+    """Check names a suite reported as passing, in either style.
+
+    ✅ lines come from the suites' own check() helper and from the unittest shim above.
+    PASSED lines come from pytest -v, which the child asks for so a pytest suite yields
+    names the same way.
+    """
     names = []
     for line in text.splitlines():
         line = line.strip()
         if line.startswith("✅"):
             names.append(line.lstrip("✅").strip())
+        elif " PASSED" in line and "::" in line:
+            # pytest -v writes "path::test PASSED   [ 12%]", so the percentage trails
+            # the word and an endswith() check finds nothing. That produced an empty
+            # intersection on a pytest suite that had plainly named 103 passing tests.
+            names.append(line.split(" PASSED")[0].strip())
     return names
 
 
