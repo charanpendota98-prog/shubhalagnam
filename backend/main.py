@@ -277,6 +277,7 @@ def _production_storage_paths() -> list:
         ("stories", A11.STORIES_FILE, False),
         ("push subscriptions", A11.PUSH_FILE, False),
         ("money audit", MAUD.AUDIT_FILE, False),
+        ("member audit trail", MEMBER_AUDIT.path(), False),
         ("publisher log", PUBLISHER.LOG_FILE, False),
         ("referrals", REFERRAL.STATE_FILE, False),
         ("creator campaigns", REFERRAL.STATE_FILE + ".campaigns.json", False),
