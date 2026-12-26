@@ -706,6 +706,8 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 
 **Check.** State the property in one sentence, then break it: delete every path that writes it and require a red, restore, then delete one path and expect green. A green from a one-line removal is a statement about where the code lives, not about whether the property holds.
 
+**Amendment, 2026-12-26, from a full mutation map over six store-write behaviours.** Two mutation attempts failed to red anything before the real causes were found, and neither failure meant the test was decoration. First cause: the tests run each route in a subprocess, so a patch in the parent cannot reach them. Second, and the one that would have stayed invisible: the guard spans two stores, five rows in db_store and the refund's order row in paypro.json, so no parent-side patch touched paypro._persist at all. Aimed in source, the map came out clean: db_store.save and flush_pending dead, 5 failed and the refund green; paypro._persist dead, the refund only; main._persist_core_state dead, one test. Every one of the six has a mutation that reds it, and the guard was complete throughout. The corollary: THE TIDIER EXPLANATION IS THE DANGEROUS ONE. "It is a subprocess boundary problem" accounted for the monkeypatches completely, sounded right, and would have buried the second cause permanently. When two attempts fail, prefer the explanation that names both causes over the one that names the first. **And the record requirement:** every mutation that is run is written down with the target it changed and what it did and did not touch. A mutation whose target is not named produces a red or a green nobody can audit, which is this entry's own incident one layer up: a census that read the call site instead of the property.
+
 **Enforced by:** attention, with a manual mutation as the instrument. The automatic form is entry 41's job extended from the test side to the source side: run each guard's test against a tree with the property removed and require a non-zero exit. The red-proof job entry 41 describes mutates tests against a base tree; nothing mutates source against a guard. A job that removed every writer for every guard would need to know each property's writers, which is the analysis the census attempted by reading call sites and got wrong in both directions. For these three routes the manual mutation is cheap, it was run tonight, and nothing re-runs it.
 
 **Status, 2026-12-25, read against main `9d622e8`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
@@ -956,7 +958,7 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 
 **Status, 2026-12-25, read against main `a8e3b14`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
 
-**2026-12-26: sixteen entries.** Five are the same family as the block above, an instrument answering confidently and wrongly (73, 74, 75, 77, 78). Three are about what travels between lanes (76's assertion, 79's patch, 80's verb), and three about how a batch is cut, finished and split (81, 82, 83). The last five, 84 to 88, came from the same night: three more ways a branch reads as in flight while nothing measures it, evidence that does not carry the identity of its run, a patch that applies onto the wrong tree, and an instrument that cannot load its own config.
+**2026-12-26: twenty-nine entries.** Five are the same family as the block above, an instrument answering confidently and wrongly (73, 74, 75, 77, 78). Three are about what travels between lanes (76's assertion, 79's patch, 80's verb), and three about how a batch is cut, finished and split (81, 82, 83). The five from 84 to 88, and the thirteen from 89 to 101, came from the same night: three more ways a branch reads as in flight while nothing measures it, evidence that does not carry the identity of its run, a patch that applies onto the wrong tree, and an instrument that cannot load its own config.
 
 ## 73. A single run per arm is not a comparison
 
@@ -1076,7 +1078,7 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 
 **Enforced by:** ATTENTION for the habit, and the mechanical half is the only part that survives a busy night: a nightly check over the API for any branch matching docs/027* with no open or merged PR, reported by name and age. It is being built in `scripts/nightly-alert.mjs` and is not in the tree yet, so until it lands this entry is a sentence.
 
-**Paired rule, 2026-12-26: cancelling a run is not free when `cancel-in-progress` is false.** `ci.yml` keys its concurrency group per ref with `cancel-in-progress: false`. That setting is what stops the platform auto-cancelling superseded runs, which is why they pile up; it also means a cancelled-but-unresolved run keeps its group. So a sweep that kills superseded runs frees runner slots and makes the current-head gate on the same ref wait behind the corpse. Measured tonight: three runs were cancelled and within minutes #893's quality-gates read "Waiting - this workflow is waiting for quality-gates #2707 to complete", where #2707 was a cancelled run, and #887's read the same behind #2690; the group released about fifteen minutes after the click. It is still usually worth doing, because a superseded run that executes costs a whole runner slot while a group wait costs only time, but it is a decision with the cost named rather than a free win. And the half that bites later: a gate waiting on a concurrency group is not a red gate and not a running gate. It measures nothing and produces no failure, so it reads on every board as "about to happen"; a report that summarises a board says WAITING separately from QUEUED and separately from IN PROGRESS, because only one of the three means a runner is coming soon. This is the fourth member of the family in entries 81 and 84: a state that looks like progress and is not measurement.
+**Paired rule, 2026-12-26: cancelling a run is not free when `cancel-in-progress` is false.** `ci.yml` keys its concurrency group per ref with `cancel-in-progress: false`. That setting is what stops the platform auto-cancelling superseded runs, which is why they pile up; it also means a cancelled-but-unresolved run keeps its group. So a sweep that kills superseded runs frees runner slots and makes the current-head gate on the same ref wait behind the corpse. Measured tonight: three runs were cancelled and within minutes #893's quality-gates read "Waiting - this workflow is waiting for quality-gates #2707 to complete", where #2707 was a cancelled run, and #887's read the same behind #2690; the group released after roughly fifteen minutes. **Amendment, 2026-12-26, superseding that figure.** Fifteen minutes was one observation and not a pattern: two current-head gates have since waited 26 minutes on cancels that still read Queued, so the release time is not known, a queued cancel may not resolve until the run reaches the front of the queue, and cancelling a queued run is not reliably faster than letting it run. The decision rule that survives is narrower: cancel only when the run is executing and the runner slot is the thing you actually need, and expect the group to be held for as long as the cancelled run would have taken anyway. Main's own sweep order is under the same suspicion, because cancelling the run in front of a gate that already exists can make that gate wait longer. It is still usually worth doing, because a superseded run that executes costs a whole runner slot while a group wait costs only time, but it is a decision with the cost named rather than a free win. And the half that bites later: a gate waiting on a concurrency group is not a red gate and not a running gate. It measures nothing and produces no failure, so it reads on every board as "about to happen"; a report that summarises a board says WAITING separately from QUEUED and separately from IN PROGRESS, because only one of the three means a runner is coming soon. This is the fourth member of the family in entries 81 and 84: a state that looks like progress and is not measurement.
 
 **Status, 2026-12-26, read against main `f2c6c45`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
 
@@ -1152,3 +1154,161 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 **Paired rule, 2026-12-26: when a patch crosses from one clone to another, assert the tree, not the head.** `git am` preserves the author and the author date but sets a new committer and committer clock, so the same patch applied in a different clone always produces a different commit object while the tree is identical, because the tree is the content. An acceptance value specified as head plus tree therefore fails on a correct push, and the natural reading of that failure is that the patch fuzzed. The acceptance value is the tree sha, plus per-file content hashes where a specific file matters; a head sha is meaningful only inside the clone that made it, so it belongs in a report and never in an acceptance test. Where a lane cannot produce a tree, ask for per-file sha256 over the contents, which survives a rebase too. This is entry 88 from the other side: 88 says the API at the commit sha is the authority for reading an artefact and a cache is not; this says a commit sha is local to its clone and the tree is the authority for comparing one. Measured on 2026-12-26, when main specified head plus tree and the push lane, replaying with `git am`, produced a different head from the same content and said so rather than forcing it.
 
 **Status, 2026-12-26, read against main `f2c6c45`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 89. Do not push a branch while a run on that branch is still pending
+
+**Rule.** "DO NOT PUSH A BRANCH WHILE A RUN ON THAT BRANCH IS STILL PENDING." `ci.yml` sets `cancel-in-progress: false` on a group keyed per ref, so every push creates a run that waits behind the one before it in the same group and then executes against a commit that has already been replaced. Check for a queued or in-progress run before pushing, batch several changes into one push, and hold a patch that arrives after a push for the next one. The cost is a branch sitting one change behind for minutes; the saving is a runner slot on a queue where live fixes are waiting.
+
+**Incident.** 2026-12-26. docs/027-rules-57-62 was pushed four times in twenty minutes as rules arrived, giving runs on a87ad20b, 92ece764, 1c9ffcdc and the ones queued between them, three of them measuring dead commits while a live privacy fix had waited eighty minutes for its first runner. Every one of the four had a defensible reason, including a sandbox rollback that made an unpushed commit non-durable; the effect was identical each time, which is the part that matters.
+
+**Check.** Before a push, the branch's run list shows nothing queued or in progress, and a report that says "pushed" names any run that was already pending.
+
+**Enforced by:** YES and cheaply: one API call on the branch ref before the push, refusing when a run exists whose head_sha is the current head and whose status is queued or in_progress. That is the same read entry 84 asks for, used as a gate instead of a report. Not in the tree.
+
+**Status, 2026-12-26, read against main `9ea94829`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 90. Do not read origin/branch without knowing the clone's refspec
+
+**Rule.** "DO NOT READ origin/<branch> WITHOUT KNOWING THE REFSPEC OF THE CLONE YOU ARE READING IT IN." The refspec differs per clone and nothing announces which one you have. Check it once per clone with `git config --get-all remote.origin.fetch`, or ask the remote with `git ls-remote` and skip the question. A wildcard refspec only helps where the clone is not shallow-and-single-branch by construction, which means "widen the refspec" is not the general fix; "know which clone you are in" is.
+
+**Incident.** 2026-12-26. Main first stated that every clone's refspec tracks only main, which was too broad. The queue lane disproved it by cross-checking three of its heads against `git ls-remote`, which asks the remote and cannot be stale; all three agreed, so its six corrections against main's records were branches re-cut and pushed rather than a stale ref. What is true is narrower: the deploy prep lane's clone tracks only main and `/tmp/repo-t` has no branch refspec at all. The why, measured by that lane: the clone has no partial-clone filter and is shallow, `.git/shallow` holding three grafted commits, and `git clone --depth N` implies `--single-branch`, which writes `+refs/heads/main:refs/remotes/origin/main`. Nobody chose it. Widening was measured safe there: six seconds, remote refs 2 to 1197, `.git` 43M to 117M, still shallow, HEAD unchanged, three heads then matching `ls-remote`.
+
+**Check.** A branch comparison says how the head was obtained, and an `origin/` ref is never the answer for a branch other than main without the clone's refspec named.
+
+**Enforced by:** YES, in one line: `git ls-remote origin refs/heads/<branch>` cannot be stale. Not in the tree.
+
+**Status, 2026-12-26, read against main `9ea94829`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 91. A sha in a record has no expiry and the branch does
+
+**Rule.** "A SHA IN A RECORD HAS NO EXPIRY AND THE BRANCH DOES." A branch head quoted an hour ago is a claim about that hour; branches are re-cut and pushed underneath it, and a record that is never re-read is not an instrument failing, it is a record with no refresh. Re-read the head before acting on it and carry the time it was read beside it. The general form: "AN INSTRUMENT THAT RETURNS NOTHING WRONG HAS NOT NECESSARILY RETURNED ANYTHING CURRENT, AND NEITHER HAS A NOTE I WROTE MYSELF."
+
+**Incident.** 2026-12-26. Main quoted branch heads for hours while they moved; `throttle-write-offloop` moved at 05:11 and the record did not. The figures that cost the night were main's own rather than a lane's, and every one carried across a compaction was a claim with a timestamp nobody could see.
+
+**Check.** A quoted head carries when it was read, and a head older than the decision it supports is re-read first.
+
+**Enforced by:** PARTLY, and the split is worth writing down: a timestamp beside every sha is a convention no test reads, while an age check over a machine-read report is buildable and flags any head older than a stated number of minutes at the moment it is used.
+
+**Status, 2026-12-26, read against main `9ea94829`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 92. A job that is executing carries a duration against it
+
+**Rule.** "A JOB THAT IS EXECUTING CARRIES A DURATION AGAINST IT; A JOB THAT IS WAITING CARRIES NONE." Read the durations. A duration means executing, no duration means waiting, and the run-level status field means nothing in either direction. The absence cannot report failure either: a job with no duration may be waiting, cancelled or dead, and only the page's own words about what it is waiting on separate the three. The general form: "WHEN AN INSTRUMENT AND THE THING IT DESCRIBES DISAGREE, THE THING DESCRIBES ITSELF BETTER. Open the page, read the durations, and prefer the number the work produced over the summary written by something that was not watching."
+
+**Incident.** 2026-12-26. #891's page: Matrix browser-visual 5 of 8 completed, Backend regression matrix 19m32s, Frontend lint and build 2m35s, Hardened OCI container 2m23s, Secret visibility 21s, WCAG and keyboard-focus 2m30s, all executing behind a run status reading queued. #887's and #893's pages: every job bare, no elapsed time, the page saying waiting on a cancelled run, genuinely waiting. Main told Cherry twice that the queue was blocked and nothing was moving, both from that field; a gate executing for 105 minutes was reported as not started, and the framing built on it, that 191 open PRs were starving the queue, was a conclusion about a stall that did not exist. The merge lane had seen the field disagree once, on a cancelled run whose jobs read cancelled while the run object read queued, and flagged it without drawing the conclusion.
+
+**Check.** A claim about a run's progress quotes per-job durations, never the run-level status, and "no duration" is reported as an absence of information rather than as a stall.
+
+**Enforced by:** YES, one call for the run's jobs reporting each job's started, completed and elapsed time, which is produced by the work rather than by something watching it.
+
+**Status, 2026-12-26, read against main `9ea94829`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 93. A failure path must never destroy the state that protects the resource
+
+**Rule.** "A FAILURE PATH MUST NEVER DESTROY THE STATE THAT PROTECTS THE RESOURCE." When one mutable record serves several purposes, every write path is a decision about all of them, and the safe default is to retire the specific thing that failed rather than the record that holds everything. A delete is the widest possible write, so it should be the rarest. And when a shared record turns up, enumerate its consumers before judging the blast radius: the damage is never visible from the one feature you were looking at.
+
+**Incident.** 2026-12-26. One record per phone number did three jobs at once, the code, the throttle and the attempt counter, and every failure path deleted the whole record. A stranger guessing six times deleted a member's live code; a delivery failure deleted the cooldown and the hourly history; a persist failure deleted a code that had already reached the member's phone. Three defects, one shape: the cleanup for one job took the other two with it. The same record backed password reset, so the blast radius was invisible from the OTP code, and the lane that found it had to follow the record into a route nobody had connected to it.
+
+**Check.** Every delete on a shared record names which of its purposes it is retiring and shows the others survive; a delete that removes the record rather than one of its jobs says why.
+
+**Enforced by:** a behavioural probe rather than a unit test: a member's correct code still verifies after a stranger's failed guesses, the cooldown survives a delivery failure, and a persist failure leaves the delivered code intact. That probe belongs to the OTP work rather than to this file, and this entry says so rather than claiming a test it does not have.
+
+**Status, 2026-12-26, read against main `9ea94829`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 94. Read the branch head, not the run head, in the same command as the push
+
+**Rule.** "READ THE BRANCH HEAD, NOT THE RUN HEAD, AND READ IT IN THE SAME COMMAND AS THE PUSH." A green or a failure is a statement about one commit; a ref is the only thing that says what a push will do. Any write to a shared ref is preceded by a read of that ref in the same command, and a rejection is never retried without that read. This is entry 92's family with a different bite: 92 says a status field is not a progress signal, this says a run is not the place you are writing to. Both trust a convenient proxy for the fact itself.
+
+**Incident.** 2026-12-26, 12:27. The queue lane checked a CI run, saw it terminal on dbc4aec1 with all sixteen jobs done, and pushed. Git rejected it as non-fast-forward because origin's head had already moved to a9595c85: the merge lane had made the same fix two commits earlier, and a better one. The run was a true statement about dbc4aec1 and irrelevant to whether the push would land. And the outcome belongs beside the failure, because a rule that records only failures teaches fear: the push was refused, nothing was lost, the lane read the branch, found a better fix already there and dropped its own commit, so the branch ended up better than either lane would have made it alone.
+
+**Check.** A push is preceded in the same command by a read of the ref it writes to, and a non-fast-forward is resolved by that read rather than by a retry.
+
+**Enforced by:** attention, honestly: the test that would hold it is the push itself, since the ref is remote and the read is the discipline. What can be mechanised is the shape, `git ls-remote origin refs/heads/<branch>` immediately before `git push`, in one command.
+
+**Status, 2026-12-26, read against main `9ea94829`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 95. An intermittent failure names the mechanism before the component
+
+**Rule.** "AN INTERMITTENT FAILURE IS ATTRIBUTED TO WHATEVER IS ADJACENT, SO NAME THE MECHANISM BEFORE NAMING THE COMPONENT." When a failure is intermittent, do not ask which component failed, ask what is racing. Intermittency is a signature of a race, and a race is almost never in the component the error names. A rate is a measurement rather than an impression, and a fix for one is proved by a run count rather than by a successful retry.
+
+**Incident.** 2026-12-26, 12:28. The erasure carrier died with `tar: .: file changed as we read it` and then `FAIL: tar failed`, intermittently. The lane's first estimate was one run in four; measured over thirty runs it was eleven of thirty. The mechanism: the carrier wrote the plaintext tar into the directory tar was archiving, so tar caught its own output growing. One line moved the tar outside the work directory and it was zero of thirty. The failure surfaced as transport-shaped, at the transport step, on the script whose job is to carry, which is the one component that was not broken; the fix that follows from that reading is a retry, which would have hidden it.
+
+**Check.** An intermittent failure is reported with a measured rate and a named mechanism, never as "flaky", and a fix is proved by a run count.
+
+**Enforced by:** the run count, thirty before and thirty after, which is cheap whenever the thing under test is a shell script.
+
+**Status, 2026-12-26, read against main `9ea94829`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 96. A test's tolerance must not be wider than the property it claims to verify
+
+**Rule.** "A TEST'S TOLERANCE MUST NOT BE WIDER THAN THE PROPERTY IT CLAIMS TO VERIFY." When an assertion allows a margin, the margin is part of the claim: a check that passes on a number that is false has certified the number. The margin is named, it is tied to the quantity being asserted rather than to a neighbouring count, and a green is read as a statement about the property only within it.
+
+**Incident.** 2026-12-26. #895 merged with seventeen green checks and a shard manifest whose `declared_seconds` no longer described its bucket: bucket 6 declared 521.3s against a 533.3s sum, because a new spec was added without bumping the bucket, and the test's tolerance is the bucket's file count rather than its duration. Every check was green and the number was false. The repair is two assertions: the total equals the sum of the declared buckets, and each declared bucket equals the sum of its `file_seconds`.
+
+**Check.** An assertion with a margin says what the margin is and why that quantity; a tolerance expressed in a different unit from the claim is treated as a defect in the assertion.
+
+**Enforced by:** the two equalities above, which need no tolerance at all, plus the rule that a count-based tolerance never bounds a duration.
+
+**Status, 2026-12-26, read against main `9ea94829`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 97. A branch is delivered when its bytes are in the recipient's hands
+
+**Rule.** "A BRANCH IS DELIVERED WHEN ITS BYTES ARE IN THE RECIPIENT'S HANDS, NOT WHEN ITS HASHES ARE IN A REPORT." Reporting a head, a tree and a sha256 describes a branch; it does not deliver one. Delivery is the bundle or the patch attached to the message that announces it, or the ref on origin with its sha read back. A lane that cuts a branch and reports its hashes has left the only copy in its own temporary directory, and a temporary directory is one sandbox restart from gone.
+
+**Incident.** 2026-12-26, two in one night. The header-and-faith branch, four commits, lost its working clone to a sandbox restart and survived only because that lane had kept a bundle it could attach; had it not, the report would have described a file that no longer existed. The photo-sharpness floor, 120 down to 90, was cut, red-proved and reported with head, tree and sha256, and was then absent from origin, absent from a full clone and absent from the only other box that could have held it. Its lane's own sentence is the rule: it treated reported-with-hashes as delivery, and the bytes have to travel.
+
+**Two corollaries, same night.** "A TREE HASH IS A CLAIM ABOUT A BASE": the floor branch's tree was 84021476 on its original base, 4adf0616 re-minted on a newer base, and neither on the next one, so a tree quoted across a base change is a correct result against a wrong claim, and the only tree worth publishing is one read back after applying to the base it actually sits on. "A PATCH IS MORE PORTABLE THAN A BUNDLE AND LESS DURABLE THAN ORIGIN": a bundle carries its own prerequisite and will not open in a clone that lacks it, a patch applies anywhere and re-derives a different tree each time, so bundle for custody, patch for application, and origin as soon as a slot allows so neither is the only copy.
+
+**Check.** A branch announcement either carries its bundle or patch as an attachment, or names the ref it was pushed to and the sha read back from `ls-remote`. A report with neither is an announcement of intent.
+
+**Enforced by:** attention plus one mechanical line, the same as entry 94: a delivery is either an attachment or a sha read back from `ls-remote` in the same command. Nothing in the tree can assert that a lane attached its work.
+
+**Status, 2026-12-26, read against main `9ea94829`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 98. A batch's provenance is read from each member's own head
+
+**Rule.** "A BATCH'S PROVENANCE IS READ FROM EACH MEMBER'S OWN HEAD, NOT FROM THE LANE'S MEMORY OF THEM." Before a batch is cut, every member's own head check state is read and recorded, and the batch is described by what was read. The failure this prevents is not a bad merge, it is a sentence that says six things were proven when three were.
+
+**Incident.** 2026-12-26. Batch 1 was described to the merge lane as six proven branches; three were. One failed 3 of 17 on its own head, one failed 14 of 17, and one had zero check runs and had never been gated at all. The merge lane read each head's own check runs before opening the pull request and put the real state in the body, which is the only reason this is a correction rather than a false claim standing in the one document that outlives the gate.
+
+**Check.** A batch description quotes, per member, its head sha and the check state read at that sha, and a member with no runs is described as ungated rather than as proven.
+
+**Enforced by:** attention, with one mechanical step per member: the check-runs read at that member's head, which is the same call entry 84 uses to ask whether a branch is in flight at all.
+
+**Status, 2026-12-26, read against main `9ea94829`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 99. A green union does not explain a member's red
+
+**Rule.** "A GREEN UNION DOES NOT EXPLAIN A MEMBER'S RED." The gate runs per tree, so a batch can be green while a member that failed fourteen of seventeen checks on its own head sits inside it. That is legitimate when the member's base predates fixes now on main, and it is a hidden defect when it does not. The two are distinguishable in one step: the member's merge-base with main, and whether what landed on main since that base is what the member failed on. A member that reds on its own head is either explained by name against main's history, or it comes out of the batch.
+
+**Incident.** 2026-12-26, the same batch: one member failed 14 of 17 on its own head and the union it joined was green.
+
+**Check.** Every member that reds on its own head carries a named explanation against the commits main gained since its merge-base, or it is removed before the batch is cut.
+
+**Enforced by:** attention; the mechanical half is the merge-base comparison plus the member's failing check names, one call each, and neither is in the tree.
+
+**Status, 2026-12-26, read against main `9ea94829`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 100. A branch reported as held and unpushed is exported before its lane is allowed to die
+
+**Rule.** "A BRANCH REPORTED AS HELD AND UNPUSHED IS EXPORTED BEFORE ITS LANE IS ALLOWED TO DIE." A sha that exists only in one working copy is not a safe place for work to wait, and it is indistinguishable from a pushed branch in every report a lane writes, because both are described by a head and a tree. Before any lane is deleted or allowed to expire, every sha it reported as held and unpushed is read against the remote, and a sha that is not on origin gets a bundle or a `format-patch` out first. The same question applies when a lane reports a head at all: is that head on origin, not only is it green.
+
+**Incident.** 2026-12-26. The closed-members admin work was reported on 24 December as head 9470ea98, tree 544d6a58, three commits, green at 12 passed and 10 tests OK, "holding, nothing pushed". The queue lane read the API tonight: not found, no branch pointing at it, no checks. The lane that held it is gone, either expired on its own day and a half later or deleted among nine finished one-shot lanes. Two days of finished work unrecoverable, and recoverable as knowledge only because the todo recorded the predicate, the three separate reasons, the derivation and the test shape, so it is a redo rather than a loss of understanding.
+
+**Check.** Every held sha is read against the remote before its lane is deleted or expires, and a head is never reported without saying whether origin carries it.
+
+**Enforced by:** attention at deletion time, with the remote read as the mechanical half: one API call per sha, and the same call entry 97 uses to tell delivery from a description.
+
+**Status, 2026-12-26, read against main `9ea94829`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 101. A guard that holds an unparseable fixture must keep the compiler away from it
+
+**Rule.** "A GUARD THAT HOLDS AN UNPARSEABLE FIXTURE MUST KEEP THE COMPILER AWAY FROM IT." A fixture that must not compile has to be declared as such to the compiler that would otherwise read it, and a run of reds that share one message is read as one failure rather than as eleven.
+
+**Incident.** 2026-12-26. The check-imports guard added `register-splice.tsx` as a deliberately unparseable fixture. `tsconfig` includes `**/*.tsx` and excludes only `node_modules`, so `tsc` exited 2 and the branch produced fourteen reds that were one parse error reported eleven times, the exact shape its own lessons entry documents. The fix is one line, an exclude or a non-compiled extension.
+
+**Check.** Every deliberately unparseable fixture is excluded from the compiler's inputs by name, and a red count is read against the number of distinct messages in it.
+
+**Enforced by:** the config line, plus a static assertion over `tsconfig`'s include and exclude against the fixture filenames, which is buildable and not written.
+
+**Status, 2026-12-26, read against main `9ea94829`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
