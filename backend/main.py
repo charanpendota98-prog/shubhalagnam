@@ -1,6 +1,24 @@
 """
 TSAP Matrimony — FastAPI Backend — Pin-to-Pin Perfect Advanced
 All endpoints: Register, ID Search, Matches, Credits, Referral, Bureau, Admin, Payment, Channels auto-post
+
+WHITELISTS. A response here is not serialized from the record; it is assembled
+from named keys, so a field reaches a payload only if some list names it. The
+lists come in four shapes and all four are in this file: the signed-out search
+allow-lists (SEARCH_ANON_ENVELOPE, SEARCH_TEASER_ROW) applied by comprehension;
+the nested fit block in get_matches, which names the keys of evaluate_fit's dict
+it will pass on; the RegisterResponse model, which drops anything the register
+handler returns that the model does not declare; and the profile-copying dicts
+the payload guard enumerates.
+
+One constant reads as a guard and is not. PUBLIC_PREVIEW_SHOWN /
+PUBLIC_PREVIEW_HIDDEN describe the consent screen's contract inside the response
+and filter nothing. (_SEARCH_TEASER_KEYS was deleted for the same reason:
+SEARCH_TEASER_ROW is the list that is applied, so the smaller one was a second
+copy nobody read.)
+
+When you add a field, add it to the list that carries it, or it will be absent in
+production with every test green. That is how the fit block lost `shown`.
 """
 import asyncio
 import logging
@@ -6582,7 +6600,6 @@ def free_plan_clarity():
 # data; they are served only to a verified member session. Strangers get the
 # minimum needed to see that profiles exist, plus a login call to action.
 # ---------------------------------------------------------------------------
-_SEARCH_TEASER_KEYS = ("gender", "age", "marital_status", "district", "state")
 
 _SEARCH_RL_LOCK = threading.Lock()
 _SEARCH_RL: Dict[str, list] = {}
