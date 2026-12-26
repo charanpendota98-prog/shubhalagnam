@@ -3,7 +3,7 @@
   "decided": "2026-12-15",
   "owner": "Cherry Pendota",
   "rule": "Common English words that people say in everyday speech stay English, written in Telugu script. Verbs, negations and policy actions are Telugu. One form per word, applied everywhere, shipped strings only.",
-  "how_to_use": "Copy and specs read this file. A rejected form must not appear in frontend/src or backend; scripts/telugu-vocabulary.test.mjs enforces it. Add a word here when it is decided, never in a chat message. A word may carry allowed_paths for input-matching lists, where the old form is what a user types rather than copy we render; a stale allowance fails the test.",
+  "how_to_use": "Copy and specs read this file. A rejected form must not appear in frontend/src or backend; scripts/telugu-vocabulary.test.mjs enforces it. Add a word here when it is decided, never in a chat message. A word may carry allowed_paths for input-matching lists, where the old form is what a user types rather than copy we render; a stale allowance fails the test. proposed_copy lists Telugu written for a state no source has settled yet: it ships marked as proposed, is unreviewed, and must not be read as a decided form. A sourced wording replaces it and the entry comes out.",
   "words": [
     {
       "concept": "review",
@@ -177,5 +177,15 @@
         "why": "marital status and overseas residence status are profile attributes, kept with స్థితి under the settled వైవాహిక స్థితి"
       }
     ]
-  }
+  },
+  "proposed_copy": [
+    {
+      "form": "మీ లాగిన్ ఇప్పుడు నిర్ధారించలేకపోయాం.",
+      "english": "We could not confirm your sign-in just now.",
+      "where": "frontend/src/app/(telugu)/requests/page-client.tsx - the unconfirmed-session card (SessionCheckShell)",
+      "status": "proposed - awaiting review, no sourced wording found",
+      "note": "Approved as proposed by Cherry on 2026-12-26 so the card is not left without a headline. Reuses మళ్లీ ప్రయత్నించండి and సహాయ కేంద్రం verbatim; only this sentence is composed.",
+      "since": "2026-12-26"
+    }
+  ]
 }

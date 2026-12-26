@@ -967,6 +967,12 @@ export default function RequestsPage({ initialSession }: { initialSession?: Init
  * copy that names the login control the header is already offering. The header
  * cannot know the session either, so hiding its controls would not help; the card
  * says what happened and points at the route instead of denying the header.
+ *
+ * The card carries ONE sentence, and it is the only Telugu on the page that no source
+ * has settled: docs/telugu-vocabulary.json lists it under proposed_copy. A second
+ * sentence pointing at the header's login control was written and dropped, because the
+ * retry already lands on the real signed-out shell and a composed hint was a larger
+ * claim than the card needed to make.
  */
 function SessionCheckShell({ te }: { te: boolean }) {
   const [checking, setChecking] = useState(false);
@@ -999,11 +1005,6 @@ function SessionCheckShell({ te }: { te: boolean }) {
         <div className="mv-surface mv-surface__body mt-4" role="status" aria-live="polite" aria-busy={checking ? true : undefined}>
           <p className="text-sm font-bold text-maroon">
             {te ? "మీ లాగిన్ ఇప్పుడు నిర్ధారించలేకపోయాం." : "We could not confirm your sign-in just now."}
-          </p>
-          <p className={`mt-1 text-[13px] leading-relaxed text-slate-600 ${te ? "telugu" : ""}`}>
-            {te
-              ? "సెషన్ చెక్‌కు సమాధానం రాలేదు. మళ్లీ ప్రయత్నించండి. మీరు లాగిన్ అవ్వకపోతే పేజీ పైభాగం నుంచి లాగిన్ అవ్వవచ్చు."
-              : "The session check did not get an answer. Try again. If you were signed out, you can log in from the top of the page."}
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <button

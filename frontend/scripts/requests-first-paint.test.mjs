@@ -132,9 +132,21 @@ test('the unresolved session offers a way forward', () => {
   assert.match(body, /href=\{SUPPORT_ROUTE\}/, 'the card must link to the help centre');
   assert.match(client, /import \{ SUPPORT_ROUTE \} from "@\/lib\/policy-facts"/, 'the help route must be the shared constant, not a typed path');
 
-  // The copy acknowledges the header instead of denying it.
-  assert.match(body, /log in from the top of the page/, 'the copy must name the route the header already offers');
+  // One sentence, and it is the one the vocabulary file tracks as unreviewed Telugu.
+  assert.match(body, /We could not confirm your sign-in just now\./, 'the card must say what happened');
   assert.doesNotMatch(body, /does not mean you are signed out/, 'the copy must stop denying a claim the header is making');
+  const vocabulary = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '..', '..', 'docs', 'telugu-vocabulary.json'), 'utf8'));
+  const proposed = (vocabulary.proposed_copy || []).map((entry) => entry.form);
+  assert.ok(proposed.includes('మీ లాగిన్ ఇప్పుడు నిర్ధారించలేకపోయాం.'),
+    'the card\'s Telugu headline is composed, so the vocabulary file must list it as proposed');
+  // Scoped to the card itself: the hero above it is sourced copy, and this rule is
+  // about what the card says on its own.
+  const card = body.slice(body.indexOf('role="status"'));
+  const cardTelugu = [...card.matchAll(/[\u0C00-\u0C7F][\u0C00-\u0C7F\u200C\u200D ]*\./g)].map((m) => m[0]);
+  for (const sentence of cardTelugu) {
+    assert.ok(proposed.includes(sentence),
+      `every composed Telugu sentence on the card must be listed in proposed_copy: ${sentence}`);
+  }
 
   // A placeholder that does not read as loading is not a placeholder.
   assert.doesNotMatch(body, /animate-pulse/, 'no blank skeleton bars in a card that is not loading a list');
