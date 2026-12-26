@@ -5156,3 +5156,43 @@ html[data-lang="en"] .brand-name-telugu {
     justify-content: center;
   }
 }
+
+/* The faith switcher at the reader's text size. .cs-faiths is inline-flex with a
+   gap and padding and no wrap, and the three .cs-faith buttons are all rem sized,
+   so at a 32px root each is 161px wide and the group runs 381.7px from x 64
+   inside a 390 viewport. The section clips (overflow-x: clip), so క్రైస్తవ at
+   x 325.5 to 435.1 loses 45.1px and cannot be scrolled to: on the first page a
+   Telugu visitor sees, the third wedding tradition is not reachable at all.
+   Measured at seven scroll positions through the section, the geometry is
+   identical at every one, so this is static layout overflow and not the
+   scroll-driven animation moving anything.
+
+   At that size each option takes a row of its own inside the one container, and
+   the button's horizontal padding comes down from 1.15rem to .3rem. Both parts
+   are load bearing: the 1.15rem padding scales with the root as well as the text
+   does, so at a 32px root it eats 73.6px of a 170px row and "Christian" broke
+   mid-word into "Christ ian" at 320 even with a full row to itself. With the
+   padding at .3rem the label has 163px of the 182px row at 320 and stays whole. Not
+   two per row: two buttons need 322px of the 252px the group gets, so they wrap
+   anyway. The radius drops from 999px to 1.2rem because a wrapped pill with a
+   999px radius reads as two lozenges.
+
+   The threshold is 12em of the head's width, which is where the group stops
+   fitting rather than a round number: the group needs 11.93em of the root font
+   and the head has (width/root - 1.5)em of it, so the two cross at a 29px root
+   at 390 and a 24px root at 320. 12em fires just before that at both widths and
+   not at 150%, where the group is 286px in 342 and fits. The container is the
+   head, not the section: the head is the only box that has to be measured, and
+   containment on a 6015px scroll-driven section is a larger change than the
+   defect needs. */
+.cs-head { container-type: inline-size; }
+@container (max-width: 12em) {
+  .cs-faiths {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 1.2rem;
+  }
+  .cs-faith { flex: 1 0 100%; padding-inline: .3rem; }
+}
+}
