@@ -61,20 +61,29 @@ export default function HelpPageClient() {
         </h2>
         <p className="mt-2">
           {te
-            ? "మీ ప్రొఫైల్ ID తో ఇక్కడే ticket పెట్టండి. Ticket అందిన 24 గంటల్లో స్పందిస్తాం."
-            : "Raise a ticket with your profile ID right here. We reply within 24 hours of your ticket."}{" "}
+            ? "ఇక్కడ హెల్ప్ chat తెరవండి. ఇది అఫీషియల్ help సమాచారం నుంచి మాత్రమే సమాధానం ఇస్తుంది."
+            : "Open the help chat here. It answers from approved help information."}{" "}
           {/* This sentence promises a ticket "right here", and until now the only control in it
               was a link to /help - the page the visitor is already on, so following it reloaded
               the same page and no ticket could be raised. The panel behind the header launcher
-              is where the ticket form actually lives, so the control opens that instead. Its
-              label is the string the panel itself uses for this action, reused rather than
-              rewritten: "Talk to a person" in English, "మా team తో మాట్లాడండి" in Telugu. */}
+              is where a ticket is actually raised, so the control opens that instead.
+
+              The sentence now describes what the tap does and stops promising a ticket on it.
+              The old sentence promised a reply within 24 hours; nothing on the ticket path
+              honours a 24-hour commitment - the only one in the product is in ecosystem3.py
+              for complaints - so it is gone rather than carried over.
+
+              Both strings are the launcher's own, so the sentence and the button say the same
+              thing: "Open help chat" / "హెల్ప్ chat తెరవండి" from SiteHeader.tsx:532. The
+              second sentence reuses the panel's own disclosure wording for what answers -
+              "అఫీషియల్ help సమాచారం నుంచి మాత్రమే" from SupportBot.tsx:222 - because that is the
+              sentence a member already reads inside the chat. */}
           <button
             type="button"
             onClick={() => support?.setOpen(true)}
             className="focus-brand min-h-11 font-bold text-emerald-700 underline"
           >
-            {te ? "మా team తో మాట్లాడండి" : "Talk to a person"}
+            {te ? "హెల్ప్ chat తెరవండి" : "Open help chat"}
           </button>
         </p>
         <p className="mt-2">
