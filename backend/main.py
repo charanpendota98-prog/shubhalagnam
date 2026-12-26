@@ -532,6 +532,51 @@ def is_marketplace_demand(user: Dict[str, Any]) -> bool:
     return str(user.get("status") or "").strip().lower() != "married_fixed"
 
 
+# A closed profile is a decision its owner already made: deleted, or married and off the
+# market. Approving one brings the member, and their photographs, back without them asking.
+_CLOSED_MEMBER_STATUSES = frozenset({"deleted", "married_fixed"})
+
+
+def is_closed_member(user: Dict[str, Any]) -> bool:
+    """Whether staff action on this record should be refused because its owner closed it.
+
+    Two shapes, one answer. ``is_departed_member`` covers deleted, departed, inactive and
+    every erasure state, including a record whose status a later write overwrote.
+    ``_CLOSED_MEMBER_STATUSES`` adds married_fixed, which is live on the record and still
+    not a record staff may approve, reject or grant: the member told us they are married.
+
+    This is the predicate for ACTING on a record. A view that lists records decides its own
+    question: the directory shows them, the call sheet excludes three states, and the
+    demand matrix counts nobody who is not looking. One predicate per question, not one
+    predicate bent to answer all of them.
+    """
+    if not isinstance(user, dict):
+        return False
+    if is_departed_member(user):
+        return True
+    return str(user.get("status") or "").strip().lower() in _CLOSED_MEMBER_STATUSES
+
+
+def _refuse_closed_member(user: Dict[str, Any], action_en: str, action_te: str) -> None:
+    """Refuse an action whose only effect is on a member who is not there.
+
+    Raised before any write, so a refusal leaves the record exactly as it was. The admin
+    approve route refused closed records from the start; the control route refused them
+    only for moderation staff, so the owner could approve, reject or reset a departed
+    record and grant it a plan. The check belongs on the record, not on the role.
+    """
+    if not is_closed_member(user):
+        return
+    raise HTTPException(409, {
+        "reason": "PROFILE_CLOSED",
+        "member_state": member_state(user),
+        "message_en": ("This profile was closed by its owner and cannot be %s. Showing it again is "
+                       "the member's own decision, from their own account." % action_en),
+        "message_te": ("ఈ ప్రొఫైల్ మూసివేయబడింది — %s చేయలేము. తిరిగి చూపించాలా అనేది సభ్యుడి నిర్ణయం."
+                       % action_te),
+    })
+
+
 def _write_ban_fields(user: Dict[str, Any], banned: bool) -> None:
     """Write the ban where it lives: the status.
 
@@ -1281,6 +1326,9 @@ def control_profile_action(tsap_id: str, payload: dict, request: Request):
     user = next((u for u in DB_USERS if str(u.get("tsap_id")) == str(tsap_id)), None)
     if not user:
         raise HTTPException(404, "Profile not found")
+    # Before the role gate, because the owner had no gate at all: an owner could approve a
+    # departed record, which rewrote its status to "approved" and queued it for publication.
+    _refuse_closed_member(user, "approved, rejected or reset", "ఆమోదించడం, తిరస్కరించడం లేదా మార్చడం")
     if item["role"] != "owner":
         if action not in {"approve", "reject"}:
             raise HTTPException(403, "Moderation staff may only approve or reject pending profiles")
@@ -10236,13 +10284,6 @@ def referral_fraud_check(tsap_id: str, request: Request = None):
             else "⚠️ Issues: %s" % ", ".join(issues)}
 
 
-
-
-# A closed profile is a decision its owner already made: deleted, or married and off the
-# market. Approving one brings the member, and their photographs, back without them asking.
-# The control path guards this by refusing any non-pending record for moderation staff; the
-# admin path had no guard at all, so the same click here resurrected a deleted member.
-_CLOSED_MEMBER_STATUSES = frozenset({"deleted", "married_fixed"})
 
 
 @app.post("/api/admin/approve/{tsap_id}")
