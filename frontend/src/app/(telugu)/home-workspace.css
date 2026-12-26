@@ -6,7 +6,7 @@
 .mv-home-workspace .wedding-editorial__search form > .home-search-card__submit { font-size: 16px; }
 .mv-home-workspace .home-search-card__safety { color: #655159; }
 .mv-home-workspace .home-search-card__safety a { display: inline-flex; align-items: center; min-height: 44px; }
-.mv-home-workspace :is(.wedding-editorial__terms,.wedding-editorial__principles) { font-size: 14px; line-height: 1.7; }
+.mv-home-workspace :is(.wedding-editorial__terms,.wedding-editorial__principles) { font-size: max(14px, .875rem); line-height: 1.7; }
 .mv-home-workspace .wedding-gallery__nav span { font-size: 14px; min-width: 56px; }
 .mv-home-workspace .wedding-gallery__eyebrow { font-size: 12px; }
 .mv-home-workspace .mv-advanced-search :is(label,span) { font-size: 14px; }
