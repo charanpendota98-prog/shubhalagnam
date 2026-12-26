@@ -7615,9 +7615,19 @@ def save_partner_preferences(payload: dict, request: Request):
                 return (key + "_min") in payload or (key + "_max") in payload
             return key in payload
 
-        _prev_confirmed = _prev_prefs.get("confirmed") if isinstance(_prev_prefs.get("confirmed"), list) else []
-        _set_now = [k for k in _MF.ALL_KEYS if _payload_sets(k) and _MF.has_choice(k, prefs)]
-        _kept = [k for k in _prev_confirmed if _MF.has_choice(k, prefs)]
+        # What survives from before is what the route has ALREADY decided survives:
+        # prefs["confirmed"] at this point is the stored list after the religion and
+        # community filters have dropped the keys this member may no longer hold. Read
+        # _prev_prefs instead and the drop is silently undone - a member who changed
+        # religion gets her Hindu-only confirmations written back on the next save.
+        _surviving = [k for k in (prefs.get("confirmed") or []) if k in _MF.ALL_KEYS]
+        _touched = {k for k in _MF.ALL_KEYS if _payload_sets(k)}
+        _set_now = [k for k in _touched if _MF.has_choice(k, prefs)]
+        # A key this request says nothing about keeps the confirmation it had: absent
+        # means the member did not address it, not that she withdrew it. A key this
+        # request touched but whose value came back empty is dropped, so a cleared
+        # choice stops being counted.
+        _kept = [k for k in _surviving if k not in _touched]
         prefs["confirmed"] = [k for k in _MF.ALL_KEYS if k in _set_now or k in _kept]
 
     previous = {key: user.get(key, missing) for key in ("partner_preferences", "exp_filters")}
