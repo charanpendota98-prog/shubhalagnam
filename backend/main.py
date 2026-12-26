@@ -14251,6 +14251,34 @@ def advanced_search(
         items = [u for u in items if str(u.get("tsap_id") or "").strip().upper() != viewer_id]
     else:
         items = [u for u in items if not u.get("is_banned")]
+
+    # The audience rule: a member's matches are the opposite gender. Every other list
+    # route applies it through topmatch.audience_profiles, which is the one place the
+    # rule lives; this route did not, so a bride's matches included brides.
+    #
+    # It runs only when the caller states no gender. A gender filter is a deliberate
+    # search - a bride looking for brides on purpose - and narrowing it here would
+    # answer that search with nothing.
+    #
+    # Two cases serve the wider list under a label instead of an empty page, because an
+    # empty matches page reads as a verdict on the member:
+    #   * the stored gender is not a value the rule recognises (registration has
+    #     recorded the wrong gender for real members, so this is a live population,
+    #     and for them a gender-keyed rule would return nobody however large the pool);
+    #   * there is no opposite-gender profile to show yet (a thin member base).
+    # The label is in the response, so the page can say which list it is showing.
+    audience_scope: Dict[str, str] = {"applied": False, "reason": ""}
+    if viewer_id and not gender:
+        _audience_viewer = _find_user(viewer_id) or {}
+        if not topmatch.audience_opposite(_audience_viewer):
+            audience_scope = {"applied": False, "reason": "gender_unknown"}
+        else:
+            _audience_items = topmatch.audience_profiles(_audience_viewer, items)
+            if _audience_items:
+                items = _audience_items
+                audience_scope = {"applied": True, "reason": ""}
+            else:
+                audience_scope = {"applied": False, "reason": "no_opposite_gender_profiles"}
     if gender:
         _g = {"male": "groom", "female": "bride"}.get(gender.lower(), gender.lower())  # WAVE 29: male/female alias
         items = [u for u in items if str(u.get("gender", "")).lower() == _g]
@@ -14569,6 +14597,9 @@ def advanced_search(
         # a toggle and an order cannot disagree.
         "ranking_basis": ("compatibility_score_v1" if score_by_id else
                           ("creation_time_descending" if sort == "new" else sort)),
+        # Which audience this list is: the opposite gender, or the wider list with the
+        # reason it had to be wider. The page labels it; nothing here is inferred.
+        "audience": audience_scope,
         "compatibility_score_calculated": bool(score_by_id),
         "compatibility_score_version": "score-v1" if score_by_id else None,
         "score_sort_ignored": score_sort_ignored,

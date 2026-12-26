@@ -166,10 +166,11 @@ class SearchNeverListsTheViewer(unittest.TestCase):
         self.assertEqual(body["total"], len(OTHERS) + 1)
 
     def test_another_member_sees_her_but_not_himself(self):
+        """The audience rule keeps the other grooms out; she is the only bride."""
         _response, ids, body = search(PAGE_QUERY, who=OTHERS[0])
         self.assertIn(VIEWER, ids)
         self.assertNotIn(OTHERS[0], ids)
-        self.assertEqual(body["total"], len(OTHERS))
+        self.assertEqual(body["total"], 1)
 
     def test_the_other_list_routes_still_exclude_her(self):
         matches = client.get("/api/matches/" + VIEWER + "?limit=50", headers=headers()).json()
