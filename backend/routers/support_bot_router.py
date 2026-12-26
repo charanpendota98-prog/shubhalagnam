@@ -25,6 +25,7 @@ from hardening import client_ip, token_from_request
 
 ENABLED_ENV = "MANA_VIVAHA_SUPPORT_BOT_ENABLED"
 STAFF_EMAIL_ENV = "SUPPORT_STAFF_EMAIL"   # no default: the old one was a mailbox that bounced
+SUPPORT_REPLY_TO_ENV = "SUPPORT_REPLY_TO"  # no default: no monitored member mailbox exists yet
 CHAT_PER_MIN = 12
 CHAT_GLOBAL_PER_MIN = 600   # floor under the per-IP buckets: thousands of distinct IPs cannot flush them for free
 ESCALATE_PER_HOUR_PER_IP = 2
@@ -201,10 +202,8 @@ def _send_ticket_reply(ticket: Dict[str, Any], reply_text: str, member_lookup=No
         return {"delivered": False, "reason": "capped", "to": to}
     site = os.getenv("SITE_URL", "https://manavivaha.in").rstrip("/")
     subject = "Reply to your support ticket %s" % ticket.get("id", "")
-    body = ("A member of our team replied to your support ticket %s.\n\n%s\n\n"
-            "Ticket: %s\nReply to this email if you need anything else.\n" % (
-                ticket.get("id", ""), reply_text.strip(), site))
-    res = email_channel.send_email(to, subject, body)
+    body = _reply_body(ticket, reply_text, site)
+    res = email_channel.send_email(to, subject, body, reply_to=_support_reply_to())
     accepted = bool(res.get("ok"))
     detail = str(res.get("detail") or "")
     if not accepted:
@@ -212,6 +211,49 @@ def _send_ticket_reply(ticket: Dict[str, Any], reply_text: str, member_lookup=No
     STORE.mark_reply_sent(ticket.get("id", ""), accepted, to if accepted else "", detail)
     return {"delivered": accepted, "reason": "" if accepted else (detail or "send_failed"),
             "to": to if accepted else ""}
+
+
+def _support_reply_to() -> str:
+    """The mailbox a member's answer would actually reach, or "" when there is none.
+
+    Read at call time, not at import, because it is a configuration fact that changes: the day a
+    monitored address exists, one env value turns the invitation back on. Empty is the honest
+    default - the product has no mailbox anyone reads, so the mail must not ask for a reply.
+    """
+    return os.getenv(SUPPORT_REPLY_TO_ENV, "").strip()
+
+
+def _reply_body(ticket: Dict[str, Any], reply_text: str, site: str) -> str:
+    """What the member reads, containing only routes that exist.
+
+    The old body ended "Ticket: <site>" (a label that promised the ticket and printed the home
+    page) and "Reply to this email if you need anything else" while the message went out from
+    noreply@ with no Reply-To - two instructions the member could not follow, in the one message
+    they get after asking for help.
+
+    So: the chat, which is the one route that exists for everybody and needs no login; the account
+    page, which is where this reply already is, but only for a ticket that carries a member; and
+    the email invitation only when SUPPORT_REPLY_TO names a mailbox, the same fact that puts the
+    Reply-To header on the message. One predicate, so the sentence and the capability cannot
+    disagree.
+    """
+    tid = str(ticket.get("id") or "")
+    signed_in = bool(str(ticket.get("tsap_id") or "").strip())
+    lines = [
+        "A member of our team replied to your support ticket %s." % tid,
+        "",
+        reply_text.strip(),
+        "",
+        "Ticket %s." % tid,
+    ]
+    if signed_in:
+        lines.append("Your answer is also in your account under Support: %s/me" % site)
+        lines.append("మీ సమాధానం మీ account లో కూడా కనిపిస్తుంది: %s/me" % site)
+    lines.append("If you need anything else, open the help chat on the site.")
+    lines.append("ఇంకా సహాయం కోసం, హెల్ప్ chat తెరవండి.")
+    if _support_reply_to():
+        lines.append("You can reply to this email if you need anything else.")
+    return "\n".join(lines) + "\n"
 
 
 def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRouter:
