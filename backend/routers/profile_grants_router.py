@@ -258,8 +258,8 @@ def build_profile_grants_router(ctx: Dict[str, Callable[..., Any] | Any]) -> API
             "tsap_id": owner_id,
             "birth_details": details,
             "shared_with_viewer": True,
-            "note_en": "Shared by the member with you. Never forwarded, sold or shown to anyone else.",
-            "note_telugu": "ఈ వివరాలను సభ్యుడు మీతో మాత్రమే పంచుకున్నారు. మరెవరికీ చూపించవద్దు.",
+            "note_en": "This member chose to share these with you. This site does not forward or sell them, and shows them only to a viewer the member granted; it cannot control what a viewer does next.",
+            "note_telugu": "ఈ వివరాలను ఆ సభ్యుడు మీతో పంచుకోవాలని ఎంచుకున్నారు. ఈ సైట్ వాటిని ఫార్వర్డ్ చేయదు, అమ్మదు; సభ్యుడు అనుమతి ఇచ్చిన వ్యక్తికి మాత్రమే చూపిస్తుంది. ఆ తర్వాత వాటిని ఎలా ఉపయోగిస్తారనేది సైట్ నియంత్రణలో లేదు.",
         }
 
     return router

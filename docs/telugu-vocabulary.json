@@ -258,6 +258,15 @@
       "note": "Composed by the page healer task agent (Instinct) on 2026-12-26; star, rasi, gothram and dosham are the words families use, kept as directed.",
       "proposed_by": "page healer task agent (Instinct)",
       "since": "2026-12-26"
+    },
+    {
+      "form": "ఈ వివరాలను ఆ సభ్యుడు మీతో పంచుకోవాలని ఎంచుకున్నారు. ఈ సైట్ వాటిని ఫార్వర్డ్ చేయదు, అమ్మదు; సభ్యుడు అనుమతి ఇచ్చిన వ్యక్తికి మాత్రమే చూపిస్తుంది. ఆ తర్వాత వాటిని ఎలా ఉపయోగిస్తారనేది సైట్ నియంత్రణలో లేదు.",
+      "english": "This member chose to share these with you. This site does not forward or sell them, and shows them only to a viewer the member granted; it cannot control what a viewer does next.",
+      "where": "backend/routers/profile_grants_router.py - note_telugu under the shared birth details block",
+      "status": "proposed - awaiting review, no sourced wording found",
+      "note": "Composed by the page healer task agent (Instinct) on 2026-12-26 to replace a note that promised the site would keep the details from ever being seen by anyone else, which the site cannot do and its own footer disclaims. States what the site does, not what the reader must do.",
+      "proposed_by": "page healer task agent (Instinct)",
+      "since": "2026-12-26"
     }
   ]
 }

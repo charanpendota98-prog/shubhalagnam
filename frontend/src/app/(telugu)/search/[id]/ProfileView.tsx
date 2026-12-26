@@ -1128,6 +1128,29 @@ export default function ProfileView() {
  * is a different thing from what the member agreed to share, and a 403 is an ordinary
  * absence rather than an error to report.
  */
+/**
+ * A birth date as a person writes it, not as a machine stores it.
+ *
+ * The route returns the calendar date the member entered ("1998-05-12"). Rendering it
+ * raw puts an ISO string in front of a family reading jathakam, and the rest of the site
+ * already formats dates the member's way - the erasure deadline on /me and the saved
+ * search timestamps both go through toLocaleDateString with en-IN / te-IN. This follows
+ * that, with timeZone pinned to UTC: a bare calendar date parsed as local time and
+ * formatted in the viewer's zone can slip a day backwards for a viewer west of Greenwich,
+ * which on a birth date is a wrong fact rather than a formatting preference.
+ */
+function birthDateLabel(raw: string, te: boolean): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw.trim());
+  if (!match) return raw;
+  const parsed = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  if (Number.isNaN(parsed.getTime())) return raw;
+  try {
+    return parsed.toLocaleDateString(te ? "te-IN" : "en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  } catch {
+    return raw;
+  }
+}
+
 const SHARED_BIRTH_FIELDS: Array<[string, string, string]> = [
   ["star", "Star", "నక్షత్రం"],
   ["rasi", "Rasi", "రాశి"],
@@ -1151,7 +1174,10 @@ function SharedBirthDetails({ tsapId, te }: { tsapId: string; te: boolean }) {
       if (!alive || !ok || !data?.shared_with_viewer || !data.birth_details) return;
       const details = data.birth_details;
       const values = SHARED_BIRTH_FIELDS
-        .map(([key, en, tel]) => [te ? tel : en, String(details[key] ?? "").trim()] as [string, string])
+        .map(([key, en, tel]) => {
+          const raw = String(details[key] ?? "").trim();
+          return [te ? tel : en, key === "dob" ? birthDateLabel(raw, te) : raw] as [string, string];
+        })
         .filter(([, value]) => value);
       if (!values.length) return;
       setShared({ values, note: te ? String(data.note_telugu || "") : String(data.note_en || "") });
