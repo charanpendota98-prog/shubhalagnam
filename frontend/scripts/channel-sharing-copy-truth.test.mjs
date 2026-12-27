@@ -32,6 +32,7 @@ const privacy = read("..", "src", "app", "(telugu)", "privacy", "page-client.tsx
 const register = read("..", "src", "app", "(telugu)", "register", "page-client.tsx");
 const router = read("..", "..", "backend", "channels_config.py");
 const me = read("..", "src", "app", "(telugu)", "me", "page-client.tsx");
+const dataRights = read("..", "src", "app", "(telugu)", "data-rights", "page-client.tsx");
 
 // The control ships from the consent lane, so its label is pinned here as a constant: the copy
 // points a member at it by name, and a rename on either side has to fail this test.
@@ -88,4 +89,19 @@ test("the consent line points at the control by the control's own label", () => 
     assert.ok(me.includes(CONTROL_LABEL_EN) && me.includes(CONTROL_LABEL_TE),
       "the control's label changed: update the consent copy and this pin together");
   }
+});
+
+test("the withdraw-consent row promises only the control that exists", () => {
+  // The row used to promise stopping "channel/WhatsApp sharing" in "your settings": no settings
+  // screen exists, there is no WhatsApp sharing to stop, and the only control is the caste
+  // community-channel listing. The row now names that control and the page it is on. If WhatsApp
+  // sharing is ever built, the sentence comes back with the control, in the same commit.
+  assert.ok(!dataRights.includes("stop channel/WhatsApp sharing in your settings"),
+    "the English row still promises stopping WhatsApp sharing in a settings screen that does not exist");
+  assert.ok(!dataRights.includes("ఛానల్/WhatsApp షేరింగ్ ఆపవచ్చు"),
+    "the Telugu row still promises stopping WhatsApp sharing");
+  assert.ok(dataRights.includes("switch off Community channel sharing on your account page"),
+    "the English row lost the control it can actually offer");
+  assert.ok(dataRights.includes("మీ ఖాతా పేజీలో ప్రొఫైల్‌ను search నుంచి hide చెయ్యవచ్చు, Community channel లో profile ఆపవచ్చు"),
+    "the Telugu row lost the control it can actually offer, or the account page it is on");
 });
