@@ -15,7 +15,10 @@
  */
 
 /** Dashboards that hide themselves behind a 404 once a credential fails. */
-export const HIDDEN_ROUTES = ["/admin", "/admin/photos", "/owner", "/growth", "/control/workspace"] as const;
+/* /admin/erasures renders the not-found document itself (requireControlPage), but it was missing
+   from this list, so the proxy never set the status: the route answered 200 with a 404 body. It is
+   a hidden route in everything but the declaration, so it is declared here. */
+export const HIDDEN_ROUTES = ["/admin", "/admin/erasures", "/admin/photos", "/owner", "/growth", "/control/workspace"] as const;
 
 /** The way in: it never hides, it only forwards a signed-out visitor to the login. */
 export const PORTAL_ROUTES = ["/control"] as const;

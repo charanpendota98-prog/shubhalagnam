@@ -5,9 +5,14 @@
  */
 import { redirect } from "next/navigation";
 import Dashboard from "@/components/control/Dashboard";
-import { hasControlSession } from "@/lib/control-page";
+import { controlVerdict } from "@/lib/control-page";
+import SessionUnchecked from "@/components/SessionUnchecked";
 
 export default async function ControlHome() {
-  if (!(await hasControlSession())) redirect("/control/login");
+  const verdict = await controlVerdict();
+  /* A backend that could not answer must not send a signed-in owner to the login form: that is
+     the same false sentence in a different shape. */
+  if (verdict === "unknown") return <SessionUnchecked lang="te" />;
+  if (verdict !== "verified") redirect("/control/login");
   return <Dashboard />;
 }
