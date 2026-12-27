@@ -41,6 +41,10 @@ GUARD_TOKENS = {
     # and it refuses them without revealing whether the id exists.
     "_require_session_before_lookup(": "require_session_before_lookup",
     "require_admin(": "require_admin",
+    # The money-act guard: owner, or a control session holding a finance role, with CSRF
+    # required unless the session is an api_key_session. Recognising it is the audit
+    # learning a real guard, not exempting a route from one.
+    "_plan_grant_role(": "plan_grant_role",
     "staff_ok=True": "staff_ok",
     "CONTROL_AUTH": "control_session",
     "require_staff": "require_staff",
