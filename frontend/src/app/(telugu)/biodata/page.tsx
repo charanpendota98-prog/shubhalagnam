@@ -9,6 +9,7 @@ export const metadata: Metadata = translateMetadata({
   title: "Free Telugu marriage biodata maker",
   description:
     "Create a printable Telugu marriage biodata from the details you enter. Nothing is stored or published, and no profile is created or matched by using this tool.",
+  robots: { index: false, follow: true },
   alternates: { canonical: "https://manavivaha.in/biodata" },
 },"/biodata","te");
 

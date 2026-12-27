@@ -385,6 +385,11 @@ export default function BiodataPage() {
         return;
       }
       const p = json.profile || json;
+      if (json?.signin_required === true && json?.can_view_profile === false) {
+        const signInMessage = te ? json.signin_cta_telugu : json.signin_cta;
+        setLookupMessage({ ok: false, text: signInMessage });
+        return;
+      }
       if (!p?.full_name) {
         setLookupMessage({ ok: false, text: te ? "ఈ IDతో ప్రొఫైల్ దొరకలేదు." : "No profile was found for this ID." });
         return;
@@ -1199,7 +1204,7 @@ export default function BiodataPage() {
                 </div>
                 <div className="flex justify-between border-b border-slate-100 pb-1">
                   <span className="text-slate-500 font-medium">{te ? "ఇంటిపేరు" : "House / family name"}</span>
-                  <span className="font-bold text-slate-900">{displayBiodataField(data.houseName) || "-"}</span>
+                  <span className="font-bold text-slate-900">{fixedField(displayBiodataField(data.houseName))}</span>
                 </div>
                 <div>
                   <span className="text-slate-500 font-medium">{te ? "సొంత ఊరు" : "Native place"}</span>
