@@ -3,6 +3,7 @@
   "/about",
   "/admin",
   "/admin/photos",
+  "/admin/erasures",
   "/biodata",
   "/blog",
   "/blog/[slug]",
