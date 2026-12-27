@@ -1204,7 +1204,7 @@ export default function BiodataPage() {
                 </div>
                 <div className="flex justify-between border-b border-slate-100 pb-1">
                   <span className="text-slate-500 font-medium">{te ? "ఇంటిపేరు" : "House / family name"}</span>
-                  <span className="font-bold text-slate-900">{displayBiodataField(data.houseName) || "-"}</span>
+                  <span className="font-bold text-slate-900">{fixedField(displayBiodataField(data.houseName))}</span>
                 </div>
                 <div>
                   <span className="text-slate-500 font-medium">{te ? "సొంత ఊరు" : "Native place"}</span>
