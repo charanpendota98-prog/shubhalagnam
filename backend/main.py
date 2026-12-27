@@ -1028,6 +1028,42 @@ def _control_owner_session_guard(request: Request, *, mutating: bool = False) ->
     return item
 
 
+def _plan_grant_role(request: Request) -> str:
+    """Who may put a paid plan on a member: the owner, finance, and the operator keys.
+
+    Putting a paid plan on a member is a money act - it hands out a paid plan, and with
+    ADMIN_COMPLIMENTARY it hands one out for nothing - so it answers the same way the
+    console already answers it, with ``_CONTROL_FINANCE_ROLES``: owner and finance.
+
+    The admin API used to answer three different ways for the same act: staff_ok=True on
+    grant-plan and upgrade-user, so a worker could grant a complimentary paid plan; owner
+    only on activate-plan; and owner plus finance on the console route. The permission
+    therefore depended on which URL an operator happened to pick. This is the one rule the
+    four routes share now.
+
+    A control session that writes here must pass CSRF, because accepting a session cookie
+    on a route that never took one would open a cookie-authenticated write without the
+    double-submit check every other control write carries. The operator keys carry no
+    cookie, so there is nothing to forge and nothing to check.
+    """
+    if dev_mode():
+        return "owner"
+    if is_admin(request) or is_automation(request):
+        return "owner"
+    item = CONTROL_AUTH.session(request)
+    role = str((item or {}).get("role") or "")
+    if item and role in _CONTROL_FINANCE_ROLES:
+        if item.get("sid") != "api_key_session" and not CONTROL_AUTH.csrf_valid(request, item):
+            raise HTTPException(403, "CSRF validation failed")
+        return role
+    abuse_log("plan_grant_denied", request.url.path if request else "?")
+    raise HTTPException(403, {
+        "reason": "plan_grant_is_a_money_act",
+        "message_en": "A paid plan is a money act. Only the owner or finance may grant one.",
+        "message_te": "ప్లాన్ ఇవ్వడం డబ్బు కు సంబంధించిన చర్య. యజమాని లేదా finance మాత్రమే ఇవ్వగలరు.",
+    })
+
+
 @app.get("/api/control/operations")
 def control_operations(request: Request):
     """Owner-session-only aggregate review. Does not disclose records or execute actions."""
@@ -10345,7 +10381,9 @@ def admin_make_premium(tsap_id: str, gift_credits: int = 10, request: Request = 
 @app.post("/api/admin/upgrade-user")
 def api_admin_grant_plan(payload: dict, request: Request = None):
     """Admin grant for one of the current paid packs; complimentary grants are recorded separately."""
-    role = require_admin(request, staff_ok=True)
+    # A paid plan is a money act: the console restricts it to owner and finance, and this
+    # route answers the same way so the permission cannot depend on which URL was picked.
+    role = _plan_grant_role(request)
     d = payload or {}
     ident = str(d.get("tsap_id") or d.get("id") or d.get("user_id") or d.get("phone") or "").strip()
     if not ident:
@@ -18727,7 +18765,8 @@ def api_admin_activate_plan(tsap_id: str, payload: dict, request: Request):
     missing payment proof. Keep the URL for existing operators, but route it
     through the same bounded accounting path as the control portal.
     """
-    require_admin(request, staff_ok=False)
+    # Owner and finance, the same answer grant-plan gives and the console already gave.
+    _plan_grant_role(request)
     data = payload or {}
     legacy_map = {
         "SAMBANDHAM_99": "S_99",
