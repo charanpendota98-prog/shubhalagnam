@@ -36,6 +36,25 @@ const MEMBER_COOKIE = process.env.MEMBER_COOKIE_NAME || "mv_member_session";
 /** A stuck backend must fail to "unknown" fast, not hold the document open. */
 const VERIFY_TIMEOUT_MS = 2000;
 /**
+ * TWO DEADLINES, ON PURPOSE. Neither is a mistake, and neither should be "tidied" into the
+ * other.
+ *
+ *  - VERIFY_TIMEOUT_MS (2s) belongs to a caller that uses the verdict for what the page
+ *    SAYS: /requests renders a signed-in or a signed-out shell from it, and a slow backend
+ *    is worth waiting on rather than telling a signed-in member they are signed out.
+ *  - FRAME_ONLY_TIMEOUT_MS (400ms) belongs to a caller that uses the verdict only to pick a
+ *    decorative frame. A picture is never worth a render deadline.
+ *
+ * Measured on a production build against a backend that accepts the connection and never
+ * answers: /matches took 2017, 2010, 2012, 2011 ms to first byte at the 2s deadline, against
+ * 3-5 ms for the same route on main today, and 422-518 ms with this one. That is the failure
+ * mode a stalled FastAPI process produces, and nothing else in the suite catches it because
+ * every other test runs against a backend that answers.
+ *
+ * A page that shows a neutral frame because it could not confirm a member's community in
+ * 400ms is doing the correct thing. A page that shows the right frame after two seconds
+ * failed its visitor to be pretty.
+ *
  * A page that reads the session only to pick a decorative frame cannot spend 2s on it.
  *
  * Measured on a production build with a backend that accepts the connection and never
