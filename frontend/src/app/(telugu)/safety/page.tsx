@@ -1,6 +1,6 @@
 import Safety from "./page-client";
 import { localeMetadata } from "@/lib/locale-metadata";
-import { serverRead } from "@/lib/server-read.mjs";
+import { loadSafetyContent } from "@/lib/safety-content.mjs";
 
 /**
  * The six safety tips are static strings the backend already holds, so they belong in the
@@ -29,30 +29,15 @@ export const dynamic = "force-dynamic";
 
 export const metadata = localeMetadata("/safety", "te");
 
-const BACKEND = process.env.BACKEND_URL || "http://localhost:8000";
 
 /* The same payload also carries the report categories, which the form renders as its chooser.
    Measured on live ba9a4b5e: the served bytes of /safety contained the select and ZERO options -
    the categories arrived only from the browser fetch, so a visitor with JavaScript off, and a
    crawler, saw a chooser with nothing in it. Seven categories on the payload as measured today.
-   One read serves both, and an unreachable backend degrades to the client fetch as before. */
-async function loadSafetyContent() {
-  try {
-    const response = await serverRead(`${BACKEND}/api/safety/tips`, {
-      headers: { accept: "application/json" },
-    });
-    if (!response.ok) return { tips: [], categories: [] };
-    const payload = await response.json();
-    return {
-      tips: Array.isArray(payload?.tips) ? payload.tips : [],
-      categories: Array.isArray(payload?.report_categories) ? payload.report_categories : [],
-    };
-  } catch {
-    return { tips: [], categories: [] };
-  }
-}
-
+   One read serves both. A failed read is now labelled as one (lib/safety-content.mjs): the page
+   says it could not load the tips and the chooser, instead of rendering an empty list that reads
+   as "this site has no safety categories". */
 export default async function SafetyPage() {
-  const { tips, categories } = await loadSafetyContent();
-  return <Safety initialTips={tips} initialCategories={categories} />;
+  const { tips, categories, readState } = await loadSafetyContent();
+  return <Safety initialTips={tips} initialCategories={categories} initialReadState={readState} />;
 }
