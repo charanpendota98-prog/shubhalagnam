@@ -5112,6 +5112,7 @@ html[data-lang="en"] .brand-name-telugu {
 #community-directory-search,
 #community-directory-search::placeholder {
   text-overflow: ellipsis;
+}
 
 /* The header row at the reader's text size. Every control in the row is rem
    sized, so at 200% text the row is 390px wide with 470px of content in English
@@ -5240,5 +5241,4 @@ html[data-lang="en"] .brand-name-telugu {
     border-radius: 1.2rem;
   }
   .cs-faith { flex: 1 0 100%; padding-inline: .3rem; }
-}
 }
