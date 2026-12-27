@@ -30,8 +30,9 @@ type Overview = {
   }[];
 };
 
-function ReplyBox({ ticketId, disabled, unreachable, lastReply, delivered, detail }: {
+function ReplyBox({ ticketId, csrf, disabled, unreachable, lastReply, delivered, detail }: {
   ticketId: string;
+  csrf: string;
   disabled: boolean;
   unreachable: boolean;
   lastReply: { at: string; author: string; text: string } | null;
@@ -52,7 +53,7 @@ function ReplyBox({ ticketId, disabled, unreachable, lastReply, delivered, detai
       const r = await fetch(`/api/control/support-bot/ticket/${encodeURIComponent(ticketId)}/reply`, {
         method: "POST",
         credentials: "include",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Control-CSRF": csrf },
         body: JSON.stringify({ reply: text }),
       });
       const d = await r.json().catch(() => ({}));
@@ -222,6 +223,7 @@ export default function SupportBotAdmin({ me }: { me: Me }) {
                     this line exists to make impossible. */}
                 <ReplyBox
                   ticketId={t.id}
+                  csrf={me.csrf}
                   disabled={busy}
                   unreachable={!t.reply_email}
                   lastReply={t.replies && t.replies.length > 0 ? t.replies[t.replies.length - 1] : null}
