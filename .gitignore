@@ -14,6 +14,7 @@ __pycache__/
 # runtime
 backend/publish_log.jsonl
 backend/erasure_log.jsonl
+backend/retention_log.json
 publish_logs/*.jsonl
 whatsapp-bridge/session/
 cards/TSAP-*.png
