@@ -120,11 +120,11 @@ export default function SiteFooter() {
             </div>
           </div>
           <div className="text-xs opacity-75 mt-3 telugu leading-relaxed">
-            {te ? <>తెలంగాణ, ఆంధ్రప్రదేశ్ తెలుగు వివాహ పరిచయ వేదిక. మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం. ప్లాన్లు, ధరలు ధరల పేజీలో. ప్రాంతం, మతం, సమాజాల వారీగా విభజించిన {CHANNEL_STATS.total} ఛానళ్ల వివరాలు — అందులో {CHANNEL_STATS.by_tier.L3_CASTE} సమాజాల వారీగా.</>
-                : <>TS + AP Telugu Matrimony. First 3 interest requests are free; plans and prices are on the pricing page. {CHANNEL_STATS.total} channel directory listings, split by region, religion and community — {CHANNEL_STATS.by_tier.L3_CASTE} of them community-wise.</>}
+            {te ? <>తెలంగాణ, ఆంధ్రప్రదేశ్ తెలుగు వివాహ పరిచయ వేదిక. మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం. ప్లాన్లు, ధరలు ధరల పేజీలో. ఛానల్ డైరెక్టరీలో ప్రాంతం, మతం, సమాజాల వారీగా {CHANNEL_STATS.total} జాబితాలు ఉన్నాయి.</>
+                : <>TS + AP Telugu Matrimony. First 3 interest requests are free; plans and prices are on the pricing page. {CHANNEL_STATS.total} channel directory listings, split by region, religion and community.</>}
           </div>
           <div className="mt-4 flex flex-wrap gap-2 text-[11px]">
-            <span className="px-2.5 py-1 rounded-full bg-white/10">{te ? `మొత్తం ${CHANNEL_STATS.total} ఛానళ్లు (${CHANNEL_STATS.by_tier.L3_CASTE} సమాజాల వారీగా)` : `${CHANNEL_STATS.total} channel listings (${CHANNEL_STATS.by_tier.L3_CASTE} community-wise)`}</span>
+            <span className="px-2.5 py-1 rounded-full bg-white/10">{te ? `${CHANNEL_STATS.total} ఛానల్ జాబితాలు` : `${CHANNEL_STATS.total} channel listings`}</span>
             <span className="px-2.5 py-1 rounded-full bg-white/10">{footerChannelLabels(te)}</span>
             <span className="px-2.5 py-1 rounded-full bg-white/10">{te ? "ఫోటో గోప్యత ఎంపికలు" : "Photo privacy settings"}</span>
           </div>

@@ -43,7 +43,10 @@ test('the closed-checkout notice avoids "paid payment (checkout)"', () => {
   assert.match(src, /చెల్లింపు ఇంకా తెరవలేదు/);
   assert.match(src, /Payment is not open yet/);
   assert.match(src, /3 interest requests/);
-  assert.match(src, /do not apply yet/);
+  // The notice is read by a member, not by a release log: it states what is true today
+  // (nothing can be bought) and never says the listed prices are not the real ones.
+  assert.match(src, /No plan can be bought today/);
+  assert.equal(src.includes('do not apply yet'), false);
 });
 
 test('the complaint sentence links to the site\'s own report route', () => {
