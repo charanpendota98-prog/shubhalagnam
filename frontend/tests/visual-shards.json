@@ -19,7 +19,8 @@
   "castes-hub-card-reflow.spec.ts",
   "text-wrap-everywhere.spec.ts",
   "home-hero-text-scale.spec.ts",
-  "privacy-erasure-copy.spec.ts"
+  "privacy-erasure-copy.spec.ts",
+  "biodata-name-age-privacy.spec.ts"
  ],
  "file_seconds": {
   "a11y.spec.ts": 16.3,
@@ -43,6 +44,7 @@
   "biodata-export-origin.spec.ts": 3.4,
   "biodata-first-paint.spec.ts": 3.1,
   "biodata-long-name.spec.ts": 8.0,
+  "biodata-name-age-privacy.spec.ts": 15.0,
   "biodata-religion-contract.spec.ts": 14.1,
   "biodata-religion-output.spec.ts": 53.9,
   "block-checkpoint-feedback.spec.ts": 14.1,
@@ -254,7 +256,7 @@
   "1": 521.5,
   "2": 587.4,
   "3": 522.4,
-  "4": 521.4,
+  "4": 536.4,
   "5": 531.4,
   "6": 533.3,
   "7": 529.3,
@@ -358,6 +360,7 @@
    "announce-loaded-compare.spec.ts",
    "announce-loaded-safety.spec.ts",
    "announce-loaded-spotlight.spec.ts",
+   "biodata-name-age-privacy.spec.ts",
    "campaign-request-recovery.spec.ts",
    "campaign-telugu-clarity.spec.ts",
    "caste-channel-states.spec.ts",
@@ -505,5 +508,5 @@
    "whatsapp-claims.spec.ts"
   ]
  },
- "total_seconds": 4287.4
+ "total_seconds": 4302.4
 }
