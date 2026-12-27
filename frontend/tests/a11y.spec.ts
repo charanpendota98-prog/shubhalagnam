@@ -102,3 +102,53 @@ for (const lang of ["en", "te"]) {
     expect(results.violations).toEqual([]);
   });
 }
+
+/**
+ * The faith switcher must stay selectable when the reader enlarges their text.
+ *
+ * Measured, not eyeballed: at root 32px on a 390 viewport the current row is 663.8 wide in English
+ * and 501.7 in Telugu, so the third option (Muslim) sat 217.2 and 55.1 past the right edge. The
+ * section carries `overflow: clip`, so an option past the edge is not merely off-screen, it cannot
+ * be reached at all: the control that exists to let a Christian or Muslim visitor pick their own
+ * community was hiding one of them from every reader who enlarges their text.
+ *
+ * The English labels are about three times the width of the Telugu ones, so this runs in both
+ * languages. A fix tuned to one of them is the failure mode this test exists to catch.
+ */
+for (const lang of ["te", "en"] as const) {
+  test(`faith switcher stays selectable at 200 percent text (${lang})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(localeHref("/", lang), { waitUntil: "load" });
+    await page.waitForTimeout(600);
+
+    const options = page.locator(".cs-faith");
+    await expect(options).toHaveCount(3);
+
+    // What a reader does in their browser settings, applied after load so the reflow is measured.
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "32px";
+    });
+    await page.waitForTimeout(300);
+
+    const viewport = page.viewportSize();
+    expect(viewport).not.toBeNull();
+    const width = viewport!.width;
+
+    const offscreen: string[] = [];
+    for (let index = 0; index < 3; index += 1) {
+      const option = options.nth(index);
+      const box = await option.boundingBox();
+      expect(box, `option ${index} was not laid out`).not.toBeNull();
+      const label = (await option.innerText()).trim();
+      const right = box!.x + box!.width;
+      if (right > width + 0.5 || box!.x < -0.5) {
+        offscreen.push(`${label}: x ${box!.x.toFixed(1)} to ${right.toFixed(1)} (viewport ${width})`);
+      }
+    }
+
+    expect(
+      offscreen,
+      `faith options outside the viewport at root 32px in ${lang}: ${offscreen.join("; ")}`,
+    ).toEqual([]);
+  });
+}
