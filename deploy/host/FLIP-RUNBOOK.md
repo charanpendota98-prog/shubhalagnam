@@ -1,11 +1,13 @@
 # FLIP-RUNBOOK — the cutover, step by step, for someone doing it tired
 
-**WHICH SCRIPT THIS DESCRIBES.** This runbook describes the script the **next artefact brings**, i.e.
-`deploy/host/mv-flip.sh` once the readiness-probe branch (fd953ab) is merged into main and cut into a
-release. The script **running on the box today is 4d90e1c1** (`/home/ubuntu/bin/mv-flip.sh`, 24 Dec):
-it has no readiness probe, and it **does not refuse** when the memory inputs are missing — it falls
-back to 300 and 150. Until the new artefact is flipped, steps 5 and 6 below describe guards that are
-not there yet. Do not read this page as a description of what is running.
+**WHICH SCRIPT THIS DESCRIBES.** This runbook describes the flip script that **carries the readiness
+probe and the required memory inputs** — the one the next artefact brings. The script running on the
+box **today** is older than that: no readiness probe, and it does not refuse when the memory inputs
+are missing (it falls back to 300 and 150). Until the new artefact is flipped, steps 5 and 6 describe
+guards that are not there yet.
+**The identity of the script actually running is deliberately not written on this page.** It changes
+with every artefact, and a document that quotes a sha goes stale the moment the thing it names moves.
+Read it at step 1, from the box, and record it with the flip.
 
 **READ THIS FIRST.** The dangerous tired mistake is not typing something wrong. It is typing
 **nothing at all**. A wrong sha refuses loudly — the script has refused one before and said so.
@@ -30,6 +32,14 @@ gh api repos/charanpendota98-prog/shubhalagnam/commits/main --jq .sha
 ```
 **GO:** note the **full 40 characters**. **NO-GO:** anything you cannot copy whole. The script
 refuses an 8-character sha; the runbook's old `<sha8>` form has cost a flip before.
+
+And the identity of the script you are about to run, which this page does not quote because it moves:
+```
+sha256sum /home/ubuntu/bin/mv-flip.sh
+```
+**GO:** write the hash into the flip record beside the sha. If it is not the hash the artefact you
+staged was meant to install, stop and report — that means the box is running an older script than the
+one this runbook describes.
 
 ## 2. Confirm the artefact is that sha
 The staging is the **lane's** job, not this box's — `stage-artefact.sh` runs where the GitHub token
