@@ -15,6 +15,14 @@ import type { Page } from "@playwright/test";
 
 export const SYNTHETIC_CONTROL_SESSION = "synthetic-control-session-not-a-credential";
 
+/**
+ * The second named token, for a backend that FAILS to answer rather than refusing: the verifier
+ * answers 500 for it, so the gate's third state ("unknown") is what the browser sees. Same
+ * non-secret value as control-verifier.mjs; scripts/control-session-fixture.test.mjs asserts the
+ * two files agree.
+ */
+export const SYNTHETIC_CONTROL_SESSION_UNAVAILABLE = "synthetic-control-session-backend-down";
+
 /** Same resolution the page gate uses, so the fixture cannot drift from it. */
 export const CONTROL_SESSION_COOKIE = process.env.CONTROL_COOKIE_NAME || "mv_control_session";
 

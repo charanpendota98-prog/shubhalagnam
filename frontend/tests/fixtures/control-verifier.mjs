@@ -33,6 +33,14 @@ const READY_PATH = "/__control-test-verifier";
 // is one of the checks that keeps this fixture out of anything shipped.
 export const SYNTHETIC_CONTROL_SESSION = "synthetic-control-session-not-a-credential";
 
+/**
+ * A second named token, for the case the gate could not tell apart: the backend FAILING to
+ * answer. The verifier answers 500 for it, so the page gate gets "unknown" rather than a
+ * rejection, and the browser spec can prove a member sees 503 "could not check" instead of a
+ * 404 "this page does not exist" or a login redirect. Still non-secret and greppable.
+ */
+export const SYNTHETIC_CONTROL_SESSION_UNAVAILABLE = "synthetic-control-session-backend-down";
+
 if (process.env.CONTROL_TEST_VERIFIER !== "1") {
   console.error(
     "[control-test-verifier] refusing to start: set CONTROL_TEST_VERIFIER=1. " +
@@ -41,13 +49,17 @@ if (process.env.CONTROL_TEST_VERIFIER !== "1") {
   process.exit(1);
 }
 
-function presentsSyntheticSession(cookieHeader) {
+function presentsSession(cookieHeader, value) {
   for (const part of cookieHeader.split(";")) {
     const eq = part.indexOf("=");
     if (eq === -1) continue;
-    if (part.slice(eq + 1).trim() === SYNTHETIC_CONTROL_SESSION) return true;
+    if (part.slice(eq + 1).trim() === value) return true;
   }
   return false;
+}
+
+function presentsSyntheticSession(cookieHeader) {
+  return presentsSession(cookieHeader, SYNTHETIC_CONTROL_SESSION);
 }
 
 
@@ -110,6 +122,12 @@ const server = http.createServer((req, res) => {
   }
 
   if (path === "/api/control/me") {
+    if (presentsSession(req.headers.cookie || "", SYNTHETIC_CONTROL_SESSION_UNAVAILABLE)) {
+      console.log(`[control-test-verifier] ${req.method} /api/control/me -> 500 (backend down)`);
+      res.writeHead(500, { "content-type": "application/json" });
+      res.end(JSON.stringify({ success: false, detail: "Internal Server Error" }));
+      return;
+    }
     const ok = presentsSyntheticSession(req.headers.cookie || "");
     console.log(`[control-test-verifier] ${req.method} /api/control/me -> ${ok ? 200 : 401}`);
     res.writeHead(ok ? 200 : 401, { "content-type": "application/json" });

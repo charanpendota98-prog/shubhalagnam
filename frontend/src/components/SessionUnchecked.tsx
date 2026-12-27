@@ -8,10 +8,18 @@
  * No dashboard chrome: the gate exists so a stranger learns nothing about what sits behind the
  * route, and "the backend is down" must not become the way to learn it.
  */
+import { headers } from "next/headers";
 import ControlCheckRetry from "@/components/ControlCheckRetry";
 
-export default function SessionUnchecked({ lang = "te" }: { lang?: "te" | "en" }) {
-  const te = lang === "te";
+/**
+ * The language comes from the address when the proxy forwards one, because the English
+ * dashboards re-export the Telugu pages and so cannot pass it as a prop. A missing header (the
+ * page rendered outside the proxy) falls back to Telugu, which is the site default.
+ */
+export default async function SessionUnchecked({ lang }: { lang?: "te" | "en" }) {
+  const forwardedPath = (await headers()).get("x-pathname") || "";
+  const resolved = lang ?? (forwardedPath === "/en" || forwardedPath.startsWith("/en/") ? "en" : "te");
+  const te = resolved === "te";
   return (
     <div className="mv-private-fallback mx-auto max-w-xl px-4 py-16 pb-24 text-center">
       <h1 className="mt-3 text-2xl font-extrabold text-[#7A0C2E]">

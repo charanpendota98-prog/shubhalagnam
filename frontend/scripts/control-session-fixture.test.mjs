@@ -61,9 +61,14 @@ test("the verifier refuses to start without an explicit test-only opt-in", () =>
   assert.match(result.stderr, /refusing to start/, "it must say why it refused");
 });
 
-test("the specs and the verifier agree on the synthetic token", () => {
+test("the specs and the verifier agree on the synthetic tokens", () => {
   const helper = fs.readFileSync(path.join(root, "tests/fixtures/control-session.ts"), "utf8");
   const verifier = fs.readFileSync(path.join(root, "tests/fixtures/control-verifier.mjs"), "utf8");
-  assert.ok(helper.includes(TOKEN), "control-session.ts must use the synthetic token");
-  assert.ok(verifier.includes(TOKEN), "control-verifier.mjs must accept the synthetic token");
+  /* Both tokens: the accepted one, and the one that makes the verifier answer 500 so the gate's
+     "unknown" state can be proven end to end. A drift between the two files would leave the
+     second spec asking for a token the verifier treats as an ordinary rejection. */
+  for (const token of [TOKEN, "synthetic-control-session-backend-down"]) {
+    assert.ok(helper.includes(token), `control-session.ts must use ${token}`);
+    assert.ok(verifier.includes(token), `control-verifier.mjs must answer for ${token}`);
+  }
 });

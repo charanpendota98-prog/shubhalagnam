@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {localeHref} from './locale-href';
-import {grantControlSession,SYNTHETIC_CONTROL_SESSION} from './fixtures/control-session';
+import {grantControlSession,SYNTHETIC_CONTROL_SESSION,SYNTHETIC_CONTROL_SESSION_UNAVAILABLE} from './fixtures/control-session';
 import {RESTRICTED_ROUTES,restrictedRouteLoginPath,restrictedRoutePolicy} from '../src/lib/restricted-routes';
 const paths=['/admin','/admin/photos','/control','/control/workspace','/control/login','/owner','/growth','/review/FICTIONAL-LOCALE-NONEXISTENT'];
 for(const path of paths)test(`restricted auth parity ${path}`,async({browser,request})=>{
@@ -162,6 +162,45 @@ for(const lang of ['te','en'] as const)for(const route of RESTRICTED_ROUTES)test
   expect(verified.status(),target).toBe(200);
   expect(await verified.text(),target).toContain(`lang="${lang}-IN"`);
  }
+});
+
+/**
+ * THE THIRD ANSWER, end to end: a backend that could not answer.
+ *
+ * The table above proves the two states the gate always had. This proves the one it did not: the
+ * verifier answers 500 for one named token, so the gate gets "unknown", and a member must see a
+ * 503 that says the session could not be checked - never the 404 "this page was not found", and
+ * never a redirect to the login, because both of those are sentences about the member that are
+ * not known to be true.
+ *
+ * The retired consoles are exempt and asserted so: they never verify, so they still forward.
+ */
+for(const lang of ['te','en'] as const)for(const route of RESTRICTED_ROUTES)test(`a backend that could not answer is not a missing page: ${lang} ${route}`,async({request,browser})=>{
+ const policy=restrictedRoutePolicy(route);
+ const target=localeHref(route,lang),login=localeHref('/control/login',lang);
+ const res=await request.get(target,{headers:{Cookie:`mv_control_session=${SYNTHETIC_CONTROL_SESSION_UNAVAILABLE}`},maxRedirects:0});
+ if(policy==='retired'){
+  expect(res.status(),target).toBe(307);
+  expect(new URL(res.headers()['location'],'https://manavivaha.in').pathname,target).toBe(login);
+  return;
+ }
+ expect(res.status(),target).toBe(503);
+ expect(res.headers()['cache-control'],target).toContain('no-store');
+ // ASSERTED ON WHAT A PERSON SEES, NOT ON THE BYTES. Next serialises the route tree's
+ // not-found component into the RSC flight payload of every document, so "This page was not
+ // found" appears in the bytes of pages that do not render it - the same trap the block above
+ // this one documents. The sentence a member reads is the only thing worth asserting here.
+ const c=await browser.newContext();
+ await c.addCookies([{name:'mv_control_session',value:SYNTHETIC_CONTROL_SESSION_UNAVAILABLE,domain:'127.0.0.1',path:'/'}]);
+ const p=await c.newPage();
+ const nav=await p.goto(target,{waitUntil:'domcontentloaded'});
+ expect(nav?.status(),target).toBe(503);
+ const seen=await p.locator('main').innerText();
+ const te=lang==='te';
+ expect(seen,target).toContain(te?'మీ సెషన్‌ను ఇప్పుడు నిర్ధారించలేకపోయాం':'We could not check your session just now');
+ expect(seen,target).not.toContain(te?'ఈ పేజీ దొరకలేదు':'This page was not found');
+ expect(await p.locator('html').getAttribute('lang'),target).toBe(`${lang}-IN`);
+ await c.close();
 });
 
 /**

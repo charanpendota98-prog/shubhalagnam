@@ -56,6 +56,10 @@ export async function proxy(request:NextRequest){
   if(decision===GATE_REDIRECT)return NextResponse.redirect(login);
   const forwarded=new Headers(request.headers);
   forwarded.set("x-control-verdict",verdict);
+  /* The could-not-check page is the same component for both locales, and the Telugu page is what
+     the English dashboards re-export, so the component cannot tell which language it is in from
+     its props. The proxy knows the address; it says so. */
+  forwarded.set("x-pathname",p);
   const status=controlGateStatus(decision);
   if(status===503)return NextResponse.next({request:{headers:forwarded},status,headers:{"cache-control":"no-store"}});
   if(status)return NextResponse.next({request:{headers:forwarded},status});
