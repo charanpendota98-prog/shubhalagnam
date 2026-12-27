@@ -93,8 +93,8 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
             contact appears and what a decline returns. Both sat far from the cards before. */}
         <p id="pricing-payment-notice" data-testid="pricing-payment-notice" role="status" className="rounded-2xl border border-gold/30 bg-[#FFF8E1] p-4 text-sm text-[#4A0518]">
           {te
-            ? <>ప్లాన్లు క్రింద చూపించాం. చెల్లింపు ఇంకా తెరవలేదు — ఇప్పుడు ఏ ప్లాన్ కొనలేరు. ఇవి ఇప్పుడు వర్తించే ధరలు కావు; చెల్లింపు తెరిచాక ఇవి వర్తిస్తాయి. ఉచిత నమోదుతో మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు పంపవచ్చు.</>
-            : <>Plans are listed below. Payment is not open yet, so no plan can be bought today; these prices do not apply yet and will apply once payment opens. Start with free registration and your 3 interest requests.</>}
+            ? <>చెల్లింపు ఇంకా తెరవలేదు. ఇప్పుడు ఏ ప్లాన్ కొనలేరు, క్రెడిట్ల కోసం ఎవరికీ డబ్బు పంపాల్సిన అవసరం లేదు. ఉచిత నమోదుతో మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు పంపవచ్చు; చెల్లింపు తెరిచాక ఈ పేజీలోనే కొనవచ్చు.</>
+            : <>Payment is not open yet. No plan can be bought today, and there is no need to send money to anyone for credits. Free registration gives you your first 3 interest requests now; when payment opens you can buy on this page.</>}
         </p>
         <div className="mt-3 flex items-start justify-center gap-1.5 text-center text-xs text-gray-600 telugu">
           <LockKeyhole aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /><span>
