@@ -27,13 +27,14 @@ import {test,expect} from '@playwright/test';
  *  3. a card's edges are inside the band;
  *  4. the page does not scroll sideways.
  *
- * Telugu gets one more: its three cards stay on one row at both widths. Telugu
- * was never broken - its widest word is 62.3px against a 103.3px column - so its
- * test guards the opposite mistake, a fix that applies an English-sized minimum
- * to both locales. Measured: the same rem minimum gives Telugu two columns at 390
- * (band height 525.2 instead of 184.4) and one at 320 (1179.8 instead of 183.8).
- *
- * English gets the shape that was accepted at 200%: two cards at 390, one at 320.
+ * Both locales get the same shape at 200%: two cards at 390, one at 320, because
+ * the column floor is a property of the band and not of a language. Telugu was
+ * never broken on its own - its widest word is 62.3px against a 103.3px column -
+ * but a rule scoped to English would leave the first long Telugu caption to break
+ * mid-word because the rule says this is an English problem. Measured cost of the
+ * floor on Telugu at 200%: two across at 390 (band 525.2 against 184.4) and one at
+ * 320 (1179.8 against 183.8); at default text Telugu is unchanged at three tracks
+ * of 103.328px and 90.656px.
  *
  * Both locales at both widths, because a fix that holds in one locale and one
  * width is not the fix that was measured. This block is meant to FAIL on live
@@ -134,11 +135,7 @@ for (const lang of ["te", "en"] as const) {
       }
       expect(m.scrollWidth, `no horizontal page scroll at 200% text, ${where}`).toBeLessThanOrEqual(m.innerWidth);
       const rows = new Set(m.cardTops).size;
-      if (lang === "te") {
-        expect(rows, `Telugu keeps three cards on one row at 200% text, ${where}`).toBe(1);
-      } else {
-        expect(rows, `English is ${width === 390 ? "two" : "one"} across at 200% text, ${where}`).toBe(width === 390 ? 2 : 3);
-      }
+      expect(rows, `${lang === "te" ? "Telugu" : "English"} is ${width === 390 ? "two" : "one"} across at 200% text, ${where}`).toBe(width === 390 ? 2 : 3);
     }
   });
 }
