@@ -337,9 +337,10 @@ export default function LagnaPatrikaStudio() {
             <label className="block">
               <span className="mb-1 block text-xs font-bold text-gray-700">{te ? "ప్రార్థనా శ్లోకం" : "Invocation"}</span>
               <textarea
-                rows={2}
+                rows={3}
                 value={sloka}
                 onChange={(event) => setSloka(event.target.value)}
+                placeholder={te ? DEFAULT_SLOKA_TE : DEFAULT_SLOKA_EN}
                 className="w-full resize-y rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-base outline-none transition focus:border-maroon focus:ring-2 focus:ring-maroon/15 sm:text-sm"
               />
             </label>
