@@ -4155,6 +4155,24 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
   .brand-header .header-auth-pill { padding-inline: 0.4rem; font-size: 10px; }
 }
 
+/* THE BRAND HOLDS ITS WIDTH; THE ROW WRAPS INSTEAD (measured 2026-12-27, build a3819e0e).
+   At 320 the brand link measured 0.0px in English and 18.8px in Telugu against a
+   30-32px logo: the actions group is flex 0 0 auto in the <=1365px block and the
+   row is nowrap, so the only thing left that could give was the brand, and it gave
+   all the way. A brand that is 0px wide is not a smaller brand, it is an absent one.
+   The wordmark text is hidden below 768px on purpose (the logo carries the brand),
+   so the thing that must survive here is the link and the logo inside it.
+   Rule: a box that identifies the product holds at least its own width (44px, the
+   touch target), and when the row cannot fit the ROW wraps - nothing is hidden,
+   nothing is truncated, and no label changes. Scoped to 519px and below, which is
+   where the deficit is measured; above it the one-row header is unchanged. */
+@media (max-width: 519px) {
+  .brand-header .header-row { flex-wrap: wrap; height: auto; min-height: 3.5rem; row-gap: .25rem; }
+  .brand-header .header-home { flex: 0 0 auto; min-width: 44px; }
+  .brand-header .header-actions { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; row-gap: .25rem; }
+  .brand-header .header-pills { flex: 0 1 auto; }
+}
+
 /* One header row below the desktop nav (measured 2026-12-17).
    Before: at 390 the row was two lines and 94px tall, because the language pill,
    the login pill, the full register phrase and the menu did not fit one line.
