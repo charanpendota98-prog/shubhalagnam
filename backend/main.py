@@ -11628,6 +11628,12 @@ def api_profile_insights(viewer_id: str, profile_id: str, request: Request = Non
     profile = _find_user(profile_id)
     if not profile or not _is_approved_profile(profile):
         raise _approved_profile_404()
+    # A block must hold here for the same reason it holds on the matches list: the answer
+    # is the member's own facts. The refusal is the SAME 404 a missing or unapproved
+    # profile gets, because a different refusal would tell the blocked caller that she
+    # exists and chose to block them - and that asymmetry, not the comparison, is the leak.
+    if safety.is_blocked(viewer_id, profile_id, DB_BLOCKS):
+        raise _approved_profile_404()
     try:
         searches = quality.saved_for(viewer_id)
     except Exception:
