@@ -178,7 +178,9 @@ jobs:
       - name: Compile application and tests
         # Needs only the interpreter, NOT the installed dependencies: a red pip install must not hide a syntax error.
         if: ${{ !cancelled() && steps.python.outcome == 'success' }}
-        run: python -m py_compile backend/main.py backend/*.py
+        run: |
+          echo "::error title=PROOF ONLY::deliberate red in an UNRELATED earlier step, to show the fixture post-condition still runs"
+          exit 1
       - name: Run every backend test script in an isolated process
         id: scripts
         # Needs the installed dependencies and the ffmpeg runtime; independent of the pytest step below.
