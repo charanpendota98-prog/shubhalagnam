@@ -220,7 +220,7 @@ def profile_insights(viewer: Optional[Dict], profile: Optional[Dict],
         if not filters:
             continue
         try:
-            matches = bool(quality.matches_filters(b, filters))
+            matches = bool(quality.matches_filters(b, filters, str(a.get("tsap_id") or "")))
         except Exception:
             matches = False
         searches.append({
@@ -229,7 +229,7 @@ def profile_insights(viewer: Optional[Dict], profile: Optional[Dict],
             "matches": matches,
             "filters": {k: v for k, v in filters.items() if str(v or "").strip() not in ("", "0", "None")},
             # Which single filter this profile satisfies — the honest "why".
-            "filter_detail": _filter_breakdown(b, filters),
+            "filter_detail": _filter_breakdown(b, filters, str(a.get("tsap_id") or "")),
         })
 
     provided, total, missing = _profile_detail_counts(b, viewer_id=str(a.get("tsap_id") or ""))
@@ -259,7 +259,7 @@ def profile_insights(viewer: Optional[Dict], profile: Optional[Dict],
     }
 
 
-def _filter_breakdown(profile: Dict, filters: Dict) -> List[Dict[str, Any]]:
+def _filter_breakdown(profile: Dict, filters: Dict, viewer_id: str = "") -> List[Dict[str, Any]]:
     """Evaluate each saved-search filter on its own so the member sees which one fit.
 
     Every check reuses ``quality.matches_filters`` — the same semantics as search —
@@ -270,7 +270,7 @@ def _filter_breakdown(profile: Dict, filters: Dict) -> List[Dict[str, Any]]:
         if str(value or "").strip().lower() in ("", "0", "none", "false"):
             continue
         try:
-            matched = bool(quality.matches_filters(profile, {key: value}))
+            matched = bool(quality.matches_filters(profile, {key: value}, viewer_id))
         except Exception:
             matched = False
         detail.append({"key": str(key), "value": str(value), "matched": matched})

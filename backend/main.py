@@ -6835,7 +6835,7 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
     pub["selfie_verified"] = bool(user.get("selfie_verified", False))
     pub["id_verified"] = bool(user.get("id_verified", False))
     pub["id_verification_method"] = user.get("id_verification_method", "") if pub["id_verified"] else ""
-    _completeness = profile_completeness(user)
+    _completeness = profile_completeness(user, authenticated_id)
     # P1-9 server-side disclosure record. The moment star, rasi, gothram or the photo URL
     # leaves the server is the moment the member asked to be able to see, so the row is
     # written here rather than by the client's POST /api/view: a viewer whose client never
@@ -8753,7 +8753,7 @@ def get_matches(tsap_id: str, min_score: int = 70, limit: int = 20, caste_filter
                "salary_min": salary_min or None, "salary_max": salary_max or None,
                "verified_only": bool(verified_only), "photo_only": bool(photo_only)}
     if any(value for value in filters.values()):
-        all_profiles = [p for p in all_profiles if matches_filters(p, filters)]
+        all_profiles = [p for p in all_profiles if matches_filters(p, filters, clean_id)]
 
     # The member's own saved choices. This route used to skip them entirely and
     # return the pool by recency, so a member who asked for an age band was shown
@@ -14187,6 +14187,25 @@ def home_teasers(limit: int = 8, request: Request = None):
             "cta_telugu": "🔒 పూర్తి వివరాలు, సంప్రదింపు కోసం ఉచితంగా రిజిస్టర్ చేసుకోండి."}
 
 
+def _birth_filter_visible(u: dict, viewer_id: str) -> bool:
+    """May this viewer's star/rasi filter see this record's value at all?
+
+    A filter is a question asked of the raw record, so it can answer a question the payload
+    refuses: filtering by a withheld star and seeing the member return confirms the value.
+    A withheld value therefore reads as absent here, and an absent value matches nothing.
+    """
+    owner = str((u or {}).get("tsap_id") or "").strip().upper()
+    viewer = str(viewer_id or "").strip().upper()
+    if not owner:
+        return False
+    if viewer and viewer == owner:
+        return True
+    try:
+        return bool(PROFILE_GRANTS.birth_public_visible(owner, viewer))
+    except Exception:
+        return False
+
+
 @app.get("/api/search")
 def advanced_search(
     gender: Optional[str] = None, caste: Optional[str] = None, sub_caste: Optional[str] = None,
@@ -14398,7 +14417,13 @@ def advanced_search(
         elif not _own_gothram or _own_gothram in ("-", "—", "unknown", "don't know", "dont know"):
             gothram_exclusion["reason"] = "own_gothram_missing"
         else:
-            items = [u for u in items if str(u.get("gothram", "")).strip().casefold() != _own_gothram]
+            # A candidate whose gothram this viewer may not see is unknown, not "different":
+            # excluding her would answer the question the payload refuses - a member who
+            # disappears when this flag is on has the viewer's own gothram. Unknown stays
+            # visible, which is the same rule the own-gothram branch above already states.
+            items = [u for u in items
+                     if not _birth_filter_visible(u, viewer_id)
+                     or str(u.get("gothram", "")).strip().casefold() != _own_gothram]
             gothram_exclusion["applied"] = True
     if verification_level:
         vl_terms = {term.strip().lower() for term in str(verification_level).split(",") if term.strip()}
@@ -14435,15 +14460,17 @@ def advanced_search(
     if star:
         st_list = [st.strip().lower() for st in str(star).split(",") if st.strip()]
         if st_list:
-            items = [u for u in items if any(st in str(u.get("star", "")).lower() for st in st_list)]
+            items = [u for u in items if _birth_filter_visible(u, viewer_id)
+                     and any(st in str(u.get("star", "")).lower() for st in st_list)]
     if rasi:
         rasi_terms = [term.strip().lower() for term in str(rasi).split(",") if term.strip()]
         if rasi_terms:
-            items = [u for u in items if any(
+            items = [u for u in items if _birth_filter_visible(u, viewer_id) and any(
                 term in str(u.get("rasi", "")).lower() for term in rasi_terms
             )]
     if min_completeness:
-        items = [u for u in items if profile_completeness(u)["percent"] >= min_completeness]
+        items = [u for u in items
+                 if profile_completeness(u, viewer_id)["percent"] >= min_completeness]
     if exclude_viewed and viewer_id:
         viewed = {v.get("tsap_id") for v in DB_VIEWS if v.get("viewer_id") == viewer_id}
         items = [u for u in items if u.get("tsap_id") not in viewed]
