@@ -5113,3 +5113,30 @@ html[data-lang="en"] .brand-name-telugu {
 #community-directory-search::placeholder {
   text-overflow: ellipsis;
 }
+
+/* The header row at the reader's text size.
+   ---------------------------------------------------------------------------
+   At 200% text on a 390 phone the row cannot hold the brand, the language pill,
+   the menu and Register: measured on main 68b7143, the brand link is 0px wide at
+   x=24 and the menu button sits at 359.2..447.2, i.e. 57.2px past the right edge,
+   with only 30.8px of its 88px on screen and a reachable target of 1x1 measured
+   from its centre (the centre is off-screen). At 320 the menu reaches 447.2 in a
+   320 viewport. Telugu and English measure the same to within 2px.
+   The row wraps to two rows at that size instead: brand, language pill and menu
+   on the first, Register full width on the second. Register does not move into
+   the drawer - on a matrimony site registration is what the page is for, and
+   putting it one tap deeper at the size where a member is already struggling is
+   the wrong trade.
+   The condition is a container query in em, not a media query: a media query
+   cannot see the reader's text size (it resolves against the initial font size),
+   while 15em against the header's own font size is 240px at default text and
+   480px at 200%, so the block matches at 390 and 320 only when the text is large.
+   display: contents is what lets the menu stay on the brand's line while Register
+   drops: the two groups are nested flex containers and no reordering of two
+   nested containers can split their children. */
+.brand-header { container-type: inline-size; }
+@container (max-width: 15em) {
+  .brand-header .header-row { flex-wrap: wrap; height: auto; min-height: 0; row-gap: .375rem; }
+  .brand-header .header-actions, .brand-header .header-pills { display: contents; }
+  .brand-header .header-home { flex: 0 0 auto; min-width: 44px; }
+}
