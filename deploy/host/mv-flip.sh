@@ -282,6 +282,83 @@ CADDY
   [ "$c_fail" = 0 ] && { echo "SELFTEST PASSED"; exit 0; } || { echo "SELFTEST FAILED"; exit 1; }
 fi
 
+# ── THE NEW COLOUR MUST BE LOOPBACK-ONLY BEFORE CADDY POINTS AT IT ────────────────────────────
+# mv-preflight-flip.sh can only check the CURRENT colour: it runs before the new one exists, and its
+# own comment says "no release other than the current colour may listen on anything but loopback".
+# On 2026-12-20 a front came up on 0.0.0.0 for want of a HOSTNAME - reachable without Caddy, no TLS,
+# no headers, no /api routing - and nothing in the flip said so. The new colour's own sockets exist
+# only here, so they are checked here, before the reload, and a refusal writes nothing.
+# It sits beside the Caddy move assertion on purpose: nothing about the move may be half-done, and
+# neither may the colour it points at.
+loopback_only(){ # <port> <label> -> 0 every listener is loopback, 1 something is not, 2 nothing listens
+  local port="$1" label="$2" addrs a bad=0
+  addrs=$(${MV_LISTEN_SS_CMD:-ss} -ltnH "sport = :$port" 2>/dev/null | awk 'NF{print $4}')
+  [ -n "$addrs" ] || { echo "LISTEN GATE: nothing is listening on $port ($label)"; return 2; }
+  while IFS= read -r a; do
+    [ -n "$a" ] || continue
+    case "$a" in
+      127.0.0.1:*|\[::1\]:*) : ;;
+      *) echo "LISTEN GATE: $label is listening on $a - NOT loopback"; bad=1 ;;
+    esac
+  done <<< "$addrs"
+  [ "$bad" = 0 ] && echo "LISTEN GATE: $label listens only on $(printf '%s' "$addrs" | tr '\n' ' ')"
+  [ "$bad" = 0 ] && return 0 || return 1
+}
+
+# Red, not just green: the shapes ss actually prints on this box, plus real sockets bound here.
+if [ "${MV_FLIP_SELFTEST_LISTEN:-0}" = "1" ]; then
+  l_fail=0
+  l_expect(){ local want="$1" got="$2" label="$3"; if [ "$want" = "$got" ]; then echo "PASS $label"; else echo "FAIL $label (want rc=$want got rc=$got)"; l_fail=$((l_fail+1)); fi; }
+  l_says(){ if printf '%s' "$2" | grep -q "$1"; then echo "PASS $3"; else echo "FAIL $3 (expected '$1' in the output)"; l_fail=$((l_fail+1)); fi; }
+  T=$(mktemp -d)
+  cat > "$T/ss-loop" <<'SH'
+#!/bin/sh
+echo "LISTEN 0 511 127.0.0.1:39501 0.0.0.0:*"
+echo "LISTEN 0 511 [::1]:39501 [::]:*"
+SH
+  cat > "$T/ss-any4" <<'SH'
+#!/bin/sh
+echo "LISTEN 0 511 0.0.0.0:39502 0.0.0.0:*"
+SH
+  cat > "$T/ss-any6" <<'SH'
+#!/bin/sh
+echo "LISTEN 0 511 *:39503 *:*"
+SH
+  cat > "$T/ss-mixed" <<'SH'
+#!/bin/sh
+echo "LISTEN 0 511 127.0.0.1:39504 0.0.0.0:*"
+echo "LISTEN 0 511 0.0.0.0:39504 0.0.0.0:*"
+SH
+  cat > "$T/ss-none" <<'SH'
+#!/bin/sh
+exit 0
+SH
+  chmod +x "$T"/ss-*
+  out=$(MV_LISTEN_SS_CMD="$T/ss-loop" loopback_only 39501 "front"); l_expect 0 $? "127.0.0.1 and [::1] only PASSES"
+  l_says "127.0.0.1:39501" "$out" "  and prints the address it saw"
+  MV_LISTEN_SS_CMD="$T/ss-any4" loopback_only 39502 "front" >"$T/o2" 2>&1; l_expect 1 $? "0.0.0.0 REFUSES"
+  l_says "0.0.0.0:39502" "$(cat "$T/o2")" "  and names the wildcard address"
+  MV_LISTEN_SS_CMD="$T/ss-any6" loopback_only 39503 "front" >"$T/o3" 2>&1; l_expect 1 $? "* (IPv6 any) REFUSES"
+  MV_LISTEN_SS_CMD="$T/ss-mixed" loopback_only 39504 "front" >"$T/o4" 2>&1; l_expect 1 $? "loopback plus a wildcard on the same port REFUSES"
+  MV_LISTEN_SS_CMD="$T/ss-none" loopback_only 39505 "front" >"$T/o5" 2>&1; l_expect 2 $? "nothing listening REFUSES"
+  l_says "nothing is listening" "$(cat "$T/o5")" "  and says so rather than passing"
+  # and against real sockets on this machine, not only fixtures
+  python3 -c 'import socket,time
+s=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1); s.bind(("127.0.0.1",39511)); s.listen(1); time.sleep(25)' &
+  P1=$!
+  python3 -c 'import socket,time
+s=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1); s.bind(("0.0.0.0",39512)); s.listen(1); time.sleep(25)' &
+  P2=$!
+  sleep 1
+  loopback_only 39511 "real loopback socket" >"$T/o6" 2>&1; l_expect 0 $? "a real socket bound to 127.0.0.1 PASSES"
+  loopback_only 39512 "real wildcard socket" >"$T/o7" 2>&1; l_expect 1 $? "a real socket bound to 0.0.0.0 REFUSES"
+  l_says "0.0.0.0:39512" "$(cat "$T/o7")" "  and names it"
+  loopback_only 39513 "real empty port" >/dev/null 2>&1; l_expect 2 $? "a real empty port REFUSES"
+  kill $P1 $P2 2>/dev/null; wait $P1 $P2 2>/dev/null
+  rm -rf "$T"
+  [ "$l_fail" = 0 ] && { echo "SELFTEST PASSED"; exit 0; } || { echo "SELFTEST FAILED"; exit 1; }
+fi
+
 MV_FLIP_DRY_RUN="${MV_FLIP_DRY_RUN:-0}"
 if [ "${1:-}" = "--dry-run" ]; then MV_FLIP_DRY_RUN=1; shift; fi
 SHA="$1"; NF_ECO="$2"; NB_ECO="$3"; RF_ECO="$4"; RB_ECO="$5"; EXPECT="$6"; PREV="$7"
@@ -1366,6 +1443,23 @@ else
   result "did_not_flip" "new colour never served $EXPECT on $NF_PORT (saw '$seen'); old colour left running, Caddy untouched" "$seen"
   exit 1
 fi
+
+# THE NEW COLOUR IS UP AND CADDY HAS NOT MOVED: this is the only moment its sockets can be seen.
+if ! loopback_only "$NF_PORT" "the new front"; then
+  say "LISTEN GATE REFUSED - the new front on $NF_PORT is not loopback-only; Caddy untouched"
+  $PM2 delete "$NF_APP" >/dev/null 2>&1
+  $PM2 delete "$NB_APP" >/dev/null 2>&1
+  result "did_not_flip" "the new front on $NF_PORT was not loopback-only before the Caddy move; new colour removed, old colour serving, Caddy untouched" ""
+  exit 1
+fi
+if ! loopback_only "$NB_PORT" "the new backend"; then
+  say "LISTEN GATE REFUSED - the new backend on $NB_PORT is not loopback-only; Caddy untouched"
+  $PM2 delete "$NF_APP" >/dev/null 2>&1
+  $PM2 delete "$NB_APP" >/dev/null 2>&1
+  result "did_not_flip" "the new backend on $NB_PORT was not loopback-only before the Caddy move; new colour removed, old colour serving, Caddy untouched" ""
+  exit 1
+fi
+say "LISTEN GATE: new front and backend are loopback only"
 
 BAK="/etc/caddy/Caddyfile.bak-$(date -u +%Y%m%dT%H%M%SZ)"
 sudo cp /etc/caddy/Caddyfile "$BAK" || { result "did_not_flip" "could not back up Caddyfile" "$seen"; exit 1; }
