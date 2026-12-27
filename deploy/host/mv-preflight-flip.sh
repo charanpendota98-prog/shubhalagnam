@@ -6,8 +6,9 @@
 #              with the release it actually serves, and no release other than the current one
 #              is listening on anything but loopback.
 #   post-start after the new colour is up and BEFORE Caddy moves: the new backend answers on
-#              its own port, the new front serves the expected build id, and the new front's
-#              BACKEND_URL port is the new backend's port.
+#              its own port, the new front serves the expected build id, the new front's
+#              BACKEND_URL port is the new backend's port, and BOTH new ports listen on loopback
+#              only - a colour bound to 0.0.0.0 is reachable without Caddy.
 #
 # Every check fails closed: a fact that cannot be read is a refusal, not a pass. The public
 # path is never used as evidence about the new colour, because until the Caddy reload lands it
@@ -15,6 +16,7 @@
 #
 # usage: mv-preflight-flip.sh static     <new_front_eco> <new_back_eco> <new_front_port> <new_back_port> <cur_front_app> <cur_back_app>
 #        mv-preflight-flip.sh post-start <new_front_app> <new_back_app> <new_front_port> <new_back_port> <expected_build>
+#        mv-preflight-flip.sh loopback   <port> <what>      the loopback rule on its own
 set -u
 PHASE="${1:-}"; shift || true
 fail(){ echo "PREFLIGHT FAIL [$PHASE] $*" >&2; exit 1; }
@@ -34,6 +36,11 @@ listening(){ ss -ltn 2>/dev/null | awk '{print $4}' | grep -q ":$1\$"; }
 served_build(){ curl -s -m 5 "http://127.0.0.1:$1/healthz" 2>/dev/null | grep -o '"buildId":"[^"]*"' | cut -d'"' -f4; }
 listen_addr(){ ss -ltnp 2>/dev/null | awk -v p=":$1\$" '$4 ~ p {print $4}'; }
 pid_on_port(){ ss -ltnp 2>/dev/null | awk -v p=":$1\$" '$4 ~ p' | grep -oE 'pid=[0-9]+' | head -1 | cut -d= -f2; }
+
+# The loopback rule, in its own file so the preflight and its test run the same bytes. It was in
+# the box's copy of this script only, and the 2026-12-25 install of the tree's copy deleted it.
+# shellcheck source=/dev/null
+. "$(dirname "$0")/loopback-guard.sh"
 
 case "$PHASE" in
 static)
@@ -133,6 +140,16 @@ post-start)
   case "$cwd" in *manavivaha-back-*) note "new backend $NB_APP cwd $(basename "$cwd")" ;;
     *) fail "new backend $NB_APP cwd is '$cwd', not a release directory" ;;
   esac
+  # 5. AND THE NEW COLOUR MUST BE LOOPBACK-ONLY. The static phase checks this for releases that
+  #    are NOT the current colour, from addresses already listening; it cannot see the new colour,
+  #    which starts after it runs. That gap is the 2026-12-20 defect: a front bound to 0.0.0.0 by
+  #    an eco with no HOSTNAME, serving without TLS and without Caddy in front of it.
+  check_loopback "$NF_PORT" "new front"
+  check_loopback "$NB_PORT" "new backend"
   ;;
-*) fail "usage: mv-preflight-flip.sh {static|post-start} ..." ;;
+loopback)
+  # The rule on its own, against one port: this is what the guard's test drives.
+  check_loopback "${1:-}" "${2:-service}"
+  ;;
+*) fail "usage: mv-preflight-flip.sh {static|post-start|loopback} ..." ;;
 esac
