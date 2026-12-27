@@ -266,21 +266,71 @@ def effective_exclude(argv):
     return out
 
 
+def _measure(path):
+    """Trees, files and bytes under one path, for the "what did this run not walk" count."""
+    trees = files = total = 0
+    if os.path.isdir(path):
+        trees = 1
+        for _r, _d, _f in os.walk(path, onerror=lambda _e: None):
+            for _n in _f:
+                files += 1
+                try:
+                    total += os.path.getsize(os.path.join(_r, _n))
+                except OSError:
+                    pass
+    elif os.path.exists(path):
+        files = 1
+        try:
+            total = os.path.getsize(path)
+        except OSError:
+            pass
+    return trees, files, total
+
+
 def scan(roots, exclude):
+    """Return (hits, scanned, skipped).
+
+    ``skipped`` counts the ground THIS RUN did not walk, measured as it is pruned, not read off
+    the exclusion list afterwards. The two are not the same question and the difference is the
+    whole point: a run that reaches an excluded tree through a symlink or an explicit root walks
+    it, so it skipped nothing there, while a count taken from the list reports the same "3 trees,
+    158,913 files hidden" for a run that never went near them. A count of the list is a count of
+    the script's intentions; this is a count of its coverage.
+    """
     hits, scanned = [], 0
+    skipped = {'trees': 0, 'files': 0, 'bytes': 0}
     for root in roots:
         if not os.path.isdir(root):
             continue
         for dirpath, dirnames, filenames in os.walk(root):
             if any(d.endswith(('.dist-info', '.egg-info')) for d in dirnames):
                 # a pip --target or virtualenv install root: packaged test data, not user data
+                for d in list(dirnames):
+                    if d.endswith(('.dist-info', '.egg-info')):
+                        t, f, b = _measure(os.path.join(dirpath, d))
+                        skipped['trees'] += t
+                        skipped['files'] += f
+                        skipped['bytes'] += b
                 dirnames[:] = []
                 continue
             if any(s in dirpath for s in SKIP_DIR) or any(dirpath.startswith(e) for e in exclude):
+                # Pruned here, so this run genuinely does not walk it: measure once, at the point
+                # of pruning, and do not descend.
+                t, f, b = _measure(dirpath)
+                skipped['trees'] += t
+                skipped['files'] += f
+                skipped['bytes'] += b
                 dirnames[:] = []
                 continue
             for name in filenames:
                 path = os.path.join(dirpath, name)
+                if path in exclude:
+                    # An excluded single file: counted as skipped, because it was not read.
+                    t, f, b = _measure(path)
+                    skipped['trees'] += t
+                    skipped['files'] += f
+                    skipped['bytes'] += b
+                    continue
                 try:
                     st = os.lstat(path)
                 except OSError:
@@ -308,7 +358,7 @@ def scan(roots, exclude):
                     r['path'] = path
                     r['bytes'] = st.st_size
                     hits.append(r)
-    return hits, scanned
+    return hits, scanned, skipped
 
 def selftest():
     # Mark the process so the report writer can refuse to deposit anything that looks like a real
@@ -342,7 +392,7 @@ def selftest():
         os.makedirs(os.path.join(excl, 'state'))
         shutil.copy(os.path.join(real, 'data_db.json'), os.path.join(excl, 'state', 'data_db.json'))
 
-        hits, _ = scan([tmp], [excl])
+        hits, _, _ = scan([tmp], [excl])
         by = {}
         for h in hits:
             by.setdefault(h['kind'], []).append(h)
@@ -361,8 +411,8 @@ def selftest():
         with contextlib.redirect_stdout(_buf):
             main(['--roots', tmp, '--allow-narrow-roots'])
         _out = _buf.getvalue()
-        expect('the run line prints how much the exclusions hid',
-               'excluded trees:' in _out and 'not walked' in _out)
+        expect('the run line prints how much ground the run did not walk',
+               'not walked:' in _out and 'exclusions and skip dirs' in _out)
 
         # --exclude ADDS to the built-in exclusions. The form that rebuilt the list from the
         # argument let one flag drop every default, and the run still said clean.
@@ -380,9 +430,21 @@ def selftest():
         _pkg = os.path.join(tmp, 'pkgroot', 'lib-1.0.dist-info')
         os.makedirs(_pkg, exist_ok=True)
         open(os.path.join(_pkg, 'METADATA'), 'w').write('phone,email\n9800000001,a@b.c\n')
-        _pkg_hits, _ = scan([tmp], [excl])
+        _pkg_hits, _, _ = scan([tmp], [excl])
         expect('ignores a pip --target install tree',
                not any('dist-info' in h['path'] for h in _pkg_hits))
+
+        # THE ACCOUNTING MUST DESCRIBE THE WALK, NOT THE LIST. Scanning the parent prunes the
+        # excluded tree and counts it; scanning that same tree through a symlink walks it, so
+        # nothing was skipped there. A count taken from the exclusion list would report the same
+        # number for both runs, and a reader could not tell which ground was covered.
+        _h1, _s1, _k1 = scan([tmp], [excl])
+        _link = os.path.join(tmp, 'link-to-excluded')
+        if not os.path.islink(_link):
+            os.symlink(excl, _link)
+        _h2, _s2, _k2 = scan([_link], [excl])
+        expect('the accounting counts what the walk skipped, not what the list names',
+               _k1['files'] > 0 and _k2['files'] == 0)
         expect('refuses roots that omit a default root', main(['--roots', tmp]) == 2)
         expect('allows a deliberate narrowing when told to',
                main(['--roots', tmp, '--allow-narrow-roots']) in (0, 1))
@@ -423,7 +485,7 @@ def selftest():
                      'PATH': '/usr/bin'}}))
         open(os.path.join(gap, 'config.json'), 'w').write(json.dumps(
             {'captured_at': '2026-12-27T00:00:00Z', 'env': {'PATH': '/usr/bin', 'PORT': '8080'}}))
-        ghits, _ = scan([tmp], [excl])
+        ghits, _, _ = scan([tmp], [excl])
         def gap_hit(suffix, kind=None, real=None):
             return [h for h in ghits if h['path'].endswith(suffix)
                     and (kind is None or h['kind'] == kind)
@@ -445,7 +507,7 @@ def selftest():
         fake_tar = os.path.join(tmp, 'fixture.tar.gz')
         with tarfile.open(fake_tar, 'w:gz') as t:
             t.add(os.path.join(fake, 'data_db.json'), arcname='data/state/data_db.json')
-        hits2, _ = scan([tmp], [excl])
+        hits2, _, _ = scan([tmp], [excl])
         expect('an archive wrapping a real store is REAL',
                any(h['kind'] == 'archive' and h['path'] == tar and not h['synthetic'] for h in hits2))
         expect('an archive wrapping a fixture is SYNTHETIC',
@@ -474,30 +536,15 @@ def main(argv):
                   'the narrowing is deliberate.' % ' '.join(missing), file=sys.stderr)
             return 2
     started = time.time()
-    hits, scanned = scan(roots, exclude)
+    hits, scanned, skipped = scan(roots, exclude)
     real = [h for h in hits if not h.get('synthetic')]
-    # What the exclusion list is actually hiding, counted on every run. An exclusion that is
-    # invisible is how a real file hides behind a noise filter, so the count travels with the
-    # verdict instead of living only in the argument list.
-    excluded_trees = excluded_files = excluded_bytes = 0
-    for _p in exclude:
-        if not os.path.exists(_p):
-            continue
-        excluded_trees += 1
-        if os.path.isdir(_p):
-            for _root, _dirs, _files in os.walk(_p, onerror=lambda _e: None):
-                for _f in _files:
-                    excluded_files += 1
-                    try:
-                        excluded_bytes += os.path.getsize(os.path.join(_root, _f))
-                    except OSError:
-                        pass
-        else:
-            excluded_files += 1
-            try:
-                excluded_bytes += os.path.getsize(_p)
-            except OSError:
-                pass
+    # What THIS RUN did not walk, counted at the point of pruning inside scan(). Not read off the
+    # exclusion list: a list count says the same thing about a run that reached an excluded tree
+    # through a symlink and one that never went near it, and the number a reader needs is how much
+    # ground was not covered.
+    excluded_trees = skipped['trees']
+    excluded_files = skipped['files']
+    excluded_bytes = skipped['bytes']
     if as_json:
         print(json.dumps(dict(roots=roots, exclude=exclude, scanned=scanned, seconds=round(time.time() - started, 2),
                               hits=hits, real_hits=len(real),
@@ -506,7 +553,8 @@ def main(argv):
     else:
         print('roots: %s' % ' '.join(roots))
         print('excluded: %s' % ' '.join(exclude))
-        print('excluded trees: %d, %d files, %d bytes not walked' % (excluded_trees, excluded_files, excluded_bytes))
+        print('not walked: %d trees, %d files, %d bytes (exclusions and skip dirs)'
+              % (excluded_trees, excluded_files, excluded_bytes))
         print('scanned %d files in %.2fs' % (scanned, time.time() - started))
         for h in hits:
             print('%-9s %10d B %-58s %s' % (h['kind'], h['bytes'], h['path'],
