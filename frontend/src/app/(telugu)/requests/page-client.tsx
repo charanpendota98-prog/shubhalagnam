@@ -1000,7 +1000,9 @@ function SessionCheckShell({ te }: { te: boolean }) {
     <div className="mv-requests-workspace min-h-dvh pb-36" data-session-state="unknown">
       <div className="mx-auto max-w-6xl px-4 pt-5">
         <SceneStage
-          scene={memberScene(serverFaith, "detail-requests")}
+          /* This shell is the page when the session could not be confirmed, so there is no
+             declared community to serve: it takes the neutral frame. */
+          scene="detail-requests"
           step="02"
           eyebrow={te ? "మన వివాహ · పరిచయాలు" : "MANA VIVAHA · CONNECTIONS"}
           title={te ? "మీ ఆసక్తి రిక్వెస్ట్‌లు." : "Your interest requests."}

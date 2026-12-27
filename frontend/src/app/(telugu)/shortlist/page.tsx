@@ -17,6 +17,6 @@ export const metadata: Metadata = translateMetadata({
 export const dynamic = "force-dynamic";
 
 export default async function ShortlistPage() {
-  const session = await readMemberSession();
+  const session = await readMemberSession({ timeoutMs: 400 });
   return <ShortlistWorkspace faith={session.state === "signed-in" ? session.faith : ""} />;
 }

@@ -43,7 +43,11 @@ export default async function SafetyPage() {
   // only visible here, so the verdict is read before the first byte rather than swapped in
   // after hydration. A guest, an undeclared member and a backend that cannot answer all get
   // this page's neutral still.
-  const [content, session] = await Promise.all([loadSafetyContent(), readMemberSession()]);
+  const [content, session] = await Promise.all([
+    loadSafetyContent(),
+    // Only for the frame: a hung backend must not hold this page open for 2s.
+    readMemberSession({ timeoutMs: 400 }),
+  ]);
   const { tips, categories, readState } = content;
   return (
     <Safety

@@ -17,6 +17,6 @@ export const metadata: Metadata = translateMetadata({
 export const dynamic = "force-dynamic";
 
 export default async function SavedSearchesPage() {
-  const session = await readMemberSession();
+  const session = await readMemberSession({ timeoutMs: 400 });
   return <SavedSearchWorkspace faith={session.state === "signed-in" ? session.faith : ""} />;
 }

@@ -21,6 +21,6 @@ export default async function MatchesPage() {
   // hydration would have to replace (a second large image, a visible swap). A signed-out visitor,
   // a member with no declared community and a backend that cannot answer all get the page's own
   // neutral frame, which is the same first byte they had before.
-  const session = await readMemberSession();
+  const session = await readMemberSession({ timeoutMs: 400 });
   return <MatchesPageClient faith={session.state === "signed-in" ? session.faith : ""} />;
 }

@@ -19,6 +19,10 @@
  *               5xx). The server must not guess: a page may then render a neutral
  *               shell, never a signed-in or a signed-out one.
  *
+ * `options.timeoutMs` shortens the deadline for a caller that only needs the community to
+ * pick a decorative frame (see FRAME_ONLY_TIMEOUT_MS). A caller that uses the verdict to
+ * decide what the page says keeps the default.
+ *
  * A signed-in answer also carries the member's own declared community (`faith`), read
  * from the same verify response. It is there so a signed-in page can serve the frame
  * for that member's community on the first paint instead of a Hindu frame that the
@@ -31,13 +35,27 @@ import { cookies } from "next/headers";
 const MEMBER_COOKIE = process.env.MEMBER_COOKIE_NAME || "mv_member_session";
 /** A stuck backend must fail to "unknown" fast, not hold the document open. */
 const VERIFY_TIMEOUT_MS = 2000;
+/**
+ * A page that reads the session only to pick a decorative frame cannot spend 2s on it.
+ *
+ * Measured on a production build with a backend that accepts the connection and never
+ * answers: /matches took 2028 ms to first byte with the default deadline and 13 ms on the
+ * same build with no backend call at all. That is the worst case, and it is the one that
+ * matters - a refused connection fails in a millisecond, a hung one waits for the deadline.
+ * With this deadline the page gives up and renders its neutral frame, which is what a page
+ * that does not know the member's community should show anyway.
+ */
+const FRAME_ONLY_TIMEOUT_MS = 400;
 
 export type MemberSession =
   | { state: "signed-in"; tsapId: string; faith: string }
   | { state: "signed-out" }
   | { state: "unknown" };
 
-export async function readMemberSession(): Promise<MemberSession> {
+export async function readMemberSession(
+  options: { timeoutMs?: number } = {},
+): Promise<MemberSession> {
+  const timeoutMs = options.timeoutMs && options.timeoutMs > 0 ? options.timeoutMs : VERIFY_TIMEOUT_MS;
   const token = (await cookies()).get(MEMBER_COOKIE)?.value;
   // No cookie is a fact about the request, not a guess: nothing presented a credential.
   if (!token) return { state: "signed-out" };
@@ -46,7 +64,7 @@ export async function readMemberSession(): Promise<MemberSession> {
     const res = await fetch(`${backend}/api/auth/verify`, {
       headers: { cookie: `${MEMBER_COOKIE}=${token}` },
       cache: "no-store",
-      signal: AbortSignal.timeout(VERIFY_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     // A credential that was presented and rejected is a signed-out visitor.
     if (res.status === 401) return { state: "signed-out" };
