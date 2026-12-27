@@ -31,6 +31,10 @@ class PublicProfileVisibilityTests(unittest.TestCase):
     def setUp(self) -> None:
         self.profile = {
             "tsap_id": self.profile_id,
+            # Consent first: the weekly showcase is a signed-out surface now, so the
+            # fixture has to be a member who consented for it to have a row to re-check.
+            # Every assertion in this file is unchanged.
+            "public_preview_consent": True,
             "full_name": "Visibility Test Profile",
             "gender": "Bride",
             "age": 28,

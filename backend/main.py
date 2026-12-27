@@ -9664,8 +9664,10 @@ def daily_matches_public():
     for tid in ids:
         u = _find_user(tid)
         if _is_approved_profile(u):
-            # Anonymous surface: teaser fields only (no name, community, education, salary).
-            rows.append(_public_teaser(u))
+            # Anonymous surface: teaser fields only (no name, community, education, salary),
+            # and only for a member who consented to being seen signed-out.
+            if _public_preview_eligible(u):
+                rows.append(_public_teaser(u))
     return {"success": True, "date": today, "count": len(rows), "featured_profiles": rows,
             "curation": "Admin-selected featured profiles; not a compatibility ranking.",
             "identity_verification": "not_performed",
@@ -9808,8 +9810,9 @@ def showcase_public():
     for tid in ids:
         u = _find_user(tid)
         if _is_approved_profile(u):
-            # Anonymous surface: teaser fields only.
-            rows.append(_public_teaser(u))
+            # Anonymous surface: teaser fields only, consent first.
+            if _public_preview_eligible(u):
+                rows.append(_public_teaser(u))
     prev_wk = None
     return {"success": True, "week": wk, "caste": cur.get("caste", ""), "count": len(rows),
             "matches": rows, "next_rotation": cur.get("next_caste", ""),
@@ -13959,6 +13962,19 @@ def otp_verify(payload: dict, response: Response = None):
 PUBLIC_WINDOW_LIMIT_MAX = 12
 
 
+def _public_preview_eligible(record: Dict[str, Any]) -> bool:
+    """May a signed-out visitor see this member at all?
+
+    ONE predicate for every anonymous surface, because two copies of a consent rule is
+    how /api/search and /api/public/window came to disagree: the window enforced this
+    and search did not.
+
+    Approval is not consent. Both must hold, and the consent value must be the boolean
+    True itself - a missing key, null, 0 or the string "true" all fail closed.
+    """
+    return _is_approved_profile(record) and record.get("public_preview_consent") is True
+
+
 def _public_window_enabled() -> bool:
     return os.getenv("PUBLIC_WINDOW_ENABLED", "").strip().lower() in {"1", "true", "yes", "on"}
 
@@ -13985,8 +14001,7 @@ def public_window(limit: int = 8):
     cap = max(1, min(int(limit or 8), PUBLIC_WINDOW_LIMIT_MAX))
     # Approval is not consent. Both must hold, and the consent value must be the
     # boolean true itself - a missing key, null, 0 or "true" all fail closed.
-    eligible = [u for u in DB_USERS
-                if _is_approved_profile(u) and u.get("public_preview_consent") is True]
+    eligible = [u for u in DB_USERS if _public_preview_eligible(u)]
     rows = [_public_window_row(u) for u in eligible[:cap]]
     return {"success": True, "enabled": True, "count": len(rows), "profiles": rows,
             "total_eligible": len(eligible),
@@ -14177,7 +14192,9 @@ def home_teasers(limit: int = 8, request: Request = None):
         return {"success": True, "count": 0, "total_approved": 0, "teasers": [],
                 "signin_required": True,
                 "cta_telugu": "🔒 పూర్తి వివరాలు, సంప్రదింపు కోసం ఉచితంగా రిజిస్టర్ చేసుకోండి."}
-    pool = [u for u in DB_USERS if _is_approved_profile(u)]
+    # Consent before content: this is a signed-out surface, so the pool is the members
+    # who consented to being seen signed-out, and total_approved is that count.
+    pool = [u for u in DB_USERS if _public_preview_eligible(u)]
     total_approved = len(pool)
     random.shuffle(pool)
     cap = max(1, min(int(limit or 8), 12))
@@ -14274,7 +14291,11 @@ def advanced_search(
     if viewer_id:
         items = [u for u in items if not safety.is_blocked(viewer_id, u.get("tsap_id", ""), DB_BLOCKS)]
     else:
-        items = [u for u in items if not u.get("is_banned")]
+        # A signed-out visitor sees only members who consented to being seen signed-out.
+        # /public-preview promises this and /api/public/window enforces it; this route,
+        # which is the one a visitor can actually reach, served every approved member -
+        # including the ones who refused and the ones who were never asked.
+        items = [u for u in items if not u.get("is_banned") and _public_preview_eligible(u)]
     if gender:
         _g = {"male": "groom", "female": "bride"}.get(gender.lower(), gender.lower())  # WAVE 29: male/female alias
         items = [u for u in items if str(u.get("gender", "")).lower() == _g]
