@@ -1,6 +1,7 @@
 import Safety from "./page-client";
 import { localeMetadata } from "@/lib/locale-metadata";
 import { loadSafetyContent } from "@/lib/safety-content.mjs";
+import { readMemberSession } from "@/lib/member-session";
 
 /**
  * The six safety tips are static strings the backend already holds, so they belong in the
@@ -38,6 +39,18 @@ export const metadata = localeMetadata("/safety", "te");
    says it could not load the tips and the chooser, instead of rendering an empty list that reads
    as "this site has no safety categories". */
 export default async function SafetyPage() {
-  const { tips, categories, readState } = await loadSafetyContent();
-  return <Safety initialTips={tips} initialCategories={categories} initialReadState={readState} />;
+  // The band's frame follows the member's own declared community, and the session cookie is
+  // only visible here, so the verdict is read before the first byte rather than swapped in
+  // after hydration. A guest, an undeclared member and a backend that cannot answer all get
+  // this page's neutral still.
+  const [content, session] = await Promise.all([loadSafetyContent(), readMemberSession()]);
+  const { tips, categories, readState } = content;
+  return (
+    <Safety
+      initialTips={tips}
+      initialCategories={categories}
+      initialReadState={readState}
+      faith={session.state === "signed-in" ? session.faith : ""}
+    />
+  );
 }

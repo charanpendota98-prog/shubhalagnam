@@ -15662,6 +15662,11 @@ def auth_verify(request: Request = None):
     u = _find_user(ident["tsap_id"])
     return {"success": True, "valid": True, "tsap_id": ident["tsap_id"],
             "expires_in_hours": int((ident["exp"] - datetime.utcnow().timestamp()) // 3600),
+            # The member's own declared community, so a signed-in page can serve the frame for
+            # their community instead of a Hindu one. Their own record, to their own cookie: the
+            # same fact the profile page prints and the search filters expose. Empty when they
+            # never declared one, and the page then falls back to its neutral frame.
+            "religion": (u.get("religion") or "") if isinstance(u, dict) else "",
             "user": safe_user(u) if u else None,
             "admin_key_ok": is_admin(request)}
 

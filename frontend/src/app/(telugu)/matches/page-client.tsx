@@ -65,6 +65,7 @@ import { fitPanelEnabled } from "@/lib/match-fit-copy.mjs";
 import { Duo, duo } from "@/lib/duo";
 import { useLang } from "@/lib/lang";
 import SceneStage from "@/components/SceneStage";
+import { memberScene } from "@/lib/wedding-scenes";
 import Tilt3D from "@/components/Tilt3D";
 import DistrictAdBanner from "@/components/DistrictAdBanner";
 import QuickUnlockModal from "@/components/QuickUnlockModal";
@@ -147,7 +148,7 @@ const ALL_DISTRICTS_COMBINED = sortUniqueOptions([
 const stateLabel = (stateRaw: string | undefined | null, te: boolean) => stateFullName(stateRaw, te);
 const isSecondMarriage = isSecondMarriageStatus;
 
-export default function MatchesPage() {
+export default function MatchesPage({ faith = "" }: { faith?: string }) {
   const { lang } = useLang();
   const te = lang === "te";
   const { tsapId: myTsapId, authenticated: sessionAuthenticated, ready: sessionReady } = useSession();
@@ -1318,7 +1319,9 @@ export default function MatchesPage() {
       <Tilt3D />
       <div className="matches-intro max-w-7xl mx-auto px-4 pt-5">
         <SceneStage
-          scene="detail-shortlist"
+          /* A declared Christian or Muslim member gets their own community's frame; everyone
+             else, signed out or undeclared, keeps this page's neutral still. */
+          scene={memberScene(faith, "detail-shortlist")}
           step="01"
           eyebrow={te ? "మన వివాహ · సంబంధాలు" : "MANA VIVAHA · MATCHES"}
           title={te ? "మీకు నచ్చే పరిచయం." : "A thoughtful introduction."}

@@ -18,6 +18,13 @@
  *   unknown     a cookie is present and the backend could not answer (down, slow,
  *               5xx). The server must not guess: a page may then render a neutral
  *               shell, never a signed-in or a signed-out one.
+ *
+ * A signed-in answer also carries the member's own declared community (`faith`), read
+ * from the same verify response. It is there so a signed-in page can serve the frame
+ * for that member's community on the first paint instead of a Hindu frame that the
+ * member then has to look at until hydration swaps it. Anything the backend does not
+ * recognise as one of the three communities comes back as "", and the page falls back
+ * to its neutral frame.
  */
 import { cookies } from "next/headers";
 
@@ -26,7 +33,7 @@ const MEMBER_COOKIE = process.env.MEMBER_COOKIE_NAME || "mv_member_session";
 const VERIFY_TIMEOUT_MS = 2000;
 
 export type MemberSession =
-  | { state: "signed-in"; tsapId: string }
+  | { state: "signed-in"; tsapId: string; faith: string }
   | { state: "signed-out" }
   | { state: "unknown" };
 
@@ -50,7 +57,11 @@ export async function readMemberSession(): Promise<MemberSession> {
     // shape) is not evidence about the member either way.
     if (typeof record?.valid !== "boolean") return { state: "unknown" };
     const id = typeof record.tsap_id === "string" ? record.tsap_id.trim().toUpperCase() : "";
-    if (record.valid && id) return { state: "signed-in", tsapId: id };
+    // Only the three communities the site serves. An imported "Other", a blank or an
+    // unexpected string is not a community this set has a frame for.
+    const declared = typeof record.religion === "string" ? record.religion.trim() : "";
+    const faith = declared === "Hindu" || declared === "Muslim" || declared === "Christian" ? declared : "";
+    if (record.valid && id) return { state: "signed-in", tsapId: id, faith };
     if (!record.valid) return { state: "signed-out" };
     // valid:true with no id names no account this page could render.
     return { state: "unknown" };

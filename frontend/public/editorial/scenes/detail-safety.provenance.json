@@ -1,12 +1,16 @@
 {
   "commissioned_for": "Mana Vivaha",
-  "created": "2026-12-16",
+  "created": "2026-12-27",
   "source": "Original image made for this project from a written brief by Instinct's image tool. No downloaded, stock or reference imagery; no member photo; no text, label, caption, logo or watermark anywhere in the frame.",
-  "source_filename": "mv-detail-safety.png",
+  "source_filename": "neutral-posy-v1.png",
   "derivative": "detail-safety.webp",
-  "derivation": "Resized to 1600x900, WebP quality 80",
-  "subject": "A brass box tied with gold thread beside a lamp",
+  "derivation": "Resized from 1672x941 to 1600x900, WebP quality 80, compression level 6",
+  "subject": "A short hand-tied posy of three white roses, white jasmine and green leaves lying on the dark polished wood, bound at the stems with fine gold thread, one loose jasmine blossom and two loose petals beside it; one warm late-afternoon light from the right.",
   "faith": "All",
-  "used_on": "/safety",
-  "people": "No member profile, testimonial or specific real wedding is depicted; anyone in the frame is a model generated for this artwork."
+  "used_on": "/safety stage",
+  "people": "Still life; no person in the frame.",
+  "replaces": "The 2026-12-16 frame of this slot, which was tagged All and read Hindu on the pixels (kumkum in a brass bowl, a lit brass lamp, gold bangles on red silk). A frame tagged All that shows a Hindu wedding is a bug in the frame, not in the tag, so the frame was re-made and the tag left alone. The old file was replaced in the same commit rather than left as an orphan.",
+  "method": "Same generator, settings and light direction as neutral-hero (tools image create, 2K, smart mode), at 16:9 because these frames land in the 1600x900 detail band rather than the hero band.",
+  "brief": "A refusal list, not a mood: no deity, lamp or flame; no brass, kalash, pot or metalware; no kumkum, turmeric or coloured powder; no betel leaf, areca nut or coconut; no garland, strung flowers, jewellery or bangles; no zari border or embroidery; no lettering of any language; no faces or hands. A short hand-tied posy, not a long loop or garland: a garland is the shape that reads Hindu. Flowers carried to someone are the one thing all three communities do at a wedding.",
+  "checked_in_situ": "Rendered at 390 and 1280 band widths and looked at. At 1280 the roses and jasmine fill the right half of the band and the panel sits over the dark wood at the left. At 390 the panel covers most of the width, so the frame reads as dark wood with white flowers at the right edge. Legible in both, and no ritual object in either."
 }

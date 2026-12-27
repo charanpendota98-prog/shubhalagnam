@@ -2,6 +2,7 @@
 import "@/components/trust-workspace.css";
 import ListStatusAnnouncer from "@/components/ListStatusAnnouncer";
 import SceneStage from "@/components/SceneStage";
+import { memberScene } from "@/lib/wedding-scenes";
 
 /**
  * /safety — TRUST & SAFETY CENTER (Telugu)
@@ -32,7 +33,7 @@ function TipIcon({ icon }: { icon: string }) {
 type Tip = { icon: string; title: string; title_en?: string; telugu: string; en?: string };
 type Cat = { key: string; en: string; te: string; severity: string; desc: string };
 
-export default function SafetyPage({ initialTips = [], initialCategories = [], initialReadState = "ok" }: { initialTips?: Tip[]; initialCategories?: Cat[]; initialReadState?: "ok" | "degraded" } = {}) {
+export default function SafetyPage({ initialTips = [], initialCategories = [], initialReadState = "ok", faith = "" }: { initialTips?: Tip[]; initialCategories?: Cat[]; initialReadState?: "ok" | "degraded"; faith?: string } = {}) {
   const { lang } = useLang();
   const te = lang === "te";
   // Server-rendered tips arrive with the first HTML; the fetch below only fills them in
@@ -258,7 +259,9 @@ export default function SafetyPage({ initialTips = [], initialCategories = [], i
     <div className="mv-trust-workspace min-h-dvh bg-cream pb-36">
       <section className="relative isolate">
         <SceneStage
-          scene="detail-safety"
+          /* The member's own community's frame when the server knew it; this page's neutral still
+             for a guest, an undeclared member, or a session the backend could not confirm. */
+          scene={memberScene(faith, "detail-safety")}
           eyebrow="Trust & Safety • మన వివాహ"
           title={<Duo en="Your safety is our responsibility" te="మీ భద్రత మా బాధ్యత" />}
           lead={

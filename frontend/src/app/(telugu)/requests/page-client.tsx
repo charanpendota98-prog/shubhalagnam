@@ -15,6 +15,7 @@ import { authHeaders, apiPost, apiGet, apiDisplayMessage, getToken, readApiJson}
 import Link from "@/components/LocaleLink";
 import { Check, Clock3, CreditCard, Eye, Heart, Inbox, Mail, QrCode, RefreshCw, Send } from "lucide-react";
 import SceneStage from "@/components/SceneStage";
+import { memberScene } from "@/lib/wedding-scenes";
 import ProfileCompletionPrompt from "@/components/ProfileCompletionPrompt";
 import Reveal from "@/components/Reveal";
 import SectionHeading from "@/components/SectionHeading";
@@ -102,7 +103,7 @@ const STATUS_STYLE: Record<string, string> = {
 // shape lives here rather than being imported from lib/member-session.ts, because that
 // module reads next/headers and must never reach the client bundle.
 export type InitialSession =
-  | { state: "signed-in"; tsapId: string }
+  | { state: "signed-in"; tsapId: string; faith: string }
   | { state: "signed-out" }
   | { state: "unknown" };
 
@@ -121,6 +122,9 @@ export default function RequestsPage({ initialSession }: { initialSession?: Init
   // signed-in member's first paint being the signed-out prompt.
   const serverVerdict = initialSession?.state ?? "unknown";
   const serverTsapId = initialSession?.state === "signed-in" ? initialSession.tsapId : "";
+  // The member's own declared community, read on the server with the session, so the band's
+  // first paint is their community's frame rather than one they have to see replaced.
+  const serverFaith = initialSession?.state === "signed-in" ? initialSession.faith : "";
   const [myId, setMyId] = useState(serverTsapId);
   // "Signed out" is a claim, so it needs evidence. The probe's own answer is one; the
   // server finding no cookie is the other. A probe that never got an answer
@@ -397,7 +401,7 @@ export default function RequestsPage({ initialSession }: { initialSession?: Init
       />
       <div className="mx-auto max-w-6xl px-4 pt-5">
         <SceneStage
-          scene="detail-requests"
+          scene={memberScene(serverFaith, "detail-requests")}
           step="02"
           eyebrow={te ? "మన వివాహ · పరిచయాలు" : "MANA VIVAHA · CONNECTIONS"}
           title={te ? "మీ ఆసక్తి రిక్వెస్ట్‌లు." : "Your interest requests."}
@@ -996,7 +1000,7 @@ function SessionCheckShell({ te }: { te: boolean }) {
     <div className="mv-requests-workspace min-h-dvh pb-36" data-session-state="unknown">
       <div className="mx-auto max-w-6xl px-4 pt-5">
         <SceneStage
-          scene="detail-requests"
+          scene={memberScene(serverFaith, "detail-requests")}
           step="02"
           eyebrow={te ? "మన వివాహ · పరిచయాలు" : "MANA VIVAHA · CONNECTIONS"}
           title={te ? "మీ ఆసక్తి రిక్వెస్ట్‌లు." : "Your interest requests."}

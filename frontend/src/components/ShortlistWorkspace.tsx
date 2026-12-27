@@ -15,6 +15,7 @@
  */
 
 import SceneStage from "@/components/SceneStage";
+import { memberScene } from "@/lib/wedding-scenes";
 import Link from "@/components/LocaleLink";
 import { Heart, Radio, UserRound } from "lucide-react";
 import "./discovery-workspace.css";
@@ -79,7 +80,7 @@ function formatDate(value: string, te: boolean): string {
   }
 }
 
-export default function ShortlistWorkspace() {
+export default function ShortlistWorkspace({ faith = "" }: { faith?: string }) {
   const { lang } = useLang();
   const te = lang === "te";
 
@@ -189,7 +190,9 @@ export default function ShortlistWorkspace() {
   return (
     <section className="mv-discovery-workspace mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 sm:py-8" aria-label={te ? "మీ షార్ట్‌లిస్ట్" : "Your shortlist"}>
       <SceneStage
-        scene="detail-shortlist"
+        /* The member's own community's frame when the server knew it, else this page's neutral
+           still. */
+        scene={memberScene(faith, "detail-shortlist")}
         step="03"
         eyebrow={te ? "మన వివాహ · షార్ట్‌లిస్ట్" : "MANA VIVAHA · SHORTLIST"}
         title={te ? "మీ షార్ట్‌లిస్ట్" : "Your shortlist"}

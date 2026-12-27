@@ -21,6 +21,7 @@ import { savedSearchAlertLine } from "@/lib/channel-status";
 import Link from "@/components/LocaleLink";
 import "./discovery-workspace.css";
 import SceneStage from "@/components/SceneStage";
+import { memberScene } from "@/lib/wedding-scenes";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch, apiPost, authHeaders, readApiJson } from "@/lib/api";
 import { useLang } from "@/lib/lang";
@@ -114,7 +115,7 @@ function sampleNames(sample: Row[] | undefined): string {
     .join(", ");
 }
 
-export default function SavedSearchWorkspace() {
+export default function SavedSearchWorkspace({ faith = "" }: { faith?: string }) {
   const { lang } = useLang();
   const te = lang === "te";
 
@@ -265,7 +266,9 @@ export default function SavedSearchWorkspace() {
   return (
     <section className="mv-discovery-workspace mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 sm:py-8" aria-label={te ? "నా వెతుకుడులు" : "My saved searches"}>
       <SceneStage
-        scene="detail-saved"
+        /* The member's own community's frame when the server knew it, else this page's neutral
+           still. detail-saved is now this page's frame alone: /login went neutral. */
+        scene={memberScene(faith, "detail-saved")}
         step="04"
         eyebrow={te ? "మన వివాహ · వెతుకుడులు" : "MANA VIVAHA · SAVED SEARCHES"}
         title={te ? "దాచుకున్న వెతుకుడులు, సజెషన్‌లు" : "Saved searches and alerts"}

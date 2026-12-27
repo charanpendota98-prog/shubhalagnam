@@ -18,6 +18,28 @@
  * Wiring: `HeroBackdrop` takes a `scene`, `SceneStage` forwards one, `FaithBand` maps
  * `HOME_HERO_SCENES`, `/register` walks `REGISTER_STEP_SCENES`. A page that passes no scene gets
  * `DEFAULT_HERO_SCENE`.
+ *
+ * WHICH SET EACH SURFACE SERVES (2026-12-27). This is the boundary, written down because a tag is
+ * a claim and the pixels are the fact:
+ *
+ *  - Public pages that serve all three communities take a frame tagged "All" that carries no
+ *    ritual object. A frame tagged "All" that shows a Hindu wedding is a bug in the frame, not in
+ *    the tag: it is re-made, never retagged. Five detail frames were re-made for this reason on
+ *    2026-12-27 (detail-requests, detail-shortlist, detail-saved, detail-pricing, detail-safety).
+ *  - Signed-in member surfaces take the member's own declared community frame through
+ *    `memberScene()`: first-christian-unity for a Christian member, first-muslim for a Muslim
+ *    member. A member who declared no community, whose session could not be read, or who is not
+ *    signed in, falls back to the page's own neutral frame. `/login` is always neutral: it is the
+ *    page where nobody's community is known yet.
+ *  - THE MUSLIM SET IS ONE FRAME. `first-muslim` (a plate of dates, a blank nikah document, a
+ *    rose-water sprinkler, jasmine) is the only unambiguous Muslim still on the site and it is
+ *    pending a second. `band-muslim` is a hennaed hand on emerald silk, which crosses all three
+ *    communities in Telangana and is not a Muslim marker on its own. Do not let a banqueting-hall
+ *    image stand in for a second Muslim frame.
+ *  - `member-stage-neutral` IS RETIRED. It is tagged "All" and carries a lit brass lamp and
+ *    kumkum-red silk, so it reads Hindu on the pixels. It stays in this map so its provenance
+ *    record keeps its reason, and it is served nowhere.
+ *  - Motion is unchanged: one surface, the home hero. The member surfaces take stills only.
  */
 
 export type WeddingSceneKey =
@@ -26,6 +48,8 @@ export type WeddingSceneKey =
   | "home-cinema-mobile"
   | "home-note-pelli-choopulu"
   | "member-stage-neutral"
+  | "first-christian-unity"
+  | "first-muslim"
   | "muhurtham-cinema"
   | "porutham-cinema"
   | "muhurtham-homam"
@@ -117,6 +141,8 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     },
   },
   "member-stage-neutral": {
+    /* RETIRED 2026-12-27: tagged "All", reads Hindu on the pixels (lit brass lamp, kumkum-red
+       silk). Kept in the map only so its provenance record keeps its reason; served nowhere. */
     src: "/editorial/scenes/member-stage-neutral.webp",
     width: 1600,
     height: 900,
@@ -199,8 +225,37 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
       te: "పచ్చని పట్టుపై గోరింటాకు చేతులు, బంగారు గాజులు",
     },
   },
-  "search-families": {
-    src: "/editorial/scenes/search-families.webp",
+  /* The first frame for a member who has DECLARED a community. Served on signed-in member
+     surfaces through `memberScene()`, never on the home hero and never to a visitor who has not
+     said who they are. The Christian marker is one lit unity candle in a clear glass holder (not
+     brass: brass plus flame is the shape of a diya whatever the wax is doing) and two plain gold
+     bands; there is no church interior here, because blog-church-wide already carries that. */
+  "first-christian-unity": {
+    src: "/editorial/scenes/first-christian-unity-wide.webp",
+    srcPhone: "/editorial/scenes/first-christian-unity-tall.webp",
+    width: 1800,
+    height: 771,
+    faith: "Christian",
+    alt: {
+      en: "A lit unity candle in a clear glass holder, white roses and jasmine on plain ivory linen, and two plain gold wedding bands on a dark polished wooden table",
+      te: "స్పష్టమైన గాజు హోల్డర్‌లో వెలిగే కొవ్వొత్తి, ఐవరీ నారబట్టపై తెల్ల రోజాలు, మల్లెపువ్వులు, చీకటి మెరుగైన కలపపై రెండు బంగారు ఉంగరాలు",
+    },
+  },
+  /* THE MUSLIM SET IS ONE FRAME, pending a second. A plate of dates is the one unambiguous marker
+     on the site: hennaed hands and bangles cross all three communities in Telangana, and an
+     emerald-and-gold hall is shorthand rather than a community. Do not pad this set with either. */
+  "first-muslim": {
+    src: "/editorial/scenes/first-muslim-wide.webp",
+    srcPhone: "/editorial/scenes/first-muslim-tall.webp",
+    width: 1800,
+    height: 771,
+    faith: "Muslim",
+    alt: {
+      en: "A small brass plate of dates, a blank folded document, a brass rose-water sprinkler and white jasmine on an ivory cloth, on a dark polished wooden table",
+      te: "ఇత్తడి ప్లేటులో ఖర్జూరాలు, మడిచిన ఖాళీ కాగితం, ఇత్తడి గులాబీ నీటి చిమ్మిక, ఐవరీ బట్టపై మల్లెపువ్వులు",
+    },
+  },
+  "search-families": {    src: "/editorial/scenes/search-families.webp",
     width: 1600,
     height: 900,
     faith: "All",
@@ -301,22 +356,26 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
   },
   "detail-requests": {
     src: "/editorial/scenes/detail-requests.webp",
+    /** Phone crop: the card stack centred, so the band's narrow crop keeps the subject. */
+    srcPhone: "/editorial/scenes/detail-requests-phone.webp",
     width: 1600,
     height: 900,
     faith: "All",
     alt: {
-      en: "Betel leaves, turmeric and a small brass box on red silk",
-      te: "ఎరుపు పట్టుపై తమలపాకులు, పసుపు, ఇత్తడి పెట్టె",
+      en: "A stack of blank ivory invitation cards with a pen and a length of gold thread on dark polished wood",
+      te: "చీకటి మెరుగైన కలపపై ఖాళీ ఐవరీ ఆహ్వాన కార్డుల కట్ట, పెన్, బంగారు దారం",
     },
   },
   "detail-shortlist": {
     src: "/editorial/scenes/detail-shortlist.webp",
+    /** Phone crop: all three silks inside the band's narrow crop, which the wide frame loses. */
+    srcPhone: "/editorial/scenes/detail-shortlist-phone.webp",
     width: 1600,
     height: 900,
     faith: "All",
     alt: {
-      en: "Folded wedding silks with a string of jasmine",
-      te: "మల్లెపూల దారంతో మడిచిన పెళ్లి పట్టు చీరలు",
+      en: "Three folded silks in ivory, emerald and violet on dark polished wood, with loose jasmine",
+      te: "గాఢమైన చెక్కపై ఐవరీ, పచ్చ, ఊదా రంగు మడిచిన పట్టు చీరలు, మల్లెపువ్వులు",
     },
   },
   "detail-saved": {
@@ -325,8 +384,8 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     height: 900,
     faith: "All",
     alt: {
-      en: "Gold bangles and jasmine on a velvet tray",
-      te: "వెల్వెట్ ట్రేపై బంగారు గాజులు, మల్లెపువ్వులు",
+      en: "A pale ivory keepsake box on folded linen with a blank note, jasmine and a length of gold thread on dark polished wood",
+      te: "చీకటి మెరుగైన కలపపై మడిచిన నారబట్టపై లేత ఐవరీ పెట్టె, ఖాళీ కాగితం, మల్లెపువ్వులు, బంగారు దారం",
     },
   },
   "detail-pricing": {
@@ -335,8 +394,8 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     height: 900,
     faith: "All",
     alt: {
-      en: "A plate of sweets between two lit brass lamps",
-      te: "రెండు వెలిగే ఇత్తడి దీపాల మధ్య మిఠాయిల ప్లేటు",
+      en: "Two plain ivory envelopes with a blank card, jasmine and gold thread on dark polished wood",
+      te: "చీకటి మెరుగైన కలపపై రెండు ఐవరీ కవర్లు, ఖాళీ కార్డు, మల్లెపువ్వులు, బంగారు దారం",
     },
   },
   "detail-safety": {
@@ -345,8 +404,8 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     height: 900,
     faith: "All",
     alt: {
-      en: "A brass box tied with gold thread beside a lamp",
-      te: "దీపం పక్కన బంగారు దారంతో కట్టిన ఇత్తడి పెట్టె",
+      en: "A hand-tied posy of white roses and jasmine bound with gold thread on dark polished wood",
+      te: "చీకటి మెరుగైన కలపపై బంగారు దారంతో కట్టిన తెల్ల రోజా, మల్లెపువ్వుల చిన్న కట్ట",
     },
   },
 };
@@ -375,6 +434,28 @@ export const REGISTER_STEP_SCENES: WeddingSceneKey[] = [
  * It must never also be a named page's scene, or the default becomes a repeat.
  */
 export const DEFAULT_HERO_SCENE: WeddingSceneKey = "neutral-hero";
+
+/**
+ * The frame a signed-in member sees on their own account surfaces: matches, requests, shortlist,
+ * saved searches, safety.
+ *
+ * These pages were serving frames tagged "All" that read Hindu on the pixels, so a Muslim member's
+ * matches page showed a mandapam. Retagging would have fixed the inventory and nothing a member
+ * sees, so the tag did not move; the frame served does. A member who has declared Christian or
+ * Muslim gets that community's first frame, and everyone else, including a member whose session
+ * could not be read, gets the page's own neutral frame.
+ *
+ * The community pairs are the one deliberate exception to one-scene-per-page: a declared member
+ * sees the same community frame on each of their own surfaces, because there is one frame per
+ * community until a second exists. That is stated in the manifest at the top of this file rather
+ * than left for the next reader to discover.
+ */
+export function memberScene(faith: string | null | undefined, fallback: WeddingSceneKey): WeddingSceneKey {
+  const declared = String(faith ?? "").trim().toLowerCase();
+  if (declared === "christian") return "first-christian-unity";
+  if (declared === "muslim") return "first-muslim";
+  return fallback;
+}
 
 export function sceneAlt(key: WeddingSceneKey, telugu: boolean): string {
   const scene = WEDDING_SCENES[key];
