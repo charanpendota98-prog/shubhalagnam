@@ -6835,7 +6835,7 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
     pub["selfie_verified"] = bool(user.get("selfie_verified", False))
     pub["id_verified"] = bool(user.get("id_verified", False))
     pub["id_verification_method"] = user.get("id_verification_method", "") if pub["id_verified"] else ""
-    _completeness = profile_completeness(user)
+    _completeness = profile_completeness(user, authenticated_id)
     # P1-9 server-side disclosure record. The moment star, rasi, gothram or the photo URL
     # leaves the server is the moment the member asked to be able to see, so the row is
     # written here rather than by the client's POST /api/view: a viewer whose client never
@@ -8753,7 +8753,7 @@ def get_matches(tsap_id: str, min_score: int = 70, limit: int = 20, caste_filter
                "salary_min": salary_min or None, "salary_max": salary_max or None,
                "verified_only": bool(verified_only), "photo_only": bool(photo_only)}
     if any(value for value in filters.values()):
-        all_profiles = [p for p in all_profiles if matches_filters(p, filters)]
+        all_profiles = [p for p in all_profiles if matches_filters(p, filters, clean_id)]
 
     # The member's own saved choices. This route used to skip them entirely and
     # return the pool by recency, so a member who asked for an age band was shown
@@ -9664,8 +9664,10 @@ def daily_matches_public():
     for tid in ids:
         u = _find_user(tid)
         if _is_approved_profile(u):
-            # Anonymous surface: teaser fields only (no name, community, education, salary).
-            rows.append(_public_teaser(u))
+            # Anonymous surface: teaser fields only (no name, community, education, salary),
+            # and only for a member who consented to being seen signed-out.
+            if _public_preview_eligible(u):
+                rows.append(_public_teaser(u))
     return {"success": True, "date": today, "count": len(rows), "featured_profiles": rows,
             "curation": "Admin-selected featured profiles; not a compatibility ranking.",
             "identity_verification": "not_performed",
@@ -9808,8 +9810,9 @@ def showcase_public():
     for tid in ids:
         u = _find_user(tid)
         if _is_approved_profile(u):
-            # Anonymous surface: teaser fields only.
-            rows.append(_public_teaser(u))
+            # Anonymous surface: teaser fields only, consent first.
+            if _public_preview_eligible(u):
+                rows.append(_public_teaser(u))
     prev_wk = None
     return {"success": True, "week": wk, "caste": cur.get("caste", ""), "count": len(rows),
             "matches": rows, "next_rotation": cur.get("next_caste", ""),
@@ -13959,6 +13962,19 @@ def otp_verify(payload: dict, response: Response = None):
 PUBLIC_WINDOW_LIMIT_MAX = 12
 
 
+def _public_preview_eligible(record: Dict[str, Any]) -> bool:
+    """May a signed-out visitor see this member at all?
+
+    ONE predicate for every anonymous surface, because two copies of a consent rule is
+    how /api/search and /api/public/window came to disagree: the window enforced this
+    and search did not.
+
+    Approval is not consent. Both must hold, and the consent value must be the boolean
+    True itself - a missing key, null, 0 or the string "true" all fail closed.
+    """
+    return _is_approved_profile(record) and record.get("public_preview_consent") is True
+
+
 def _public_window_enabled() -> bool:
     return os.getenv("PUBLIC_WINDOW_ENABLED", "").strip().lower() in {"1", "true", "yes", "on"}
 
@@ -13985,8 +14001,7 @@ def public_window(limit: int = 8):
     cap = max(1, min(int(limit or 8), PUBLIC_WINDOW_LIMIT_MAX))
     # Approval is not consent. Both must hold, and the consent value must be the
     # boolean true itself - a missing key, null, 0 or "true" all fail closed.
-    eligible = [u for u in DB_USERS
-                if _is_approved_profile(u) and u.get("public_preview_consent") is True]
+    eligible = [u for u in DB_USERS if _public_preview_eligible(u)]
     rows = [_public_window_row(u) for u in eligible[:cap]]
     return {"success": True, "enabled": True, "count": len(rows), "profiles": rows,
             "total_eligible": len(eligible),
@@ -14177,7 +14192,17 @@ def home_teasers(limit: int = 8, request: Request = None):
         return {"success": True, "count": 0, "total_approved": 0, "teasers": [],
                 "signin_required": True,
                 "cta_telugu": "🔒 పూర్తి వివరాలు, సంప్రదింపు కోసం ఉచితంగా రిజిస్టర్ చేసుకోండి."}
-    pool = [u for u in DB_USERS if _is_approved_profile(u)]
+    # TWO AUDIENCES, TWO RULES, AND THE EARLY RETURN ABOVE IS WHY THEY DIFFER.
+    # A signed-out caller reaches here only when the counts switch is on, and sees the
+    # members who consented to being seen signed-out: consent is the promise /public-preview
+    # makes, and it is a promise about visitors who are not signed in.
+    # A signed-in member is not that visitor. They get every approved member, and
+    # total_approved stays the approved count, because a member's own strip is not the
+    # public preview and a consent flag they never needed must not empty it.
+    if _caller_signed_in(request):
+        pool = [u for u in DB_USERS if _is_approved_profile(u)]
+    else:
+        pool = [u for u in DB_USERS if _public_preview_eligible(u)]
     total_approved = len(pool)
     random.shuffle(pool)
     cap = max(1, min(int(limit or 8), 12))
@@ -14185,6 +14210,25 @@ def home_teasers(limit: int = 8, request: Request = None):
     return {"success": True, "count": len(rows), "total_approved": total_approved,
             "teasers": rows,
             "cta_telugu": "🔒 పూర్తి వివరాలు, సంప్రదింపు కోసం ఉచితంగా రిజిస్టర్ చేసుకోండి."}
+
+
+def _birth_filter_visible(u: dict, viewer_id: str) -> bool:
+    """May this viewer's star/rasi filter see this record's value at all?
+
+    A filter is a question asked of the raw record, so it can answer a question the payload
+    refuses: filtering by a withheld star and seeing the member return confirms the value.
+    A withheld value therefore reads as absent here, and an absent value matches nothing.
+    """
+    owner = str((u or {}).get("tsap_id") or "").strip().upper()
+    viewer = str(viewer_id or "").strip().upper()
+    if not owner:
+        return False
+    if viewer and viewer == owner:
+        return True
+    try:
+        return bool(PROFILE_GRANTS.birth_public_visible(owner, viewer))
+    except Exception:
+        return False
 
 
 @app.get("/api/search")
@@ -14255,7 +14299,11 @@ def advanced_search(
     if viewer_id:
         items = [u for u in items if not safety.is_blocked(viewer_id, u.get("tsap_id", ""), DB_BLOCKS)]
     else:
-        items = [u for u in items if not u.get("is_banned")]
+        # A signed-out visitor sees only members who consented to being seen signed-out.
+        # /public-preview promises this and /api/public/window enforces it; this route,
+        # which is the one a visitor can actually reach, served every approved member -
+        # including the ones who refused and the ones who were never asked.
+        items = [u for u in items if not u.get("is_banned") and _public_preview_eligible(u)]
     if gender:
         _g = {"male": "groom", "female": "bride"}.get(gender.lower(), gender.lower())  # WAVE 29: male/female alias
         items = [u for u in items if str(u.get("gender", "")).lower() == _g]
@@ -14398,7 +14446,13 @@ def advanced_search(
         elif not _own_gothram or _own_gothram in ("-", "—", "unknown", "don't know", "dont know"):
             gothram_exclusion["reason"] = "own_gothram_missing"
         else:
-            items = [u for u in items if str(u.get("gothram", "")).strip().casefold() != _own_gothram]
+            # A candidate whose gothram this viewer may not see is unknown, not "different":
+            # excluding her would answer the question the payload refuses - a member who
+            # disappears when this flag is on has the viewer's own gothram. Unknown stays
+            # visible, which is the same rule the own-gothram branch above already states.
+            items = [u for u in items
+                     if not _birth_filter_visible(u, viewer_id)
+                     or str(u.get("gothram", "")).strip().casefold() != _own_gothram]
             gothram_exclusion["applied"] = True
     if verification_level:
         vl_terms = {term.strip().lower() for term in str(verification_level).split(",") if term.strip()}
@@ -14435,15 +14489,17 @@ def advanced_search(
     if star:
         st_list = [st.strip().lower() for st in str(star).split(",") if st.strip()]
         if st_list:
-            items = [u for u in items if any(st in str(u.get("star", "")).lower() for st in st_list)]
+            items = [u for u in items if _birth_filter_visible(u, viewer_id)
+                     and any(st in str(u.get("star", "")).lower() for st in st_list)]
     if rasi:
         rasi_terms = [term.strip().lower() for term in str(rasi).split(",") if term.strip()]
         if rasi_terms:
-            items = [u for u in items if any(
+            items = [u for u in items if _birth_filter_visible(u, viewer_id) and any(
                 term in str(u.get("rasi", "")).lower() for term in rasi_terms
             )]
     if min_completeness:
-        items = [u for u in items if profile_completeness(u)["percent"] >= min_completeness]
+        items = [u for u in items
+                 if profile_completeness(u, viewer_id)["percent"] >= min_completeness]
     if exclude_viewed and viewer_id:
         viewed = {v.get("tsap_id") for v in DB_VIEWS if v.get("viewer_id") == viewer_id}
         items = [u for u in items if u.get("tsap_id") not in viewed]

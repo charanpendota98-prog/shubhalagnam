@@ -2,6 +2,7 @@
 
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
+import { useSupportBot } from "@/components/SupportBotProvider";
 
 /**
  * /help — one place that points at the answers the site already has.
@@ -24,6 +25,7 @@ const TOPICS: { href: string; te: string; en: string; teNote: string; enNote: st
 export default function HelpPageClient() {
   const { lang } = useLang();
   const te = lang === "te";
+  const support = useSupportBot();
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 space-y-6">
@@ -60,9 +62,15 @@ export default function HelpPageClient() {
           {te
             ? "మీ ప్రొఫైల్ ID తో ఇక్కడే ticket పెట్టండి. Ticket అందిన 24 గంటల్లో స్పందిస్తాం."
             : "Raise a ticket with your profile ID right here. We reply within 24 hours of your ticket."}{" "}
-          <Link href="/help" className="font-bold text-emerald-700 underline">
-            {te ? "సహాయ కేంద్రం" : "Help centre"}
-          </Link>
+          {support?.available ? (
+            <button type="button" onClick={() => support.setOpen(true)} className="font-bold text-emerald-700 underline">
+              {te ? "సహాయ చాట్ తెరవండి" : "Open support"}
+            </button>
+          ) : (
+            <Link href="/support/new" className="font-bold text-emerald-700 underline">
+              {te ? "ticket ఫారం" : "the ticket form"}
+            </Link>
+          )}
         </p>
         <p className="mt-2">
           {te ? "ఫోన్ సహాయం కోసం సంప్రదింపు పేజీ చూడండి." : "For phone support see the contact page."}{" "}
