@@ -447,6 +447,23 @@ def set_ticket_status(ticket_id: str, status: str) -> bool:
 
 
 # ------------------------------------------------------------------ admin views
+def _queue_rank(t: Dict[str, Any]) -> int:
+    """Where a ticket belongs in the staff queue: 0 unanswered, 1 being handled, 2 done.
+
+    "Unanswered" is a fact about the ticket, not the absence of a field. A ticket is unanswered
+    until somebody has written on it, so it ranks on its own replies rather than on a status
+    somebody has to remember to set. The queue is ranked here, at the source, because the panel
+    renders this list in the order it arrives: a ticket nobody has answered is only visible as
+    unanswered if it arrives first. Inside a band the oldest comes first, because age is the part
+    that hurts.
+    """
+    if str(t.get("status") or "") == "closed":
+        return 2
+    if t.get("replies") or str(t.get("status") or "") == "in_progress":
+        return 1
+    return 0
+
+
 def overview(limit: int = 50) -> Dict[str, Any]:
     limit = max(1, min(int(limit), 50))
     with _LOCK:
@@ -469,17 +486,33 @@ def overview(limit: int = 50) -> Dict[str, Any]:
         # disappears on refresh is a queue staff stop trusting, and "answered" is exactly the
         # history they need. called_at/called_by are here for the same reason - a phone-only
         # ticket someone rang must not look like one nobody touched.
+        # Ranked before the cap, not after: taking the newest `limit` and then sorting would let a
+        # closed ticket pushed in this morning displace the unanswered one from last week, which is
+        # the ticket the panel exists to show. The counts are computed over every ticket, not over
+        # the slice, so a truncated panel still tells the truth about the size of the backlog.
+        ranked = sorted(st["tickets"], key=lambda t: (_queue_rank(t), str(t.get("at") or "")))
+        open_now = [t for t in st["tickets"] if str(t.get("status") or "open") != "closed"]
+        waiting = [t for t in open_now if not t.get("replies")]
+        oldest_open_at = min((str(t.get("at") or "") for t in open_now), default="")
+        oldest_waiting_at = min((str(t.get("at") or "") for t in waiting), default="")
         tickets = [{k: t.get(k) for k in ("id", "at", "topic", "status", "notified", "staff_visible",
                                           "tsap_id", "reachable", "contact", "email_accepted", "email_to",
                                           "replies", "reply_accepted", "reply_to", "reply_detail", "reply_at",
                                           "called_at", "called_by")}
-                   for t in st["tickets"][-limit:]]
+                   for t in ranked[:limit]]
         return {
             "killed": st["killed"], "retention_days": CHAT_RETENTION_DAYS,
             "turns_kept": len(chats), "off_topic_count": off_topic, "daily": dict(sorted(st["daily"].items())[-30:]),
             "top_unanswered": [({"q": q, "count": n, "off_topic": True} if off else {"q": q, "count": n}) for q, n, off in top_unanswered],
             "thumbs_down": [{"id": c["id"], "at": c["at"], "q": c["q"], "cards": c["cards"], "wrong": bool(c.get("wrong"))} for c in down],
             "tickets": tickets,
+            # A queue where "unanswered" is the absence of a field cannot be scanned, so the
+            # answer is also a number: how many are open, how many nobody has written on, and how
+            # long the oldest of each has been waiting.
+            "open_count": len(open_now),
+            "unanswered_count": len(waiting),
+            "oldest_open_at": oldest_open_at,
+            "oldest_unanswered_at": oldest_waiting_at,
         }
 
 
