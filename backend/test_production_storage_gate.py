@@ -7,9 +7,17 @@ from __future__ import annotations
 
 import asyncio
 import json
+import tempfile
+import time
 import subprocess
 import os
 import sys
+
+# The store path this PROCESS was asked to guard, captured before isolate_test_stores rewrites
+# the environment for the test's own scratch root. Without this the orphan check below would
+# inspect the scratch directory it just created, which is precisely the defect it exists to
+# catch: a check that cannot see its own subject reports a pass.
+_REQUESTED_STORE = os.environ.get("TSAP_DB_FILE") or ""
 
 # Use a non-/tmp disposable test root because production rejects ephemeral paths.
 os.environ["TMPDIR"] = "/var/tmp"
@@ -27,6 +35,12 @@ os.environ["REFERRAL_POSTER_DIR"] = os.path.join(TEST_ROOT, "media", "referral-p
 import yaml  # noqa: E402
 import bootstrap_core_db  # noqa: E402
 import main  # noqa: E402
+
+# The store path the PROCESS was configured with, captured before this test redirects DB_FILE
+# to a scratch file. A check that inspects the redirected path cannot see the directory the
+# box actually uses, which is how six orphaned temporaries sat in the production state
+# directory from 2026-11-17 to 2026-12-21 behind a passing gate.
+CONFIGURED_STORE = os.path.abspath(_REQUESTED_STORE or main.DBSTORE.DB_FILE)
 
 passed = 0
 failed = 0
@@ -265,6 +279,36 @@ try:
           not any(name.startswith(".data_db.json.") and name.endswith(".tmp")
                   for name in os.listdir(os.path.dirname(gate_db_file))),
           os.listdir(os.path.dirname(gate_db_file)))
+
+    # THE CHECK ABOVE CANNOT SEE ITS OWN SUBJECT. It watches a directory this test created and
+    # wrote to, so it proves the happy path leaves nothing and says nothing about the directory
+    # the store actually uses: six .data_db.json.*.tmp files sat in the production state
+    # directory from 2026-11-17 to 2026-12-21 while it passed. The same question is asked here
+    # of the configured directory, which is a scratch directory under CI and the real one
+    # wherever TSAP_DB_FILE points at it.
+    state_dir = os.path.dirname(CONFIGURED_STORE)
+    store_name = os.path.basename(CONFIGURED_STORE)
+    orphans = [n for n in os.listdir(state_dir)
+               if n.startswith(".%s." % store_name) and n.endswith(".tmp")]
+    check("no orphaned write temporaries in the configured state directory", not orphans, orphans)
+
+    # And prove the boot sweep can clear one, so that a red above has a fix that works.
+    sweep_dir = tempfile.mkdtemp(prefix="mv-sweep-proof-", dir="/var/tmp")
+    aged = os.path.join(sweep_dir, ".%s.deadbeef.tmp" % store_name)
+    with open(aged, "w", encoding="utf-8") as fh:
+        fh.write('{"users": []}')
+    os.utime(aged, (time.time() - 3600, time.time() - 3600))
+    fresh = os.path.join(sweep_dir, ".%s.feedface.tmp" % store_name)
+    with open(fresh, "w", encoding="utf-8") as fh:
+        fh.write('{"users": []}')
+    removed = main.DBSTORE.sweep_orphaned_temporaries(
+        target=os.path.join(sweep_dir, store_name), min_age_s=300)
+    check("the startup sweep removes an abandoned write temporary",
+          (not os.path.exists(aged)) and os.path.basename(aged) in removed, removed)
+    check("the startup sweep leaves a fresh temporary to its writer", os.path.exists(fresh),
+          sorted(os.listdir(sweep_dir)))
+    os.unlink(fresh)
+    os.rmdir(sweep_dir)
 finally:
     main.DBSTORE.DB_FILE = original_db_file
 
