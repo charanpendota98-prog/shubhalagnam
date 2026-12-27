@@ -7,8 +7,13 @@
 # *.json and *.jsonl at the TOP LEVEL of MANA_VIVAHA_STATE_DIR, so a file written here rides
 # the next backup and comes back with the archive.
 #
-# It prints key NAMES and never a value: the file is 0600 and the archive is encrypted, the
-# terminal is neither.
+# The TERMINAL shows key NAMES and never a value. The FILE is a credential artefact: it holds
+# every value in the running backend's environment, including ADMIN_KEY, RESEND_API_KEY,
+# TSAP_AUTH_SECRET and MANA_VIVAHA_REFERRAL_SALT, and it lands in the state dir so it rides the
+# next encrypted backup. Treat it as a secret, not as a report: 0600, never unpacked into /tmp,
+# and shred any copy outside the state dir. The earlier comment here described only the safe half
+# of a two-output script, which is worse than no comment - it is the sentence the next person
+# reads instead of the code.
 #
 # Run on the box, as root or as the app user:
 #   ./mv-capture-process-env.sh                 # finds the backend app by name

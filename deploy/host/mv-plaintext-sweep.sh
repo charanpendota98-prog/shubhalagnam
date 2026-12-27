@@ -6,6 +6,14 @@
 #
 # Never prints phone numbers, emails or names: counts, field names and masked samples only.
 #
+# What counts as a hit: a member store (.json, .jsonl/.ndjson, sqlite, an archive wrapping one),
+# a rendered export carrying several distinct numbers, a CREDENTIAL artefact (a captured process
+# environment: key names are reported, values never are), and a truncated or renamed copy of any
+# of those, caught by content rather than by suffix. 2026-12-27: the filter used to be four
+# exact-suffix branches, so data_db.json.tmp and every .jsonl were opened by nobody, and a
+# credential file was invisible because it is not member-shaped. Both were proved with fixtures
+# of identical content under three names - see the selftest cases AA-AD.
+#
 #   ./mv-plaintext-sweep.sh                 # scan the default roots on this machine
 #   ./mv-plaintext-sweep.sh --json          # same, machine-readable
 #   ./mv-plaintext-sweep.sh --roots /tmp /srv
@@ -49,14 +57,28 @@ def looks_synthetic(phones):
         tails.append(int(m.group(1)))
     return tails == list(range(tails[0], tails[0] + len(tails)))
 
-def check_json(path):
-    try:
-        with open(path, 'rb') as fh:
-            if fh.read(1) not in (b'{', b'['):
-                return None
-        d = json.load(open(path))
-    except Exception:
+# A captured process environment is a credential artefact: it holds ADMIN_KEY, RESEND_API_KEY,
+# TSAP_AUTH_SECRET and the referral salt WITH THEIR VALUES. It is not member-shaped, so the
+# member-store detector never fired on one and it sat in plaintext in /tmp for nineteen hours on
+# 2026-12-26. Report the KEY NAMES only; a value must never reach the report or the journal.
+SECRET_KEY_RE = re.compile(r'KEY|TOKEN|SECRET|PASS|CRED|SALT|AUTH|PRIVATE|DSN|COOKIE', re.I)
+
+def check_credentials(doc):
+    if not isinstance(doc, dict):
         return None
+    env = doc.get('env')
+    if not isinstance(env, dict) or not env:
+        return None
+    if 'captured_at' not in doc and 'pid' not in doc:
+        return None
+    secret = sorted(k for k in env if isinstance(k, str) and SECRET_KEY_RE.search(k))
+    if not secret:
+        return None
+    return dict(kind='credential-store', records=len(env), fields=secret[:8],
+                masked=[], synthetic=False)
+
+def users_hit(d, kind):
+    """A member store as a whole document: {'users': {...}} or {'users': [...]}."""
     if not isinstance(d, dict):
         return None
     u = d.get('users')
@@ -69,8 +91,97 @@ def check_json(path):
         return None
     phones = [r.get('phone') or r.get('phone_number') or r.get('mobile') or ''
               for r in recs if isinstance(r, dict)]
-    return dict(kind='json-store', records=len(recs), fields=fields[:8],
+    return dict(kind=kind, records=len(recs), fields=fields[:8],
                 masked=masked([p for p in phones if p]), synthetic=looks_synthetic(phones))
+
+def text_scan(path):
+    """Last resort for a store that will not parse: a truncated write, a half-copied file.
+    A store caught mid-write is still a store, and before this existed it was invisible."""
+    try:
+        if os.path.getsize(path) > 64 * 1024 * 1024:
+            return None
+        text = open(path, 'r', errors='ignore').read()
+    except Exception:
+        return None
+    nums = set(re.findall(r'(?<!\d)(?:\+91)?([6-9]\d{9})(?!\d)', text))
+    mails = set(re.findall(r'[\w.+-]+@[\w-]+\.[\w.-]+', text))
+    if len(nums) < 3 and len(mails) < 3:
+        return None
+    fields = (['phone'] if len(nums) >= 3 else []) + (['email'] if len(mails) >= 3 else [])
+    return dict(kind='text-scan', records=max(len(nums), len(mails)), fields=fields,
+                masked=masked(sorted(nums)), synthetic=False)
+
+def check_json(path):
+    try:
+        with open(path, 'rb') as fh:
+            if fh.read(1) not in (b'{', b'['):
+                return None
+        d = json.load(open(path))
+    except Exception:
+        return text_scan(path)
+    return users_hit(d, 'json-store') or check_credentials(d)
+
+def check_jsonl(path):
+    """JSON Lines: one document per line, or one whole store on a single line. Neither was
+    opened before 2026-12-27 - profile_history.jsonl and control-audit.jsonl live in the store
+    and a copy of either in /tmp was invisible to every sweep."""
+    try:
+        if os.path.getsize(path) > 256 * 1024 * 1024:
+            return None
+        docs = []
+        with open(path, 'r', errors='ignore') as fh:
+            for i, line in enumerate(fh):
+                if i >= 5000:
+                    break
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    docs.append(json.loads(line))
+                except Exception:
+                    continue
+        for d in docs:
+            r = users_hit(d, 'jsonl-store') or check_credentials(d)
+            if r:
+                return r
+        flat = [d for d in docs if isinstance(d, dict)
+                and any(str(k).lower() in ('phone', 'phone_number', 'mobile', 'normalized_phone',
+                                           'email', 'phone_last4') for k in d)]
+        if len(flat) >= 3:
+            fields = sorted({k for r in flat[:50] for k in r
+                             if any(t in str(k).lower() for t in PHONE_KEYS)})
+            if fields:
+                phones = [r.get('phone') or r.get('normalized_phone') or r.get('mobile') or ''
+                          for r in flat]
+                return dict(kind='jsonl-store', records=len(flat), fields=fields[:8],
+                            masked=masked([p for p in phones if p]), synthetic=looks_synthetic(phones))
+        return text_scan(path) if not docs else None
+    except Exception:
+        return None
+
+def check_loose(path):
+    """A copy under any other name - .tmp, .bak, .old, no suffix at all. Sniff the bytes: a store
+    renamed is still a store, and a name is the easiest thing about a file to change."""
+    try:
+        with open(path, 'rb') as fh:
+            head = fh.read(16)
+    except Exception:
+        return None
+    if not head:
+        return None
+    if head[:1] in (b'{', b'['):
+        if path.endswith(('.json', '.jsonl')):
+            return None
+        try:
+            d = json.load(open(path))
+        except Exception:
+            return text_scan(path)
+        return users_hit(d, 'json-store') or check_credentials(d)
+    if head.startswith(b'SQLite format 3'):
+        return check_sqlite(path)
+    if head[:2] == b'\x1f\x8b' or head[:4] == b'PK\x03\x04' or head[257:262] == b'ustar':
+        return check_archive(path)
+    return None
 
 def check_sqlite(path):
     try:
@@ -174,12 +285,19 @@ def scan(roots, exclude):
                 r = None
                 if name.endswith('.json'):
                     r = check_json(path)
+                elif name.endswith(('.jsonl', '.ndjson')):
+                    r = check_jsonl(path)
                 elif name.endswith(('.sqlite3', '.sqlite', '.db')):
                     r = check_sqlite(path)
                 elif name.endswith(('.tar.gz', '.tgz', '.tar', '.zip')):
                     r = check_archive(path)
                 elif name.endswith(('.html', '.csv', '.tsv')):
                     r = check_export(path)
+                else:
+                    # Every other name, including .tmp: decided by content, cheaply, from the
+                    # first sixteen bytes. This is the branch that would have caught
+                    # /tmp/bkproof/data/state/data_db.json.tmp and the two process-env dumps.
+                    r = check_loose(path)
                 if r:
                     r['path'] = path
                     r['bytes'] = st.st_size
@@ -227,6 +345,43 @@ def selftest():
                any(h['path'].endswith('fixture/state/data_db.json') and h['synthetic'] for h in hits))
         expect('honours the exclude root', not any(h['path'].startswith(excl) for h in hits))
         expect('never prints a phone number', all('98000000' not in json.dumps(h) for h in hits))
+        # --- the 27 December gaps, each one proved with content rather than reasoned about ----
+        gap = os.path.join(tmp, 'gap', 'state')
+        os.makedirs(gap, exist_ok=True)
+        store = json.dumps({'users': {str(i): {'phone': '9%09d' % (837461029 + i * 37),
+                                              'email': 'm%d@example.org' % i} for i in range(6)}})
+        open(os.path.join(gap, 'data_db.json'), 'w').write(store)
+        open(os.path.join(gap, 'data_db.json.tmp'), 'w').write(store)
+        open(os.path.join(gap, 'data_db.jsonl'), 'w').write(store + '\n')
+        open(os.path.join(gap, 'history.jsonl'), 'w').write(''.join(
+            json.dumps({'phone': '9%09d' % (837461029 + i * 37), 'email': 'm%d@example.org' % i}) + '\n'
+            for i in range(6)))
+        open(os.path.join(gap, 'data_db.json.trunc'), 'w').write(store[:len(store) // 2])
+        open(os.path.join(gap, 'process-env-20261227T000000Z.json'), 'w').write(json.dumps(
+            {'captured_at': '2026-12-27T00:00:00Z', 'pid': 4242,
+             'env': {'ADMIN_KEY': 'value-must-never-be-printed', 'RESEND_API_KEY': 'value-must-never-be-printed',
+                     'PATH': '/usr/bin'}}))
+        open(os.path.join(gap, 'config.json'), 'w').write(json.dumps(
+            {'captured_at': '2026-12-27T00:00:00Z', 'env': {'PATH': '/usr/bin', 'PORT': '8080'}}))
+        ghits, _ = scan([tmp], [excl])
+        def gap_hit(suffix, kind=None, real=None):
+            return [h for h in ghits if h['path'].endswith(suffix)
+                    and (kind is None or h['kind'] == kind)
+                    and (real is None or (not h['synthetic']) == real)]
+        expect('a store named .json is a hit', bool(gap_hit('state/data_db.json', 'json-store')))
+        expect('a store named .json.tmp is a hit, not skipped by its suffix',
+               bool(gap_hit('state/data_db.json.tmp')) and bool(gap_hit('state/data_db.json.tmp', 'json-store')))
+        expect('a store named .jsonl is a hit', bool(gap_hit('state/data_db.jsonl', 'jsonl-store')))
+        expect('a .jsonl of member records is a hit', bool(gap_hit('state/history.jsonl', 'jsonl-store')))
+        expect('a truncated store is a hit by text scan', bool(gap_hit('state/data_db.json.trunc', 'text-scan')))
+        expect('a captured process environment is a REAL credential hit',
+               bool(gap_hit('process-env-20261227T000000Z.json', 'credential-store', True)))
+        cred = (gap_hit('process-env-20261227T000000Z.json') or [{}])[0]
+        expect('and it names keys, not values',
+               'ADMIN_KEY' in (cred.get('fields') or []) and 'value-must-never-be-printed' not in json.dumps(cred))
+        expect('a config file with no member or secret shape is not a hit',
+               not gap_hit('gap/config.json'))
+        shutil.rmtree(os.path.join(tmp, 'gap'), ignore_errors=True)
         fake_tar = os.path.join(tmp, 'fixture.tar.gz')
         with tarfile.open(fake_tar, 'w:gz') as t:
             t.add(os.path.join(fake, 'data_db.json'), arcname='data/state/data_db.json')
