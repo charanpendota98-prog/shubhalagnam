@@ -7,6 +7,13 @@
 # change that moved the number. Never refresh it in a commit that does not also
 # show the source change - the refresh is the reviewable part.
 #
+# THE THIRD COLUMN IS A COUNT, AND IT IS NOT DECORATION. This file used to be a
+# set of (file, source) pairs, so a SECOND copy of a line that was already frozen
+# matched the set and passed: the guard was green for four days while blind in
+# eleven places covering seventeen occurrences. Each row now carries how many
+# times the line was present when it was frozen, and the guard fails when the
+# tree has more than that. A row with no count is read as one.
+#
 # THE BASELINE IS FOR HISTORY, NOT FOR NEW CODE. A naive write that lands AFTER
 # this guard exists is fixed at the source, not added here. Only the rows that
 # predate the guard are frozen, so the number can only go down and a new one
@@ -22,149 +29,133 @@
 # (one naive site deleted, another added) fails here, where a per-file count
 # would stay green. The cost is that reformatting an existing line reads as new;
 # refresh the row in that case rather than loosening the guard.
-advanced11.py	"created_at": datetime.utcnow().isoformat(),
-advanced11.py	rec["reviewed_at"] = datetime.utcnow().isoformat()
-advanced11.py	old["updated_at"] = datetime.utcnow().isoformat()
-advanced11.py	"ua": clean(ua, 160, "ua"), "created_at": datetime.utcnow().isoformat(),
-advanced11.py	"updated_at": datetime.utcnow().isoformat(), "fail_count": 0}
-advanced11.py	"at": datetime.utcnow().isoformat()}
-advanced11.py	"mode": mode, "at": datetime.utcnow().isoformat()})
-astro.py	return datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S")
-chanmap.py	return datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S")
-cms.py	return datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S")
-ecosystem3.py	"id": f"VER-{datetime.utcnow().strftime('%y%m%d')}-{len(records) + 1:04d}",
-ecosystem3.py	"id": f"APL-{datetime.utcnow().strftime('%y%m%d')}-{len(appeals) + 1:04d}",
-ecosystem3.py	"id": f"PHR-{datetime.utcnow().strftime('%y%m%d')}-{len(grants) + 1:04d}",
-ecosystem3.py	"ticket_id": f"TKT-{datetime.utcnow().strftime('%y%m%d')}-{len(tickets) + 1:04d}",
-ecosystem3.py	"quote_id": f"VQ-{datetime.utcnow().strftime('%y%m%d')}-{len(quotes) + 1:04d}",
-growth.py	"updated_at": datetime.utcnow().isoformat(), "touches": int(existing.get("touches", 1)) + 1})
-growth.py	existing["contact_consent_at"] = datetime.utcnow().isoformat()
-growth.py	"id": "LEAD-" + datetime.utcnow().strftime("%y%m%d") + "-" + str(len(DB_LEADS) + 1).zfill(4),
-growth.py	"at": datetime.utcnow().isoformat(), "name": name, "phone": phone, "gender": gender,
-growth.py	"contact_consent_at": datetime.utcnow().isoformat() if contact_consent else "",
-growth.py	"visits_today": len([v for v in DB_VISITORS if v["at"][:10] == datetime.utcnow().strftime("%Y-%m-%d")]),
-growth.py	"ee రోజు కొత్త leads: %d" % len([l for l in DB_LEADS if l["at"][:10] == datetime.utcnow().strftime("%Y-%m-%d")])),
-hardening.py	ABUSE["events"].append({"at": datetime.utcnow().isoformat(), "kind": kind, "where": redact_review_tokens(where),
-hardening.py	ABUSE["events"].append({"at": datetime.utcnow().isoformat(), "kind": "sanitize_xss",
-interest.py	user["photo_review_requested_at"] = datetime.utcnow().isoformat()
-interest.py	"at": datetime.utcnow().isoformat()}
-interest.py	return f"{prefix}-{datetime.utcnow().strftime('%y%m%d')}-{suffix}"
-main.py	qdir, "quarantine-%s-%s.json" % (datetime.utcnow().strftime("%Y%m%d-%H%M%S"), slug))
-main.py	"at": datetime.utcnow().isoformat(),
-main.py	"at": datetime.utcnow().isoformat(),
-main.py	"created_at": datetime.utcnow().isoformat(),
-main.py	"at": datetime.utcnow().isoformat(),
-main.py	user["crm_last_updated"] = datetime.utcnow().isoformat()
-main.py	today_str = datetime.utcnow().strftime("%Y-%m-%d")
-main.py	"created_at": datetime.utcnow().isoformat(),
-main.py	"consent_confirmed_at": datetime.utcnow().isoformat(),
-main.py	ref = "ERR-%s" % datetime.utcnow().strftime("%d%H%M%S")
-main.py	profile["card_generated_at"] = datetime.utcnow().isoformat()
-main.py	"at": datetime.utcnow().isoformat(),
-main.py	photo_uploaded_at = datetime.utcnow().isoformat()
-main.py	"consent_confirmed_at": datetime.utcnow().isoformat(),
-main.py	"photo_consent_confirmed_at": datetime.utcnow().isoformat(),
-main.py	"created_at": datetime.utcnow().isoformat(),
-main.py	boosted = str(record.get("boost_until") or "") > datetime.utcnow().isoformat()
-main.py	"saved_at": datetime.now().isoformat(),
-main.py	user["deleted_at"] = datetime.utcnow().isoformat()
-main.py	interest["revoked_at"] = datetime.utcnow().isoformat()
-main.py	user["marriage_fixed_at"] = datetime.utcnow().isoformat()
-main.py	user["restored_at"] = datetime.utcnow().isoformat()
-main.py	return {"success": True, "campaigns": rows, "updated_at": datetime.utcnow().isoformat(),
-main.py	row = _creator_store().create(_creator_code(owner), payload or {}, datetime.utcnow().isoformat())
-main.py	str((payload or {}).get("status", "")), datetime.utcnow().isoformat())
-main.py	campaign_recorded = _creator_store().record_click(canonical_code, campaign, dedupe_key, datetime.utcnow().isoformat())
-main.py	now_iso = datetime.utcnow().isoformat()
-main.py	today = datetime.utcnow().strftime("%Y-%m-%d")
-main.py	now_iso = datetime.utcnow().isoformat()
-main.py	today = datetime.utcnow().strftime("%Y-%m-%d")
-main.py	today = datetime.utcnow().strftime("%Y-%m-%d")
-main.py	return datetime.utcnow().strftime("%G-W%V")
-main.py	data[wk] = {"caste": caste, "ids": ids, "set_at": datetime.utcnow().isoformat(),
-main.py	"at": datetime.utcnow().isoformat(), "change": gift_credits,
-main.py	"at": datetime.utcnow().isoformat(), "change": credits_to_add,
-main.py	"notes": notes, "created_at": datetime.utcnow().isoformat(),
-main.py	"paid_at": "" if is_comped else datetime.utcnow().isoformat(), "fulfilled": True,
-main.py	order_id = "DEV-" + datetime.utcnow().strftime("%y%m%d%H%M%S") + str(len(DB_PAYMENTS) + 1).zfill(3)
-main.py	"at": datetime.utcnow().isoformat(),
-main.py	"recorded_at": datetime.utcnow().isoformat(),
-main.py	"today": len([v for v in mine if str(v["at"]).startswith(datetime.utcnow().strftime("%Y-%m-%d"))]),
-main.py	record = {"tsap_id": tsap_id, "saved_id": saved_id, "at": datetime.utcnow().isoformat(),
-main.py	record["note_at"] = datetime.utcnow().isoformat()
-main.py	token = safe_owner + "-" + datetime.utcnow().strftime("%y%m%d%H%M%S") + "-" + secrets.token_hex(6)
-main.py	_owner["photo_uploaded_at"] = datetime.utcnow().isoformat()
-main.py	name = f"{u['tsap_id']}-selfie-" + datetime.utcnow().strftime("%y%m%d%H%M%S") + "-" + secrets.token_hex(6) + ".jpg"
-main.py	f"actor={actor_id} action={action} at={datetime.utcnow().isoformat()} "
-main.py	today = datetime.utcnow().strftime("%Y-%m-%d")
-main.py	entry = {"at": datetime.utcnow().isoformat(), "brides": len(brides), "grooms": len(grooms)}
-main.py	lead["followup_queued_at"] = datetime.utcnow().isoformat()
-main.py	lead["followup_queued_at"] = datetime.utcnow().isoformat()
-main.py	lead["contacted_at"] = datetime.utcnow().isoformat()
-main.py	newer["banned_at"] = datetime.utcnow().isoformat()
-main.py	token = (_safe_tid or "admin") + "-" + datetime.utcnow().strftime("%y%m%d%H%M%S") + "-" + secrets.token_hex(6)
-main.py	u["voice_at"] = datetime.utcnow().isoformat()
-main.py	order_id = "DEV-BOOST-" + datetime.utcnow().strftime("%y%m%d%H%M%S") + str(len(DB_PAYMENTS) + 1).zfill(3)
-main.py	"at": datetime.utcnow().isoformat(), "status": "paid", "development_fixture": True}
-main.py	u["telegram_linked_at"] = datetime.utcnow().isoformat()
-main.py	u["telegram_linked_at"] = datetime.utcnow().isoformat()
-main.py	name = f"{u['tsap_id']}-{datetime.utcnow().strftime('%y%m%d%H%M%S')}-{secrets.token_hex(4)}.{ext}"
-main.py	"time": datetime.utcnow().isoformat(),
-main.py	"time": datetime.utcnow().isoformat(),
-main.py	today_utc = datetime.utcnow().strftime("%Y-%m-%d")
-main.py	now = datetime.utcnow().isoformat()
-main.py	u["banned_at"] = datetime.utcnow().isoformat()
-main.py	u["unbanned_at"] = datetime.utcnow().isoformat()
-main.py	out: dict = {"success": True, "at": datetime.utcnow().isoformat()}
-main.py	_today = datetime.utcnow().strftime("%Y-%m-%d")
-money_audit.py	return datetime.utcnow().isoformat()
-paypro.py	return datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S")
-paypro.py	today = datetime.utcnow().strftime("%Y-%m-%d")
-paypro.py	today = datetime.utcnow().strftime("%Y-%m-%d")
-publisher.py	"queued_at": datetime.utcnow().isoformat(), "attempts": 0,
-publisher.py	"priority": priority, "kind": kind, "queued_at": datetime.utcnow().isoformat(),
-publisher.py	_WA_HEARTBEAT_AT = datetime.utcnow().isoformat()
-publisher.py	item["queued_at"] = datetime.utcnow().isoformat()
-publisher.py	WA_STATS["last"].append({"at": datetime.utcnow().isoformat(),
-publisher.py	"channel": "whatsapp", "at": datetime.utcnow().isoformat(),
-publisher.py	"at": datetime.utcnow().isoformat()})
-publisher.py	"at": datetime.utcnow().isoformat(),
-publisher.py	"photo_path": photo_path, "queued_at": datetime.utcnow().isoformat()}
-publisher.py	"at": datetime.utcnow().isoformat()})
-quality.py	consent_at = datetime.utcnow().isoformat() if alert_enabled else ""
-quality.py	"alert_consent_at": consent_at, "created_at": datetime.utcnow().isoformat(),
-quality.py	rec["alert_consent_at"] = datetime.utcnow().isoformat() if enabled else ""
-quality.py	rec["last_alert_at"] = datetime.utcnow().isoformat()
-quality.py	rec = {"at": datetime.utcnow().isoformat(), "action": action, "actor_id": actor_id,
-referral.py	return datetime.utcnow().isoformat()
-referral.py	return datetime.utcnow().strftime("%Y-%m-%d")
-referral.py	return "%s-%s-%04d" % (prefix, datetime.utcnow().strftime("%y%m%d%H%M"), _LEDGER_SEQ["n"])
-refpartners.py	return datetime.utcnow().isoformat()
-retention.py	stamp = datetime.utcnow().strftime("%Y%m%d-%H%M%S")
-retention.py	"archived_at": datetime.utcnow().isoformat(), "retention_years": years,
-retention.py	log += [{"tsap_id": x["tsap_id"], "name": x.get("name", ""), "deleted_at": datetime.utcnow().isoformat()} for x in p["to_delete"]]
-safety.py	dup["updated_at"] = datetime.utcnow().isoformat()
-safety.py	"id": "REP-" + datetime.utcnow().strftime("%y%m%d") + "-" + str(len(reports) + 1).zfill(4),
-safety.py	"detail": str(detail)[:500], "status": "open", "at": datetime.utcnow().isoformat(),
-safety.py	tgt["hidden_at"] = datetime.utcnow().isoformat()
-safety.py	"at": datetime.utcnow().isoformat()}
-safety.py	rec["resolved_at"] = datetime.utcnow().isoformat()
-safety.py	tgt["banned_at"] = datetime.utcnow().isoformat()
-safety.py	r["resolved_at"] = datetime.utcnow().isoformat()
-smart12.py	return datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S")
-test_anon_profile_surface.py	today = main.datetime.utcnow().strftime("%Y-%m-%d")
-test_growth_namaste_leads.py	reqs = [{"id": "R1", "status": "pending", "at": old}, {"id": "R2", "status": "pending", "at": datetime.utcnow().isoformat()}]
-test_interest_expiry_precheck.py	fresh = datetime.utcnow().isoformat()
-test_referral_wallet_suite.py	"is_approved": True, "credits": 0, "created_at": datetime.utcnow().isoformat(),
-test_registration_security_deep.py	"sent_at": datetime.utcnow().isoformat(),
-test_rewards_r1_payout_closed.py	"created_at": datetime.utcnow().isoformat(), "district": "Warangal", "state": "TS"}
-test_story_nudge.py	"created_at": datetime.utcnow().isoformat(),
-test_wave27_assault.py	"tries": 0, "sent_at": datetime.utcnow().isoformat(),
-test_wave40_retention_daily.py	fresh_iso = datetime.utcnow().isoformat()
-test_wave40_retention_daily.py	_now = datetime.utcnow().isoformat()
-test_wave41_staff_showcase.py	_now = datetime.utcnow().isoformat()
-timestamp_boundary.py	The stores keep naive UTC strings (`datetime.utcnow().isoformat()`), and every
-vendors.py	return datetime.now().isoformat()
-vendors.py	return datetime.now().isoformat()
-vendors.py	qdir, "quarantine-%s-%s.json" % (datetime.utcnow().strftime("%Y%m%d-%H%M%S"), slug))
-vendors.py	"at": datetime.utcnow().isoformat(),
+
+advanced11.py	"at": datetime.utcnow().isoformat()}	1
+advanced11.py	"created_at": datetime.utcnow().isoformat(),	1
+advanced11.py	"mode": mode, "at": datetime.utcnow().isoformat()})	1
+advanced11.py	"ua": clean(ua, 160, "ua"), "created_at": datetime.utcnow().isoformat(),	1
+advanced11.py	"updated_at": datetime.utcnow().isoformat(), "fail_count": 0}	1
+advanced11.py	old["updated_at"] = datetime.utcnow().isoformat()	1
+advanced11.py	rec["reviewed_at"] = datetime.utcnow().isoformat()	1
+astro.py	return datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S")	1
+chanmap.py	return datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S")	1
+cms.py	return datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S")	1
+ecosystem3.py	"id": f"APL-{datetime.utcnow().strftime('%y%m%d')}-{len(appeals) + 1:04d}",	1
+ecosystem3.py	"id": f"PHR-{datetime.utcnow().strftime('%y%m%d')}-{len(grants) + 1:04d}",	1
+ecosystem3.py	"id": f"VER-{datetime.utcnow().strftime('%y%m%d')}-{len(records) + 1:04d}",	1
+ecosystem3.py	"quote_id": f"VQ-{datetime.utcnow().strftime('%y%m%d')}-{len(quotes) + 1:04d}",	1
+ecosystem3.py	"ticket_id": f"TKT-{datetime.utcnow().strftime('%y%m%d')}-{len(tickets) + 1:04d}",	1
+growth.py	"at": datetime.utcnow().isoformat(), "name": name, "phone": phone, "gender": gender,	1
+growth.py	"contact_consent_at": datetime.utcnow().isoformat() if contact_consent else "",	1
+growth.py	"ee రోజు కొత్త leads: %d" % len([l for l in DB_LEADS if l["at"][:10] == datetime.utcnow().strftime("%Y-%m-%d")])),	1
+growth.py	"id": "LEAD-" + datetime.utcnow().strftime("%y%m%d") + "-" + str(len(DB_LEADS) + 1).zfill(4),	1
+growth.py	"updated_at": datetime.utcnow().isoformat(), "touches": int(existing.get("touches", 1)) + 1})	1
+growth.py	"visits_today": len([v for v in DB_VISITORS if v["at"][:10] == datetime.utcnow().strftime("%Y-%m-%d")]),	1
+growth.py	existing["contact_consent_at"] = datetime.utcnow().isoformat()	1
+hardening.py	ABUSE["events"].append({"at": datetime.utcnow().isoformat(), "kind": "sanitize_xss",	1
+hardening.py	ABUSE["events"].append({"at": datetime.utcnow().isoformat(), "kind": kind, "where": redact_review_tokens(where),	1
+interest.py	"at": datetime.utcnow().isoformat()}	1
+interest.py	return f"{prefix}-{datetime.utcnow().strftime('%y%m%d')}-{suffix}"	1
+interest.py	user["photo_review_requested_at"] = datetime.utcnow().isoformat()	1
+main.py	"at": datetime.utcnow().isoformat(),	5
+main.py	"at": datetime.utcnow().isoformat(), "change": credits_to_add,	1
+main.py	"at": datetime.utcnow().isoformat(), "change": gift_credits,	1
+main.py	"at": datetime.utcnow().isoformat(), "status": "paid", "development_fixture": True}	1
+main.py	"consent_confirmed_at": datetime.utcnow().isoformat(),	2
+main.py	"created_at": datetime.utcnow().isoformat(),	3
+main.py	"notes": notes, "created_at": datetime.utcnow().isoformat(),	1
+main.py	"paid_at": "" if is_comped else datetime.utcnow().isoformat(), "fulfilled": True,	1
+main.py	"photo_consent_confirmed_at": datetime.utcnow().isoformat(),	1
+main.py	"recorded_at": datetime.utcnow().isoformat(),	1
+main.py	"saved_at": datetime.now().isoformat(),	1
+main.py	"time": datetime.utcnow().isoformat(),	2
+main.py	"today": len([v for v in mine if str(v["at"]).startswith(datetime.utcnow().strftime("%Y-%m-%d"))]),	1
+main.py	_owner["photo_uploaded_at"] = datetime.utcnow().isoformat()	1
+main.py	_today = datetime.utcnow().strftime("%Y-%m-%d")	1
+main.py	boosted = str(record.get("boost_until") or "") > datetime.utcnow().isoformat()	1
+main.py	campaign_recorded = _creator_store().record_click(canonical_code, campaign, dedupe_key, datetime.utcnow().isoformat())	1
+main.py	data[wk] = {"caste": caste, "ids": ids, "set_at": datetime.utcnow().isoformat(),	1
+main.py	entry = {"at": datetime.utcnow().isoformat(), "brides": len(brides), "grooms": len(grooms)}	1
+main.py	f"actor={actor_id} action={action} at={datetime.utcnow().isoformat()} "	1
+main.py	interest["revoked_at"] = datetime.utcnow().isoformat()	1
+main.py	lead["contacted_at"] = datetime.utcnow().isoformat()	1
+main.py	lead["followup_queued_at"] = datetime.utcnow().isoformat()	2
+main.py	name = f"{u['tsap_id']}-selfie-" + datetime.utcnow().strftime("%y%m%d%H%M%S") + "-" + secrets.token_hex(6) + ".jpg"	1
+main.py	name = f"{u['tsap_id']}-{datetime.utcnow().strftime('%y%m%d%H%M%S')}-{secrets.token_hex(4)}.{ext}"	1
+main.py	newer["banned_at"] = datetime.utcnow().isoformat()	1
+main.py	now = datetime.utcnow().isoformat()	1
+main.py	now_iso = datetime.utcnow().isoformat()	2
+main.py	order_id = "DEV-" + datetime.utcnow().strftime("%y%m%d%H%M%S") + str(len(DB_PAYMENTS) + 1).zfill(3)	1
+main.py	order_id = "DEV-BOOST-" + datetime.utcnow().strftime("%y%m%d%H%M%S") + str(len(DB_PAYMENTS) + 1).zfill(3)	1
+main.py	out: dict = {"success": True, "at": datetime.utcnow().isoformat()}	1
+main.py	photo_uploaded_at = datetime.utcnow().isoformat()	1
+main.py	profile["card_generated_at"] = datetime.utcnow().isoformat()	1
+main.py	qdir, "quarantine-%s-%s.json" % (datetime.utcnow().strftime("%Y%m%d-%H%M%S"), slug))	1
+main.py	record = {"tsap_id": tsap_id, "saved_id": saved_id, "at": datetime.utcnow().isoformat(),	1
+main.py	record["note_at"] = datetime.utcnow().isoformat()	1
+main.py	ref = "ERR-%s" % datetime.utcnow().strftime("%d%H%M%S")	1
+main.py	return datetime.utcnow().strftime("%G-W%V")	1
+main.py	return {"success": True, "campaigns": rows, "updated_at": datetime.utcnow().isoformat(),	1
+main.py	row = _creator_store().create(_creator_code(owner), payload or {}, datetime.utcnow().isoformat())	1
+main.py	str((payload or {}).get("status", "")), datetime.utcnow().isoformat())	1
+main.py	today = datetime.utcnow().strftime("%Y-%m-%d")	4
+main.py	today_str = datetime.utcnow().strftime("%Y-%m-%d")	1
+main.py	today_utc = datetime.utcnow().strftime("%Y-%m-%d")	1
+main.py	token = (_safe_tid or "admin") + "-" + datetime.utcnow().strftime("%y%m%d%H%M%S") + "-" + secrets.token_hex(6)	1
+main.py	token = safe_owner + "-" + datetime.utcnow().strftime("%y%m%d%H%M%S") + "-" + secrets.token_hex(6)	1
+main.py	u["banned_at"] = datetime.utcnow().isoformat()	1
+main.py	u["telegram_linked_at"] = datetime.utcnow().isoformat()	2
+main.py	u["unbanned_at"] = datetime.utcnow().isoformat()	1
+main.py	u["voice_at"] = datetime.utcnow().isoformat()	1
+main.py	user["crm_last_updated"] = datetime.utcnow().isoformat()	1
+main.py	user["deleted_at"] = datetime.utcnow().isoformat()	1
+main.py	user["marriage_fixed_at"] = datetime.utcnow().isoformat()	1
+main.py	user["restored_at"] = datetime.utcnow().isoformat()	1
+money_audit.py	return datetime.utcnow().isoformat()	1
+paypro.py	return datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S")	1
+paypro.py	today = datetime.utcnow().strftime("%Y-%m-%d")	2
+publisher.py	"at": datetime.utcnow().isoformat(),	1
+publisher.py	"at": datetime.utcnow().isoformat()})	2
+publisher.py	"channel": "whatsapp", "at": datetime.utcnow().isoformat(),	1
+publisher.py	"photo_path": photo_path, "queued_at": datetime.utcnow().isoformat()}	1
+publisher.py	"priority": priority, "kind": kind, "queued_at": datetime.utcnow().isoformat(),	1
+publisher.py	"queued_at": datetime.utcnow().isoformat(), "attempts": 0,	1
+publisher.py	WA_STATS["last"].append({"at": datetime.utcnow().isoformat(),	1
+publisher.py	_WA_HEARTBEAT_AT = datetime.utcnow().isoformat()	1
+publisher.py	item["queued_at"] = datetime.utcnow().isoformat()	1
+quality.py	"alert_consent_at": consent_at, "created_at": datetime.utcnow().isoformat(),	1
+quality.py	consent_at = datetime.utcnow().isoformat() if alert_enabled else ""	1
+quality.py	rec = {"at": datetime.utcnow().isoformat(), "action": action, "actor_id": actor_id,	1
+quality.py	rec["alert_consent_at"] = datetime.utcnow().isoformat() if enabled else ""	1
+quality.py	rec["last_alert_at"] = datetime.utcnow().isoformat()	1
+referral.py	return "%s-%s-%04d" % (prefix, datetime.utcnow().strftime("%y%m%d%H%M"), _LEDGER_SEQ["n"])	1
+referral.py	return datetime.utcnow().isoformat()	1
+referral.py	return datetime.utcnow().strftime("%Y-%m-%d")	1
+refpartners.py	return datetime.utcnow().isoformat()	1
+retention.py	"archived_at": datetime.utcnow().isoformat(), "retention_years": years,	1
+retention.py	log += [{"tsap_id": x["tsap_id"], "name": x.get("name", ""), "deleted_at": datetime.utcnow().isoformat()} for x in p["to_delete"]]	1
+retention.py	stamp = datetime.utcnow().strftime("%Y%m%d-%H%M%S")	1
+safety.py	"at": datetime.utcnow().isoformat()}	1
+safety.py	"detail": str(detail)[:500], "status": "open", "at": datetime.utcnow().isoformat(),	1
+safety.py	"id": "REP-" + datetime.utcnow().strftime("%y%m%d") + "-" + str(len(reports) + 1).zfill(4),	1
+safety.py	dup["updated_at"] = datetime.utcnow().isoformat()	1
+safety.py	r["resolved_at"] = datetime.utcnow().isoformat()	1
+safety.py	rec["resolved_at"] = datetime.utcnow().isoformat()	1
+safety.py	tgt["banned_at"] = datetime.utcnow().isoformat()	1
+safety.py	tgt["hidden_at"] = datetime.utcnow().isoformat()	1
+smart12.py	return datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S")	1
+test_anon_profile_surface.py	today = main.datetime.utcnow().strftime("%Y-%m-%d")	1
+test_growth_namaste_leads.py	reqs = [{"id": "R1", "status": "pending", "at": old}, {"id": "R2", "status": "pending", "at": datetime.utcnow().isoformat()}]	1
+test_interest_expiry_precheck.py	fresh = datetime.utcnow().isoformat()	1
+test_referral_wallet_suite.py	"is_approved": True, "credits": 0, "created_at": datetime.utcnow().isoformat(),	1
+test_registration_security_deep.py	"sent_at": datetime.utcnow().isoformat(),	1
+test_rewards_r1_payout_closed.py	"created_at": datetime.utcnow().isoformat(), "district": "Warangal", "state": "TS"}	1
+test_story_nudge.py	"created_at": datetime.utcnow().isoformat(),	1
+test_wave27_assault.py	"tries": 0, "sent_at": datetime.utcnow().isoformat(),	1
+test_wave40_retention_daily.py	_now = datetime.utcnow().isoformat()	1
+test_wave40_retention_daily.py	fresh_iso = datetime.utcnow().isoformat()	1
+test_wave41_staff_showcase.py	_now = datetime.utcnow().isoformat()	1
+timestamp_boundary.py	The stores keep naive UTC strings (`datetime.utcnow().isoformat()`), and every	1
+vendors.py	"at": datetime.utcnow().isoformat(),	1
+vendors.py	qdir, "quarantine-%s-%s.json" % (datetime.utcnow().strftime("%Y%m%d-%H%M%S"), slug))	1
+vendors.py	return datetime.now().isoformat()	2

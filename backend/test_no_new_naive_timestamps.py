@@ -18,6 +18,7 @@ test of their own below.
 """
 import pathlib
 import re
+from collections import Counter
 
 HERE = pathlib.Path(__file__).resolve().parent
 BASELINE = HERE / "timestamp_naive_baseline.txt"
@@ -56,15 +57,40 @@ def scan(root=HERE):
 
 
 def load_baseline():
+    """{(file, source text): how many occurrences the freeze recorded}.
+
+    The third column is a COUNT, and it is the whole point of this file. The
+    baseline used to be a set of (file, source) pairs, so a second copy of a line
+    that was already frozen matched the set and passed: the guard was green for
+    four days while blind in eleven places covering seventeen occurrences. A row
+    with no count (an older file) is read as one, which is what a set meant.
+    """
     if not BASELINE.exists():
-        return set()
-    rows = set()
+        return {}
+    rows = {}
     for line in BASELINE.read_text(encoding="utf-8").splitlines():
         if not line.strip() or line.startswith("#"):
             continue
-        name, _, source = line.partition("\t")
-        rows.add((name, source))
+        parts = line.split("\t")
+        name, source = parts[0], parts[1]
+        count = int(parts[2]) if len(parts) > 2 and parts[2].strip().isdigit() else 1
+        rows[(name, source)] = count
     return rows
+
+
+def violations(scanned, baseline):
+    """Rows whose occurrences in the tree exceed what the baseline froze.
+
+    Pure so it can be tested with a fabricated scan: the proof that this guard
+    catches a second copy of a frozen line is a unit test, not a temporary edit to
+    a real module. Returns (file, source, frozen, found) sorted.
+    """
+    tree = Counter((f, s) for (f, _number, s) in scanned)
+    return sorted(
+        (f, s, baseline.get((f, s), 0), found)
+        for (f, s), found in tree.items()
+        if found > baseline.get((f, s), 0)
+    )
 
 
 def test_the_baseline_records_no_row_the_tree_has_left_behind():
@@ -79,21 +105,40 @@ def test_the_baseline_records_no_row_the_tree_has_left_behind():
     """
     baseline = load_baseline()
     present = {(name, source) for (name, _number, source) in scan()}
-    stale = sorted(baseline - present)
+    stale = sorted(set(baseline) - present)
     assert not stale, "baseline rows that no longer match anything in the tree:\n" + "\n".join(
         "  %s\t%s" % (name, source) for (name, source) in stale)
 
 
 def test_no_new_naive_timestamp_serialisation():
     baseline = load_baseline()
-    new = [(f, n, s) for (f, n, s) in scan() if (f, s) not in baseline]
+    new = violations(scan(), baseline)
     assert not new, "new naive timestamp serialisation(s):\n" + "\n".join(
-        "  %s:%d  %s" % (f, n, s) for (f, n, s) in new)
+        "  %s  %s  frozen %d, found %d" % (f, s, frozen, found) for (f, s, frozen, found) in new)
 
 
 def test_the_guard_does_not_fire_on_a_zoned_serialisation():
     for sample in SAFE_SAMPLES:
         assert not _is_naive(sample), "guard would fail on correct code: %s" % sample
+
+
+def test_a_second_copy_of_a_frozen_line_is_a_new_occurrence():
+    """The hole this closes, proved with a fabricated scan.
+
+    The guard used to compare (file, source) MEMBERSHIP: a line that was already
+    frozen matched the set, so a second, third or fifth copy of it in the same
+    file passed. That is why it was green for four days while blind in eleven
+    places covering seventeen occurrences. This is the same input the old guard
+    accepted, and the new one must reject it.
+    """
+    pair = ("main.py", '"at": datetime.utcnow().isoformat(),')
+    baseline = {pair: 5}
+    scanned = [("main.py", number, pair[1]) for number in range(1, 7)]
+    # The old guard would have passed this: the pair is in the baseline.
+    assert pair in baseline
+    assert violations(scanned, baseline) == [(pair[0], pair[1], 5, 6)]
+    # And it stays green at exactly the frozen count, which is the other half.
+    assert violations(scanned[:5], baseline) == []
 
 
 def test_the_guard_can_fail():
