@@ -16,8 +16,8 @@ export const FAQ_FACTS = Object.freeze({
     te: "ఫోన్ నంబర్లు పబ్లిక్‌గా గానీ వెతుకుడులో గానీ కనిపించవు. మీరు ఆసక్తి రిక్వెస్ట్ పంపి, ప్రొఫైల్ యజమాని అంగీకరించిన తర్వాత అంగీకరించిన రిక్వెస్ట్‌ల ఖాతా పేజీల్లో సంప్రదింపు వివరాలు కనిపిస్తాయి. WhatsApp నోటిఫికేషన్ చేరుతుందని హామీ లేదు.",
   },
   cost: {
-    en: "Registration is free and includes the first 3 interest requests. Paid plans and their prices are listed on the pricing page; paid checkout has not opened yet, so those prices are reference only. One credit is used per request; add-ons are priced separately.",
-    te: "రిజిస్టర్ ఉచితం, మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం. పెయిడ్ ప్లాన్లు, వాటి ధరలు ధరల పేజీలో ఉన్నాయి; చెల్లింపు ఇంకా తెరవలేదు కాబట్టి ఆ ధరలు సూచన కోసం మాత్రమే. ఒక రిక్వెస్ట్‌కు ఒక క్రెడిట్; అదనపు సేవల ధరలు విడిగా ఉంటాయి.",
+    en: "Registration is free and includes the first 3 interest requests. Paid plans and their prices are listed on the pricing page; payment is not open yet, so no plan can be bought today. One credit is used per request; add-ons are priced separately.",
+    te: "రిజిస్టర్ ఉచితం, మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం. పెయిడ్ ప్లాన్లు, వాటి ధరలు ధరల పేజీలో ఉన్నాయి; చెల్లింపు ఇంకా తెరవలేదు కాబట్టి ఇప్పుడు ఏ ప్లాన్ కొనలేరు. ఒక రిక్వెస్ట్‌కు ఒక క్రెడిట్; అదనపు సేవల ధరలు విడిగా ఉంటాయి.",
   },
   guarantee: {
     en: "No. This is an introduction platform: you review member-submitted details and send interest. Marriages are arranged by families, not by the site, and no match, score or listing guarantees an outcome.",
