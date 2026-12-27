@@ -7,7 +7,7 @@
   "derivation": "Resized to 1600x900, WebP quality 80",
   "subject": "Wedding table: brass tumblers, jasmine, ivory silk, laddus, an oil lamp out of focus",
   "faith": "All",
-  "used_on": "Fallback only: a component that is passed no scene. No page names it as its scene (since 2026-12-19). It covered /matches, /register, /events, /vendors, /login and /referral until that date, which is why this record used to read \"/register page heading\".",
+  "used_on": "No longer the default since 2026-12-26: DEFAULT_HERO_SCENE now points at neutral-hero, because this frame carries a lit brass lamp and brass tumblers and reads as a Hindu still life, which is wrong for a visitor who has not told us their community. Still in the map so a page may name it deliberately; no page does.",
   "people": "Still life; no person in the frame.",
-  "note": "Kept deliberately as the default. It must never be the scene of a named page, or the default turns into a repeat."
+  "note": "Kept deliberately as the default. It must never be the scene of a named page, or the default turns into a repeat. Superseded as the default 2026-12-26 (see neutral-hero)."
 }
