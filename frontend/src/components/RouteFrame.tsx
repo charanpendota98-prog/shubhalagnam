@@ -31,6 +31,33 @@ type RouteMeta = {
   leadTe?: string;
   /** `compact` keeps tool pages' own headings dominant. */
   intro?: "hero" | "compact" | "none";
+  /** The crumbs under the site name. Empty means the route gets no trail. */
+  trail?: { label: string; labelTe: string; href?: string }[];
+};
+
+/* The fallback carries no label of its own on purpose: a route that declares
+   nothing now paints nothing, because DEFAULT_META's "Member workspace" was being
+   shown on public pages that are not a workspace at all. It still supplies the
+   neutral frame attributes (icon, note) for routes that declare only a trail. */
+
+/* The fifteen visitor routes that used to fall through to the fallback label.
+   Twelve keys cover fifteen paths: /contact carries /contact/resolve, /referral
+   carries /referral/register, and /vendors carries campaign, kit and register.
+   Every Telugu label is composed of words already shipped in the app - no new
+   spelling is introduced here, and no English noun sits inside a Telugu label. */
+const VISITOR_TRAILS: Record<string, { label: string; labelTe: string }[]> = {
+  "/contact": [{ label: "Contact", labelTe: "సంప్రదింపు" }],
+  "/compare": [{ label: "Compare profiles", labelTe: "ప్రొఫైల్స్ పోల్చండి" }],
+  "/bureau": [{ label: "Bureau", labelTe: "బ్యూరో" }],
+  "/p": [{ label: "Profile", labelTe: "ప్రొఫైల్" }],
+  "/r": [{ label: "Referral", labelTe: "రెఫరల్" }],
+  "/review": [{ label: "Review", labelTe: "రివ్యూ" }],
+  "/referral": [{ label: "Referral", labelTe: "రెఫరల్" }],
+  "/vendors": [{ label: "Vendors", labelTe: "వెండర్లు" }],
+  "/data-rights": [{ label: "Data rights", labelTe: "డేటా హక్కులు" }],
+  "/data-deletion": [{ label: "Data deletion", labelTe: "డేటా తొలగింపు" }],
+  "/help": [{ label: "Help", labelTe: "సహాయం" }],
+  "/public-preview": [{ label: "Public preview", labelTe: "పబ్లిక్ ప్రివ్యూ" }],
 };
 
 const DEFAULT_META: RouteMeta = {
@@ -86,6 +113,22 @@ function routeKey(pathname: string): string {
   return first || "/";
 }
 
+/** The trail under the site name: one crumb per level, the last one current. */
+function Breadcrumbs({ trail, te }: { trail: { label: string; labelTe: string }[]; te: boolean }) {
+  if (trail.length === 0) return null;
+  return (
+    <nav aria-label="Breadcrumb" className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-1 px-4 pt-3 text-[12px] font-semibold text-slate-600">
+      <a href={baseLocalePath("/")} className="underline underline-offset-2">{te ? "మన వివాహ" : "Mana Vivaha"}</a>
+      {trail.map((c, i) => (
+        <span key={c.label} className="flex items-center gap-2">
+          <span aria-hidden="true" className="text-slate-400">/</span>
+          <span aria-current={i === trail.length - 1 ? "page" : undefined} className={i === trail.length - 1 ? "text-[#7A0C2E]" : ""}>{te ? c.labelTe : c.label}</span>
+        </span>
+      ))}
+    </nav>
+  );
+}
+
 export default function RouteFrame({ children }: { children: ReactNode }) {
   const pathname = baseLocalePath(useBasePathname() || "/");
   const { lang } = useLang();
@@ -98,6 +141,9 @@ export default function RouteFrame({ children }: { children: ReactNode }) {
   if (isBlogArticle) meta.intro = "none";
   const isHome = key === "/";
   const isPrivate = ["/admin", "/control", "/owner", "/growth"].includes(key);
+  /* The trail is a visitor's map of where they are; a private surface and the
+     home page are the two places it would say nothing useful. */
+  const trail = isHome || isPrivate ? [] : VISITOR_TRAILS[key] || [];
 
   return (
     <div className="route-frame" data-route={key.slice(1) || "home"} data-private={isPrivate ? "true" : "false"}>
@@ -111,7 +157,8 @@ export default function RouteFrame({ children }: { children: ReactNode }) {
           size={meta.intro === "compact" ? "compact" : "hero"}
         />
       )}
-      {!isHome && !isPrivate && !["/matches", "/me", "/requests", "/register", "/login", "/shortlist", "/saved-searches", "/compare", "/search", "/pricing", "/verify", "/safety", "/privacy", "/terms", "/refund", "/status", "/biodata", "/lagna-patrika", "/muhurtham", "/pelli-choopulu", "/porutham", "/second-marriage", "/spotlight", "/districts", "/castes", "/channels", "/stories", "/events", "/org", "/p", "/blog", "/referral", "/r", "/bureau", "/vendors", "/review", "/offline"].includes(key) && !(key === "/search" && pathname !== "/search") && (meta.intro === "none" || !meta.headline) && (
+      {!isHome && !isPrivate && trail.length > 0 && <Breadcrumbs trail={trail} te={te} />}
+      {!isHome && ROUTES[key] && !isPrivate && !["/matches", "/me", "/requests", "/register", "/login", "/shortlist", "/saved-searches", "/compare", "/search", "/pricing", "/verify", "/safety", "/privacy", "/terms", "/refund", "/status", "/biodata", "/lagna-patrika", "/muhurtham", "/pelli-choopulu", "/porutham", "/second-marriage", "/spotlight", "/districts", "/castes", "/channels", "/stories", "/events", "/org", "/p", "/blog", "/referral", "/r", "/bureau", "/vendors", "/review", "/offline"].includes(key) && !(key === "/search" && pathname !== "/search") && (meta.intro === "none" || !meta.headline) && (
         <aside className="route-context" aria-label={te ? "పేజీ context" : "Page context"}>
           <div className="route-context__inner">
             <span className="route-context__icon" aria-hidden="true">{meta.icon}</span>

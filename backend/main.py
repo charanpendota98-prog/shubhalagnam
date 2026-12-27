@@ -277,6 +277,7 @@ def _production_storage_paths() -> list:
         ("stories", A11.STORIES_FILE, False),
         ("push subscriptions", A11.PUSH_FILE, False),
         ("money audit", MAUD.AUDIT_FILE, False),
+        ("member audit trail", MEMBER_AUDIT.path(), False),
         ("publisher log", PUBLISHER.LOG_FILE, False),
         ("referrals", REFERRAL.STATE_FILE, False),
         ("creator campaigns", REFERRAL.STATE_FILE + ".campaigns.json", False),
@@ -9628,31 +9629,30 @@ def _load_daily() -> dict:
 
 
 def _daily_row(u: dict) -> dict:
-    """Public featured-profile summary; no contact details or compatibility score."""
-    private_photo = bool(u.get("photo_private") or u.get("privacy_mode") == "private")
-    approved_photo = u.get("photo_status") == "approved"
-    raw_photo_values = u.get("photo_urls", []) if isinstance(u.get("photo_urls"), list) else []
-    candidates = [u.get("photo_url"), *raw_photo_values]
-    public_photo = ""
-    if approved_photo and not private_photo:
-        public_photo = next((spotlight._profile_photo_url(value) for value in candidates
-                             if spotlight._profile_photo_url(value)), "")
+    """A member's daily row: the member payload, plus what the strip itself adds.
+
+    Built on interest.safe_user, which is the member boundary: the per-viewer birth
+    and photo checks, the drop of a birth key with no value, and
+    sanitize_public_payload all run there.
+
+    This used to copy the fields straight off the record, and the rows it builds are
+    NOT admin-only. /api/matches/smart-alerts (and its /api/smart-alerts alias) serves
+    them to a signed-in member for four other members, so a member who had set their
+    birth details to per-viewer and granted nobody was served their star anyway - on
+    the one side of that route where the check did not run.
+
+    Anything added here must be server-generated and must not be a profile field: a
+    profile field belongs in safe_user, where every surface gets the same decision
+    instead of one builder keeping its own.
+    """
+    row = safe_user(u)
     now_iso = datetime.utcnow().isoformat()
-    return {"tsap_id": sanitize_public_text(u.get("tsap_id", "")),
-            "full_name": sanitize_public_text(u.get("full_name", "")),
-            "gender": sanitize_public_text(u.get("gender", "")), "age": interest_rules.member_age(u),
-            "caste": sanitize_public_text(u.get("caste", "")),
-            "district": sanitize_public_text(u.get("district", "")),
-            "state": sanitize_public_text(u.get("state", "")),
-            "education": sanitize_public_text(u.get("education", "")),
-            "job": sanitize_public_text(u.get("job", "")),
-            "salary": sanitize_public_text(u.get("salary", "")),
-            "marital_status": sanitize_public_text(u.get("marital_status", "")),
-            "star": sanitize_public_text(u.get("star", "")), "has_photo": bool(public_photo),
-            "photo_url": public_photo,
-            "card_url": "" if private_photo else u.get("card_url", ""),
-            "boosted": str(u.get("boost_until") or "") > now_iso,
-            "placement_label": "Sponsored placement" if str(u.get("boost_until") or "") > now_iso else "Featured profile"}
+    boosted = str(u.get("boost_until") or "") > now_iso
+    private_photo = bool(u.get("photo_private") or u.get("privacy_mode") == "private")
+    row["boosted"] = boosted
+    row["placement_label"] = "Sponsored placement" if boosted else "Featured profile"
+    row["card_url"] = "" if private_photo else u.get("card_url", "")
+    return row
 
 
 @app.get("/api/daily-matches")
@@ -12521,12 +12521,13 @@ def admin_photos_pending(request: Request):
             if _photo_review_departed(u):
                 continue
             _first = str(u.get("full_name", "")).split()[0] if str(u.get("full_name", "")).split() else ""
-            if u.get("photo_status") == "pending":
+            reviewable = _queue_status(u) != "deleted" and not is_banned_member(u)
+            if reviewable and u.get("photo_status") == "pending":
                 revision = _photo_review_revision(u, "photo")
                 q.append({"kind": "photo", "tsap_id": u.get("tsap_id"), "name": _first,
                           "url": f"/api/admin/photos/{urllib.parse.quote(str(u.get('tsap_id', '')), safe='')}/content?kind=photo&revision={revision}",
                           "revision": _photo_review_revision(u, "photo"), "checks": {**u.get("photo_checks", {}), **(u.get("photo_staff_hints") or {})}, "at": u.get("photo_uploaded_at", "")})
-            if u.get("selfie_status") == "pending":
+            if reviewable and u.get("selfie_status") == "pending":
                 revision = _photo_review_revision(u, "selfie")
                 q.append({"kind": "selfie", "tsap_id": u.get("tsap_id"), "name": _first,
                           "url": f"/api/admin/photos/{urllib.parse.quote(str(u.get('tsap_id', '')), safe='')}/content?kind=selfie&revision={revision}",
@@ -12582,6 +12583,19 @@ def admin_photos_review(payload: dict, request: Request):
         decision = str(d.get("decision", ""))
         if kind not in ("photo", "selfie") or decision not in ("approved", "rejected"):
             raise HTTPException(400, "kind=photo/selfie, decision=approved/rejected ఇవ్వండి")
+        member_status = _queue_status(u)
+        if is_banned_member(u):
+            raise HTTPException(403, {
+                "reason": "PROFILE_BANNED",
+                "message_en": "Photos and selfies on a banned profile cannot be reviewed.",
+                "message_te": "నిషేధించిన ప్రొఫైల్‌లోని ఫోటోలు లేదా సెల్ఫీలను సమీక్షించలేము.",
+            })
+        if member_status == "deleted":
+            raise HTTPException(409, {
+                "reason": "PROFILE_CLOSED",
+                "message_en": "Photos and selfies on a deleted profile cannot be reviewed.",
+                "message_te": "తొలగించిన ప్రొఫైల్‌లోని ఫోటోలు లేదా సెల్ఫీలను సమీక్షించలేము.",
+            })
         if not d.get("revision") or d["revision"] != _photo_review_revision(u, kind) or u.get("photo_status" if kind == "photo" else "selfie_status") != "pending":
             raise HTTPException(409, "Review image changed or was already reviewed. Refresh the queue.")
         user_before = copy.deepcopy(u)
