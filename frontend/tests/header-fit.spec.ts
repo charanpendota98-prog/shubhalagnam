@@ -50,3 +50,90 @@ for(const lang of ['en','te'])for(const authenticated of [false,true])test(`head
   if([320,1280,1366].includes(width))await page.screenshot({path:`artifacts/header-fit/${lang}-${authenticated?'member':'guest'}-${width}.png`});
  }
 });
+
+/**
+ * The header and the faith switcher at the reader's text size.
+ *
+ * Everything above runs at the browser's default text size, and that is the gap
+ * this block closes: at 200 percent the header and the story page fail in ways
+ * no default-size assertion can see. Measured on live d0dce131 at 390, root font
+ * 32px, before the fix: on /castes in both locales the brand link is 0px wide and
+ * the menu button runs past the right edge, and on the Telugu home page the faith
+ * switcher's third option sits 45.1px past the viewport while section.cs-mv-story
+ * clips it, so a Christian visitor cannot select their tradition from the first
+ * page they see.
+ *
+ * The assertions are the three numbers that were measured on live, not a
+ * screenshot, because a screenshot cannot be compared across builds: the brand's
+ * painted width is above zero, the menu button's right edge is inside
+ * innerWidth, and the faith switcher's third option is inside the viewport.
+ *
+ * /castes is the route that shows the header defect because it carries a
+ * help-chat pill the home page does not; both routes are measured at 390 and 320
+ * in both locales, because a fix that holds at one width and one locale is not
+ * the fix that was measured.
+ *
+ * This block is meant to FAIL on the commit before the fix and pass on it. If it
+ * passes on both, it is describing something the app already does and the
+ * numbers above are wrong.
+ */
+
+/** Root font at 200%, applied before the app boots, the same thing a text-only
+ *  setting does - the same helper shape as the bottom-nav spec, which is the
+ *  other place the reader's text size is the layout under test. */
+const rootFont200 = () => {
+  const apply = () => {
+    if (document.documentElement) document.documentElement.style.setProperty("font-size", "32px", "important");
+  };
+  apply();
+  document.addEventListener("DOMContentLoaded", apply);
+  setTimeout(apply, 0);
+  setTimeout(apply, 200);
+};
+
+for (const lang of ["te", "en"] as const) {
+  test(`header and faith switcher fit at 200 percent text ${lang}`, async ({ page }) => {
+    await page.addInitScript(rootFont200);
+    await page.route("**/api/**", (r) =>
+      r.fulfill({
+        json:
+          new URL(r.request().url()).pathname === "/api/auth/verify"
+            ? { valid: false, tsap_id: "" }
+            : { success: true, rows: [], profiles: [], total: 0, searches: [], saved: [] },
+      }),
+    );
+    for (const [path, width] of [["/castes", 390], ["/castes", 320], ["/", 390], ["/", 320]] as const) {
+      const url = localeHref(path, lang);
+      const where = `${url} at ${width}`;
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(url, { waitUntil: "networkidle" });
+      const m = await page.evaluate(() => {
+        const header = document.querySelector("header.brand-header");
+        const brand = header?.querySelector("a.header-home") ?? null;
+        const menu = header?.querySelector('summary[aria-controls="mobile-menu"]') ?? null;
+        const faiths = Array.from(document.querySelectorAll(".cs-faiths .cs-faith"));
+        const last = faiths.length ? faiths[faiths.length - 1] : null;
+        const box = (e: Element | null) => (e ? e.getBoundingClientRect() : null);
+        const b = box(brand), n = box(menu), f = box(last);
+        return {
+          rootFont: getComputedStyle(document.documentElement).fontSize,
+          innerWidth: window.innerWidth,
+          brandWidth: b ? Math.round(b.width * 10) / 10 : null,
+          menuRight: n ? Math.round(n.right * 10) / 10 : null,
+          menuPainted: !!(n && n.width > 0 && n.height > 0),
+          faithCount: faiths.length,
+          faithRight: f ? Math.round(f.right * 10) / 10 : null,
+          faithLabel: last ? (last.textContent || "").trim().slice(0, 20) : null,
+        };
+      });
+      expect(m.rootFont, `root font is 200% before measuring, ${where}`).toBe("32px");
+      expect(m.brandWidth, `brand painted width is above zero at 200% text, ${where}`).toBeGreaterThan(0);
+      expect(m.menuPainted, `menu control is painted at 200% text, ${where}`).toBe(true);
+      expect(m.menuRight, `menu button right edge is inside innerWidth at 200% text, ${where}`).toBeLessThanOrEqual(m.innerWidth);
+      if (path === "/") {
+        expect(m.faithCount, `faith switcher has three options, ${where}`).toBe(3);
+        expect(m.faithRight, `faith switcher's third option (${m.faithLabel}) is inside the viewport at 200% text, ${where}`).toBeLessThanOrEqual(m.innerWidth);
+      }
+    }
+  });
+}
