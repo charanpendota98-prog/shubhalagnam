@@ -3328,7 +3328,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                   }}
                   placeholder={T("రిఫరల్ కోడ్ (ఐచ్ఛికం)", "Referral code (optional)")}
                   disabled={!!refLocked}
-                  className="w-full sm:w-48 px-3 py-1.5 bg-white border border-gold/40 rounded-xl uppercase font-mono font-bold text-xs"
+                  className="w-full sm:w-72 sm:shrink-0 px-3 py-1.5 bg-white border border-gold/40 rounded-xl uppercase font-mono font-bold text-xs"
                 />
               </div>
 
