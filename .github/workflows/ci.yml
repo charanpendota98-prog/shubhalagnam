@@ -992,6 +992,14 @@ jobs:
         run: |
           node --test scripts/patch-superset.test.mjs
           node -e "import('./scripts/patch-superset.mjs').then(m=>{if(typeof m.comparePatches!=='function'){console.error('patch-superset.mjs exports no comparePatches');process.exit(1)}})"
+      - name: A re-cut is checked for parse and type before it is pushed
+        # scripts/recut-guard.mjs runs on the REPLAY RESULT after a re-cut and before
+        # the push: compileall on backend, tsc --noEmit on frontend, node --check on the
+        # changed .mjs files. Clean replay, patch superset and git apply --check are all
+        # statements about text; this is the first one about the tree. What it proves
+        # here is the guard itself: a sound tree passes, a broken tree is caught, and a
+        # partial install is INCOMPLETE rather than a false pass or a false accusation.
+        run: node --test scripts/recut-guard.test.mjs
       - name: A report that quotes a run carries the tree it ran on
         # A report that cannot be checked is refused; a report about an older tree is a
         # warning; a report that claims the present about an older tree is refused. Three
