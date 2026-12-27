@@ -9664,8 +9664,10 @@ def daily_matches_public():
     for tid in ids:
         u = _find_user(tid)
         if _is_approved_profile(u):
-            # Anonymous surface: teaser fields only (no name, community, education, salary).
-            rows.append(_public_teaser(u))
+            # Anonymous surface: teaser fields only (no name, community, education, salary),
+            # and only for a member who consented to being seen signed-out.
+            if _public_preview_eligible(u):
+                rows.append(_public_teaser(u))
     return {"success": True, "date": today, "count": len(rows), "featured_profiles": rows,
             "curation": "Admin-selected featured profiles; not a compatibility ranking.",
             "identity_verification": "not_performed",
@@ -9808,8 +9810,9 @@ def showcase_public():
     for tid in ids:
         u = _find_user(tid)
         if _is_approved_profile(u):
-            # Anonymous surface: teaser fields only.
-            rows.append(_public_teaser(u))
+            # Anonymous surface: teaser fields only, consent first.
+            if _public_preview_eligible(u):
+                rows.append(_public_teaser(u))
     prev_wk = None
     return {"success": True, "week": wk, "caste": cur.get("caste", ""), "count": len(rows),
             "matches": rows, "next_rotation": cur.get("next_caste", ""),
@@ -14189,7 +14192,9 @@ def home_teasers(limit: int = 8, request: Request = None):
         return {"success": True, "count": 0, "total_approved": 0, "teasers": [],
                 "signin_required": True,
                 "cta_telugu": "🔒 పూర్తి వివరాలు, సంప్రదింపు కోసం ఉచితంగా రిజిస్టర్ చేసుకోండి."}
-    pool = [u for u in DB_USERS if _is_approved_profile(u)]
+    # Consent before content: this is a signed-out surface, so the pool is the members
+    # who consented to being seen signed-out, and total_approved is that count.
+    pool = [u for u in DB_USERS if _public_preview_eligible(u)]
     total_approved = len(pool)
     random.shuffle(pool)
     cap = max(1, min(int(limit or 8), 12))
