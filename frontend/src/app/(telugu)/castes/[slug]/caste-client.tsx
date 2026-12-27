@@ -329,7 +329,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
             </div>
             <ul className="mt-2 text-[12px] text-gray-700 space-y-1">
               <li>{te ? <>🎁 మొదటి <b>3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం</b></> : <>🎁 First <b>3 interest requests FREE</b></>}</li>
-              <li>{te ? "పెయిడ్ ప్లాన్ ధరలు ధరల పేజీలో ఉన్నాయి; చెల్లింపు ఇంకా తెరవలేదు — ధరలు సూచన కోసం మాత్రమే." : "Paid plan prices are on the pricing page; paid checkout has not opened yet, so they are shown for reference only."}</li>
+              <li>{te ? "పెయిడ్ ప్లాన్ ధరలు ధరల పేజీలో ఉన్నాయి. చెల్లింపు ఇంకా తెరవలేదు, ఇప్పుడు ఏ ప్లాన్ కొనలేరు." : "Paid plan prices are on the pricing page. Payment is not open yet, so no plan can be bought today."}</li>
             </ul>
             <Link href="/pricing" className="mt-3 block text-center maroon-gradient text-white font-bold text-[12px] py-2.5 rounded-xl">
               {te ? "ప్లాన్లు చూడండి →" : "See plans →"}
