@@ -63,23 +63,31 @@ curl -s 'https://manavivaha.in/healthz' | jq -r .buildId
 pending alert, a third app, a restart count you cannot account for.
 
 ## 4. Memory, before you start
-The sampling instrument is `would-a-colour-fit.sh`, which lives on the **lane's** machine and reads
-this box over ssh. Ask the lane for the reading, or run the same rule here by hand:
+**THREE READINGS, SIXTY SECONDS APART, GATE ON THE LOWEST, AND WRITE ALL THREE WITH TIMESTAMPS INTO
+THE FLIP RECORD.** Two readings ten minutes apart would be conservative in the wrong direction: ten
+minutes is longer than the drift's own period, so the two would measure different states, and a GO
+would come to depend on not catching a bad minute. Three minutes apart measures one state three times.
 ```
-for i in 1 2 3 4 5; do awk '/^MemAvailable/{print $2}' /proc/meminfo; sleep 15; done
+for i in 1 2 3; do printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(awk '/^MemAvailable/{print $2}' /proc/meminfo)"; [ "$i" -lt 3 ] && sleep 60; done
 ```
-Take the **lowest** of the five, divide by 1024, and require **>= 374 MB**. That is 374 = 124 (the
+Take the **lowest** of the three, divide by 1024, and require **>= 374 MB**. That is 374 = 124 (the
 measured cost of a second colour) + 150 (the floor the gate enforces with it up) + 100 (the margin
-rule of 2026-12-27). One sample is not a reading: this box has moved 200 MB between two readings a
-minute apart with nothing started or stopped.
-**GO:** the lowest reading is at or above 374 MB (the minimum decides; the median is printed beside it
-only so you can see when the two diverge).
-**NO-GO:** the lowest reading is under 374 MB (the lane's instrument would call that `TIGHT` or
-`NO`) — stop and report the number.
-**THE ONE BOUNDED LEVER, AND ITS BOUND:** if it is TIGHT and the front has not been restarted
-today, restart the front **once**, wait 60 s, and read again. **One restart, one re-read, then
-accept the answer.** Do not restart a second time because the number moved a little — that is the
-loop this sentence exists to stop.
+rule of 2026-12-27).
+**NO QUIET PERIOD IS REQUIRED FOR THIS READING.** Traffic does not move MemAvailable: 4,226 headless
+requests in 16 minutes, and the front's RSS at the busiest minute (142.2 MB at 596 requests) was the
+**lowest** of the five points in the window. So do not wait for a lull — wait for the number.
+**GO:** the lowest of the three is at or above 374 MB. **NO-GO:** under 374 MB — stop, log the three
+readings with their timestamps, and re-read later. A NO-GO that is re-read is evidence; a NO-GO that
+is re-litigated is not.
+**WHY THE READINGS MOVE, SO YOU DO NOT CHASE IT:** the front's V8 heap cycles across a ~36 MB band and
+that band matches the ~39 MB swing in MemAvailable; it comes back on its own. `front_rss` minus
+`front_anon` is the file-backed side — the build artefact — and that should be flat.
+**THE ONE BOUNDED LEVER, AND ITS BOUND:** if the lowest of the three is under 374 MB and the front has
+not been restarted today, restart the front **once**, wait 60 s, take the three readings again, and
+accept that answer. **One restart, one re-read, then accept it.** Do not restart a second time because
+the number moved a little — that is the loop this sentence exists to stop. And if you do take the
+lever, flip promptly: the old colour's RSS refills at roughly 0.17 to 1 MB a minute after a restart,
+so a restart buys a window, not a state.
 
 ## 5. The flip — paste this line
 ```
