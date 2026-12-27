@@ -339,7 +339,9 @@ jobs:
       - name: Static guards (test:static)
         # Needs node_modules only. THE step that hid lint, tsc and the build on 5de78049.
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: npm run test:static
+        run: |
+          echo "::error title=PROOF ONLY::deliberate red step, to show the steps behind it still run"
+          exit 1
       # copy-string-sweep.py and copy-pins-gate.mjs were both tested and neither was
       # invoked: test:static ran the guard's test, so this job was green whether or not
       # the guard ever looked at the product. This runs the sweep over the change, from
