@@ -67,8 +67,8 @@ export default function HelpPageClient() {
               {te ? "సహాయ చాట్ తెరవండి" : "Open support"}
             </button>
           ) : (
-            <Link href="/contact" className="font-bold text-emerald-700 underline">
-              {te ? "సంప్రదింపు పేజీ" : "the contact page"}
+            <Link href="/support/new" className="font-bold text-emerald-700 underline">
+              {te ? "ticket ఫారం" : "the ticket form"}
             </Link>
           )}
         </p>
