@@ -57,7 +57,7 @@ def member(tsap_id: str, **overrides) -> dict:
         "caste": IDENTITY_VALUES["caste"], "sub_caste": "Zzsub Sentinel",
         "education": IDENTITY_VALUES["education"], "job": IDENTITY_VALUES["job"],
         "salary": IDENTITY_VALUES["salary"], "district": "Zzdistrict Sentinel", "state": "TS",
-        "phone": IDENTITY_VALUES["phone"], "status": "approved", "is_approved": True,
+        "phone": IDENTITY_VALUES["phone"], "status": "approved", "public_preview_consent": True, "is_approved": True,
         "is_active": True, "photo_status": "approved", "photo_private": False,
         "privacy_mode": "public", "marital_status": "Never married",
         "created_at": "2026-12-01T10:00:00", "photo_url": "/photos/zzsentinel.jpg",
