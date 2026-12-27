@@ -13873,6 +13873,14 @@ _OTP_OUTCOMES = {
     "otp_verify_no_code": ("verify", "failed"),
     "otp_verify_expired": ("verify", "failed"),
     "otp_verify_rejected": ("verify", "failed"),
+    # The contract's refusals: a code that was never delivered, a spent code, a locked
+    # client and a wrong guess are all verify-side outcomes. Without these the ledger
+    # filed them as send/unknown, which is the one reading a person sorting a trace at
+    # 3am must not get.
+    "otp_undelivered_refused": ("verify", "refused"),
+    "otp_code_spent_refused": ("verify", "refused"),
+    "otp_client_locked": ("verify", "refused"),
+    "otp_bad_code": ("verify", "refused"),
     "otp_verify_ok": ("verify", "ok"),
 }
 
