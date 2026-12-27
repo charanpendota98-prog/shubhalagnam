@@ -77,6 +77,31 @@ probe_real_reads(){ # <base-url> [attempts]
 
 # ── SELFTEST: red against a deliberately not-ready backend, green against a ready one, and red
 # against a 200 that carries an empty body. A gate nobody has seen fail is a gate nobody tested.
+require_safety_inputs(){
+  local v val
+  for v in MV_MIN_AVAILABLE_MB MV_MIN_AVAILABLE_MB_AFTER; do
+    eval "val=\${$v:-}"
+    if ! printf '%s' "${val:-}" | grep -Eq '^[0-9]+$'; then
+      echo "REFUSING: $v is unset or not a whole number (got '${val:-}')." >&2
+      echo "  It is a safety input with no permissive default. The rule derived on 2026-12-27 is" >&2
+      echo "  MV_MIN_AVAILABLE_MB=330 (the box's pre-start bar) and MV_MIN_AVAILABLE_MB_AFTER=250" >&2
+      echo "  (floor 150 + margin 100). Pass both on the command line; see FLIP-RUNBOOK.md." >&2
+      return 2
+    fi
+  done
+  return 0
+}
+
+if [ "${MV_FLIP_SELFTEST_MEMINPUTS:-0}" = "1" ]; then
+  m_fail=0
+  m_expect(){ local want="$1" got="$2" label="$3"; if [ "$want" = "$got" ]; then echo "PASS $label"; else echo "FAIL $label (want rc=$want got rc=$got)"; m_fail=$((m_fail+1)); fi; }
+  ( MV_MIN_AVAILABLE_MB=""; MV_MIN_AVAILABLE_MB_AFTER="" ; require_safety_inputs ) >/dev/null 2>&1; m_expect 2 $? "no memory inputs at all is refused"
+  ( MV_MIN_AVAILABLE_MB=330; MV_MIN_AVAILABLE_MB_AFTER="" ; require_safety_inputs ) >/dev/null 2>&1; m_expect 2 $? "a missing floor is refused"
+  ( MV_MIN_AVAILABLE_MB=330; MV_MIN_AVAILABLE_MB_AFTER="lots" ; require_safety_inputs ) >/dev/null 2>&1; m_expect 2 $? "a non-numeric floor is refused"
+  ( MV_MIN_AVAILABLE_MB=330; MV_MIN_AVAILABLE_MB_AFTER=250 ; require_safety_inputs ) >/dev/null 2>&1; m_expect 0 $? "the rule's own numbers pass"
+  [ "$m_fail" = 0 ] && { echo "SELFTEST PASSED"; exit 0; } || { echo "SELFTEST FAILED"; exit 1; }
+fi
+
 if [ "${MV_FLIP_SELFTEST_READINESS:-0}" = "1" ]; then
   st_fail=0
   st_expect(){ local want="$1" got="$2" label="$3"; if [ "$want" = "$got" ]; then echo "PASS $label"; else echo "FAIL $label (want rc=$want got rc=$got)"; st_fail=$((st_fail+1)); fi; }
@@ -248,13 +273,21 @@ priv(){ sudo -n sh -c "$1"; }
 # note in the log: on the day nobody remembers which branch ran, and the two cost very different
 # amounts of downtime. Recorded on every outcome, including the ones that never got that far.
 # >>> preflight-gates: two assertions that come from measurement rather than judgement
-MV_MIN_AVAILABLE_MB="${MV_MIN_AVAILABLE_MB:-300}"
+# SAFETY INPUTS DO NOT DEFAULT TO SOMETHING LOOSER THAN THE RULE.
+# These two used to default to 300 and 150 while the box runs 330 and 250. Omitting a variable
+# therefore produced a flip that PROCEEDED on a margin nobody chose, and every signal said it
+# worked - the same shape as the BACK_PORT=8027 defect: a default looser than the rule reads as
+# healthy. Typing nothing must not be less safe than typing the right thing, so there is no
+# permissive fallback any more: absent, empty or non-numeric REFUSES with a message that names the
+# rule's own numbers. A flip that cannot state its memory floor does not start.
+
+MV_MIN_AVAILABLE_MB="${MV_MIN_AVAILABLE_MB:-}"
 # Main's ruling 2026-12-22 09:00 IST: the 450MB before-start number was a heuristic standing in for
 # conditions that now actually exist and are enforced - the 150MB floor, the 2048-page swap bound and
 # the OOM check, all of which run through the start and the swap. The before-start gate only has to
 # answer one question: is there room to boot a colour whose measured peak is 135MB and 190MB. 300MB
 # answers that with margin. It is not to go below 300MB without main.
-MV_MIN_AVAILABLE_MB_AFTER="${MV_MIN_AVAILABLE_MB_AFTER:-150}"
+MV_MIN_AVAILABLE_MB_AFTER="${MV_MIN_AVAILABLE_MB_AFTER:-}"
 MV_MEM_WAIT_S="${MV_MEM_WAIT_S:-300}"
 mem_available_mb(){ awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo; }
 
@@ -335,8 +368,8 @@ check_swap_since_baseline(){
     say "SWAP GATE: the OOM killer fired $(( om - ${OOM_BASE:-0} )) time(s) since the baseline (dmesg) - a real pressure signal, refusing"
     return 1
   fi
-  if [ "${a:-0}" -lt "${MV_MIN_AVAILABLE_MB_AFTER:-150}" ]; then
-    say "SWAP GATE: MemAvailable ${a}MB is below the ${MV_MIN_AVAILABLE_MB_AFTER:-150}MB floor at this checkpoint - refusing"
+  if [ "${a:-0}" -lt "${MV_MIN_AVAILABLE_MB_AFTER}" ]; then
+    say "SWAP GATE: MemAvailable ${a}MB is below the ${MV_MIN_AVAILABLE_MB_AFTER}MB floor at this checkpoint - refusing"
     return 1
   fi
   if [ "$d" -gt "$MV_MAX_SWAPOUT_PAGES" ]; then
@@ -355,7 +388,7 @@ check_swap_since_baseline(){
     say "SWAP GATE: swap in use rose by ${rise_kb}kB (${rise_pages} pages), over the ${MV_MAX_SWAPOUT_PAGES}-page bound - refusing"
     return 1
   fi
-  SWAP_VERDICT="pswpout delta ${d}/${MV_MAX_SWAPOUT_PAGES} pages (bounded), swap in use rose ${rise_pages}/${MV_MAX_SWAPOUT_PAGES} pages (same quantity, same bound), MemAvailable ${a}MB >= ${MV_MIN_AVAILABLE_MB_AFTER:-150}MB floor, no OOM event (${OOM_BASE} before, ${om} now)"
+  SWAP_VERDICT="pswpout delta ${d}/${MV_MAX_SWAPOUT_PAGES} pages (bounded), swap in use rose ${rise_pages}/${MV_MAX_SWAPOUT_PAGES} pages (same quantity, same bound), MemAvailable ${a}MB >= ${MV_MIN_AVAILABLE_MB_AFTER}MB floor, no OOM event (${OOM_BASE} before, ${om} now)"
   say "SWAP GATE: PASS - $SWAP_VERDICT"
   return 0
 }
@@ -517,6 +550,7 @@ if [ -f "$MARKER" ]; then
   say "stale flip marker from pid $other_pid (${other_age}s old) - taking it over"
 fi
 say "flip start sha=$SHA new=$NF_PORT/$NB_PORT old=$OF_PORT/$OB_PORT expect=$EXPECT prev=$PREV"
+require_safety_inputs || exit 2
 if [ "${MV_FLIP_DRY_RUN:-0}" = "1" ]; then
   echo "=== DRY RUN $(date -u +%Y-%m-%dT%H:%M:%SZ) ==="
   if dry_run; then echo "DRY RUN PASSED"; exit 0; else echo "DRY RUN FAILED"; exit 1; fi
