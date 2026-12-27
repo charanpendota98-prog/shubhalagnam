@@ -90,7 +90,7 @@ export default function PrivacyPage() {
         <ul>
           {te ? (
             <>
-              <li>మీ profile ని channels/WhatsApp లో post చెయ్యడం + matching profiles చూపించడం.</li>
+              <li>మీకు matching profiles చూపించడం. ఇప్పుడు ఛానల్ లేదా WhatsApp లో మీ ప్రొఫైల్ పోస్ట్ అవ్వదు; పోస్టింగ్ ఆన్ అయినప్పుడు మీరు ఎంచుకుంటే మీ కులం community channel లో మాత్రమే కనిపిస్తుంది.</li>
               <li>Requests ను account views లో నమోదు చేసి చూపించడం; external notification delivery నిర్ధారించబడదు.</li>
               <li>మోసం గుర్తించడం, moderation, block/report పరిష్కారం, safety alerts.</li>
               <li>చెల్లింపులు, receipts, GST invoices మరియు referral payouts నిర్వహించడం.</li>
@@ -98,7 +98,7 @@ export default function PrivacyPage() {
             </>
           ) : (
             <>
-              <li>Posting your profile in channels/WhatsApp + showing matching profiles.</li>
+              <li>Showing matching profiles to you. Nothing is posted to a channel or WhatsApp today; when that publishing is switched on, it lists your profile only in the community channel for your caste, and only if you opted in.</li>
               <li>Recording and showing requests in account views; external notification delivery is not confirmed.</li>
               <li>Fraud detection, moderation, block/report handling, safety alerts.</li>
               <li>Payments, receipts, GST invoices, referral payouts.</li>
@@ -113,7 +113,7 @@ export default function PrivacyPage() {
           {te ? (
             <>
               <li><b>ఇతర సభ్యులు:</b> మీరు request accept చేసిన తర్వాతే — number/WhatsApp share.</li>
-              <li><b>ఛానళ్లు (పబ్లిక్):</b> profile card లో పేరు, age, caste, job, district కనిపిస్తుంది — <b>phone number ఎప్పుడూ public గా పెట్టము</b>. Photo మీ privacy setting బట్టి (private mode అయితే channels లో కూడా చూపించము లేదా blur చేసి పెడతాం).</li>
+              <li><b>ఛానళ్లు (పబ్లిక్):</b> ఇప్పుడు ఛానల్ లో ఏ పోస్ట్ లేదు. ఛానల్ పోస్టింగ్ ఆన్ అయినప్పుడు, మీ కులం community channel లో profile card లో పేరు, age, caste, job, district కనిపిస్తుంది, <b>phone number ఎప్పుడూ public గా పెట్టము</b>. Photo మీ privacy setting బట్టి (private mode అయితే channels లో కూడా చూపించము లేదా blur చేసి పెడతాం).</li>
               <li><b>పేమెంట్ గేట్‌వే:</b> ప్రస్తుతం live payment gateway అందుబాటులో లేదు. Paid checkout ప్రారంభించే ముందు provider మరియు data sharing వివరాలను ఇక్కడ update చేస్తాం.</li>
               <li><b>వాట్సాప్:</b> configured service ద్వారా notification queue కావచ్చు. Queue స్థితి delivery లేదా message చదివారనే నిర్ధారణ కాదు.</li>
               <li><b>లీగల్:</b> court/police order ఉంటేనే — required minimum data.</li>
@@ -122,7 +122,7 @@ export default function PrivacyPage() {
           ) : (
             <>
               <li><b>Other members:</b> only after you accept a request — number/WhatsApp share.</li>
-              <li><b>Channels (public):</b> profile card shows name, age, caste, job, district — <b>phone numbers are never posted publicly</b>. Photos follow your privacy setting (in private mode we don&apos;t show them in channels either, or blur them).</li>
+              <li><b>Channels (public):</b> no channel post is live today. When channel publishing is switched on, a profile card in your caste community channel shows name, age, caste, job and district, and <b>phone numbers are never posted publicly</b>. Photos follow your privacy setting (in private mode we don&apos;t show them in channels either, or blur them).</li>
               <li><b>Payment gateway:</b> no live payment gateway is currently available. Provider and data-sharing details will be updated here before paid checkout is enabled.</li>
               <li><b>WhatsApp:</b> a notification may be queued through a configured service. Queue status does not confirm delivery or reading.</li>
               <li><b>Legal:</b> only on court/police order — minimum required data.</li>

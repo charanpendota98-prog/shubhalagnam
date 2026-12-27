@@ -430,7 +430,7 @@ function ConsentNotice({ checked, onChange, error }: { checked: boolean; onChang
     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 space-y-1.5">
       <p className="font-bold text-[#7A0C2E]">{te ? "మీ డేటా: ఏమి తీసుకుంటాం, ఎందుకు" : "Your data: what we take and why"}</p>
       <ul className="list-disc space-y-1 pl-5">
-        <li>{te ? "మీరు టైప్ చేసే ప్రొఫైల్ వివరాలు, ఫోటోలు, ఫోన్ నంబర్ — ప్రొఫైల్‌ను సభ్యులకు చూపించడానికి, మీరు ఎంచుకున్న ఛానల్/WhatsApp షేరింగ్‌కు." : "The profile details you type, your photos and phone number — to show your profile to members and for the channel/WhatsApp sharing you choose."}</li>
+        <li>{te ? "మీరు టైప్ చేసే ప్రొఫైల్ వివరాలు, ఫోటోలు, ఫోన్ నంబర్: వీటిని ప్రొఫైల్‌ను సభ్యులకు చూపించడానికి వాడుతాం. ఇప్పుడు ఛానల్ లేదా WhatsApp లో ఏదీ పోస్ట్ అవ్వదు; పోస్టింగ్ ఆన్ అయినప్పుడు మీ ఖాతా పేజీలో Community channel లో profile ఎంచుకుంటే మీ కులం community channel కు మాత్రమే వెళ్తుంది." : "The profile details you type, your photos and phone number: we use them to show your profile to members. Nothing is posted to a channel or WhatsApp today; if you tick Community channel sharing on your account page when that publishing is switched on, it goes only to the community channel for your caste."}</li>
         <li>{te ? "సంప్రదింపు నంబర్ ఇరువైపులా ఒప్పుకున్న తర్వాతే షేర్ అవుతుంది." : "Contact numbers are shared only after both sides accept."}</li>
         <li>{te ? "చెల్లింపు ఉంటే దాని రికార్డు మాత్రమే; కార్డ్ లేదా UPI వివరాలు భద్రపరచము." : "Payment records only, if you pay; card and UPI details are not stored."}</li>
         <li>{te ? "మేము మీ డేటాను అమ్మము, అద్దెకు ఇవ్వము." : "We do not sell or rent your data."}</li>
