@@ -10,7 +10,7 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "About", description: "What Mana Vivaha is, who it serves, how verification actually works through manual review and badges, and why paid checkout is not open yet." },
   },
   "/account-closed": {
-    te: { title: "ఖాతా మూసివేయబడింది", description: "ఈ ఖాతా మూసివేయబడింది. తిరిగి కావాలంటే టికెట్ పెట్టండి, మేము చూస్తాము." },
+    te: { title: "ఖాతా మూసేశాం", description: "ఈ ఖాతా మూసివేయబడింది. తిరిగి కావాలంటే టికెట్ పెట్టండి, మేము చూస్తాము." },
     en: { title: "Account closed", description: "This account is closed. If you want it back, raise a ticket and we will look at it." },
   },
   "/": {
@@ -168,8 +168,8 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Member Stories", description: "Experiences shared by members. Stories reflect the submitters' own accounts." },
   },
   "/support/new": {
-    te: { title: "సహాయం కోసం సంప్రదించండి", description: "టికెట్ పెట్టండి, మేము సమాధానం ఇస్తాము. మీకు వచ్చిన లింక్ దాచుకోండి, మా సమాధానం అక్కడే ఉంటుంది." },
-    en: { title: "Contact support", description: "Raise a ticket and we will reply. Keep the link you get, because that is where our answer will be." },
+    te: { title: "టికెట్ పెట్టండి", description: "టికెట్ పెట్టండి, మేము సమాధానం ఇస్తాము. మీకు వచ్చిన లింక్ దాచుకోండి, మా సమాధానం అక్కడే ఉంటుంది." },
+    en: { title: "Raise a ticket", description: "Raise a ticket and we will reply. Keep the link you get, because that is where our answer will be." },
   },
   "/terms": {
     te: { title: "ఉపయోగ నిబంధనలు", description: "సేవ వినియోగం, సభ్యుల బాధ్యతలు, వేదిక పరిమితులు మరియు వివాద పరిష్కార నిబంధనలు." },
