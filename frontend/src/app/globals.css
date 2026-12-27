@@ -4263,18 +4263,15 @@ html[data-lang="te"] .wedding-motion__caption p{font-family:inherit;font-size:18
    that runs past the edge is not merely off-screen, it cannot be reached: at root 32px on a 390
    viewport the third option sat 217.2px past the edge in English and 55.1px in Telugu, which meant
    a reader who enlarges their text could not select one of the three communities. */
+/* Wrapping is what carries this, not a breakpoint: at root 32px on a 390 viewport the pills go onto
+   more lines and every option stays inside the viewport. There is deliberately no large-text media
+   query, because font-relative units inside a media query resolve against the initial font size, not
+   the reader's setting, so a rem breakpoint here would not track enlarged text at all. */
 .cs-faiths { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: .35rem; margin-top: 1.2rem; padding: .3rem; box-sizing: border-box; max-width: 100%; border-radius: 1.25rem; background: rgba(255,246,220,.08); border: 1px solid rgba(212,175,55,.4); backdrop-filter: blur(6px); }
 /* padding-inline is capped in px on purpose. At 1.15rem it doubles to 73px a side at 200% text and
    eats 146px of a 390px screen before a single letter is drawn, which is most of why the row could
    not fit. Capping it gives the words the width instead of the padding. */
 .cs-faith { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 min(1.15rem, 24px); border-radius: 999px; font-size: .85rem; font-weight: 800; text-align: center; color: #f3d9a4; transition: background .3s, color .3s, transform .3s; }
-/* Written in rem so the reader's own text setting decides. At root 16px this is 320px and does not
-   fire at 390, so the one-row pill is untouched. At root 32px it is 640px and fires, so enlarged
-   text gets a full-width stack instead of a row that cannot fit. No measurement, no JavaScript. */
-@media (max-width: 20rem) {
-  .cs-faiths { display: grid; grid-template-columns: 1fr; width: 100%; }
-  .cs-faith { width: 100%; }
-}
 .cs-faith[aria-pressed="true"] { background: linear-gradient(135deg, #f3d27a, #d4af37); color: #3a0716; box-shadow: 0 6px 22px -8px rgba(212,175,55,.8); }
 .cs-faith:focus-visible { outline: 2px solid #fff6dc; outline-offset: 2px; }
 
