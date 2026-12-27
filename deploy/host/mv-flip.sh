@@ -161,6 +161,127 @@ fi
 # WHAT THIS PROVES AND WHAT IT CANNOT SEE: deploy/FLIP-PROOF.md. Read it before you
 # trust a green flip: it names the routes and the classes of failure this script does not
 # look at, and the two claims a green flip does not make.
+# ── THE CADDY MOVE IS ASSERTED BEFORE THE LIVE FILE IS TOUCHED ────────────────────────────────
+# The move is a string substitution on two exact patterns, so all it guarantees is that the lines
+# it MATCHED changed. A third upstream, a handler written as `to localhost:8036`, a reverse_proxy
+# carrying a scheme, a port built from a variable or a second site block on the old pair all
+# survive untouched and keep serving the OLD COLOUR while the API moves. That is a split identity,
+# and it is worse than an outage: both endpoints answer and the site looks up.
+#
+# The post-reload caddy-ports check cannot close this. It runs AFTER the reload and compares the
+# upstreams it can parse, so it catches "the flip half-took and rolled back", not "the flip
+# half-took". This runs on the backup, before anything is written, and refuses on:
+#   LEFTOVER                     a line that still names an old port and was NOT changed by the
+#                                substitution (the handler in another form)
+#   NO-FRONT-MOVED / NO-BACK-MOVED   nothing matched that pattern, so that colour would not move
+#   CHANGED-BUT-NOT-PREDICTED / PREDICTED-BUT-UNCHANGED
+#                                the substitution did something other than exactly what it predicted
+# Comments are exempt from LEFTOVER: a comment cannot serve traffic, and refusing on one would
+# block a legitimate flip.
+caddy_move_check(){ # <file> <old_front> <new_front> <old_back> <new_back>; moved file on stdout
+  awk -v of="$2" -v nf="$3" -v ob="$4" -v nb="$5" '
+    {
+      old=$0; pred=0; isf=0; isb=0; line=$0
+      if (index(old, "reverse_proxy localhost:" of)) { pred=1; isf=1 }
+      if (index(old, "reverse_proxy localhost:" ob)) { pred=1; isb=1 }
+      if (isf) gsub("reverse_proxy localhost:" of, "reverse_proxy localhost:" nf, line)
+      if (isb) gsub("reverse_proxy localhost:" ob, "reverse_proxy localhost:" nb, line)
+      print line
+      if (line != old) {
+        changed++
+        if (!pred) { print "  CADDY MOVE: CHANGED-BUT-NOT-PREDICTED line " FNR ": " old > "/dev/stderr"; bad=1 }
+        if (isf) fmoved++
+        if (isb) bmoved++
+      } else if (pred) {
+        print "  CADDY MOVE: PREDICTED-BUT-UNCHANGED line " FNR ": " old > "/dev/stderr"; bad=1
+      }
+      if (line == old && line !~ /^[ \t]*#/) {
+        if (line ~ ("(localhost|127\\.0\\.0\\.1|\\[::1\\]):" of "([^0-9]|$)") ||
+            line ~ ("(localhost|127\\.0\\.0\\.1|\\[::1\\]):" ob "([^0-9]|$)")) {
+          print "  CADDY MOVE: LEFTOVER line " FNR ": " line > "/dev/stderr"; bad=1
+        }
+      }
+    }
+    END{
+      if (fmoved+0 == 0) { print "  CADDY MOVE: NO-FRONT-MOVED - nothing matched reverse_proxy localhost:" of > "/dev/stderr"; bad=1 }
+      if (bmoved+0 == 0) { print "  CADDY MOVE: NO-BACK-MOVED - nothing matched reverse_proxy localhost:" ob > "/dev/stderr"; bad=1 }
+      print "  CADDY MOVE: changed=" changed+0 " front_moved=" fmoved+0 " back_moved=" bmoved+0 > "/dev/stderr"
+      exit (bad+0) ? 2 : 0
+    }' "$1"
+}
+
+# A check that has only ever passed on a clean file has not been tested. These five fixtures are
+# the shapes that actually break the move, and the `to`-handler one is the case this exists for.
+if [ "${MV_FLIP_SELFTEST_CADDYMOVE:-0}" = "1" ]; then
+  c_fail=0
+  c_expect(){ local want="$1" got="$2" label="$3"; if [ "$want" = "$got" ]; then echo "PASS $label"; else echo "FAIL $label (want rc=$want got rc=$got)"; c_fail=$((c_fail+1)); fi; }
+  c_says(){ if grep -q "$1" "$2"; then echo "PASS $3"; else echo "FAIL $3 (expected '$1' in the report)"; c_fail=$((c_fail+1)); fi; }
+  T=$(mktemp -d)
+  cat > "$T/clean" <<'CADDY'
+manavivaha.in {
+	reverse_proxy localhost:3050
+	handle /api/* {
+		reverse_proxy localhost:8040
+	}
+}
+CADDY
+  cat > "$T/toform" <<'CADDY'
+manavivaha.in {
+	reverse_proxy localhost:3050
+	handle /api/* {
+		reverse_proxy localhost:8040
+	}
+	handle /old/* {
+		reverse_proxy {
+			to localhost:8040
+		}
+	}
+}
+CADDY
+  cat > "$T/scheme" <<'CADDY'
+manavivaha.in {
+	reverse_proxy localhost:3050
+	handle /api/* {
+		reverse_proxy https://localhost:8040
+	}
+}
+CADDY
+  cat > "$T/none" <<'CADDY'
+manavivaha.in {
+	handle /api/* {
+		reverse_proxy {
+			to localhost:8040
+		}
+	}
+}
+CADDY
+  cat > "$T/comment" <<'CADDY'
+manavivaha.in {
+	# was reverse_proxy localhost:8040 before the move
+	reverse_proxy localhost:3050
+	handle /api/* {
+		reverse_proxy localhost:8040
+	}
+}
+CADDY
+  caddy_move_check "$T/clean" 3050 3046 8040 8036 >/dev/null 2>"$T/r1"; c_expect 0 $? "a file where every reference is in the recognised form passes"
+  caddy_move_check "$T/toform" 3050 3046 8040 8036 >/dev/null 2>"$T/r2"; c_expect 2 $? "a 'to localhost:<old>' handler REFUSES"
+  c_says "LEFTOVER line 8" "$T/r2" "  and the refusal names line 8, the handler that would keep serving the old colour"
+  caddy_move_check "$T/scheme" 3050 3046 8040 8036 >/dev/null 2>"$T/r3"; c_expect 2 $? "a reverse_proxy carrying a scheme REFUSES"
+  c_says "LEFTOVER line 4" "$T/r3" "  and names line 4"
+  caddy_move_check "$T/none" 3050 3046 8040 8036 >/dev/null 2>"$T/r4"; c_expect 2 $? "a file with no recognised reference REFUSES rather than moving nothing"
+  c_says "NO-FRONT-MOVED" "$T/r4" "  and says the front would not have moved"
+  caddy_move_check "$T/comment" 3050 3046 8040 8036 >/dev/null 2>"$T/r5"; c_expect 0 $? "a comment naming an old port is exempt"
+  if caddy_move_check "$T/clean" 3050 3046 8040 8036 2>/dev/null | grep -q "reverse_proxy localhost:3046" && \
+     caddy_move_check "$T/clean" 3050 3046 8040 8036 2>/dev/null | grep -q "reverse_proxy localhost:8036"; then
+    echo "PASS the passing fixture really is rewritten onto 3046/8036"
+  else
+    echo "FAIL the passing fixture was not rewritten onto the new pair"; c_fail=$((c_fail+1))
+  fi
+  rm -rf "$T"
+  [ "$c_fail" = 0 ] && { echo "SELFTEST PASSED"; exit 0; } || { echo "SELFTEST FAILED"; exit 1; }
+fi
+
 MV_FLIP_DRY_RUN="${MV_FLIP_DRY_RUN:-0}"
 if [ "${1:-}" = "--dry-run" ]; then MV_FLIP_DRY_RUN=1; shift; fi
 SHA="$1"; NF_ECO="$2"; NB_ECO="$3"; RF_ECO="$4"; RB_ECO="$5"; EXPECT="$6"; PREV="$7"
@@ -302,6 +423,7 @@ mem_available_mb(){ awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo; }
 # 450MB is a fresh pair's peak (295MB) plus 150MB of margin. Below it we WAIT rather than start:
 # a colour that cannot get its pages up answers late or not at all, and on this box the thing that
 # pays for that is the colour that is still serving members.
+
 wait_for_memory(){
   local tag="$1" waited=0 a
   while :; do
@@ -1248,7 +1370,44 @@ fi
 BAK="/etc/caddy/Caddyfile.bak-$(date -u +%Y%m%dT%H%M%SZ)"
 sudo cp /etc/caddy/Caddyfile "$BAK" || { result "did_not_flip" "could not back up Caddyfile" "$seen"; exit 1; }
 say "caddy backup -> $BAK"
-sudo sed -i "s|reverse_proxy localhost:${OB_PORT}|reverse_proxy localhost:${NB_PORT}|g; s|reverse_proxy localhost:${OF_PORT}|reverse_proxy localhost:${NF_PORT}|g" /etc/caddy/Caddyfile
+# ASSERT THE MOVE BEFORE THE LIVE FILE IS TOUCHED. The substitution only guarantees that the lines
+# it matched changed; this proves it moved every reference to the old pair and nothing else, and it
+# does it on the backup, so a refusal writes nothing at all. The file that is then installed is the
+# very file that was asserted, and it is compared again after installation: a computed result and an
+# installed result that cannot disagree, rather than two sides constructed separately.
+CAND="$(mktemp /tmp/mv-caddy-candidate.XXXXXX)"
+CREPORT="$(mktemp /tmp/mv-caddy-report.XXXXXX)"
+if ! caddy_move_check "$BAK" "$OF_PORT" "$NF_PORT" "$OB_PORT" "$NB_PORT" > "$CAND" 2> "$CREPORT"; then
+  say "CADDY MOVE REFUSED - the substitution would not move every reference to the old pair:"
+  while IFS= read -r l; do say "$l"; done < "$CREPORT"
+  rm -f "$CAND" "$CREPORT"
+  $PM2 delete "$NF_APP" >/dev/null 2>&1
+  $PM2 delete "$NB_APP" >/dev/null 2>&1
+  result "did_not_flip" "the Caddy move was refused before the live file was touched: the substitution would not move every reference to the old pair (the named lines are in the log); old colour serving, Caddy untouched" ""
+  exit 1
+fi
+while IFS= read -r l; do say "$l"; done < "$CREPORT"
+rm -f "$CREPORT"
+if ! sudo cmp -s "$BAK" /etc/caddy/Caddyfile; then
+  say "CADDY MOVE REFUSED - the live Caddyfile changed between the backup and the move"
+  rm -f "$CAND"
+  $PM2 delete "$NF_APP" >/dev/null 2>&1
+  $PM2 delete "$NB_APP" >/dev/null 2>&1
+  result "did_not_flip" "the live Caddyfile changed between the backup and the move, so the asserted result was stale; nothing was written, old colour serving, Caddy untouched" ""
+  exit 1
+fi
+sudo cp "$CAND" /etc/caddy/Caddyfile || { rm -f "$CAND"; result "did_not_flip" "could not write the asserted Caddyfile; nothing changed" "$seen"; exit 1; }
+if ! sudo cmp -s "$CAND" /etc/caddy/Caddyfile; then
+  say "CADDY MOVE: the installed file is not the file that was asserted -> restoring"
+  rm -f "$CAND"
+  sudo cp "$BAK" /etc/caddy/Caddyfile
+  $PM2 delete "$NF_APP" >/dev/null 2>&1
+  $PM2 delete "$NB_APP" >/dev/null 2>&1
+  result "did_not_flip" "the installed Caddyfile did not match the asserted one; restored from $BAK, old colour serving, Caddy untouched" "$seen"
+  exit 1
+fi
+rm -f "$CAND"
+say "caddy move applied: every reference to the old pair moved, and only the predicted lines changed"
 if ! sudo caddy validate --config /etc/caddy/Caddyfile >/dev/null 2>&1; then
   say "caddy validate FAILED -> restoring"
   sudo cp "$BAK" /etc/caddy/Caddyfile
