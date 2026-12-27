@@ -4923,10 +4923,18 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
      paint - which is what moved the intro by the band's height on every load. The band
      keeps its 16px breathing room below the screen by moving that margin onto the box. */
   .home-page .wedding-first-screen {
-    height: calc(100svh - var(--header-h, 65px) - var(--bottom-nav-h, calc(65px + env(safe-area-inset-bottom))));
+    /* min-height, not height: the box is the viewport minus the two chrome heights,
+       and the intro takes the free row while the faith band keeps its own. With a
+       fixed height, a band taller than the box takes the free row to zero and the
+       intro - a centred flex column - overflows both ways, which put the h1 at
+       -8.4px behind the header at 320 with 200% text once the band went to one 256px
+       column (band 1179.8 tall against a 584px box). As a minimum the box keeps the
+       first screen exactly as it was when the band fits (measured 584 at default text
+       in both locales) and grows when the band does not (measured 1422.8 at 320 with
+       200% text, with the next section below the band instead of under it). */
+    min-height: calc(100svh - var(--header-h, 65px) - var(--bottom-nav-h, calc(65px + env(safe-area-inset-bottom))));
     display: grid;
     grid-template-rows: 1fr auto;
-    min-height: 0;
     margin-bottom: 16px;
   }
   .home-page .wedding-first-screen > .wedding-editorial__intro { min-height: 0; }
@@ -4944,8 +4952,43 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
     position: relative;
     z-index: 3;
   }
+  /* English only: the column count follows the longest word, expressed in rem so it
+     grows with the reader's text size. Measured at 200%: the caption is 18px with
+     .12em tracking and CHRISTIAN is 129.2px (133.2 with the caption's 4px side
+     padding), so a third of 390 (103.3) and a third of 320 (80) broke it mid-word.
+     4.5rem is 72px at default text and 144px at 200%: three columns at default
+     text, two at 390 and one at 320 at 200%.
+     minmax(min-content, 1fr) states that directly and does not work: Chrome does
+     not count intrinsic minimums when it sizes an auto-fit track list. Measured
+     with min-content (and with max-content and auto): the tracks stayed 103.3px
+     x3 with a 133.2px card inside them, and the third card spilled 14.3px past
+     the band. A definite length in rem is counted.
+     Every locale gets the floor. Scoping it to html[data-lang="en"] would encode
+     an assumption that English is the language whose words need room, and that
+     is true today only because the English captions happen to be the long ones;
+     the first Telugu caption that grows would be left to break mid-word because
+     the rule says this is an English problem. The floor is a property of the
+     band, not of a language: measured on both locales, Telugu at default text is
+     unchanged (three tracks of 103.328px at 390, 80px at 320, band heights 183.3
+     and 152.2), and at 200% it takes the same shape as English - two across at 390
+     (159px tracks, band 525.2 tall against 184.4 before) and one across at 320
+     (256px, band 1179.8 against 183.8). No word is broken in any of the eight
+     cases. That is the same cost English already carries at this text size, and it
+     is the cost of the floor being a property of the band.
+     The cost is accepted, not overlooked: at 320 with 200% text English is one
+     across and the band is 1179.8px tall (three 341.3px photos), up from 183.8.
+     The alternative was dropping the caption's .12em tracking, which brings
+     CHRISTIAN down to 111.9px and would fit two across; tracking is a legibility
+     aid for the reader who asked for larger text, so it stays and the band is
+     long. Do not read the height as an oversight. */
+  .wedding-editorial--cinema > .faith-band--phones, .wedding-editorial--cinema > .wedding-first-screen > .faith-band--phones { grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr)); }
   .wedding-editorial--cinema > .faith-band--phones .faith-band__card img, .wedding-editorial--cinema > .wedding-first-screen > .faith-band--phones .faith-band__card img { aspect-ratio: 3 / 4; border-radius: 8px; }
   .wedding-editorial--cinema > .faith-band--phones .faith-band__card figcaption, .wedding-editorial--cinema > .wedding-first-screen > .faith-band--phones .faith-band__card figcaption { color: #f6e6c9; font-size: 0.5625rem; letter-spacing: .12em; padding-top: 7px; }
+  /* With break-word the caption shredded mid-word whenever a track was narrower
+     than a word (CHRISTI/AN at 390, WEDDIN/G at 320, measured). normal wraps at
+     the space instead, so a caption is only ever two whole words, and the track
+     minimum above is what decides how many fit. */
+  .wedding-editorial--cinema > .faith-band--phones .faith-band__card figcaption, .wedding-editorial--cinema > .wedding-first-screen > .faith-band--phones .faith-band__card figcaption { overflow-wrap: normal; }
 }
 
 @media (prefers-reduced-motion: reduce) {
