@@ -818,6 +818,34 @@ for u in "$R/restored/host/systemd/"*; do
 done
 chmod 0755 /home/ubuntu/bin/*.sh /home/ubuntu/bin/*.py 2>/dev/null
 systemctl daemon-reload
+```
+
+**And the two things no unit file does for you: install the key, and enable the timers.**
+Step 4 pasted the key into the restore scratch, which is enough to OPEN an archive and not enough
+to WRITE one. The service reads its own copy at the path its unit names. Without this block a
+rebuilt box copies `mv-backup.timer` into place and never enables it, and every run that did fire
+would fail closed on a missing key - hourly, silently, on the one box that exists because
+something already went wrong.
+
+```sh
+install -d -o root -g root -m 0755 /etc/manavivaha
+install -o root -g root -m 0400 "$R/backup-key" /etc/manavivaha/backup-enc.key
+# Prove it is the KEY, not merely a file at the right path. The only authority on the key's value
+# is whether it opens an archive this site actually made; a truncated paste passes `test -s` and
+# fails at 03:00 on the one archive you need.
+openssl enc -d -aes-256-cbc -pbkdf2 -pass file:/etc/manavivaha/backup-enc.key \
+  -in "$R/data-<stamp>.tar.gz.enc" | tar -tz | head -3 \
+  || echo "STOP: the installed key does not open the archive step 4 restored from"
+sudo -u ubuntu test -r /etc/manavivaha/backup-enc.key \
+  && echo "STOP: ubuntu can read the key; it should be root-only 0400"
+for u in mv-backup.timer mv-plaintext-sweep.timer mv-backup-watchdog.timer; do
+  [ -f "/etc/systemd/system/$u" ] && systemctl enable --now "$u"
+done
+systemctl list-timers 'mv-*' --no-pager
+systemctl start mv-backup.service
+systemctl show mv-backup.service -p ExecMainStatus -p Result -p ExecMainExitTimestamp
+ls -1t /home/ubuntu/backups | head -2
+```
 grep -h '^ExecStart=' /etc/systemd/system/pm2-manavivaha.service
 test -x "$(sed -n 's/^ExecStart=\([^ ]*\).*/\1/p' /etc/systemd/system/pm2-manavivaha.service)" \
   || echo "STOP: the unit names a pm2 that is not on this box"
@@ -838,6 +866,26 @@ for f in /home/ubuntu/bin/build-release.sh \
   printf '%s: %s provenance check(s), %s lines\n' "$f" "$(grep -c provenance "$f" || true)" "$(wc -l < "$f")"
 done
 ```
+
+**And one thing step 13 installs that you should know is temporary.**
+`mv-backup.service.d/70-retention-override.conf` travels with the units, and it is a TEMPORARY
+retention deviation (`KEEP_DAILY=96`) set on 2026-12-22 because the off-box upload gate is held
+pending the owner's decision. Keep it while the gate is held - removing it today would cut
+retention on a box that has no off-box copy. But when that gate opens it must be removed on the
+box **and** from the archive's `host/systemd`, or every rebuild resurrects it and every archive's
+MANIFEST reports `published_matches_copy=no` for as long as it lives. A deviation that travels
+without a removal condition becomes permanent by accident.
+
+Check, for the backup block: `systemctl list-timers 'mv-*'` shows a NEXT elapse for every timer
+that exists on this box; `ExecMainStatus=0` and `Result=success` come from a run you started
+yourself, not from a unit that merely looks enabled; and `/home/ubuntu/backups` holds a
+`data-<stamp>.tar.gz.enc` whose stamp is that run. Then open that archive and read its MANIFEST,
+because the failure this block exists for is a timer that looks enabled and a service that exits 0
+having written nothing. If `mv-plaintext-sweep.timer` or `mv-backup-watchdog.timer` is absent from
+`/etc/systemd/system/`, the archive you restored from predates it: say so in the handover, because
+a box without `mv-plaintext-sweep.timer` is a box without the detector that found four plaintext
+member stores on 26 December, and a box without `mv-backup-watchdog.timer` has nothing that
+notices a stopped backup.
 
 Check: the parity test exits 0, the pm2 unit's `ExecStart` is the pm2 `command -v pm2` prints,
 `/home/ubuntu/bin` holds the archive's full set (37 on 2026-12-23), not the repo's 27, and **at least
