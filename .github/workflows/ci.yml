@@ -226,8 +226,14 @@ jobs:
             echo "${passed} pytest suites passed"
           '
       - name: Verify tests did not mutate tracked runtime fixtures
-        # Dependent, deliberately: a post-condition on the two test steps. With no test run
-        # there is nothing to assert, and running it anyway would report a false green.
+        # Dependent on the two test steps and on NOTHING else: this is their post-condition.
+        # Both steps allow themselves to run after an unrelated earlier failure (their `if:`
+        # is !cancelled() plus their setup outcomes, not success()), so plain success() skips
+        # this check in exactly the runs where the tests ran anyway and could have mutated a
+        # fixture unobserved. `outcome != 'skipped'` says "the tests ran", which is this
+        # assertion's only precondition. A failed test run is included on purpose: a failure
+        # that left a mutated fixture is worth reporting as two facts, not one.
+        if: ${{ !cancelled() && (steps.scripts.outcome != 'skipped' || steps.pytest.outcome != 'skipped') }}
         run: git diff --exit-code -- backend/weekly_showcase.json
       - name: Run the backup script's self-test (fail-closed on a missing key)
         # Independent: builds its own fixtures under /tmp and reads the repo; no earlier output.
