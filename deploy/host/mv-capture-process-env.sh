@@ -7,8 +7,20 @@
 # *.json and *.jsonl at the TOP LEVEL of MANA_VIVAHA_STATE_DIR, so a file written here rides
 # the next backup and comes back with the archive.
 #
-# It prints key NAMES and never a value: the file is 0600 and the archive is encrypted, the
-# terminal is neither.
+# IT RECORDS NAMES, NOT VALUES, AND THAT IS THE POINT (2026-12-27). The values are already in
+# env/run-api.env, which every archive ships byte for byte; the backup lane confirmed the four
+# secrets - ADMIN_KEY, RESEND_API_KEY, TSAP_AUTH_SECRET and MANA_VIVAHA_REFERRAL_SALT - appear
+# in exactly two places inside an archive, run-api.env and a capture like this one, and nowhere
+# else. A capture that repeated the values would add no recovery value and would double the
+# number of plaintext copies of them on the box. What a capture uniquely carries is the LIST:
+# which names should be present when the app starts, including the ones PM2 injects on top of
+# the launcher file. A rebuild takes the list from here and the values from run-api.env inside
+# the archive - which means a rebuild now needs the archive KEY as well as the archive.
+#
+# An earlier comment here said "it prints key NAMES and never a value", which was true of the
+# terminal and false of the file: until this change the file held every value. A comment that
+# describes only the safe half of a two-output script is worse than no comment, because it is
+# the sentence the next person reads instead of the code.
 #
 # Run on the box, as root or as the app user:
 #   ./mv-capture-process-env.sh                 # finds the backend app by name
@@ -54,12 +66,14 @@ try:
 except OSError:
     cmdline = []
 doc = {"captured_at": datetime.datetime.utcnow().replace(microsecond=0).isoformat() + "Z",
-       "pid": int(pid), "app": app, "cmdline": cmdline, "env": env}
+       "pid": int(pid), "app": app, "cmdline": cmdline,
+       "env_names": sorted(env),
+       "env_values_location": "env/run-api.env inside the archive; this file never held them"}
 tmp = out + ".tmp"
 with open(tmp, "w") as fh:
     json.dump(doc, fh, indent=1, sort_keys=True)
 os.replace(tmp, out)
 os.chmod(out, 0o600)
-print("captured %d keys from pid %s into %s (0600)" % (len(env), pid, out))
+print("captured %d key names from pid %s into %s (0600)" % (len(env), pid, out))
 print("key names:", ",".join(sorted(env)))
 PY

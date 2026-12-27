@@ -380,7 +380,11 @@ rebuild from the archive therefore brings back the file's values and silently lo
 
 **First, look for a capture, because the process is a bad place to keep the only copy.**
 `deploy/host/mv-capture-process-env.sh` writes the running backend's environment into the state
-root as `process-env-<stamp>.json`, mode 0600, key names printed and values never printed. That
+root as `process-env-<stamp>.json`, mode 0600, and since 2026-12-27 it records the KEY NAMES ONLY -
+it never holds a value. The values are in `env/run-api.env`, which every archive ships byte for
+byte, so a rebuild takes the list from the capture and the values from that file: **a rebuild now
+needs the archive key as well as the archive**, because once the store copies of a capture are gone
+the only surviving copy of either is inside the encrypted archive. That
 path matters: `backup39.state_files()` exports `*.json` and `*.jsonl` at the **top level** of
 `MANA_VIVAHA_STATE_DIR`, so a capture taken before the box dies comes back with the archive as
 `$R/restored/data/state/process-env-*.json`. If a capture exists, this step is a file read:
@@ -394,7 +398,7 @@ if not files:
     raise SystemExit("no capture in the archive: this step cannot be completed from the archive alone")
 d = json.load(open(files[-1]))
 print("newest capture:", os.path.basename(files[-1]), "taken", d.get("captured_at"), "app", d.get("app"))
-print("keys:", ",".join(sorted(d.get("env") or {})))
+print("keys:", ",".join(d.get("env_names") or sorted(d.get("env") or {})))
 CAP
 ```
 
