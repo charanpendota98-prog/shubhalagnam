@@ -77,7 +77,14 @@ const SURFACES = [
 test("every surface still renders a contact route", () => {
   for (const [file, what] of SURFACES) {
     const text = read("../src/" + file);
-    const hasRoute = text.includes("SUPPORT_ROUTE") || text.includes('href="/help"') || text.includes("Help centre") || text.includes("సహాయ కేంద్రం");
+    // A surface passes if it offers a way to reach a person, and a link to a page that itself
+    // offers nothing does not count. Two things qualify here: a route constant, and the SUPPORT
+    // PANEL TRIGGER - the help page opens the panel the site actually raises tickets in
+    // (SupportBotProvider wraps both locale layouts, the launcher is in the header on every
+    // page). /contact qualifies because it renders POLICY_SUPPORT_EMAIL, which test 2 above
+    // admits only from VERIFIED_SUPPORT_ADDRESSES, and the served page carries it.
+    const opensSupportPanel = text.includes("useSupportBot") && text.includes("setOpen(");
+    const hasRoute = opensSupportPanel || text.includes("SUPPORT_ROUTE") || text.includes('href="/help"') || text.includes("Help centre") || text.includes("సహాయ కేంద్రం") || text.includes('href="/contact"');
     assert.ok(hasRoute, `${file} (${what}) renders no contact route any more`);
   }
 });
