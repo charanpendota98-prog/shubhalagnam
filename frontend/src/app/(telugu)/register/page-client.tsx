@@ -1165,6 +1165,11 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
   const [f, setF] = useState<Record<string, any>>(DEFAULT_FORM);
   const [mtOther, setMtOther] = useState(false);
   const [errs, setErrs] = useState<{ field: string; message: string }[]>([]);
+  // Bumped by the two events that change the SHAPE of the form: the quick/full switch and a
+  // resumed draft. Keying the recompute to this rather than to regMode/step keeps it off the
+  // submit path - a full-mode submit that jumps the member back to step 1 must keep the whole
+  // list it just produced, not silently shrink to step 1's fields.
+  const [shapeEpoch, setShapeEpoch] = useState(0);
   const errSummaryRef = useRef<HTMLDivElement | null>(null);
   const errListRef = useRef<HTMLDivElement | null>(null);
   const [errListScrolls, setErrListScrolls] = useState(false);
@@ -1744,6 +1749,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
       });
       setStep(Math.min(5, Math.max(1, d.step || 1)));
       setDraftFound(false);
+      setShapeEpoch((n) => n + 1);
     } catch {
       /* ignore */
     }
@@ -1942,6 +1948,32 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
    * The server remains the source of truth; progress is never treated as
    * registration success until the JSON response arrives.
    */
+  // A summary that outlives the fields it describes is a lie. On live d0dce131 the Quick form
+  // raised its sixteen-item alert, the member switched to full registration and clicked
+  // Resume, and the same sixteen lines were still above a Step 5 preview while a fresh
+  // validation on that page found six. The summary is what tells a member what is left:
+  // sixteen when six are missing is the difference between finishable and hopeless.
+  //
+  // So whenever the form changes SHAPE - the mode switch, a step move, or a resumed draft - a
+  // summary that is already on screen is recomputed against the fields actually present, and
+  // removed when nothing is missing. A summary that was never on screen is NOT invented: a
+  // member who just resumed a draft did not ask to be told what is wrong with it.
+  //
+  // Keyed to the SHAPE EVENTS, not the contents and not the step: the validators read the form
+  // and the photo, so depending on those would recompute the alert on every keystroke while the
+  // member is fixing the very fields it names, and depending on `step` would also fire on a
+  // submit that moves them back a step.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!errs.length) return;
+    const next = regMode === "quick"
+      ? validateQuick()
+      : step === 5
+        ? [1, 2, 3, 4, 5].flatMap((stepNumber) => validateStep(stepNumber))
+        : validateStep(step);
+    setErrs(next);
+  }, [shapeEpoch]);
+
   const sendRegistration = (formData: FormData, onProgress: (value: number) => void) =>
     new Promise<{ status: number; data: any }>((resolve, reject) => {
       const xhr = new XMLHttpRequest();
@@ -2586,7 +2618,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
           <div className="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-2xl border border-slate-200">
             <button
               type="button"
-              onClick={() => setRegMode("quick")}
+              onClick={() => { setRegMode("quick"); setShapeEpoch((n) => n + 1); }}
               className={`py-2 px-3 rounded-xl text-xs font-black transition flex items-center justify-center gap-1.5 ${
                 regMode === "quick"
                   ? "maroon-gradient text-white shadow-sm scale-[1.01]"
@@ -2598,7 +2630,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
             </button>
             <button
               type="button"
-              onClick={() => setRegMode("full")}
+              onClick={() => { setRegMode("full"); setShapeEpoch((n) => n + 1); }}
               className={`py-2 px-3 rounded-xl text-xs font-black transition flex items-center justify-center gap-1.5 ${
                 regMode === "full"
                   ? "maroon-gradient text-white shadow-sm scale-[1.01]"
