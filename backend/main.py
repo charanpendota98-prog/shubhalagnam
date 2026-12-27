@@ -277,6 +277,7 @@ def _production_storage_paths() -> list:
         ("stories", A11.STORIES_FILE, False),
         ("push subscriptions", A11.PUSH_FILE, False),
         ("money audit", MAUD.AUDIT_FILE, False),
+        ("member audit trail", MEMBER_AUDIT.path(), False),
         ("publisher log", PUBLISHER.LOG_FILE, False),
         ("referrals", REFERRAL.STATE_FILE, False),
         ("creator campaigns", REFERRAL.STATE_FILE + ".campaigns.json", False),
@@ -12520,12 +12521,13 @@ def admin_photos_pending(request: Request):
             if _photo_review_departed(u):
                 continue
             _first = str(u.get("full_name", "")).split()[0] if str(u.get("full_name", "")).split() else ""
-            if u.get("photo_status") == "pending":
+            reviewable = _queue_status(u) != "deleted" and not is_banned_member(u)
+            if reviewable and u.get("photo_status") == "pending":
                 revision = _photo_review_revision(u, "photo")
                 q.append({"kind": "photo", "tsap_id": u.get("tsap_id"), "name": _first,
                           "url": f"/api/admin/photos/{urllib.parse.quote(str(u.get('tsap_id', '')), safe='')}/content?kind=photo&revision={revision}",
                           "revision": _photo_review_revision(u, "photo"), "checks": {**u.get("photo_checks", {}), **(u.get("photo_staff_hints") or {})}, "at": u.get("photo_uploaded_at", "")})
-            if u.get("selfie_status") == "pending":
+            if reviewable and u.get("selfie_status") == "pending":
                 revision = _photo_review_revision(u, "selfie")
                 q.append({"kind": "selfie", "tsap_id": u.get("tsap_id"), "name": _first,
                           "url": f"/api/admin/photos/{urllib.parse.quote(str(u.get('tsap_id', '')), safe='')}/content?kind=selfie&revision={revision}",
@@ -12581,6 +12583,19 @@ def admin_photos_review(payload: dict, request: Request):
         decision = str(d.get("decision", ""))
         if kind not in ("photo", "selfie") or decision not in ("approved", "rejected"):
             raise HTTPException(400, "kind=photo/selfie, decision=approved/rejected ఇవ్వండి")
+        member_status = _queue_status(u)
+        if is_banned_member(u):
+            raise HTTPException(403, {
+                "reason": "PROFILE_BANNED",
+                "message_en": "Photos and selfies on a banned profile cannot be reviewed.",
+                "message_te": "నిషేధించిన ప్రొఫైల్‌లోని ఫోటోలు లేదా సెల్ఫీలను సమీక్షించలేము.",
+            })
+        if member_status == "deleted":
+            raise HTTPException(409, {
+                "reason": "PROFILE_CLOSED",
+                "message_en": "Photos and selfies on a deleted profile cannot be reviewed.",
+                "message_te": "తొలగించిన ప్రొఫైల్‌లోని ఫోటోలు లేదా సెల్ఫీలను సమీక్షించలేము.",
+            })
         if not d.get("revision") or d["revision"] != _photo_review_revision(u, kind) or u.get("photo_status" if kind == "photo" else "selfie_status") != "pending":
             raise HTTPException(409, "Review image changed or was already reviewed. Refresh the queue.")
         user_before = copy.deepcopy(u)
