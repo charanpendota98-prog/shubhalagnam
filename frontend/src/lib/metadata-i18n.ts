@@ -9,6 +9,10 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     te: { title: "మా గురించి", description: "మన వివాహ ఏమిటి, ఎవరి కోసం, వెరిఫికేషన్ నిజంగా ఎలా జరుగుతుంది, మరియు ఇప్పుడు చెల్లింపులు ఎందుకు తెరవలేదు." },
     en: { title: "About", description: "What Mana Vivaha is, who it serves, how verification actually works through manual review and badges, and why paid checkout is not open yet." },
   },
+  "/account-closed": {
+    te: { title: "ఖాతా మూసివేయబడింది", description: "ఈ ఖాతా మూసివేయబడింది. తిరిగి కావాలంటే టికెట్ పెట్టండి, మేము చూస్తాము." },
+    en: { title: "Account closed", description: "This account is closed. If you want it back, raise a ticket and we will look at it." },
+  },
   "/": {
     te: { title: "తెలుగు మ్యాట్రిమోనీ", description: "తెలంగాణ, ఆంధ్రప్రదేశ్ కుటుంబాల కోసం Mana Vivaha మ్యాట్రిమోనీ సేవలు, ప్రొఫైల్ నియంత్రణలు, సమాజం డైరెక్టరీ." },
     en: { title: "Telugu Matrimony & Matchmaking", description: "Explore member-submitted profiles, selected community directories, and privacy controls across Telangana and Andhra Pradesh. Verification status is shown individually; matches and delivery are not guaranteed." },
@@ -162,6 +166,10 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
   "/stories": {
     te: { title: "సభ్యుల కథలు", description: "సభ్యులు పంచుకున్న అనుభవాలు. కథనాలు సమర్పణదారుల అభిప్రాయాలు మాత్రమే." },
     en: { title: "Member Stories", description: "Experiences shared by members. Stories reflect the submitters' own accounts." },
+  },
+  "/support/new": {
+    te: { title: "సహాయం కోసం సంప్రదించండి", description: "టికెట్ పెట్టండి, మేము సమాధానం ఇస్తాము. మీకు వచ్చిన లింక్ దాచుకోండి, మా సమాధానం అక్కడే ఉంటుంది." },
+    en: { title: "Contact support", description: "Raise a ticket and we will reply. Keep the link you get, because that is where our answer will be." },
   },
   "/terms": {
     te: { title: "ఉపయోగ నిబంధనలు", description: "సేవ వినియోగం, సభ్యుల బాధ్యతలు, వేదిక పరిమితులు మరియు వివాద పరిష్కార నిబంధనలు." },
