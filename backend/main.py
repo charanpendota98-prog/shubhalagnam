@@ -14192,9 +14192,17 @@ def home_teasers(limit: int = 8, request: Request = None):
         return {"success": True, "count": 0, "total_approved": 0, "teasers": [],
                 "signin_required": True,
                 "cta_telugu": "🔒 పూర్తి వివరాలు, సంప్రదింపు కోసం ఉచితంగా రిజిస్టర్ చేసుకోండి."}
-    # Consent before content: this is a signed-out surface, so the pool is the members
-    # who consented to being seen signed-out, and total_approved is that count.
-    pool = [u for u in DB_USERS if _public_preview_eligible(u)]
+    # TWO AUDIENCES, TWO RULES, AND THE EARLY RETURN ABOVE IS WHY THEY DIFFER.
+    # A signed-out caller reaches here only when the counts switch is on, and sees the
+    # members who consented to being seen signed-out: consent is the promise /public-preview
+    # makes, and it is a promise about visitors who are not signed in.
+    # A signed-in member is not that visitor. They get every approved member, and
+    # total_approved stays the approved count, because a member's own strip is not the
+    # public preview and a consent flag they never needed must not empty it.
+    if _caller_signed_in(request):
+        pool = [u for u in DB_USERS if _is_approved_profile(u)]
+    else:
+        pool = [u for u in DB_USERS if _public_preview_eligible(u)]
     total_approved = len(pool)
     random.shuffle(pool)
     cap = max(1, min(int(limit or 8), 12))
