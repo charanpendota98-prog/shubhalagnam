@@ -78,27 +78,35 @@ probe_real_reads(){ # <base-url> [attempts]
 # ── SELFTEST: red against a deliberately not-ready backend, green against a ready one, and red
 # against a 200 that carries an empty body. A gate nobody has seen fail is a gate nobody tested.
 require_safety_inputs(){
-  local v val
-  for v in MV_MIN_AVAILABLE_MB MV_MIN_AVAILABLE_MB_AFTER; do
+  local v val bad=0
+  for v in MV_MIN_AVAILABLE_MB MV_MIN_AVAILABLE_MB_AFTER MV_MAX_SWAPOUT_PAGES; do
     eval "val=\${$v:-}"
     if ! printf '%s' "${val:-}" | grep -Eq '^[0-9]+$'; then
       echo "REFUSING: $v is unset or not a whole number (got '${val:-}')." >&2
-      echo "  It is a safety input with no permissive default. The rule derived on 2026-12-27 is" >&2
-      echo "  MV_MIN_AVAILABLE_MB=330 (the box's pre-start bar) and MV_MIN_AVAILABLE_MB_AFTER=250" >&2
-      echo "  (floor 150 + margin 100). Pass both on the command line; see FLIP-RUNBOOK.md." >&2
-      return 2
+      bad=1
     fi
   done
+  if [ "$bad" = 1 ]; then
+    echo "  All three are safety inputs with no permissive default, because a default looser than" >&2
+    echo "  the rule is a silent hazard: typing nothing must never be less safe than typing the" >&2
+    echo "  right thing. The values the box runs, as printed in FLIP-RUNBOOK.md step 5:" >&2
+    echo "    MV_MIN_AVAILABLE_MB=330        the box's pre-start bar" >&2
+    echo "    MV_MIN_AVAILABLE_MB_AFTER=250  floor 150 + margin 100, the rule derived 2026-12-27" >&2
+    echo "    MV_MAX_SWAPOUT_PAGES=16384     2.4x the 6,673 pages measured on attempt 4" >&2
+    echo "  Pass all three on the command line; see FLIP-RUNBOOK.md." >&2
+    return 2
+  fi
   return 0
 }
 
 if [ "${MV_FLIP_SELFTEST_MEMINPUTS:-0}" = "1" ]; then
   m_fail=0
   m_expect(){ local want="$1" got="$2" label="$3"; if [ "$want" = "$got" ]; then echo "PASS $label"; else echo "FAIL $label (want rc=$want got rc=$got)"; m_fail=$((m_fail+1)); fi; }
-  ( MV_MIN_AVAILABLE_MB=""; MV_MIN_AVAILABLE_MB_AFTER="" ; require_safety_inputs ) >/dev/null 2>&1; m_expect 2 $? "no memory inputs at all is refused"
-  ( MV_MIN_AVAILABLE_MB=330; MV_MIN_AVAILABLE_MB_AFTER="" ; require_safety_inputs ) >/dev/null 2>&1; m_expect 2 $? "a missing floor is refused"
-  ( MV_MIN_AVAILABLE_MB=330; MV_MIN_AVAILABLE_MB_AFTER="lots" ; require_safety_inputs ) >/dev/null 2>&1; m_expect 2 $? "a non-numeric floor is refused"
-  ( MV_MIN_AVAILABLE_MB=330; MV_MIN_AVAILABLE_MB_AFTER=250 ; require_safety_inputs ) >/dev/null 2>&1; m_expect 0 $? "the rule's own numbers pass"
+  ( MV_MIN_AVAILABLE_MB=""; MV_MIN_AVAILABLE_MB_AFTER=""; MV_MAX_SWAPOUT_PAGES="" ; require_safety_inputs ) >/dev/null 2>&1; m_expect 2 $? "no inputs at all is refused"
+  ( MV_MIN_AVAILABLE_MB=330; MV_MIN_AVAILABLE_MB_AFTER=""; MV_MAX_SWAPOUT_PAGES=16384 ; require_safety_inputs ) >/dev/null 2>&1; m_expect 2 $? "a missing floor is refused"
+  ( MV_MIN_AVAILABLE_MB=330; MV_MIN_AVAILABLE_MB_AFTER="lots"; MV_MAX_SWAPOUT_PAGES=16384 ; require_safety_inputs ) >/dev/null 2>&1; m_expect 2 $? "a non-numeric floor is refused"
+  ( MV_MIN_AVAILABLE_MB=330; MV_MIN_AVAILABLE_MB_AFTER=250; MV_MAX_SWAPOUT_PAGES="" ; require_safety_inputs ) >/dev/null 2>&1; m_expect 2 $? "a missing swap bound is refused"
+  ( MV_MIN_AVAILABLE_MB=330; MV_MIN_AVAILABLE_MB_AFTER=250; MV_MAX_SWAPOUT_PAGES=16384 ; require_safety_inputs ) >/dev/null 2>&1; m_expect 0 $? "the rule's own three numbers pass"
   [ "$m_fail" = 0 ] && { echo "SELFTEST PASSED"; exit 0; } || { echo "SELFTEST FAILED"; exit 1; }
 fi
 
@@ -337,8 +345,10 @@ mem_after_ok(){
 # actually available measures the thing that matters.
 #
 # Four conditions, all enforced here, all printed in the flip record:
-#   1. pswpout delta from the baseline at most MV_MAX_SWAPOUT_PAGES (2048 pages = 8MB).
-#   2. MemAvailable at least MV_MIN_AVAILABLE_MB_AFTER (150MB) at every checkpoint, not only the end.
+#   1. pswpout delta from the baseline at most MV_MAX_SWAPOUT_PAGES (16384 pages, 2.4x the 6,673
+#      pages measured on attempt 4 - passed in, no default; see the note under the assignment).
+#   2. MemAvailable at least MV_MIN_AVAILABLE_MB_AFTER (250MB, the rule of 2026-12-27: floor 150 +
+#      margin 100) at every checkpoint, not only the end.
 #   3. No OOM killer event in dmesg since the baseline.
 #   4. If any of the three fails, refuse and roll back exactly as before.
 # Anything above the bound is a real pressure signal and is still a refusal. It is not to be widened
@@ -351,7 +361,19 @@ mem_after_ok(){
 # of swap that exists to be used. The bound is now 2.4x the measured cost. This number is calibrated
 # from that measurement and is not a free parameter: the next person must not quietly raise it again,
 # and the floor, the OOM comparison and the refusal-with-rollback all stay exactly as they are.
-MV_MAX_SWAPOUT_PAGES="${MV_MAX_SWAPOUT_PAGES:-16384}"
+#
+# NO DEFAULT ANY MORE, AND THE 2048 IN THE OLDER COMMENTS WAS STALE. 16384 is the derived bound (2.4x
+# the 6,673 pages attempt 4 measured) and it is what every flip has actually run: the live flip's own
+# log line reads "bound 16384 pages", as do the 2026-12-24 and 2026-12-25 flips. The "2048 pages = 8MB"
+# in the file header and in this block's condition 1 was a comment that stopped matching the code when
+# the bound was recalibrated on 2026-12-22, and it has already misled twice: it went into
+# memory-gate-evidence.md on 2026-12-27 as "the swap bound stays 2048", and from there into a plan to
+# pass 2048 at the invocation. On 2026-12-27 09:0x the stale comments here were corrected to 16384 and
+# the default was removed, so the number is passed in and cannot drift from what the operator read.
+# A 2048 bound would not have been conservative: real flips have swapped out 4,434, 7,684 and 9,250
+# pages and PASSED, and the swap gate runs AFTER Caddy moves, so a bound below them buys a rollback and
+# the 34-76 s API gap rather than safety.
+MV_MAX_SWAPOUT_PAGES="${MV_MAX_SWAPOUT_PAGES:-}"
 swap_state(){ echo "$(awk '/^pswpout/{print $2}' /proc/vmstat) $(awk '/^SwapFree/{print $2}' /proc/meminfo)"; }
 # awk, not grep -c: awk always exits 0, so a zero count cannot masquerade as a failed check.
 oom_count(){ sudo dmesg 2>/dev/null | awk '/[Oo]ut of memory|oom-kill|Killed process/{n++} END{print n+0}'; }

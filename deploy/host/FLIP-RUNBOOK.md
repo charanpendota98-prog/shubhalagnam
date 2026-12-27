@@ -1,5 +1,12 @@
 # FLIP-RUNBOOK — the cutover, step by step, for someone doing it tired
 
+**WHICH SCRIPT THIS DESCRIBES.** This runbook describes the script the **next artefact brings**, i.e.
+`deploy/host/mv-flip.sh` once the readiness-probe branch (fd953ab) is merged into main and cut into a
+release. The script **running on the box today is 4d90e1c1** (`/home/ubuntu/bin/mv-flip.sh`, 24 Dec):
+it has no readiness probe, and it **does not refuse** when the memory inputs are missing — it falls
+back to 300 and 150. Until the new artefact is flipped, steps 5 and 6 below describe guards that are
+not there yet. Do not read this page as a description of what is running.
+
 **READ THIS FIRST.** The dangerous tired mistake is not typing something wrong. It is typing
 **nothing at all**. A wrong sha refuses loudly — the script has refused one before and said so.
 A missing `MV_MIN_AVAILABLE_MB_AFTER` used to fail **silently**, because the script's own default
@@ -25,12 +32,16 @@ gh api repos/charanpendota98-prog/shubhalagnam/commits/main --jq .sha
 refuses an 8-character sha; the runbook's old `<sha8>` form has cost a flip before.
 
 ## 2. Confirm the artefact is that sha
+The staging is the **lane's** job, not this box's — `stage-artefact.sh` runs where the GitHub token
+lives and pushes the tarball here. What you check on this box is that the staged file is present and
+is the sha you are about to flip:
 ```
-bash /home/ubuntu/bin/stage-artefact.sh <full40>
+cd /home/ubuntu/artifacts && ls -l release-<full40>.tar.gz release-<full40>.tar.gz.sha256
+sha256sum -c release-<full40>.tar.gz.sha256
+tar -xzOf release-<full40>.tar.gz release-1/BUILD_SHA
 ```
-**GO:** it prints `STAGED_READY` (sidecar verified, `release-1/BUILD_SHA` inside the tarball is the
-same 40). **NO-GO:** `NO_RELEASE_RUN`, `NO_ARTEFACT_YET`, or any mismatch — restart nothing, flip
-nothing, report.
+**GO:** the sidecar prints `OK`, and `release-1/BUILD_SHA` inside the tarball is the same 40. **NO-GO:**
+no such file, a sidecar mismatch, or a different sha inside — restart nothing, flip nothing, report.
 
 ## 3. The box is green
 ```
@@ -42,11 +53,19 @@ curl -s 'https://manavivaha.in/healthz' | jq -r .buildId
 pending alert, a third app, a restart count you cannot account for.
 
 ## 4. Memory, before you start
+The sampling instrument is `would-a-colour-fit.sh`, which lives on the **lane's** machine and reads
+this box over ssh. Ask the lane for the reading, or run the same rule here by hand:
 ```
-SAMPLES=5 INTERVAL_S=15 COST_MB=124 bash /home/sandbox/would-a-colour-fit.sh 144.24.144.218
+for i in 1 2 3 4 5; do awk '/^MemAvailable/{print $2}' /proc/meminfo; sleep 15; done
 ```
-**GO:** `verdict=FITS` (the minimum decides; the median is printed beside it).
-**NO-GO:** `TIGHT` or `NO` — stop and report the number.
+Take the **lowest** of the five, divide by 1024, and require **>= 374 MB**. That is 374 = 124 (the
+measured cost of a second colour) + 150 (the floor the gate enforces with it up) + 100 (the margin
+rule of 2026-12-27). One sample is not a reading: this box has moved 200 MB between two readings a
+minute apart with nothing started or stopped.
+**GO:** the lowest reading is at or above 374 MB (the minimum decides; the median is printed beside it
+only so you can see when the two diverge).
+**NO-GO:** the lowest reading is under 374 MB (the lane's instrument would call that `TIGHT` or
+`NO`) — stop and report the number.
 **THE ONE BOUNDED LEVER, AND ITS BOUND:** if it is TIGHT and the front has not been restarted
 today, restart the front **once**, wait 60 s, and read again. **One restart, one re-read, then
 accept the answer.** Do not restart a second time because the number moved a little — that is the
@@ -54,12 +73,22 @@ loop this sentence exists to stop.
 
 ## 5. The flip — paste this line
 ```
-MV_MIN_AVAILABLE_MB=330 MV_MIN_AVAILABLE_MB_AFTER=250 \
+MV_MIN_AVAILABLE_MB=330 MV_MIN_AVAILABLE_MB_AFTER=250 MV_MAX_SWAPOUT_PAGES=16384 \
 /home/ubuntu/bin/mv-flip.sh <full40> <nf-eco> <nb-eco> <rf-eco> <rb-eco> <full40> <prev-full40> \
   <old-front-app> <old-back-app> 3050 8040 3046 8036
 ```
-Both memory numbers are **required**; the script refuses with a named message if either is missing.
-250 is floor 150 + margin 100, the rule derived on 2026-12-27. 330 is the box's pre-start bar.
+All three numbers are **required**; the script refuses with a named message if any is missing or is
+not a whole number. There is no permissive fallback for any safety bound in this script — typing
+nothing is not safer than typing the right thing, it is a refusal.
+- `MV_MIN_AVAILABLE_MB=330` — the box's pre-start bar.
+- `MV_MIN_AVAILABLE_MB_AFTER=250` — floor 150 + margin 100, the rule derived on 2026-12-27.
+- `MV_MAX_SWAPOUT_PAGES=16384` — **derived, not chosen:** 2.4x the 6,673 pages attempt 4 measured
+(2026-12-22 09:03 ruling), and the number every flip has actually run — the live flip's log reads
+`bound 16384 pages`. The "2048 pages = 8MB" you may find in older comments and in one evidence file
+is a **stale comment**, not a tighter rule: real flips have swapped out 4,434, 7,684 and 9,250 pages
+and passed, and the swap gate runs **after** Caddy moves, so a bound under those buys a rollback and
+the 34–76 s API gap rather than safety. If you are ever told to pass a different number, get it from
+main in writing and change it here first.
 
 ## 6. Watch for the readiness reads
 The log must print, for each read the prerender makes:
@@ -69,7 +98,6 @@ readiness read /internal/community-snapshot answered in <ms>ms (budget 4000ms, p
 ```
 **GO:** both, each inside its budget. **NO-GO:** `READINESS READ FAILED` — the flip has already
 refused, the old colour is serving, nothing was baked. Stop.
-
 ## 7. Watch for the page gate
 **GO:** `postflip page gate: every prerendered route first response was clean`.
 **NO-GO:** `refuse_page_gate_red_prestop` — old colour still serving, Caddy untouched.
@@ -104,4 +132,4 @@ Never merge two of them into one sentence: they fail independently.
 
 ---
 
-*The two numbers in step 5 are the whole rule. Everything else here is bookkeeping around them.*
+*The three numbers in step 5 are the whole rule. Everything else here is bookkeeping around them.*
