@@ -20,7 +20,7 @@ import re
 from atomic_store import atomic_json_dump
 import os
 import random
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional
 from urllib.parse import urlencode, quote
 
@@ -176,12 +176,35 @@ STATS_LOG: List[Dict] = []
 PHONE_RE = None
 
 
+def _clock() -> datetime:
+    """The module's clock, and it states its zone.
+
+    Every stamp this module writes - created_at, activated_at, expires_at, the
+    stats log, the lead rows - comes from here. It used to be `datetime.now()`,
+    which is naive and LOCAL: the value is then read by a browser as if it were
+    IST and shown 5h30m early, which is the vendor kit-expiry problem with money
+    attached. The server runs UTC, so the instant does not change; only the zone
+    it carries does.
+    """
+    return datetime.now(timezone.utc)
+
+
+def _aware(value: datetime) -> datetime:
+    """Treat a stored naive stamp as UTC, and leave a zoned one alone.
+
+    Rows written before this change carry no zone. They were written by a server
+    running UTC, so attaching UTC is the reading that preserves them, and it lets
+    a legacy row and a new row be compared without raising TypeError.
+    """
+    return value if value.tzinfo is not None else value.replace(tzinfo=timezone.utc)
+
+
 def _now() -> str:
-    return datetime.now().isoformat()
+    return _clock().isoformat()
 
 
 def _today() -> str:
-    return datetime.now().strftime("%Y-%m-%d")
+    return _clock().strftime("%Y-%m-%d")
 
 
 def _digits(text) -> str:
@@ -272,7 +295,7 @@ def _one_day_kit_expiry(vendor: Dict) -> str:
     try:
         start = datetime.fromisoformat(str(start_value))
     except (TypeError, ValueError):
-        return datetime.now().isoformat()
+        return _clock().isoformat()
     cap = start + timedelta(days=1)
     recorded = vendor.get("expires_at")
     if recorded:
@@ -557,7 +580,7 @@ def activate_vendor(vendor_id: str, package: str = "", utr: str = "",
     is_share_kit = pkg_code in SHARE_KIT_CODES
     v["status"] = "kit_ready" if is_share_kit else "active"
     v.pop("verified", None)
-    activated_at = datetime.now()
+    activated_at = _clock()
     v["activated_at"] = activated_at.isoformat()
     v["expires_at"] = ((activated_at + timedelta(days=days)).isoformat()
                         if (not is_share_kit or pkg_code == "V_SINGLE_POST") else "")
@@ -596,7 +619,7 @@ def reject_vendor(vendor_id: str, reason: str = "") -> Dict:
 
 def expire_due_vendors() -> Dict:
     """Kalam అయిన vendors ని auto-expire (worker/startup లో call)."""
-    now = datetime.now()
+    now = _clock()
     refs_before = list(VENDORS)
     values_before = copy.deepcopy(VENDORS)
     n = 0
@@ -607,7 +630,7 @@ def expire_due_vendors() -> Dict:
             exp = datetime.fromisoformat(v.get("expires_at", ""))
         except Exception:
             continue
-        if exp < now:
+        if _aware(exp) < now:
             v["status"] = "expired"
             n += 1
     if n:
@@ -776,7 +799,7 @@ def vendor_lead(vendor_id: str, form: Dict) -> Dict:
         return {"ok": False, "reason": "invalid", "problems": problems,
                 "message_telugu": "⚠️ ఈ details saricheyyali: " + ", ".join(problems)}
     lead = {
-        "id": "VL-%s-%04d" % (datetime.now().strftime("%y%m%d"), len(LEADS) + 1),
+        "id": "VL-%s-%04d" % (_clock().strftime("%y%m%d"), len(LEADS) + 1),
         "vendor_id": vendor_id, "vendor_name": v.get("business_name"),
         "name": name[:60], "phone": phone, "event_date": str(form.get("event_date", ""))[:20],
         "district": str(form.get("district", ""))[:40], "budget": str(form.get("budget", ""))[:30],
@@ -926,7 +949,7 @@ def vendor_dashboard(vendor_id: str) -> Dict:
     days_left = 0
     try:
         exp = datetime.fromisoformat(v.get("expires_at", ""))
-        days_left = max(0, (exp - datetime.now()).days)
+        days_left = max(0, (_aware(exp) - _clock()).days)
     except Exception:
         days_left = 0
     cat_peers = [x for x in VENDORS if x.get("category") == v.get("category") and is_active_listing(x)]
@@ -1015,7 +1038,7 @@ def vendor_revenue() -> Dict:
 
 def _days_left(v: Dict) -> int:
     try:
-        return max(0, (datetime.fromisoformat(v.get("expires_at", "")) - datetime.now()).days)
+        return max(0, (_aware(datetime.fromisoformat(v.get("expires_at", ""))) - _clock()).days)
     except Exception:
         return 0
 

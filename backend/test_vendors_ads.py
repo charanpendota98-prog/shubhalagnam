@@ -118,7 +118,7 @@ print("=== 4. ACTIVATE / REJECT / EXPIRE ===")
 act = V.activate_vendor(r1["vendor_id"], utr="TEST-ONLY-UTR-1231")
 expiry_at = datetime.fromisoformat(act["vendor"]["expires_at"])
 check("Activate → status active + future expires_at", act["ok"] and act["vendor"]["status"] == "active"
-      and expiry_at > datetime.now())
+      and expiry_at > datetime.now(timezone.utc))
 check("Payment activation does not fabricate a listing-details review", not act["vendor"].get("manual_verified", False))
 check("Expiry = package days (90)", act["days"] == 90)
 V.activate_vendor(r2["vendor_id"], utr="TEST-ONLY-UTR-9991")

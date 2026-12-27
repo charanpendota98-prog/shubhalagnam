@@ -95,9 +95,7 @@ main.py	record["note_at"] = datetime.utcnow().isoformat()
 main.py	token = safe_owner + "-" + datetime.utcnow().strftime("%y%m%d%H%M%S") + "-" + secrets.token_hex(6)
 main.py	_owner["photo_uploaded_at"] = datetime.utcnow().isoformat()
 main.py	name = f"{u['tsap_id']}-selfie-" + datetime.utcnow().strftime("%y%m%d%H%M%S") + "-" + secrets.token_hex(6) + ".jpg"
-main.py	u["password_changed_at"] = datetime.utcnow().isoformat()
 main.py	u["email_verified_at"] = datetime.utcnow().isoformat()
-main.py	u["password_changed_at"] = datetime.utcnow().isoformat()
 main.py	f"actor={actor_id} action={action} at={datetime.utcnow().isoformat()} "
 main.py	today = datetime.utcnow().strftime("%Y-%m-%d")
 main.py	entry = {"at": datetime.utcnow().isoformat(), "brides": len(brides), "grooms": len(grooms)}
@@ -167,7 +165,5 @@ test_wave40_retention_daily.py	fresh_iso = datetime.utcnow().isoformat()
 test_wave40_retention_daily.py	_now = datetime.utcnow().isoformat()
 test_wave41_staff_showcase.py	_now = datetime.utcnow().isoformat()
 timestamp_boundary.py	The stores keep naive UTC strings (`datetime.utcnow().isoformat()`), and every
-vendors.py	return datetime.now().isoformat()
-vendors.py	return datetime.now().isoformat()
 vendors.py	qdir, "quarantine-%s-%s.json" % (datetime.utcnow().strftime("%Y%m%d-%H%M%S"), slug))
 vendors.py	"at": datetime.utcnow().isoformat(),
