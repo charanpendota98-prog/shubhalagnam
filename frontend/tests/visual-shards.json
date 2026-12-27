@@ -22,7 +22,8 @@
   "privacy-erasure-copy.spec.ts",
   "biodata-name-age-privacy.spec.ts",
   "faith-band-fit.spec.ts",
-  "home-clears-header.spec.ts"
+  "home-clears-header.spec.ts",
+  "bottom-nav-reserve.spec.ts"
  ],
  "file_seconds": {
   "a11y.spec.ts": 16.3,
@@ -254,10 +255,11 @@
   "home-hero-text-scale.spec.ts": 8.0,
   "privacy-erasure-copy.spec.ts": 1.0,
   "faith-band-fit.spec.ts": 10.0,
-  "home-clears-header.spec.ts": 17.0
+  "home-clears-header.spec.ts": 17.0,
+  "bottom-nav-reserve.spec.ts": 16.0
  },
  "declared_seconds": {
-  "1": 521.5,
+  "1": 537.5,
   "2": 587.4,
   "3": 549.4,
   "4": 536.4,
@@ -295,7 +297,8 @@
    "vendor-landing-description.spec.ts",
    "verification-auth-svg.spec.ts",
    "wedding-preview.spec.ts",
-   "wedding-tools-export-accessibility.spec.ts"
+   "wedding-tools-export-accessibility.spec.ts",
+   "bottom-nav-reserve.spec.ts"
   ],
   "2": [
    "accept-next-steps.spec.ts",
