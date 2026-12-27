@@ -42,6 +42,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const routes: { path: string; priority: number; freq: MetadataRoute.Sitemap[number]["changeFrequency"] }[] = [
     { path: "/", priority: 1.0, freq: "daily" },
     { path: "/about", priority: 0.7, freq: "monthly" },
+    { path: "/help", priority: 0.6, freq: "monthly" },
+    { path: "/contact", priority: 0.5, freq: "monthly" },
     { path: "/register", priority: 0.95, freq: "weekly" },
     { path: "/pricing", priority: 0.95, freq: "weekly" },
     { path: "/channels", priority: 0.9, freq: "daily" },
@@ -49,6 +51,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/terms", priority: 0.4, freq: "yearly" },
     { path: "/privacy", priority: 0.4, freq: "yearly" },
     { path: "/refund", priority: 0.5, freq: "monthly" },
+    { path: "/data-deletion", priority: 0.4, freq: "yearly" },
+    { path: "/data-rights", priority: 0.4, freq: "yearly" },
     // Dynamic search results and member dashboards stay out of the sitemap;
     // only public guides and editorial pages are discovery destinations.
 
