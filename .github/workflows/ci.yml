@@ -196,7 +196,9 @@ jobs:
         # word: the run did not finish. 900s is 15 minutes, inside the job's 30, and the
         # phase it died in is the step's own name. The per-file cap inside the script stays
         # where it is; this is the deadline for the step as a whole.
-        run: timeout 900 bash ../scripts/run-backend-scripts.sh
+        run: |
+          echo "::error title=PROOF ONLY::deliberate red step in the BACKEND job, to show the pytest step behind it still runs"
+          exit 1
       # Every tests/test_*.py runs here, one process each, so this loop is the gate
       # for the member-endpoint guard suite (tests/test_member_endpoint_guards.py):
       # it fails the PR if any member-scoped route answers a stranger, or if a
