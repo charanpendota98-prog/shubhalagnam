@@ -6891,23 +6891,15 @@ def _clean_str(s: str) -> str:
 
 
 def _has_overlap(candidate_val: str, pref_list: list) -> bool:
-    import re
-    if not pref_list:
-        return True
-    c_clean = _clean_str(candidate_val)
-    if not c_clean:
-        return True
-    for p in pref_list:
-        p_clean = _clean_str(p)
-        if not p_clean or p_clean in ["any", "all", "anni", "castenobar"]:
-            return True
-        if c_clean in p_clean or p_clean in c_clean:
-            return True
-        for sub in re.split(r"[/,|+&()]", str(p)):
-            sub_c = _clean_str(sub)
-            if sub_c and (c_clean in sub_c or sub_c in c_clean):
-                return True
-    return False
+    """Is this listed value one of the values the member chose?
+
+    The rule lives in match_fit.community_overlap so the gate and the why-sheet cannot
+    disagree about it. It used to be a substring test here, which matched "Arya Vysya"
+    to a preference of "Vysya" and the other way round: a narrower community is not a
+    spelling variant of a wider one.
+    """
+    import match_fit as _MF
+    return _MF.community_overlap(candidate_val, pref_list)
 
 
 def _age_on(dob: object, when: Optional[datetime] = None) -> int:
