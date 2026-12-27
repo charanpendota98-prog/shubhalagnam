@@ -1,0 +1,14 @@
+# The exact shape actionlint 1.7.7 flagged on main at ci.yml:239 on 2026-12-26: a pull
+# request branch name interpolated into an inline shell script. A branch name may contain
+# $ ( ) ` " ;, and git allows every one of them in a ref, so the shell parses it as code
+# inside a run that holds a token which can push to main.
+name: fixture-head-ref
+on: pull_request
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for b in one two; do
+            [ "${b}" = "${{ github.head_ref }}" ] && continue
+          done
