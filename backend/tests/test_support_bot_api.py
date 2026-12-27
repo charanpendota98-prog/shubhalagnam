@@ -201,15 +201,36 @@ def test_global_mail_cap_not_bypassed_by_new_sessions(monkeypatch):
     assert len(sent) == STORE.MAIL_PER_HOUR
 
 
-def test_delete_clears_ticket_transcript(monkeypatch):
+def test_delete_clears_the_chat_and_keeps_the_request(monkeypatch):
     on(monkeypatch)
     monkeypatch.setattr(email_channel, "send_email", lambda *a: {"ok": True})
     chat("my payment failed and money was cut")
     tid = _esc(note="please help").json()["ticket_id"]
     assert STORE.get_ticket(tid)["turns"]
-    client.post("/api/support-bot/delete", json={"session_id": SID})
+    d = client.post("/api/support-bot/delete", json={"session_id": SID}).json()
+    assert d["requests_kept"] == 1
     t = STORE.get_ticket(tid)
-    assert t["turns"] == [] and t["note"] == ""
+    assert t["turns"] == [] and t["note"] == "please help"
+
+
+def test_delete_keeps_the_question_a_widget_ticket_was_raised_on(monkeypatch):
+    """The widget sends no note, so the request is the last thing the member asked.
+
+    Deleting the chat used to empty that too, leaving an open ticket with no question in the queue
+    and a member who had silently cancelled her own request.
+    """
+    on(monkeypatch)
+    monkeypatch.setattr(email_channel, "send_email", lambda *a, **k: {"ok": True})
+    chat("my payment failed and money was cut")
+    tid = _esc().json()["ticket_id"]
+    assert STORE.get_ticket(tid)["note"] == ""
+    d = client.post("/api/support-bot/delete", json={"session_id": SID}).json()
+    assert d["requests_kept"] == 1
+    t = STORE.get_ticket(tid)
+    assert t["turns"] == []
+    assert t["note"] == "my payment failed and money was cut"
+    # the row is still a ticket staff can act on, not an empty one
+    assert t["status"] == "open" and t["id"] == tid
 
 
 def test_ticket_cap(monkeypatch):
@@ -359,7 +380,7 @@ def test_delete_of_unknown_session_is_a_cheap_noop(monkeypatch):
         raise AssertionError("no copy on the no-op path")
     monkeypatch.setattr(_copy, "deepcopy", boom)
     monkeypatch.setattr(STORE, "_save", lambda st: (_ for _ in ()).throw(AssertionError("no write on the no-op path")))
-    assert STORE.delete_session("nobody-nobody-nobody-01") == (0, True)
+    assert STORE.delete_session("nobody-nobody-nobody-01") == (0, True, 0)
 
 
 def test_delete_failed_save_restores_scrubbed_ticket(monkeypatch):
@@ -370,7 +391,7 @@ def test_delete_failed_save_restores_scrubbed_ticket(monkeypatch):
     tk = STORE._load()["tickets"][0]
     assert tk["turns"]
     monkeypatch.setattr(STORE, "_save", lambda st: False)
-    assert STORE.delete_session(SID) == (0, False)
+    assert STORE.delete_session(SID) == (0, False, 0)
     assert tk["turns"] and len(STORE.session_turns(SID)) == 1
 
 

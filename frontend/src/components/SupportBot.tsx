@@ -176,7 +176,16 @@ export default function SupportBot() {
     setMsgs([]);
     setTicket("");
     setShowTicket(false);
-    setNote(te ? "ఈ chat డిలీట్ అయింది" : "This chat was deleted");
+    // The chat is what she deleted; a request she raised for a person is a separate act and stays
+    // on the queue. Saying only "chat deleted" let a member cancel her own request without knowing.
+    const kept = Number((r.json as { requests_kept?: number }).requests_kept || 0);
+    setNote(
+      kept > 0
+        ? te
+          ? "ఈ chat డిలీట్ అయింది. మీరు టీమ్‌కి పంపిన రిక్వెస్ట్ ఇంకా ఓపెన్‌గా ఉంది, వాళ్ళు దాన్ని చూడగలరు."
+          : "This chat was deleted. Your request to the team is still open and they can still see it."
+        : te ? "ఈ chat డిలీట్ అయింది" : "This chat was deleted",
+    );
   };
 
   // This slot is the page's last block and it owns the clearance under the footer. It used to

@@ -329,10 +329,13 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
     @router.post("/api/support-bot/delete")
     def api_bot_delete(payload: dict, request: Request = None):
         _need_enabled()
-        removed, saved = STORE.delete_session(_session(payload))
+        removed, saved, kept = STORE.delete_session(_session(payload))
         if not saved:
             raise HTTPException(503, "Could not delete right now, please try again")
-        return {"success": True, "removed": removed}
+        # The widget says so in words: a member who tidies up her chat must not silently cancel a
+        # request she deliberately raised, so the count of requests still on the queue goes back with
+        # the result rather than being left for her to guess.
+        return {"success": True, "removed": removed, "requests_kept": kept}
 
     @router.post("/api/support-bot/escalate")
     def api_bot_escalate(payload: dict, request: Request = None):

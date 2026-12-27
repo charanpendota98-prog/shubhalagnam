@@ -27,6 +27,15 @@ test("delete reports the real result and is blocked while busy", () => {
   assert.match(bot, /onClick=\{\(\) => void forget\(\)\} disabled=\{busy\}/);
 });
 
+test("delete says the request she raised is still open, in both languages", () => {
+  // A member who tidies up her chat must not silently cancel a request she deliberately raised.
+  assert.match(bot, /requests_kept/);
+  assert.match(bot, /Your request to the team is still open and they can still see it/);
+  assert.match(bot, /మీరు టీమ్‌కి పంపిన రిక్వెస్ట్ ఇంకా ఓపెన్‌గా ఉంది/);
+  // and the plain sentence still exists for a member with no request on the queue
+  assert.match(bot, /"This chat was deleted"/);
+});
+
 test("stale cards show the backend stale note", () => {
   assert.match(bot, /stale_note/);
   assert.match(bot, /m\.stale &&/);

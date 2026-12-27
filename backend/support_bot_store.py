@@ -246,7 +246,28 @@ def feedback(session_id: str, message_id: str, value: str, wrong: bool) -> bool:
     return False
 
 
-def delete_session(session_id: str) -> Tuple[int, bool]:
+def request_from_turns(turns: List[Dict[str, Any]]) -> str:
+    """The question the member was asking when she pressed the button to reach a person.
+
+    A ticket raised from the widget carries no note: the request is the last thing she asked. Kept
+    to the same 500-character cap the note has at creation, and the turn is already redacted.
+    """
+    for t in reversed(list(turns or [])):
+        if isinstance(t, dict) and str(t.get("q") or "").strip():
+            return str(t["q"]).strip()[:500]
+    return ""
+
+
+def delete_session(session_id: str) -> Tuple[int, bool, int]:
+    """Forget the chat, keep the request. Returns (chats removed, saved, requests kept).
+
+    `turns` is the chat: what she typed while talking to the bot, which is exactly what "delete my
+    chat" means. `note` is the request: what she left when she deliberately pressed the button to
+    reach a person, and the only thing staff can act on. Clearing both left an open ticket in the
+    queue with an empty question - a row nobody could answer, and a member never told that her
+    request went with the chat. So the transcript goes and the request stays; a ticket with no note
+    has its last question promoted into one first.
+    """
     sid = session_hash(session_id)
     with _LOCK:
         st = _load()
@@ -254,20 +275,25 @@ def delete_session(session_id: str) -> Tuple[int, bool]:
         removed = len(st["chats"]) - len(keep)
         to_scrub = [t for t in st["tickets"] if t.get("sid") == sid and (t.get("turns") or t.get("note"))]
         if not removed and not to_scrub:
-            return 0, True       # nothing to delete: no copy, no write, no long lock hold
+            return 0, True, 0    # nothing to delete: no copy, no write, no long lock hold
         old_chats = st["chats"]                                   # the old list object is not mutated below
         old_tickets = [(t, t.get("turns"), t.get("note")) for t in to_scrub]
         st["chats"] = keep
+        kept = 0
         for t in to_scrub:
-            t["turns"], t["note"] = [], ""
+            if not str(t.get("note") or "").strip():
+                t["note"] = request_from_turns(t.get("turns"))
+            t["turns"] = []
+            if str(t.get("note") or "").strip():
+                kept += 1
         if not _save(st):
             # Same rule as set_killed and create_ticket: a failed save must not leave memory ahead
             # of disk, or a retry would report a false success.
             st["chats"] = old_chats
             for t, turns, note in old_tickets:
                 t["turns"], t["note"] = turns, note
-            return 0, False
-        return removed, True
+            return 0, False, 0
+        return removed, True, kept
 
 
 # ------------------------------------------------------------------ tickets
