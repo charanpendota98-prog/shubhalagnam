@@ -5728,6 +5728,8 @@ async def register(
             raise HTTPException(503 if face_verdict["reason"] == "FACE_CHECK_UNAVAILABLE" else 422, {
                 "reason": face_verdict["reason"], "message_en": face_verdict["en"],
                 "message_telugu": face_verdict["te"], "en": face_verdict["en"], "te": face_verdict["te"],
+                # Operator-facing: which path refused. Never rendered to the member.
+                **({"code": face_verdict["code"]} if face_verdict.get("code") else {}),
             })
         photo_verdict["checks"].update(face_verdict["checks"])
         await _photo_quality_gate(photo_data, photo_verdict["checks"], _staff_hints)
@@ -10764,7 +10766,8 @@ async def _photo_quality_gate(data: bytes, checks: dict, staff_hints: Optional[d
     if not _qv["ok"]:
         raise HTTPException(503 if _qv["reason"] == "FACE_CHECK_UNAVAILABLE" else 422, {
             "reason": _qv["reason"], "message_en": _qv["en"], "message_telugu": _qv["te"],
-            "en": _qv["en"], "te": _qv["te"]})
+            "en": _qv["en"], "te": _qv["te"],
+            **({"code": _qv["code"]} if _qv.get("code") else {})})
     checks.update(_qv["checks"])
 
 
@@ -12356,6 +12359,7 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
             raise HTTPException(503 if face_verdict["reason"] == "FACE_CHECK_UNAVAILABLE" else 422, {
                 "reason": face_verdict["reason"], "en": face_verdict["en"], "te": face_verdict["te"],
                 "message_en": face_verdict["en"], "message_telugu": face_verdict["te"],
+                **({"code": face_verdict["code"]} if face_verdict.get("code") else {}),
             })
         verdict["checks"].update(face_verdict["checks"])
         await _photo_quality_gate(data, verdict["checks"], _staff_hints)
