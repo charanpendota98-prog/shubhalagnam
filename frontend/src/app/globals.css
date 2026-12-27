@@ -5113,3 +5113,18 @@ html[data-lang="en"] .brand-name-telugu {
 #community-directory-search::placeholder {
   text-overflow: ellipsis;
 }
+
+/*
+ * The two search fields whose placeholder ran past the field's own content box.
+ *
+ * Same mechanism as the community directory search (#919): the string is shortened so it fits,
+ * and the field carries text-overflow: ellipsis so the NEXT long placeholder degrades visibly
+ * instead of vanishing mid-word. Scoped to these two ids, not applied to every input: an
+ * instruction is never ellipsised, and a rule that covers every field would ellipsis one.
+ */
+#vendors-search,
+#vendors-search::placeholder,
+#muhurtham-search,
+#muhurtham-search::placeholder {
+  text-overflow: ellipsis;
+}

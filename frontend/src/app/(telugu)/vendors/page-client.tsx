@@ -149,8 +149,8 @@ export default function VendorsPage({ initial }: { initial?: InitialDirectory })
             <input value={district} onChange={(e) => setDistrict(e.target.value)}
               placeholder={te ? "జిల్లా లేదా నగరం వెతకండి" : "Search by district or city"}
               className="input-mobile" aria-label={te ? "జిల్లా లేదా నగరం" : "District or city"} />
-            <input value={q} onChange={(e) => setQ(e.target.value)}
-              placeholder={te ? "వెతకండి (వ్యాపారం పేరు, సేవ, కీవర్డ్స్)" : "Search (business name, service, keywords)"}
+            <input id="vendors-search" value={q} onChange={(e) => setQ(e.target.value)}
+              placeholder={te ? "వెతకండి (వ్యాపారం పేరు, సేవ, కీవర్డ్స్)" : "Search vendors"}
               className="input-mobile" aria-label="Search vendors" />
           </div>
           {districts.length > 0 && (
