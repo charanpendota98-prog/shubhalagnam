@@ -84,7 +84,7 @@ from channels_config import (
     build_hashtags, live_channels, pending_channels, all_channels, resolve_caste_key,
     setup_plan as channels_config_setup_plan, caste_split_report, channel_health_report,
     channel_links, BOT_USERNAME, _routing_is_explicit, is_public_channel,
-    public_channels, public_channel_stats, caste_matches,
+    public_channels, public_channel_stats, caste_matches, community_channel_opted_in,
 )
 try:
     from card_pro import create_pro_card, has_telugu_font  # full-detail neat card
@@ -14162,6 +14162,79 @@ def set_notification_prefs(tsap_id: str, payload: dict = Body(default={}), reque
     except Exception as exc:
         _record_consent_reconciliation(actor, action, exc)
     return _notification_state(user)
+
+
+def _community_channel_state(user: Dict[str, Any]) -> Dict[str, Any]:
+    """The member's own answer to "may this profile be listed in a community channel".
+
+    community_channel_opted_in is the single reader: route_profile refuses the
+    caste-specific community destination unless it returns True. This route writes
+    that flag and reports what the router would read right now, so the switch on the
+    account page cannot hold a second opinion about whether the profile may be posted.
+    """
+    opted_in = bool(community_channel_opted_in(user))
+    return {
+        "success": True,
+        "opt_in": opted_in,
+        "note": ("On: the router may select the community channel for the member's caste. "
+                 "Off: it refuses that destination and the profile is not posted there."),
+    }
+
+
+@app.get("/api/me/{tsap_id}/community-channel-opt-in")
+def get_community_channel_opt_in(tsap_id: str, request: Request = None):
+    """The owner's current choice for a caste/community channel listing."""
+    require_owner(request, tsap_id)
+    return _community_channel_state(_user_or_404(tsap_id))
+
+
+@app.post("/api/me/{tsap_id}/community-channel-opt-in")
+def set_community_channel_opt_in(tsap_id: str, payload: dict = Body(default={}), request: Request = None):
+    """Member-facing switch for the flag the channel router already reads.
+
+    The two directions do not carry the same harm, so they are not symmetric, for the
+    same reason as public preview consent. ON is an act of exposure: the consent ledger
+    is written first, and a choice that cannot be recorded is never stored. OFF is a
+    request to stop being shared: the flag is stored first, so the router stops
+    selecting the destination on the next request whatever the ledger does, and a
+    ledger failure becomes a reconciliation line instead of an error shown to the
+    member. Keeping someone in a listing because an audit write failed is the one
+    outcome a privacy control must never produce.
+    """
+    require_owner(request, tsap_id)
+    user = _user_or_404(tsap_id)
+    opt_in = req_bool_strict((payload or {}).get("opt_in"), "opt_in")
+    had_key = "community_channel_opt_in" in user
+    before = user.get("community_channel_opt_in")
+    action = "community_channel_opt_in" if opt_in else "community_channel_opt_out"
+    actor = str(user.get("tsap_id") or tsap_id)
+
+    def _restore_previous_choice() -> None:
+        if had_key:
+            user["community_channel_opt_in"] = before
+        else:
+            user.pop("community_channel_opt_in", None)
+
+    if opt_in:
+        try:
+            log_consent(action, actor, "", note="member allowed a community channel listing")
+        except Exception:
+            raise HTTPException(503, "Your choice was not saved, because it could not be recorded. Please try again.")
+        user["community_channel_opt_in"] = True
+        if not _persist_core_state():
+            _restore_previous_choice()
+            raise HTTPException(503, "Your choice could not be saved safely. Please try again.")
+        return _community_channel_state(user)
+
+    user["community_channel_opt_in"] = False
+    if not _persist_core_state():
+        _restore_previous_choice()
+        raise HTTPException(503, "Your choice could not be saved safely. Please try again.")
+    try:
+        log_consent(action, actor, "", note="member stopped a community channel listing")
+    except Exception as exc:
+        _record_consent_reconciliation(actor, action, exc)
+    return _community_channel_state(user)
 
 
 def _public_member_counts_allowed() -> bool:
