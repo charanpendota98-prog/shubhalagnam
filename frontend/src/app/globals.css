@@ -4923,10 +4923,18 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
      paint - which is what moved the intro by the band's height on every load. The band
      keeps its 16px breathing room below the screen by moving that margin onto the box. */
   .home-page .wedding-first-screen {
-    height: calc(100svh - var(--header-h, 65px) - var(--bottom-nav-h, calc(65px + env(safe-area-inset-bottom))));
+    /* min-height, not height: the box is the viewport minus the two chrome heights,
+       and the intro takes the free row while the faith band keeps its own. With a
+       fixed height, a band taller than the box takes the free row to zero and the
+       intro - a centred flex column - overflows both ways, which put the h1 at
+       -8.4px behind the header at 320 with 200% text once the band went to one 256px
+       column (band 1179.8 tall against a 584px box). As a minimum the box keeps the
+       first screen exactly as it was when the band fits (measured 584 at default text
+       in both locales) and grows when the band does not (measured 1422.8 at 320 with
+       200% text, with the next section below the band instead of under it). */
+    min-height: calc(100svh - var(--header-h, 65px) - var(--bottom-nav-h, calc(65px + env(safe-area-inset-bottom))));
     display: grid;
     grid-template-rows: 1fr auto;
-    min-height: 0;
     margin-bottom: 16px;
   }
   .home-page .wedding-first-screen > .wedding-editorial__intro { min-height: 0; }
