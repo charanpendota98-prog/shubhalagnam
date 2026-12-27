@@ -51,6 +51,7 @@ def member(tsap_id, gender, **extra):
         "full_name": "Synthetic " + tsap_id,
         "gender": gender,
         "status": "approved",
+        "public_preview_consent": True,
         "is_approved": True,
         "is_active": True,
         "religion": "Hindu",
