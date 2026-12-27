@@ -15,6 +15,7 @@ with an object carrying detail_en, detail_te and en.
 Red, on f1a84cf7 (tree 99cc4217), before the branch: all four bodies are a bare string under
 detail, so every case here fails. The failure is the reason the change exists.
 """
+import os
 import sys
 from pathlib import Path
 
@@ -87,3 +88,35 @@ def test_otp_send_when_phone_delivery_is_unavailable(client, monkeypatch):
     response = client.post("/api/otp/send", json={"phone": "9999999999"})
     assert response.status_code == 503
     _assert_bilingual(response.json(), "POST /api/otp/send")
+
+
+def test_the_unavailable_copy_follows_the_policy_constant(client, monkeypatch):
+    """The 503 is a claim about the system's state, so it has to follow the constant.
+
+    The test above pins the shape and the languages; it would pass just as happily if
+    auth_policy flipped phone_otp to on, because a sentence saying "unavailable" is
+    still bilingual. That is how this door came to be English-only in the first place:
+    a claim that was true when it was written and nobody re-checked. So this pins the
+    fact in both directions - while the constant is off the copy says unavailable, and
+    the moment the constant is on the same route must stop serving that sentence.
+    """
+    monkeypatch.setattr(M, "_is_production_environment", lambda: True)
+    policy = M.AUTH_POLICY.capabilities(os.environ)
+    assert policy["phone_otp"] is False, (
+        "auth_policy now says phone OTP is available. The 503 copy says it is unavailable, "
+        "so one of the two is wrong: fix the sentence before this flag reaches production.")
+
+    refusal = client.post("/api/otp/send", json={"phone": "9999999998"})
+    assert refusal.status_code == 503
+    body = refusal.json()
+    detail = body.get("detail") if isinstance(body.get("detail"), dict) else body
+    assert "unavailable" in str(detail.get("detail_en", "")).lower(), (
+        "the policy says phone OTP is off and the refusal does not say it is unavailable: " + str(detail))
+
+    monkeypatch.setattr(M.AUTH_POLICY, "capabilities", lambda env: {**policy, "phone_otp": True})
+    served = client.post("/api/otp/send", json={"phone": "9999999997"})
+    body2 = served.json()
+    detail2 = body2.get("detail") if isinstance(body2.get("detail"), dict) else body2
+    assert "unavailable" not in str(detail2.get("detail_en", "")).lower(), (
+        "auth_policy says phone OTP is available and the route still refuses with the "
+        "unavailable copy: " + str(detail2))
