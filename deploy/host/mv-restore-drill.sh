@@ -6,6 +6,12 @@
 # and on failure, so no plaintext member data is left on disk. Logs and JSON reports
 # are copied to /home/ubuntu/restore-drill-logs/<UTC stamp>/ first.
 #
+# RUN AS ROOT (or with sudo -E). The backup key is installed root:root 0400 at
+# /etc/manavivaha/backup-enc.key, so a drill run as ubuntu fails at the key with a permission
+# error - which reads like a restore failure and is not one. If ENC_KEY_FILE cannot be read,
+# the drill says so before it extracts anything; treat that message as an access problem, not
+# as a damaged archive.
+#
 # usage: mv-restore-drill.sh <archive.tar.gz|archive.tar.gz.enc> [--serve]
 # env:   LIVE=/home/ubuntu/manavivaha-data  ROOT=/srv/drills  PORT=8099
 #        RELEASE=/home/ubuntu/releases/manavivaha-back-<sha8>   (needed with --serve)
@@ -52,7 +58,9 @@ log "live (read-only): $LIVE"
 
 T=$(date +%s)
 if [[ "$ARCHIVE" == *.enc ]]; then
-  [[ -n "$ENC_KEY_FILE" && -f "$ENC_KEY_FILE" ]] || { log "FAIL: ENC_KEY_FILE required for an encrypted archive"; exit 1; }
+  [[ -n "$ENC_KEY_FILE" ]] || { log "FAIL: ENC_KEY_FILE required for an encrypted archive"; exit 1; }
+  [[ -f "$ENC_KEY_FILE" ]] || { log "FAIL: ENC_KEY_FILE=$ENC_KEY_FILE does not exist"; exit 1; }
+  [[ -r "$ENC_KEY_FILE" ]] || { log "FAIL(access, not a damaged archive): ENC_KEY_FILE=$ENC_KEY_FILE exists but is not readable by $(id -un). The key is installed root:root 0400, so run this drill as root (or with sudo -E)."; exit 1; }
   openssl enc -d -aes-256-cbc -pbkdf2 -in "$ARCHIVE" -out "$DRILL/restore.tar.gz" -pass "file:$ENC_KEY_FILE"
   ARCHIVE="$DRILL/restore.tar.gz"
 fi
