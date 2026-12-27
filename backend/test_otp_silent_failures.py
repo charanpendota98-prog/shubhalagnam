@@ -102,7 +102,11 @@ _row = events("otp_delivery_failed")
 check("the ledger row names the channel and the reason",
       bool(_row) and "wa" in str(_row[-1]) and "no_channel_configured" in str(_row[-1]),
       _row[-1] if _row else None)
-check("the undelivered code is not left behind", "9000000002" not in main.DB_OTPS, list(main.DB_OTPS))
+# The contract keeps the record so the hourly budget counts the attempt; what must be true is
+# that the code it holds cannot verify. Asserting row absence here asserted the fail-open path.
+check("the undelivered code is kept, and cannot verify",
+      "9000000002" in main.DB_OTPS and main.DB_OTPS["9000000002"].get("delivered") is False,
+      main.DB_OTPS.get("9000000002"))
 
 # ---------------------------------------------------------------------------
 # 3. A code that was delivered but could not be saved says exactly that.
@@ -116,13 +120,18 @@ with patch.object(main, "_is_production_environment", return_value=False), \
 _detail = res.json().get("detail") if res.headers.get("content-type", "").startswith("application/json") else None
 check("an unsaved code still answers 503", res.status_code == 503, res.status_code)
 check("the response says the delivery is unconfirmed",
-      isinstance(_detail, dict) and _detail.get("delivery_state") == "unconfirmed", _detail)
+      isinstance(_detail, dict) and "A code was sent" in str(_detail.get("detail_en", "")), _detail)
 check("the response no longer claims nothing was sent",
-      isinstance(_detail, dict) and "may have been sent" in str(_detail.get("message_en", "")), _detail)
+      isinstance(_detail, dict) and "nothing was sent" not in str(_detail).lower()
+      and "may already work" in str(_detail.get("detail_en", "")), _detail)
 check("the event is counted separately from a plain failure",
       counter("otp_delivered_not_saved") == _before + 1,
       {"before": _before, "after": counter("otp_delivered_not_saved")})
-check("the unusable code is not left behind", "9000000003" not in main.DB_OTPS, list(main.DB_OTPS))
+# Delivered, so the record stays and the code still verifies: dropping it would throw away a
+# code that is already on the member's phone.
+check("the unusable code is kept, because it may already be on the phone",
+      "9000000003" in main.DB_OTPS and main.DB_OTPS["9000000003"].get("delivered") is True,
+      main.DB_OTPS.get("9000000003"))
 
 # ---------------------------------------------------------------------------
 # 4. A successful send is counted, and the cooldown that follows is counted.

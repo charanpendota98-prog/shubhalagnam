@@ -13945,13 +13945,14 @@ def otp_send(payload: dict, request: Request = None):
         # A refusal that writes nothing down is indistinguishable from nobody trying, so the
         # gate names the client and the purpose before it answers. The condition itself is not
         # touched: this only records that it fired.
+        # A refusal that writes nothing down is indistinguishable from nobody trying, so the
+        # gate names the client and the purpose before it answers. One write through the shared
+        # helper: the ledger row, the dashboard counter and the process line cannot disagree,
+        # and the counter cannot be incremented twice for one refusal.
         _otp_trace("otp_gate_off", str((payload or {}).get("phone", "")),
+                   client=_otp_client_key(request),
+                   purpose=str((payload or {}).get("purpose", "login")),
                    reason="phone_otp_capability_off", production=True)
-        abuse_log("otp_gate_off", "otp_send", {
-            "client": _otp_client_key(request),
-            "purpose": str((payload or {}).get("purpose", "login")),
-        })
-        abuse_count("otp_gate_off")
         raise HTTPException(503, {
             "detail_en": "Phone OTP is unavailable. Use your phone number and password, or recover with a previously verified email.",
             # Reused from the /login lead (frontend RouteFrame.tsx leadTe), second clause only: the
@@ -14048,12 +14049,11 @@ def _otp_send_locked(payload: dict, request=None):
         # disagreeing with the member.
         failed = delivery if isinstance(delivery, dict) else {}
         _otp_trace("otp_delivery_unconfirmed" if failed.get("unconfirmed") else "otp_delivery_failed",
-                   phone, purpose=purpose,
+                   phone, purpose=purpose, client=client,
                    channel=str(failed.get("channel") or "none")[:40],
                    reason=str(failed.get("detail") or "no_delivery_result")[:80])
         DB_OTPS[phone]["delivery_failed_at"] = sent_at
         _persist_core_state()
-        abuse_log("otp_delivery_failed", phone[-4:], {"client": client, "purpose": purpose})
         raise HTTPException(503, {
             "detail_en": "The code could not be delivered. Nothing was sent; try again shortly.",
             "detail_te": "OTP పంపలేకపోయాం. ఏమీ పంపలేదు; కొంచెం సేపటి తర్వాత ప్రయత్నించండి.",
@@ -14071,6 +14071,7 @@ def _otp_send_locked(payload: dict, request=None):
         # nothing was sent - and keep the record so the delivered code still verifies.
         DB_OTPS[phone]["persist_failed_at"] = sent_at
         abuse_log("otp_delivered_not_saved", phone[-4:], {"client": client, "purpose": purpose})
+        abuse_count("otp_delivered_not_saved")
         raise HTTPException(503, {
             "detail_en": ("A code was sent, but it could not be saved safely. If it arrives it may "
                           "already work; otherwise request another shortly."),
