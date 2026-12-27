@@ -500,7 +500,9 @@ def main(argv):
                 pass
     if as_json:
         print(json.dumps(dict(roots=roots, exclude=exclude, scanned=scanned, seconds=round(time.time() - started, 2),
-                              hits=hits, real_hits=len(real)), indent=1))
+                              hits=hits, real_hits=len(real),
+                              excluded_trees=excluded_trees, excluded_files=excluded_files,
+                              excluded_bytes=excluded_bytes), indent=1))
     else:
         print('roots: %s' % ' '.join(roots))
         print('excluded: %s' % ' '.join(exclude))
