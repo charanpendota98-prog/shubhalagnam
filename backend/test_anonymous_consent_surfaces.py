@@ -16,6 +16,7 @@ from __future__ import annotations
 import os
 import sys
 import unittest
+from datetime import timezone
 
 os.environ.setdefault("APP_ENV", "test")
 os.environ.setdefault("ENV", "test")
@@ -93,7 +94,7 @@ class EverySignedOutSurfaceHonoursConsent(unittest.TestCase):
 
     def test_daily_matches(self):
         ids = seed(ALL_THREE)
-        today = main.datetime.utcnow().strftime("%Y-%m-%d")
+        today = main.datetime.now(timezone.utc).strftime("%Y-%m-%d")
         original = main._load_daily
         main._load_daily = lambda: {today: list(ids)}
         try:
