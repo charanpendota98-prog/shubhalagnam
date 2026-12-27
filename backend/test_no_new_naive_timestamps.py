@@ -24,9 +24,11 @@ BASELINE = HERE / "timestamp_naive_baseline.txt"
 
 # A naive UTC/local serialisation: no tz argument, no zone appended.
 NAIVE_PATTERNS = (
-    re.compile(r"utcnow\(\)\s*\.\s*isoformat\(\)"),
+    # \b so a helper whose NAME ends in utcnow is not mistaken for the clock call:
+    # `_utcnow().isoformat()` is a zoned helper and must not be flagged.
+    re.compile(r"\butcnow\(\)\s*\.\s*isoformat\(\)"),
     re.compile(r"datetime\.now\(\)\s*\.\s*isoformat\(\)"),
-    re.compile(r"utcnow\(\)\s*\.\s*strftime\("),
+    re.compile(r"\butcnow\(\)\s*\.\s*strftime\("),
 )
 # Correct forms: must never match the patterns above.
 SAFE_SAMPLES = (
@@ -77,6 +79,22 @@ def test_no_new_naive_timestamp_serialisation():
 def test_the_guard_does_not_fire_on_a_zoned_serialisation():
     for sample in SAFE_SAMPLES:
         assert not _is_naive(sample), "guard would fail on correct code: %s" % sample
+
+
+def test_a_helper_whose_name_ends_in_utcnow_is_not_a_naive_serialisation():
+    """The pattern matched a NAME, not a call, until it got a word boundary.
+
+    `utcnow\(\)` with no `\b` in front matches inside `_utcnow()`, so a helper that
+    returns a zoned value - correct code - was reported as a naive serialisation.
+    That happened for real: a fix in vendors.py introduced `_utcnow().isoformat()`
+    and the guard called it naive. A guard that fails on correct code gets switched
+    off, so the boundary is pinned here in both directions: the helper is not
+    flagged, and the clock call it is named after still is.
+    """
+    assert not _is_naive("return _utcnow().isoformat()")
+    assert not _is_naive('return my_utcnow().strftime("%Y-%m-%d")')
+    assert _is_naive('"at": datetime.utcnow().isoformat(),')
+    assert _is_naive('today = datetime.utcnow().strftime("%Y-%m-%d")')
 
 
 def test_the_guard_can_fail():
