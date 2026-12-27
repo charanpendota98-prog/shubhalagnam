@@ -44,6 +44,7 @@ const createEmptyBiodata = () => ({
   gender: "Bride",
   maritalStatus: "",
   isSecondMarriage: false,
+  age: "",
   dob: "",
   tob: "",
   height: "",
@@ -460,7 +461,8 @@ export default function BiodataPage() {
    * no form submit to run it, and a client can bypass anything. This is the guard.
    */
   const requireName = () => {
-    if (data.fullName.trim()) return true;
+    const name = data.fullName.trim();
+    if (name && name !== EMPTY_FIELD && name !== "-") return true;
     setNameError(te
       ? "JPG డౌన్‌లోడ్ లేదా WhatsApp షేర్ చేయడానికి పూర్తి పేరు ఇవ్వండి."
       : "Add the full name to download the JPG or share it on WhatsApp.");
@@ -786,7 +788,7 @@ export default function BiodataPage() {
                 <input aria-label={te ? "పుట్టిన తేదీ" : "Date of birth"}
                   type="text"
                   value={data.dob}
-                  onChange={(e) => setData({ ...data, dob: e.target.value })}
+                  onChange={(e) => setData({ ...data, dob: e.target.value, age: "" })}
                   className="w-full p-2 border rounded-xl"
                 />
               </div>
@@ -1068,8 +1070,8 @@ export default function BiodataPage() {
                   {(religion === "Muslim" || religion === "Christian" || displayBiodataField(data.caste) || displayBiodataField(data.subCaste)) && <span className={`px-3 py-1 rounded-full text-xs font-bold ${selectedTheme.pill}`}>
                     {religion === "Muslim" ? "Muslim" : religion === "Christian" ? "Christian" : `${pairText(displayBiodataField(data.caste), displayBiodataField(data.subCaste))}`}
                   </span>}
-                  {(data.dob || displayBiodataField(data.height)) && <span className={`px-3 py-1 rounded-full text-xs font-bold ${selectedTheme.pill}`}>
-                    <CalendarDays aria-hidden="true" className="mr-1 inline-block h-3 w-3" /> {joinedBiodataFields(data.dob, displayBiodataField(data.height))}
+                  {(data.age || data.dob || displayBiodataField(data.height)) && <span className={`px-3 py-1 rounded-full text-xs font-bold ${selectedTheme.pill}`}>
+                    <CalendarDays aria-hidden="true" className="mr-1 inline-block h-3 w-3" /> {joinedBiodataFields(data.age ? `${te ? "వయస్సు" : "Age"}: ${data.age}` : data.dob, displayBiodataField(data.height))}
                   </span>}
                   {biodataMaritalStatus && <span className={`px-3 py-1 rounded-full text-xs font-bold ${selectedTheme.pill}`}>
                     {te ? "వైవాహిక స్థితి" : "Marital status"}: {biodataMaritalStatus}
