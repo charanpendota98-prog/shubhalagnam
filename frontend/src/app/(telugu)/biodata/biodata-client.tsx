@@ -665,7 +665,6 @@ export default function BiodataPage() {
                 <input
                   id="biodata-profile-id"
                   type="text"
-                  placeholder={te ? "ప్రొఫైల్ ID" : "Profile ID"}
                   value={profileId}
                   onChange={(e) => { lookupVersion.current++; setLoading(false); setProfileId(e.target.value.toUpperCase()); setLookupMessage(null); }}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono font-bold focus:border-maroon outline-none uppercase"

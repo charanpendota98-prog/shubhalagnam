@@ -262,7 +262,6 @@ export default function SpotlightPromotionPage() {
                     3. {te ? "హెడ్‌లైన్ (మాక్స్ 140 అక్షరాలు)" : "Headline (maximum 140 characters)"} <span className="text-red-600">*</span>
                   </label>
                   <input id="spotlight-headline" type="text" required maxLength={140}
-                    placeholder={te ? "మీరు పంచుకోవాలనుకునే చిన్న పరిచయం" : "A short headline in your own words"}
                     value={headline} onChange={(e) => setHeadline(e.target.value)}
                     className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm outline-none focus:border-maroon focus:ring-1 focus:ring-maroon" />
                   <p className="text-right text-[10px] text-slate-500">{headline.length}/140</p>
