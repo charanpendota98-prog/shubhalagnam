@@ -101,3 +101,74 @@ for(const lang of ['en','te']){
     await expect(page.locator('#biodata-religion')).toHaveValue('Muslim');await expect(load).toBeEnabled();
   });
 }
+
+for (const lang of ["en", "te"] as const) {
+  test(`anonymous biodata teaser uses server sign-in copy and keeps missing IDs distinct (${lang})`, async ({ page }) => {
+    const te = lang === "te";
+    const signInCopy = te ? "Fixture sign-in message." : "Fixture requires sign-in.";
+    const missingCopy = te ? "పరీక్ష: ప్రొఫైల్ లేదు." : "Fixture: profile not found.";
+    await page.addInitScript((value) => localStorage.setItem("tsap_lang", value), lang);
+    await page.route("**/api/search/**", (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === "/api/search/MV1020") {
+        return route.fulfill({
+          json: {
+            profile: { profile_for: "Bride", gender: "Bride", age: 29, teaser: true },
+            teaser: true,
+            can_view_profile: false,
+            can_view_number: false,
+            signin_required: true,
+            signin_cta: "Fixture requires sign-in.",
+            signin_cta_telugu: "Fixture sign-in message.",
+          },
+        });
+      }
+      if (path === "/api/search/MISSING-TEST") {
+        return route.fulfill({
+          status: 404,
+          json: { message_en: "Fixture: profile not found.", message_te: "పరీక్ష: ప్రొఫైల్ లేదు." },
+        });
+      }
+      return route.continue();
+    });
+
+    await page.goto(localeHref("/biodata", lang));
+    const profileId = page.locator("#biodata-profile-id");
+    const load = page.getByRole("button", { name: te ? "వివరాలు నింపండి" : "Load details", exact: true });
+    const lookupStatus = page.getByRole("status", {
+      name: te ? "ప్రొఫైల్ వెతుకుడు స్టేటస్" : "Profile lookup status",
+      exact: true,
+    });
+
+    await profileId.fill("MV1020");
+    await load.click();
+    await expect(lookupStatus).toContainText(signInCopy);
+    await expect(lookupStatus).not.toContainText(missingCopy);
+
+    await profileId.fill("MISSING-TEST");
+    await load.click();
+    await expect(lookupStatus).toContainText(missingCopy);
+    await expect(lookupStatus).not.toContainText(signInCopy);
+  });
+
+  test(`biodata ID query is noindex in the original server HTML (${lang})`, async ({ page }) => {
+    await page.addInitScript((value) => localStorage.setItem("tsap_lang", value), lang);
+    await page.route("**/api/search/MV1020", (route) => route.fulfill({
+      json: {
+        profile: { profile_for: "Bride", gender: "Bride", age: 29, teaser: true },
+        teaser: true,
+        can_view_profile: false,
+        can_view_number: false,
+        signin_required: true,
+        signin_cta: "Fixture requires sign-in.",
+        signin_cta_telugu: "Fixture sign-in message.",
+      },
+    }));
+    const response = await page.goto(localeHref("/biodata?id=MV1020", lang));
+    expect(response).not.toBeNull();
+    expect(response!.status()).toBe(200);
+    const html = await response!.text();
+    const robotsTag = html.match(/<meta\b(?=[^>]*\bname=["']robots["'])[^>]*>/i)?.[0] || "";
+    expect(robotsTag).toMatch(/\bcontent=["']noindex,\s*follow["']/i);
+  });
+}

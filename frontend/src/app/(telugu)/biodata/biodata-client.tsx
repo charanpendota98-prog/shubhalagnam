@@ -385,6 +385,11 @@ export default function BiodataPage() {
         return;
       }
       const p = json.profile || json;
+      if (json?.signin_required === true && json?.can_view_profile === false) {
+        const signInMessage = te ? json.signin_cta_telugu : json.signin_cta;
+        setLookupMessage({ ok: false, text: signInMessage });
+        return;
+      }
       if (!p?.full_name) {
         setLookupMessage({ ok: false, text: te ? "ఈ IDతో ప్రొఫైల్ దొరకలేదు." : "No profile was found for this ID." });
         return;
