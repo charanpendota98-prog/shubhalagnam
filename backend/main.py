@@ -8848,7 +8848,13 @@ def get_matches(tsap_id: str, min_score: int = 70, limit: int = 20, caste_filter
             "photo_url": public_photo_values[0] if public_photo_values else "",
             "is_verified": safety.has_verification_evidence(profile),
             "verification": safety.verification_badge(profile)["level"],
-            "quality_percent": profile_completeness(profile).get("percent", 0),
+            # The percent travels on a row about ANOTHER member, so it is computed for
+            # this viewer. A field the viewer may not see counts as not filled, the same
+            # rule GET /api/search/{tsap_id} follows; scoring the raw record here made a
+            # restricted member's percent sit above a blank member's, i.e. it reported
+            # that she HAS a star the payload refuses to show. Presence is the secret,
+            # not only the value.
+            "quality_percent": profile_completeness(profile, clean_id).get("percent", 0),
             "is_photo_blur": private_photo,
         })
         # Why this profile sits where it sits: the score's parts, with the facts
