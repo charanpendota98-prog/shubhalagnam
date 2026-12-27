@@ -75,6 +75,8 @@ jobs:
         run: bash deploy/build/test-launcher-env-guard.sh
       - name: The backend port is carried forward, never defaulted
         run: bash deploy/build/test-release-port-guard.sh
+      - name: The build names the release that is running, or refuses
+        run: bash deploy/build/test-build-release-prev.sh
       - name: The app pm2 starts is the app the release wrote
         run: bash deploy/build/test-release-identity-guard.sh
       - name: The front tree's runtime directories are writable by the app user
