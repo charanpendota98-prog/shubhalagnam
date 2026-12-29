@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import Dashboard from "@/components/control/Dashboard";
-import { hasControlSession } from "@/lib/control-page";
+import { controlVerdict } from "@/lib/control-page";
+import SessionUnchecked from "@/components/SessionUnchecked";
 import { translateMetadata } from "@/lib/locale-metadata";
 
 /**
@@ -14,6 +15,10 @@ import { translateMetadata } from "@/lib/locale-metadata";
 export const metadata = translateMetadata({ robots: { index: false, follow: false } }, "/control", "en");
 
 export default async function EnControlHome() {
-  if (!(await hasControlSession())) redirect("/en/control/login");
+  const verdict = await controlVerdict();
+  /* A backend that could not answer must not send a signed-in owner to the login form: that is
+     the same false sentence in a different shape. */
+  if (verdict === "unknown") return <SessionUnchecked lang="en" />;
+  if (verdict !== "verified") redirect("/en/control/login");
   return <Dashboard />;
 }

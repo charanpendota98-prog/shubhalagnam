@@ -1,5 +1,6 @@
 import {NextResponse,type NextRequest} from "next/server";
-import {controlCookieName,verifyControlCookie} from "@/lib/control-session";
+import {controlCookieName,readControlSession} from "@/lib/control-session.mjs";
+import {controlGateDecision,controlGateStatus,GATE_REDIRECT,GATE_UNAVAILABLE} from "@/lib/control-gate.mjs";
 import {isServiceResourcePath} from "@/lib/reserved-resources.mjs";
 import {hasEnglishRoute,localeHref} from "@/lib/locale-path";
 import {restrictedRoutePolicy,restrictedRouteLoginPath} from "@/lib/restricted-routes";
@@ -46,10 +47,23 @@ export async function proxy(request:NextRequest){
   const login=new URL(restrictedRouteLoginPath(p),request.url);
   if(policy==="retired")return NextResponse.redirect(login);
   const session=request.cookies.get(controlCookieName())?.value;
-  const verified=await verifyControlCookie(session);
-  if(policy==="portal")return verified?NextResponse.next():NextResponse.redirect(login);
-  if(!session)return NextResponse.redirect(login);
-  if(!verified)return NextResponse.next({status:404});
+  /* ONE verification per request, and the answer is forwarded to the page. The page used to ask
+     the backend again (requireControlPage), so a failed read cost two calls of up to 3s each
+     before the visitor was told their own dashboard did not exist. The header is set here on
+     every restricted path, so a client cannot present its own verdict. */
+  const verdict=(await readControlSession(session)).state;
+  const decision=controlGateDecision(policy,{sessionPresent:Boolean(session),verdict});
+  if(decision===GATE_REDIRECT)return NextResponse.redirect(login);
+  const forwarded=new Headers(request.headers);
+  forwarded.set("x-control-verdict",verdict);
+  /* The could-not-check page is the same component for both locales, and the Telugu page is what
+     the English dashboards re-export, so the component cannot tell which language it is in from
+     its props. The proxy knows the address; it says so. */
+  forwarded.set("x-pathname",p);
+  const status=controlGateStatus(decision);
+  if(status===503)return NextResponse.next({request:{headers:forwarded},status,headers:{"cache-control":"no-store"}});
+  if(status)return NextResponse.next({request:{headers:forwarded},status});
+  return NextResponse.next({request:{headers:forwarded}});
  }
  /* THE LANGUAGE PREFERENCE MOVES THE ADDRESS OR IT DOES NOTHING.
   *

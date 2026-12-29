@@ -1,5 +1,5 @@
-import { cookies } from "next/headers";
-import { controlCookieName, verifyControlCookie } from "./control-session";
+import { cookies, headers } from "next/headers";
+import { controlCookieName, readControlSession } from "./control-session.mjs";
 
 /**
  * Server-side gate for the internal dashboards (/growth, /admin, /owner).
@@ -14,9 +14,28 @@ import { controlCookieName, verifyControlCookie } from "./control-session";
  * The session cookie is HttpOnly and is verified against the control portal, not
  * merely read: a forged cookie value must not buy the chrome either.
  */
-export async function hasControlSession(): Promise<boolean> {
+/** The header src/proxy.ts uses to hand its verdict to the page. */
+const FORWARDED_VERDICT = "x-control-verdict";
+const VERDICTS = new Set(["verified", "rejected", "unknown"] as const);
+export type ControlVerdict = "verified" | "rejected" | "unknown";
+
+/**
+ * The three-state answer, from the gate when it already asked.
+ *
+ * The proxy verifies on every restricted path (matcher "/((?!_next).*)") and forwards the verdict
+ * in a request header it sets itself, so the page does not ask the backend a second time for an
+ * answer the same request already has. The fallback matters: if the header is absent the page
+ * verifies for itself, which is what happens if this ever renders outside the proxy.
+ */
+export async function controlVerdict(): Promise<ControlVerdict> {
+  const forwarded = (await headers()).get(FORWARDED_VERDICT);
+  if (forwarded && (VERDICTS as Set<string>).has(forwarded)) return forwarded as ControlVerdict;
   const session = (await cookies()).get(controlCookieName())?.value;
-  return verifyControlCookie(session);
+  return (await readControlSession(session)).state;
+}
+
+export async function hasControlSession(): Promise<boolean> {
+  return (await controlVerdict()) === "verified";
 }
 
 /**
