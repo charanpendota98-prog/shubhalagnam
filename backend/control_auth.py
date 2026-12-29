@@ -23,7 +23,31 @@ from atomic_store import atomic_append_line
 
 _LOCK = threading.RLock()
 _SESSIONS: Dict[str, Dict[str, Any]] = {}
-_LOGIN_ATTEMPTS: Dict[str, deque] = defaultdict(deque)
+# Login throttling state. Two axes, neither of which can be driven by a stranger to
+# keep the owner out:
+#   _FAILS_BY_SOURCE  failures from one address, across every username it tries. This is
+#                     what stops username rotation, which the old per-username counter
+#                     never saw at all.
+#   _FAILS_BY_PAIR    failures from one address against one username, so a single source
+#                     guessing at one account is slowed sooner.
+# The username on its own is never a key: an attacker who knew the owner's username could
+# otherwise burn the owner's budget and lock him out of his own portal, which is a denial
+# of service dressed as a defence. Successful logins are never recorded here - a login
+# that worked must not spend the allowance that protects the account.
+#
+# LIMIT, stated rather than implied: these counters live in this process. With more than
+# one uvicorn worker each worker keeps its own budget, so the effective allowance is the
+# per-worker allowance times the worker count. Closing that needs a shared store (redis or
+# the state directory); until there is one, the numbers below are chosen to stay useful
+# at one worker and not to pretend they are global. The OTP path carries the same limit.
+_FAILS_BY_SOURCE: Dict[str, deque] = defaultdict(deque)
+_FAILS_BY_PAIR: Dict[tuple, deque] = defaultdict(deque)
+THROTTLE_WINDOW_S = 600      # the window every counter below is measured over
+SOURCE_MAX_FAILS = 20        # failures from one address in the window before it is refused
+PAIR_MAX_FAILS = 10          # failures from one address against one username
+SOFT_START_FAILS = 3         # failures before a growing delay begins
+DELAY_STEP_S = 0.25          # added per failure past the soft start
+DELAY_MAX_S = 2.0            # the delay never grows past this
 _AUDIT: deque = deque(maxlen=5000)
 SESSION_TTL = max(900, int(os.getenv("CONTROL_SESSION_TTL_SECONDS", "28800")))
 COOKIE_NAME = os.getenv("CONTROL_COOKIE_NAME", "mv_control_session")
@@ -128,25 +152,55 @@ def audit(action: str, actor: str = "system", request: Optional[Request] = None,
             pass
 
 
+def _prune(bucket: deque, now: int, window: int = THROTTLE_WINDOW_S) -> None:
+    while bucket and bucket[0] < now - window:
+        bucket.popleft()
+
+
 def login(username: str, password: str, request: Optional[Request] = None) -> Dict[str, Any]:
     username = str(username or "").strip().lower()
-    bucket = _LOGIN_ATTEMPTS[username or "unknown"]
+    source = _audit_client_ip(request) or "unknown"
+    pair = (source, username or "unknown")
     now = _now()
+    delay = 0.0
     with _LOCK:
-        while bucket and bucket[0] < now - 900:
-            bucket.popleft()
-        if len(bucket) >= 10:
-            audit("control_login_throttled", "anonymous", request, username=username)
+        by_source = _FAILS_BY_SOURCE[source]
+        by_pair = _FAILS_BY_PAIR[pair]
+        _prune(by_source, now)
+        _prune(by_pair, now)
+        # Refusal is decided by what THIS source has done, never by what has been done to a
+        # username. A stranger burning attempts on the owner's name therefore cannot refuse
+        # the owner, who arrives from a different source with an empty bucket.
+        if len(by_source) >= SOURCE_MAX_FAILS:
+            audit("control_login_throttled", "anonymous", request, username=username,
+                  axis="source", failures=len(by_source))
             raise HTTPException(429, "Too many login attempts. Try again later.")
-        bucket.append(now)
+        if len(by_pair) >= PAIR_MAX_FAILS:
+            audit("control_login_throttled", "anonymous", request, username=username,
+                  axis="source+username", failures=len(by_pair))
+            raise HTTPException(429, "Too many login attempts. Try again later.")
+        # A growing delay, not a hard lockout: it costs a guesser time without ever being a
+        # switch that keeps a person out, and it is bounded so a request cannot hang.
+        over = max(len(by_source), len(by_pair)) - SOFT_START_FAILS
+        if over > 0:
+            delay = min(DELAY_MAX_S, over * DELAY_STEP_S)
+    if delay:
+        time.sleep(delay)
     found = None
     for role, account in _accounts().items():
         if hmac.compare_digest(account["username"], username):
             found = (role, account)
             break
     if not found or not _verify_password(password, found[1]["password_hash"]):
+        with _LOCK:
+            _FAILS_BY_SOURCE[source].append(now)
+            _FAILS_BY_PAIR[pair].append(now)
         audit("control_login_failed", "anonymous", request, username=username)
         raise HTTPException(401, "Invalid credentials")
+    with _LOCK:
+        # A success clears this source's record against this username, so a person who
+        # mistyped twice and then got it right is not carrying those failures forward.
+        _FAILS_BY_PAIR.pop(pair, None)
     role = found[0]
     sid = secrets.token_urlsafe(40)
     csrf = secrets.token_urlsafe(24)
