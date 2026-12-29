@@ -25,12 +25,6 @@
       "text": "జిల్లా / నగరం (District / City)"
     },
     {
-      "key": "src/app/(telugu)/register/page-client.tsx|Enter subgroup name",
-      "file": "src/app/(telugu)/register/page-client.tsx",
-      "phrase": "Enter subgroup name",
-      "text": "${sub} పేరు (Enter subgroup name)"
-    },
-    {
       "key": "src/app/(telugu)/register/page-client.tsx|Housewife Homemaker",
       "file": "src/app/(telugu)/register/page-client.tsx",
       "phrase": "Housewife Homemaker",
@@ -55,22 +49,10 @@
       "text": "ధనిక / ఎలైట్ (Rich / Affluent (Elite))"
     },
     {
-      "key": "src/app/(telugu)/register/page-client.tsx|Select religion",
-      "file": "src/app/(telugu)/register/page-client.tsx",
-      "phrase": "Select religion",
-      "text": "మతం ఎంచుకోండి (Select religion)"
-    },
-    {
       "key": "src/app/(telugu)/register/page-client.tsx|Select state",
       "file": "src/app/(telugu)/register/page-client.tsx",
       "phrase": "Select state",
       "text": "రాష్ట్రం ఎంచుకోండి (Select state)"
-    },
-    {
-      "key": "src/app/(telugu)/register/page-client.tsx|Sub caste Optional",
-      "file": "src/app/(telugu)/register/page-client.tsx",
-      "phrase": "Sub caste Optional",
-      "text": "ఉపకులం (Sub-caste - Optional)"
     },
     {
       "key": "src/app/(telugu)/register/page-client.tsx|total result",
