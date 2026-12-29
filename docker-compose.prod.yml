@@ -60,6 +60,14 @@ services:
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       MANA_VIVAHA_EMAIL_FROM: ${MANA_VIVAHA_EMAIL_FROM:-}
 
+      # Trust signals record verdicts and act on nothing (shadow). Without this the
+      # backend runs with the record OFF, which is what this container would have done:
+      # the pm2 host already carried TRUST_SIGNALS=shadow in its process environment, so
+      # this gap was the compose file's alone and no production traffic was affected by
+      # it. Anything other than shadow/on/1/true leaves the record off. Keep it at shadow
+      # until the review card has been seen rendering real verdicts.
+      TRUST_SIGNALS: ${TRUST_SIGNALS:-shadow}
+
       # Durable JSON stores: all runtime state is placed under the named volume.
       MANA_VIVAHA_PERSISTENT_ROOT: /var/lib/manavivaha
       MANA_VIVAHA_STATE_DIR: /var/lib/manavivaha/state
