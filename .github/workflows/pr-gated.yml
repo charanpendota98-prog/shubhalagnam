@@ -1,0 +1,54 @@
+# Ungated PRs: report any open pull request that has no quality-gates run for its head.
+#
+# WHY
+# ci.yml triggers on `pull_request: branches: [main]`, and for a pull_request event that
+# filter matches the BASE branch. A PR stacked on another branch never matches, so no run
+# starts, and GitHub reports it mergeable=clean with no failing check - because there is
+# no check. Seen on #679 (base fix/gender-review-hold, head d2fd076c): clean, and no run
+# at all, not queued and not skipped, absent.
+#
+# WHAT THIS IS NOT
+# It is a report, not a merge gate. A scheduled job cannot be a required status check on
+# a PR: required contexts are evaluated on the PR's own head sha, and this workflow never
+# runs for a PR event. If it is ever made required, it needs a pull_request trigger too,
+# and then it must report on the PR it is running for rather than sweeping - which is a
+# different job. Until then the honest reading is: a PR with no run is NOT GATED, and
+# this workflow is what says so out loud, every six hours.
+#
+# PERMISSIONS
+# Read-only, deliberately: contents, pull-requests and actions, all read. It writes
+# nothing but the step summary. It never comments on a PR and never pushes.
+name: pr-gated
+
+on:
+  schedule:
+    # Every six hours, off the hour so it does not queue behind the nightly jobs.
+    - cron: "17 1,7,13,19 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+
+concurrency:
+  group: pr-gated
+  cancel-in-progress: true
+
+jobs:
+  ungated:
+    # Stable on purpose: if this ever becomes a required context, the string it is
+    # registered under must not change.
+    name: ungated PRs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Report PRs with no gate run for their head
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node scripts/pr-gated.mjs
