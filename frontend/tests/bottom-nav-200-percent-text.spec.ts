@@ -60,6 +60,9 @@ const measure = (el: Element) => {
   const bar = el.getBoundingClientRect();
   const labels = [...el.querySelectorAll(".mv-bnav-label")].map((s) => {
     const r = s.getBoundingClientRect();
+    /* The tap target is the link the label sits in, not the label itself: a
+       label that fits says nothing about whether a thumb can hit it. */
+    const ir = s.parentElement!.getBoundingClientRect();
     const cs = getComputedStyle(s);
     const lineHeight = parseFloat(cs.lineHeight) || 0;
     const shortEl = s.querySelector(".mv-bnav-label__short");
@@ -82,6 +85,8 @@ const measure = (el: Element) => {
       right: r.right,
       top: r.top,
       bottom: r.bottom,
+      itemWidth: ir.width,
+      itemHeight: ir.height,
       lines: lineHeight ? Math.round((r.height / lineHeight) * 10) / 10 : 0,
       clipped: s.scrollWidth > s.clientWidth + 1 || s.scrollHeight > s.clientHeight + 1,
     };
@@ -93,6 +98,17 @@ const measure = (el: Element) => {
  *  breaks inside itself, which is the defect this work exists to remove. */
 function wordsThatDoNotFit(labels: ReturnType<typeof measure>["labels"]) {
   return labels.filter((l) => l.wordWidth > l.boxWidth + 0.5).map((l) => `${l.shown} (${l.wordWidth.toFixed(1)} in ${l.boxWidth.toFixed(1)})`);
+}
+
+/** The tap target, not the word. In compact mode the item is sized by its own
+ *  word, so "Pay" and "You" were 38.55px and 39.13px wide at 200% text against
+ *  75.59px at normal text - two of five targets under 44px in the one bar that
+ *  exists for readers who enlarge text. WCAG 2.5.8's 24px is the floor for a
+ *  mouse; 44px is the floor for a thumb. */
+function targetsUnder44(labels: ReturnType<typeof measure>["labels"]) {
+  return labels
+    .filter((l) => l.itemWidth < 44 - 0.01 || l.itemHeight < 44 - 0.01)
+    .map((l) => `${l.shown} (${l.itemWidth.toFixed(2)}x${l.itemHeight.toFixed(2)})`);
 }
 
 function overlaps(labels: ReturnType<typeof measure>["labels"]) {
@@ -156,6 +172,13 @@ test.describe("at 200% of the root font", () => {
           expect(expected.includes(painted), `the name "${expected}" contains the painted word "${painted}"`).toBe(true);
           await expect(links.nth(i), `accessible name of the ${painted} tab`).toHaveAccessibleName(expected);
         }
+
+        /* And the thing the word fitting does not tell you: whether a thumb can
+           hit it. The floor and the row's trimmed padding are the same fix, so
+           both are asserted here - 44px boxes, and neighbours far enough apart
+           that a 44px target is actually selectable at 320 (3.69px apart with
+           the old padding, 6.87px with it). */
+        expect(targetsUnder44(m.labels), "every tab is a 44px target at 200% text").toEqual([]);
       });
     }
   }
@@ -249,6 +272,19 @@ test.describe("at 200% zoom", () => {
 
       expect(overlaps(m.labels), "no two labels may overlap").toEqual([]);
       expect(wordsThatDoNotFit(m.labels), "every painted word fits the box that holds it").toEqual([]);
+
+      /* The 44px floor is deliberately gated off at this width - five of them
+         are 220px of a 156px row - so what has to hold instead is that no item
+         runs past the bar's edge. That is the trade the min-content floor makes,
+         and it is the reason the floor could not be unconditional. */
+      const itemsOutside = await nav.evaluate(() => {
+        const bar = document.querySelector(".mobile-bottom-nav")!.getBoundingClientRect();
+        return [...document.querySelectorAll(".mobile-bottom-nav .mv-bnav-item")].filter((a) => {
+          const r = a.getBoundingClientRect();
+          return r.left < bar.left - 0.5 || r.right > bar.right + 0.5;
+        }).length;
+      });
+      expect(itemsOutside, "no tab may run past the bar's edge at 200% zoom").toBe(0);
     });
   }
 });
@@ -271,6 +307,9 @@ test.describe("at the reader's normal text size", () => {
         "no label may be clipped at normal text",
       ).toEqual([]);
       expect(wordsThatDoNotFit(m.labels), "every painted word fits the box that holds it").toEqual([]);
+      /* The floor is inside a container query that only matches at large text,
+         so the default bar is still five even fifths of the row. */
+      expect(m.labels.map((l) => Math.round(l.itemWidth)), "each tab is an even fifth of the row").toEqual([76, 76, 76, 76, 76]);
       expect(m.labels.map((l) => l.shown)).toEqual(BOTTOM_NAV.map((item) => (lang === "te" ? item.te : item.en)));
       /* At the size a member reads by default, the name is the label they see. */
       const links = nav.locator("a");
