@@ -30,7 +30,7 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-tsap}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-tsap_matrimony}
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-tsap}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in the deployment secret file}@postgres:5432/${POSTGRES_DB:-tsap_matrimony}
       - REDIS_URL=redis://redis:6379
       - BOT_TOKEN=${BOT_TOKEN}
       - CHANNELS=${CHANNELS:-}
