@@ -31,13 +31,24 @@ const REGION_ICON: Record<string, ReactNode> = {
   plane: <Plane aria-hidden="true" className="h-4 w-4" />,
 };
 
+/** The hub subtitle names the hub's districts, in the same Telugu the chips under it use,
+ *  read from the district data rather than typed here: one district cannot appear in two
+ *  spellings on one page, and the subtitle cannot drift from the pills. */
+function regionDescTe(reg: { districts: string[]; descTeSuffix?: string }) {
+  const names = reg.districts.map((d) => DISTRICT_TELUGU[d] || d);
+  const list = names.length <= 1
+    ? names.join("")
+    : `${names.slice(0, -1).join(", ")} & ${names[names.length - 1]}`;
+  return reg.descTeSuffix ? `${list} ${reg.descTeSuffix}` : list;
+}
+
 const REGIONS = [
   {
     id: "hyderabad",
     icon: "city",
     titleTe: "హైదరాబాద్ & సైబరాబాద్ IT హబ్",
     titleEn: "Hyderabad & Cyberabad IT Hub",
-    descTe: "Hyderabad, Rangareddy, Medchal, Sangareddy సాఫ్ట్‌వేర్ & ప్రొఫెషనల్ సంబంధాలు",
+    descTe: "గ్రేటర్ హైదరాబాద్‌లో సాఫ్ట్‌వేర్, IT, MNC ఉద్యోగుల కుటుంబాల సంబంధాలు.",
     descEn: "Software, High-income IT & Corporate matches across Greater Hyderabad",
     districts: sortUniqueOptions(["Hyderabad", "Rangareddy", "Medchal-Malkajgiri", "Sangareddy"]),
     tag: "High Tech & MNCs",
@@ -48,7 +59,7 @@ const REGIONS = [
     icon: "wave",
     titleTe: "గోదావరి & కోస్తా ఆంధ్ర సంబంధాలు",
     titleEn: "Godavari & Coastal Andhra Hub",
-    descTe: "East Godavari, West Godavari, Konaseema, Kakinada, Eluru & Krishna",
+    descTe: "గోదావరి డెల్టా మరియు కోస్తా ఆంధ్రలోని సంప్రదాయ, స్థిరపడిన కుటుంబాల సంబంధాలు.",
     descEn: "Traditional, Affluent & Cultured families from Godavari delta & coastal belt",
     districts: sortUniqueOptions(["East Godavari", "West Godavari", "Dr. B.R. Ambedkar Konaseema", "Kakinada", "Eluru", "Krishna", "NTR"]),
     tag: "Auspicious & Cultural",
@@ -59,7 +70,7 @@ const REGIONS = [
     icon: "hills",
     titleTe: "రాయలసీమ రత్నాల సీమ సంబంధాలు",
     titleEn: "Rayalaseema Regional Matrimony",
-    descTe: "Tirupati, Chittoor, Kurnool, Nandyal, Ananthapuramu, YSR Kadapa, Annamayya",
+    descTe: "రాయలసీమలోని డాక్టర్లు, ప్రభుత్వ ఉద్యోగులు, వ్యాపార కుటుంబాల సంబంధాలు.",
     descEn: "Prestigious families, Doctors, Govt Officers & Business alliances",
     districts: sortUniqueOptions(["Tirupati", "Chittoor", "Kurnool", "Nandyal", "Ananthapuramu", "Sri Sathya Sai", "YSR Kadapa", "Annamayya"]),
     tag: "Royal Heritage",
@@ -70,7 +81,7 @@ const REGIONS = [
     icon: "temple",
     titleTe: "ఉత్తర & మధ్య తెలంగాణ సంబంధాలు",
     titleEn: "North & Central Telangana Hub",
-    descTe: "Warangal, Hanamkonda, Karimnagar, Nizamabad, Khammam, Nalgonda, Siddipet",
+    descTe: "ఉత్తర, మధ్య తెలంగాణలోని ప్రభుత్వ ఉద్యోగులు, ఉపాధ్యాయులు, వ్యాపారులు, వ్యవసాయ కుటుంబాల సంబంధాలు.",
     descEn: "Govt employees, Teachers, Businessmen & Agricultural families",
     districts: sortUniqueOptions(["Warangal", "Hanamkonda", "Karimnagar", "Nizamabad", "Khammam", "Nalgonda", "Siddipet", "Jagtial", "Kamareddy", "Suryapet"]),
     tag: "Rich Traditions",
@@ -81,8 +92,9 @@ const REGIONS = [
     icon: "plane",
     titleTe: "USA / UK / Australia & Gulf NRI సంబంధాలు",
     titleEn: "Global Telugu NRI Matrimony",
-    descTe: "USA (H-1B, Green Card), Canada, UK, Australia, Europe & Gulf NRI తెలుగు వారు",
+    descTe: "విదేశాల్లో ఉద్యోగం చేసే తెలుగు కుటుంబాల సంబంధాలు.",
     descEn: "Global Telugu professionals working abroad looking for authentic roots",
+    descTeSuffix: "NRI తెలుగు వారు",
     districts: sortUniqueOptions(["USA / United States", "United Kingdom (UK)", "Canada", "Australia", "UAE / Dubai", "Other Country", "Other Indian State"]),
     tag: "Global Telugu",
     tagTe: "ప్రపంచ తెలుగు",
@@ -204,7 +216,7 @@ export default function DistrictsPage({ page = 1 }: { page?: number }) {
           <div className="space-y-4">
             <h2 className="text-lg sm:text-xl font-black text-navy flex items-center gap-2">
               <span><Sparkles aria-hidden="true" className="h-5 w-5" /></span>
-              <span>{te ? "ప్రముఖ ప్రాంతీయ వివాహ విభాగాలు (Regional Matchmaking Hubs)" : "Regional Matchmaking Hubs"}</span>
+              <span>{te ? "ప్రముఖ ప్రాంతీయ వివాహ విభాగాలు" : "Regional Matchmaking Hubs"}</span>
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -221,6 +233,7 @@ export default function DistrictsPage({ page = 1 }: { page?: number }) {
                     </div>
                     <h3 className={`font-black text-base text-navy ${te ? "telugu" : ""}`} lang={te ? "te-IN" : "en-IN"}><span className="mr-1.5 inline-flex align-middle text-maroon">{REGION_ICON[reg.icon] ?? null}</span>{te ? reg.titleTe : reg.titleEn}</h3>
                     <p className={`text-xs text-slate-600 leading-relaxed ${te ? "telugu" : ""}`} lang={te ? "te-IN" : "en-IN"}>{te ? reg.descTe : reg.descEn}</p>
+                    {te ? <p className="text-xs leading-relaxed text-slate-500 telugu" lang="te-IN">{regionDescTe(reg)}</p> : null}
 
                     {/* Quick District Pills */}
                     <div className="flex flex-wrap gap-1.5 pt-2">
