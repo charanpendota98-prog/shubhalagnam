@@ -12,9 +12,11 @@ not tell them apart. They are not variants of one thing; only one of them has ev
 | file | runs on the live box? | what it is |
 | --- | --- | --- |
 | `mv-backup.service`, `mv-backup.timer`, `mv-backup.service.d/*` | **YES** | the live backup: root, hourly at :15 UTC, `ExecStart=/home/ubuntu/bin/mv-backup.sh`, openssl-encrypted archive of the state dir, sqlite snapshots, media, host machinery and runtime env, retained 24 hourly + 4 weekly with the drop-in override in place |
-| `mv-backup.sh` | **YES**, installed to `/home/ubuntu/bin/mv-backup.sh` | the script the unit runs, byte-identical to the box's copy |
+| `mv-backup.sh` | **YES**, installed to `/home/ubuntu/bin/mv-backup.sh` | the script the unit runs - but the repo copy and the installed copy are NOT in sync; see the paragraph under this table |
 | `mv-unit-alert@.service` (+ `../host/mv-unit-alert.sh`) | **YES**, as the OnFailure target | records a failed unit where it survives journal rotation |
 | `mana-vivaha-backup.service`, `mana-vivaha-backup.timer`, `../../scripts/backup-volume.sh` | **NO** | the Docker Compose pilot's backup: a Docker volume named `appdata`, age encryption, OCI Object Storage, every 15 minutes. Nothing on the live box has docker, age, an OCI CLI or a volume to back up, and /opt/mana-vivaha does not exist there |
+
+**The two `mv-backup.sh` copies are not in sync, and this table used to say they were.** The repo's copy and the installed `/home/ubuntu/bin/mv-backup.sh` have diverged for days; the parity row that compares them has read DIVERGED on three consecutive fires. The divergence is tracked on its own item, and until a sha256 comparison of the two files decides which direction the reconciliation runs, **nobody installs the repo copy onto the box**. That rule lives here, in the file a reader opens, rather than only in a todo: a rebuild or a repair that trusts this folder to be current would install a script the box has not run for days.
 
 The live units were added here on 2026-12-26, verbatim from the box's own archive, because before that
 the repo carried the backup SCRIPT and the units for the other shape: a rebuild would have installed a
