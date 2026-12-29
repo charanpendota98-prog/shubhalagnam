@@ -25,6 +25,47 @@ _pending_target: str | None = None
 _pending_timer: threading.Timer | None = None
 
 
+def sweep_orphaned_temporaries(target: str | None = None, min_age_s: float = 300.0) -> list[str]:
+    """Remove write temporaries abandoned by an interrupted atomic save.
+
+    ``_write_atomic`` mints a NEW random name on every write (tempfile.mkstemp with the
+    target's basename as the prefix), so a temporary that outlived a crash can never be
+    renamed into place by a later write: it is abandoned, not pending. Nothing reads one
+    either - ``load`` reads DB_FILE, and the backup skips any name containing ``.tmp`` - so
+    without this they accumulate in the state directory for ever, holding whatever the
+    interrupted payload held. Six such files sat in the production state directory from
+    2026-11-17 to 2026-12-21, carrying email, phone and password_hash fragments, and
+    nothing in the system knew they were there.
+
+    Called once at startup, when nothing can be mid-write. ``min_age_s`` is a belt for a
+    restart that races another process: a temporary touched within the last five minutes
+    may still belong to a live writer, so it is left alone.
+    """
+    path = target or DB_FILE
+    directory = os.path.dirname(os.path.abspath(path)) or "."
+    prefix = ".%s." % os.path.basename(path)
+    removed: list[str] = []
+    now = time.time()
+    try:
+        entries = list(os.scandir(directory))
+    except OSError:
+        return removed
+    for entry in entries:
+        name = entry.name
+        if not (name.startswith(prefix) and name.endswith(".tmp")):
+            continue
+        try:
+            if now - entry.stat().st_mtime < min_age_s:
+                continue
+            os.unlink(entry.path)
+        except OSError:
+            continue
+        removed.append(name)
+    for name in removed:
+        print("[DB] removed abandoned write temporary %s" % name, flush=True)
+    return removed
+
+
 def load() -> dict:
     """Load the store, retaining the historical empty fallback for dev/test tools.
 

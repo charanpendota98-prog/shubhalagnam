@@ -741,6 +741,17 @@ async def _app_lifespan(_application):
         OBS.set_ready(False)
         raise RuntimeError(_ledger_guard["message"])
     print("[ERASURE-LEDGER] boot guard: %s" % _ledger_guard["reason"], file=sys.stderr, flush=True)
+    # Write temporaries abandoned by an interrupted save. A boot is the one moment when
+    # nothing can be mid-write, so it is the only safe time to clear them; see
+    # db_store.sweep_orphaned_temporaries for why a leftover is abandoned rather than pending.
+    try:
+        _swept = DBSTORE.sweep_orphaned_temporaries()
+        if _swept:
+            print("[DB] swept %d abandoned write temporary file(s): %s"
+                  % (len(_swept), ", ".join(_swept[:6])), file=sys.stderr, flush=True)
+    except Exception as _exc:  # a cleanup must never be the reason a box stays down
+        print("[DB] temporary sweep skipped: %r" % (_exc,), file=sys.stderr)
+
     install_review_log_filters()
     # One line so an operator (or the backup agent) can see where the staff
     # duplicate-pair decisions are stored, and whether the backup writer covers
