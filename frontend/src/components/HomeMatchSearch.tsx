@@ -197,16 +197,18 @@ export default function HomeMatchSearch() {
         language. The hydrated path still calls preventDefault and pushes the
         query itself, so this only decides what a pre-hydration tap does. */}
     <form onSubmit={submit} action={te ? "/matches" : "/en/matches"} method="get" role="search" aria-label={te ? "ప్రొఫైల్ వెతుకుడు" : "Profile search"}>
-      {/* The bride/groom choice is a pair of buttons, so it has no field of its
-          own; a native submit would drop it. This carries the rendered default
-          so a pre-hydration tap searches for what the card is showing. */}
-      <input type="hidden" name="gender" value={gender} />
+      {/* No hidden gender field. The two toggles are submit buttons that carry
+          their own value, and the main submit carries the current one, so a
+          pre-hydration tap - on a toggle or on the submit - sends the gender the
+          visitor actually chose. With the hidden field, a no-JavaScript visitor
+          could only ever search brides. */}
 
       <div className="home-search-card__who" role="group" aria-label={te ? "వధువు లేదా వరుడు" : "Bride or Groom"}>
         <span className="home-search-card__label">{te ? "మీరు వెతికేది" : "Looking for"}</span>
         <div>
           {([{ v: "Bride", te: "వధువు", en: "Bride" }, { v: "Groom", te: "వరుడు", en: "Groom" }] as const).map((option) => (
-            <button key={option.v} type="button" aria-pressed={gender === option.v} onClick={() => setGender(option.v)}>
+            <button key={option.v} type="submit" name="gender" value={option.v} aria-pressed={gender === option.v}
+              onClick={(event) => { event.preventDefault(); setGender(option.v); }}>
               <Users size={16} aria-hidden="true" />
               <span>{te ? option.te : option.en}</span>
             </button>
@@ -296,7 +298,7 @@ export default function HomeMatchSearch() {
         )}
       </div>
 
-      <button className="home-search-card__submit" type="submit"><Search size={17} aria-hidden="true"/>{te ? "సంబంధాలు చూడండి" : "Find profiles"}</button>
+      <button className="home-search-card__submit" type="submit" name="gender" value={gender}><Search size={17} aria-hidden="true"/>{te ? "సంబంధాలు చూడండి" : "Find profiles"}</button>
 
       {adjusted && <p className="home-search-card__adjusted" role="status">{te ? "కనిష్ఠ పరిమితి గరిష్ఠ పరిమితి కంటే ఎక్కువగా ఉండకూడదు. రెండింటినీ మీరు ఎంచుకున్న విలువకు మార్చాం." : "Min cannot be higher than Max. Both now use the selected value."}</p>}
 
