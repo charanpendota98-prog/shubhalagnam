@@ -39,6 +39,13 @@ import http.client
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+import importlib.util as _ilu  # noqa: E402
+
+_spec = _ilu.spec_from_file_location("size_floor", os.path.join(_HERE, "mv-page-size-floor.py"))
+size_floor = _ilu.module_from_spec(_spec)
+_spec.loader.exec_module(size_floor)  # noqa: E402
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 # WHY THE LOADING LABEL IS NOT A MARKER, measured on 5ad8e574 on 2026-12-22: the word
@@ -151,7 +158,9 @@ def judge(body: bytes) -> list[str]:
     return reasons
 
 
-def run(base: str, next_dir: str, concurrency: int, timeout: float, out=sys.stdout) -> int:
+def run(base: str, next_dir: str, concurrency: int, timeout: float, out=sys.stdout,
+        size_baseline: str | None = None, sizes_out: str | None = None,
+        extra_routes: list[str] | None = None) -> int:
     try:
         routes = enumerate_routes(next_dir)
     except SystemExit as exc:
@@ -167,7 +176,12 @@ def run(base: str, next_dir: str, concurrency: int, timeout: float, out=sys.stdo
         return 2
 
     results = {}
+    sizes = {}
     lock = threading.Lock()
+    # Routes named on the command line that the build does not prerender (a dynamic page
+    # is still a page a member receives). Measured for the size floor only; the
+    # prerender assertions above do not apply to them because there is no baked body.
+    extra_routes = [r for r in (extra_routes or []) if r]
 
     def one(route):
         # Non-HTML artefacts (robots.txt, sitemap.xml, favicon.ico) are not pages: this pass is
@@ -188,6 +202,12 @@ def run(base: str, next_dir: str, concurrency: int, timeout: float, out=sys.stdo
             with lock:
                 results[route["route"]] = ["no response after %.1fs (%s: %s)" % (elapsed, type(exc).__name__, exc)]
             return
+        with lock:
+            # The served byte count of THIS response - the number the size floor measures.
+            # Only for routes this gate actually asserts (prerendered HTML baked at 200):
+            # a redirect body of 14 bytes is not a page and must not need a floor.
+            if route["html"] and route["status"] == 200:
+                sizes[route["route"]] = len(body)
         reasons = judge(body) if route["status"] == 200 else []
         if code != route["status"]:
             reasons = reasons + ["status %d, build says %d" % (code, route["status"])]
@@ -196,6 +216,17 @@ def run(base: str, next_dir: str, concurrency: int, timeout: float, out=sys.stdo
 
     with ThreadPoolExecutor(max_workers=concurrency) as pool:
         list(pool.map(one, routes))
+
+    for route in extra_routes:
+        try:
+            code, body = fetch_first_body(base, route, timeout)
+            if code == 200:
+                with lock:
+                    sizes[route] = len(body)
+            else:
+                print("  extra route %s answered %d, not measured" % (route, code), file=out)
+        except Exception as exc:
+            print("  extra route %s failed: %s" % (route, exc), file=out)
 
     stale = sorted(r for r, why in results.items() if why)
     no_window = [r["route"] for r in routes if r["stale_time"] in (None, "", "0", "false")]
@@ -214,13 +245,43 @@ def run(base: str, next_dir: str, concurrency: int, timeout: float, out=sys.stdo
     else:
         print("  every route carries a revalidate window", file=out)
 
+    if sizes_out:
+        # The numbers a person ratifies into the committed baseline. This pass never writes the
+        # baseline itself: a floor the build can move is not a floor.
+        try:
+            with open(sizes_out, "w") as fh:
+                json.dump(sizes, fh, indent=1, sort_keys=True)
+            print("served sizes written to %s (%d routes)" % (sizes_out, len(sizes)), file=out)
+        except OSError as exc:
+            print("could not write %s: %s" % (sizes_out, exc), file=out)
+            return 2
+
+    floor_rc = 0
+    if size_baseline:
+        try:
+            baseline = json.load(open(size_baseline))
+        except (OSError, ValueError) as exc:
+            print("FAIL: cannot read the size baseline %s: %s" % (size_baseline, exc), file=out)
+            return 2
+        # The prerendered set as THIS build enumerated it, so a route that stopped being
+        # prerendered cannot leave every prerender check while the gate stays green.
+        prerendered = {r["route"] for r in routes if r["html"]}
+        problems = size_floor.check(sizes, baseline, prerendered)
+        if problems:
+            print("SIZE FLOOR: %d route(s) below or outside the ratified floor" % len(problems), file=out)
+            for problem in problems:
+                print("  " + problem, file=out)
+            floor_rc = 1
+        else:
+            print("SIZE FLOOR: %d routes at or above their ratified floor" % len(sizes), file=out)
+
     if stale:
         print("STALE: %d of %d asserted pages served an empty state" % (len(stale), len(checked)), file=out)
         for route in stale:
             print("  %-40s %s" % (route, "; ".join(results[route])), file=out)
         return 1
     print("CLEAN: every route's first response passed", file=out)
-    return 0
+    return floor_rc
 
 
 # ---------------------------------------------------------------- self-test
@@ -348,13 +409,19 @@ def main(argv=None) -> int:
     ap.add_argument("--next-dir", help="the build's .next directory")
     ap.add_argument("--concurrency", type=int, default=6)
     ap.add_argument("--timeout", type=float, default=10.0)
+    ap.add_argument("--size-baseline", help="committed per-route byte floor JSON")
+    ap.add_argument("--sizes-out", help="write the served byte count per route here")
+    ap.add_argument("--extra-routes", default="",
+                    help="comma-separated pages the build does not prerender but the site serves")
     ap.add_argument("--self-test", action="store_true")
     a = ap.parse_args(argv)
     if a.self_test:
         return self_test()
     if not a.base or not a.next_dir:
         ap.error("--base and --next-dir are required unless --self-test")
-    return run(a.base, a.next_dir, a.concurrency, a.timeout)
+    return run(a.base, a.next_dir, a.concurrency, a.timeout,
+               size_baseline=a.size_baseline, sizes_out=a.sizes_out,
+               extra_routes=[r.strip() for r in a.extra_routes.split(",") if r.strip()])
 
 
 if __name__ == "__main__":
