@@ -15,7 +15,6 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const SRC = path.join(ROOT, "src");
-const BACKEND = path.join(ROOT, "..", "backend");
 
 function walk(dir) {
   const out = [];
@@ -39,10 +38,6 @@ const TEST_FILES = fs
 
 const sourceText = new Map(SOURCE_FILES.map((file) => [file, fs.readFileSync(file, "utf8")]));
 const testText = TEST_FILES.map((file) => fs.readFileSync(file, "utf8")).join("\n");
-const backendSources = walk(BACKEND)
-  .filter((file) => file.endsWith(".py"))
-  .map((file) => fs.readFileSync(file, "utf8"))
-  .join("\n");
 
 const usageText = (except) =>
   [...sourceText].filter(([file]) => file !== except).map(([, text]) => text).join("\n");
@@ -74,33 +69,66 @@ test("every lib module is reachable from the app or from a test", () => {
   assert.deepEqual(orphans, [], `lib modules nothing references:\n${orphans.join("\n")}`);
 });
 
-test("every API path the frontend calls exists on the backend", () => {
-  const routes = new Set();
-  // Routes are declared on the FastAPI app and on APIRouter instances alike:
-  // backend/routers/*.py uses `@router.get(...)`, and an `@app.`-only pattern
-  // reported 24 live endpoints as missing. Match any decorator object.
-  for (const match of backendSources.matchAll(
-    /@[A-Za-z_][A-Za-z0-9_]*\.(?:get|post|put|patch|delete|head|options)\(\s*"([^"]+)"/g,
-  )) {
-    routes.add(match[1]);
+function backendRoutePathsFromInventory(inventory) {
+  const paths = new Set();
+  for (const line of inventory.split(/\r?\n/)) {
+    const row = line.match(/^\|\s*[A-Z]+\s*\|\s*`([^`]+)`\s*\|/);
+    if (row) paths.add(row[1].replace(/\/$/, ""));
   }
-  assert.ok(routes.size > 100, `expected the backend route table, found ${routes.size}`);
+  return paths;
+}
 
-  const patterns = [...routes].map(
-    (route) => new RegExp(`^${route.replace(/\{[^}]+\}/g, "[^/]+").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`),
-  );
-  const matchesRoute = (apiPath) => patterns.some((pattern) => pattern.test(apiPath));
+function apiPathMatchesRoute(apiPath, routePath) {
+  const requested = apiPath.split("/").filter(Boolean);
+  const route = routePath.split("/").filter(Boolean);
+  let index = 0;
+  for (; index < route.length; index++) {
+    const part = route[index];
+    if (part.startsWith("{") && part.endsWith("}")) {
+      if (part.includes(":path")) return index < requested.length;
+      if (index >= requested.length) return false;
+    } else if (requested[index] !== part) {
+      return false;
+    }
+  }
+  return index === requested.length;
+}
 
+function missingApiPaths(called, routes) {
+  return called.filter((apiPath) => ![...routes].some((route) => apiPathMatchesRoute(apiPath, route)));
+}
+
+function frontendApiPaths() {
   const called = new Set();
   for (const text of sourceText.values()) {
-    for (const match of text.matchAll(/["'`](\/api\/[A-Za-z0-9_\-/{}$.[\]]+)["'`]/g)) {
-      const value = match[1];
-      if (value.includes("${")) continue; // built at runtime from an id
+    for (const match of text.matchAll(/["'`]\/(api)\/[A-Za-z0-9_\-/{}$.[\]]+["'`]/g)) {
+      const value = match[0].slice(1, -1);
+      if (value.includes("${")) continue;
       called.add(value.split("?")[0].replace(/\/$/, ""));
     }
   }
-  assert.ok(called.size > 20, `expected frontend API calls, found ${called.size}`);
+  return [...called];
+}
 
-  const missing = [...called].filter((apiPath) => !matchesRoute(apiPath));
-  assert.deepEqual(missing, [], `frontend calls endpoints the backend does not define:\n${missing.join("\n")}`);
+const ROUTE_INVENTORY = path.join(ROOT, "..", "docs", "ROUTE_INVENTORY.md");
+const routeInventoryText = fs.readFileSync(ROUTE_INVENTORY, "utf8");
+const backendRoutePaths = backendRoutePathsFromInventory(routeInventoryText);
+const frontendApiCallPaths = frontendApiPaths();
+
+test("every frontend API path exists in the generated backend route inventory", () => {
+  assert.ok(backendRoutePaths.size >= 400, `expected the generated backend route inventory, found ${backendRoutePaths.size}`);
+  assert.ok(frontendApiCallPaths.length > 20, `expected frontend API calls, found ${frontendApiCallPaths.length}`);
+  const missing = missingApiPaths(frontendApiCallPaths, backendRoutePaths);
+  assert.deepEqual(missing, [], `frontend calls endpoints absent from docs/ROUTE_INVENTORY.md:\n${missing.join("\n")}`);
+});
+
+test("the API route check detects a removed real route", () => {
+  const probe = frontendApiCallPaths
+    .map((apiPath) => ({ apiPath, routes: [...backendRoutePaths].filter((route) => apiPathMatchesRoute(apiPath, route)) }))
+    .find(({ routes }) => routes.length === 1);
+  assert.ok(probe, "expected at least one frontend API path with a unique backend route");
+  const withoutRoute = new Set(backendRoutePaths);
+  withoutRoute.delete(probe.routes[0]);
+  assert.ok(missingApiPaths([probe.apiPath], withoutRoute).includes(probe.apiPath),
+    `removing ${probe.routes[0]} did not make ${probe.apiPath} fail coverage`);
 });
