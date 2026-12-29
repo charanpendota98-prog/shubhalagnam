@@ -1,12 +1,18 @@
 {
   "commissioned_for": "Mana Vivaha",
-  "created": "2026-12-16",
-  "source": "Original image made for this project from a written brief by Instinct's image tool. No downloaded, stock or reference imagery; no member photo; no text, label, caption, logo or watermark anywhere in the frame.",
+  "created": "2026-12-20",
+  "source": "Original image generated for this project in Arena's Image Arena (arena.ai) on Cherry's own account from the written brief below. No downloaded, stock or reference imagery; no member photo; no text, label, caption, logo or watermark anywhere in the frame.",
   "source_filename": "mv-band-christian.png",
   "derivative": "band-christian.webp",
-  "derivation": "Resized to 1100x825, WebP quality 80",
-  "subject": "A bride's hands holding a white rose and jasmine bouquet inside a church, stained glass and pews out of focus behind",
+  "derivation": "Resized to 1100x825 (and 480x360 for phones), WebP quality 78-80; the source is the same 4:3 ratio so nothing was cropped",
+  "subject": "A bride's hands holding a bouquet of white roses and jasmine, gold wedding band on her finger, the groom's hand resting over hers, lace sleeve, stained glass windows out of focus behind",
   "faith": "Christian",
   "used_on": "/ (faith band, middle-left card)",
-  "people": "Hands only; no face in the frame."
+  "people": "Hands only; no face in the frame.",
+  "prompt": "Photograph, 4:3 landscape. A Christian wedding in a South Indian church: the bride's hands holding a tight bouquet of white roses and jasmine, a gold wedding band on her finger, her white lace sleeve at the edge of frame, the groom's hand resting over hers, tall stained glass windows glowing out of focus behind, warm morning light falling across a wooden pew. Shot on an 85mm lens at f2, shallow depth of field, natural colour, fine film grain, documentary wedding photography. No text, no logo, no watermark. No faces in the frame. Not an illustration, not a painting, not a 3D render, not glossy advertising stock.",
+  "source_file": "christian-2.webp, 1448x1086",
+  "sha256": {
+    "1100x825": "794998402292f1f16a9ee6f9c3194e09f288e4aeff65187e7bf3ff0d4e0404e3",
+    "480x360": "077c7de48d7a91f43a841783fc180df14fc2fe9499aff093ef6d5cc4d6500406"
+  }
 }

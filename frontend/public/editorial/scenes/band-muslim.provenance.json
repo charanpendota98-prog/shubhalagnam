@@ -1,12 +1,18 @@
 {
   "commissioned_for": "Mana Vivaha",
-  "created": "2026-12-16",
-  "source": "Original image made for this project from a written brief by Instinct's image tool. No downloaded, stock or reference imagery; no member photo; no text, label, caption, logo or watermark anywhere in the frame.",
+  "created": "2026-12-20",
+  "source": "Original image generated for this project in Arena's Image Arena (arena.ai) on Cherry's own account from the written brief below. No downloaded, stock or reference imagery; no member photo; no text, label, caption, logo or watermark anywhere in the frame.",
   "source_filename": "mv-band-muslim.png",
   "derivative": "band-muslim.webp",
-  "derivation": "Resized to 1100x825, WebP quality 80",
-  "subject": "A bride's hennaed hands and gold bangles resting on emerald green silk, warm chandelier light behind",
+  "derivation": "Resized to 1100x825 (and 480x360 for phones), WebP quality 78-80; the source is the same 4:3 ratio so nothing was cropped",
+  "subject": "A bride's hennaed hands resting over the groom's hand on a cream prayer cloth, a plain gold ring between their fingers, emerald silk and jasmine at the edge of frame, dates and an attar bottle on a brass tray",
   "faith": "Muslim",
   "used_on": "/ (faith band, right card)",
-  "people": "Hands only; no face in the frame."
+  "people": "Hands only; no face in the frame.",
+  "prompt": "Photograph, 4:3 landscape. A Muslim nikah in Hyderabad: the bride's hands, hennaed with fine patterns, resting over the groom's hand on a cream prayer cloth, a plain gold ring between their fingers, deep emerald green silk and white jasmine along the edge of the frame, a brass tray with dates and a small attar bottle out of focus, warm afternoon window light from the left. Shot on an 85mm lens at f2, shallow depth of field, natural colour, fine film grain, documentary wedding photography. No text, no logo, no watermark. No faces in the frame. Not an illustration, not a painting, not a 3D render, not glossy advertising stock.",
+  "source_file": "muslim-2.webp, 1792x1344",
+  "sha256": {
+    "1100x825": "eef3a4466bc4b819820f3811185fc4410b48c4a8bb6a76ae0a835ce0185c0bea",
+    "480x360": "0f5e1b0dbe804ac6907d2cad2d83e9be5b7a57ac473e65603b4fe4126bcb50cc"
+  }
 }
