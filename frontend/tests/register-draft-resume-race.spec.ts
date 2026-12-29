@@ -19,6 +19,38 @@ const TAG = process.env.RACE_TAG || "run";
 const OUT = "artifacts/register-draft-race";
 fs.mkdirSync(OUT, { recursive: true });
 
+/**
+ * A RED HERE MUST MEAN THE DRAFT WAS DESTROYED, NOTHING ELSE.
+ *
+ * This spec launches its own browsers against BASE rather than using the runner's
+ * baseURL, and BASE defaults to port 3100. Run against a server on any other port and
+ * all four tests failed with ERR_CONNECTION_REFUSED - a red that reads as "resuming
+ * overwrites the saved draft" and actually means "nothing was listening". That is worse
+ * than having no spec, because the next person learns to ignore this one.
+ *
+ * So the base is checked once, before a single assertion, and an unreachable base is its
+ * own named failure that says nothing was measured.
+ */
+test.beforeAll(async () => {
+  let status = 0;
+  try {
+    const response = await fetch(`${BASE}/register`, { redirect: "manual" });
+    status = response.status;
+  } catch (error) {
+    throw new Error(
+      `RACE_BASE_URL is not reachable at ${BASE} (${error}). This spec runs its own browsers ` +
+      `against RACE_BASE_URL, which defaults to port 3100. Set RACE_BASE_URL to the server ` +
+      `under test. NOTHING ABOUT THE DRAFT WAS MEASURED.`,
+    );
+  }
+  if (status >= 400) {
+    throw new Error(
+      `RACE_BASE_URL ${BASE}/register answered ${status}. This spec needs the register page. ` +
+      `NOTHING ABOUT THE DRAFT WAS MEASURED.`,
+    );
+  }
+});
+
 const DRAFT = {
   full_name: "Fictional Review", gender: "Groom", dob: "1995-05-12",
   height: "5 ft 6 in (168 cm)", marital_status: "Pelli Kaledu", religion: "Hindu",
