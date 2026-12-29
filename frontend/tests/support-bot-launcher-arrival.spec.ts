@@ -37,6 +37,16 @@ const LAUNCHER = 'header button[aria-label="హెల్ప్ chat తెరవ
 /** Its label in either locale. The site serves Telugu at / and English at /en. */
 const LAUNCHER_LABEL = /(Open help chat|హెల్ప్ chat తెరవండి)/;
 
+/** The panel, located by the thing that only exists when it is open.
+ *
+ * `div[data-support-bot]` is on BOTH states: SupportBot.tsx renders the closed state's
+ * in-flow slot div with `data-support-bot-slot` AND `data-support-bot`, visible, and the
+ * open state's overlay carries the same attribute. So asserting that attribute is visible
+ * is satisfied whether the panel opened or not, and it was green on a property it never
+ * tested. The dialog inside the overlay is the part that only exists when it opened, so
+ * the panel is located by role and accessible name, the pattern the /help spec uses. */
+const PANEL_NAME = /^(Help chat|హెల్ప్ chat)$/;
+
 /** A home route and a help route, in both locales. */
 const ROUTES = ["/", "/help", "/en", "/en/help"] as const;
 
@@ -98,10 +108,14 @@ test.describe("what the browser does with it", () => {
 
     const launcher = page.locator(LAUNCHER).first();
     await expect(launcher).toBeVisible({ timeout: 10_000 });
+
+    // Absence before the click is half the check: it is what makes this test unable to
+    // pass on the closed state's slot, which is on the page from first paint.
+    const panel = page.getByRole("dialog", { name: PANEL_NAME });
+    await expect(panel, "the help panel was already open before the launcher was clicked").toHaveCount(0);
+
     await launcher.click();
-    await expect(page.locator("div[data-support-bot]"), "the panel did not open").toBeVisible({
-      timeout: 10_000,
-    });
+    await expect(panel, "the panel did not open").toBeVisible({ timeout: 10_000 });
   });
 
   test("when the config says the bot is off, no launcher renders", async ({ page }) => {
