@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChartNoAxesCombined, Check, Compass, Eye, Flame, RefreshCw, Sparkles } from "lucide-react";
 import Link from "@/components/LocaleLink";
+import ListStatusAnnouncer from "@/components/ListStatusAnnouncer";
 import { apiDisplayMessage, apiGet, getTsapId } from "@/lib/api";
 import { useLang } from "@/lib/lang";
 
@@ -127,8 +128,20 @@ export default function MatchAssistant() {
       </div>
 
       <div className="mv-surface__body space-y-4">
+        {/* One region for the whole read: it was a role="status" that unmounted
+            with the skeleton, so the panel said "loading" and then nothing. */}
+        <ListStatusAnnouncer
+          testId="status-match-briefing"
+          state={loading ? "loading" : err ? "error" : data ? "ready" : "idle"}
+          loading={te ? "సంబంధ సజెషన్‌లు లోడ్ అవుతున్నాయి." : "Loading match suggestions."}
+          loaded={
+            matches.length === 0
+              ? te ? "సజెషన్‌లు లోడ్ అయ్యాయి. ఇప్పుడు కొత్తవి లేవు." : "Suggestions loaded. There are none right now."
+              : te ? `సజెషన్‌లు లోడ్ అయ్యాయి: ${matches.length}.` : `Suggestions loaded: ${matches.length}.`
+          }
+        />
         {loading && (
-          <div role="status" aria-label={te ? "సంబంధ సజెషన్‌లు తెస్తున్నాం" : "Loading match briefing"} className="space-y-3">
+          <div aria-busy="true" aria-hidden="true" className="space-y-3">
             {[0, 1, 2].map((i) => (
               <div key={i} className="h-16 animate-pulse rounded-xl bg-slate-100" />
             ))}

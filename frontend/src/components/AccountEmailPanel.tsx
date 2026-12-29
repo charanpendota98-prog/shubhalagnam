@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiGet, apiPost } from "@/lib/api";
+import ListStatusAnnouncer from "@/components/ListStatusAnnouncer";
 import { useLang } from "@/lib/lang";
 import { confirmedEmailResend, confirmedEmailVerification } from "@/lib/email-verification-confirmation";
 
@@ -127,7 +128,21 @@ export default function AccountEmailPanel({ myId }: { myId: string }) {
   return (
     <section className="mv-surface mv-surface__body mt-4 space-y-3" aria-label={T("ఈమెయిల్ & ఖాతా రికవరీ", "Email and account recovery")}>
       <h2 className="text-base font-extrabold text-[#7A0C2E]">{T("ఈమెయిల్ & ఖాతా రికవరీ", "Email and account recovery")}</h2>
-      {stage === "loading" && <p role="status" className="text-sm text-slate-600">{T("ఈమెయిల్ వివరాలు లోడ్ అవుతున్నాయి…", "Loading your email details…")}</p>}
+      {/* One region for the whole read: the loading line used to unmount with
+          the spinner, so the panel announced the start and never the end. The
+          loaded message names the state, because that is what this panel is. */}
+      <ListStatusAnnouncer
+        testId="status-account-email"
+        state={stage === "loading" ? "loading" : stage === "error" ? "error" : stage === "none" || stage === "unverified" || stage === "verified" ? "ready" : "idle"}
+        loading={T("ఈమెయిల్ వివరాలు లోడ్ అవుతున్నాయి…", "Loading your email details…")}
+        loaded={
+          stage === "verified"
+            ? T("ఈమెయిల్ వివరాలు లోడ్ అయ్యాయి: ధృవీకరించబడింది.", "Email details loaded: verified.")
+            : stage === "unverified"
+              ? T("ఈమెయిల్ వివరాలు లోడ్ అయ్యాయి: ఇంకా ధృవీకరించలేదు.", "Email details loaded: not verified yet.")
+              : T("ఈమెయిల్ వివరాలు లోడ్ అయ్యాయి: ఈమెయిల్ ఇవ్వలేదు.", "Email details loaded: no email on the account.")
+        }
+      />
       {stage === "error" && (
         <div role="alert" className="space-y-2 text-sm text-rose-900">
           <p>{T("ఈమెయిల్ వివరాలు లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి.", "Your email details could not be loaded. Retry before making changes.")}</p>
