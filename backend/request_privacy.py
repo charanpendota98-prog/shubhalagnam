@@ -38,6 +38,18 @@ def route_template(path):
 class ReviewTokenFilter(logging.Filter):
     """Redact after formatting, including exception text, before handler output."""
     def filter(self, record):
+        # uvicorn's AccessFormatter unpacks record.args into five fields (client_addr,
+        # method, full_path, http_version, status_code). Folding the message and clearing
+        # args - which is right for ordinary records - leaves it unpacking an empty tuple,
+        # so every successful request writes a ValueError traceback to the error log instead
+        # of an access line. Redact the string fields in place and leave the tuple intact.
+        if record.name == "uvicorn.access":
+            if record.args:
+                record.args = tuple(
+                    redact_review_tokens(a) if isinstance(a, str) else a
+                    for a in record.args
+                )
+            return True
         record.msg = redact_review_tokens(record.getMessage())
         record.args = ()
         if record.exc_info:
