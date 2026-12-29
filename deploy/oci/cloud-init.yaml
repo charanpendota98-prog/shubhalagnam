@@ -15,6 +15,12 @@ packages:
   - caddy
   - gnupg
   - unattended-upgrades
+  # Telugu glyphs for the generated share cards. The renderer draws the brand name
+  # and the Telugu call to action; without a Telugu font on the host every one of
+  # those strings renders as empty boxes, which is what the live box did on
+  # 2026-12-19 (/api/og/site.png: title, CTA and brand bar all tofu). A host with no
+  # Telugu font is a provisioning gap, not a code bug, so it is closed here.
+  - fonts-noto-core
 
 users:
   - default
