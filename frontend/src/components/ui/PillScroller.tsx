@@ -38,6 +38,8 @@ type Props = {
 };
 
 const EDGE_FADE = 28;
+/** Breathing room kept between a revealed pill and the rail edge. */
+const REVEAL_MARGIN = 8;
 
 export default function PillScroller({
   label,
@@ -88,6 +90,57 @@ export default function PillScroller({
     };
   }, [measure]);
 
+  /**
+   * Bring a pill fully inside the rail, landing on its own scroll-snap position.
+   *
+   * `scrollIntoView({inline: "nearest"})` cannot do this job here: every child carries
+   * `scroll-snap-align: start` and the track is `scroll-snap-type: x proximity`, so a
+   * "just enough" offset is not a snap point and the browser snaps the rail back to where
+   * it was. A pill's own start offset IS a snap point, so scrolling there survives the
+   * snap instead of being undone by it.
+   */
+  const revealInRail = useCallback((pill: HTMLElement) => {
+    const node = trackRef.current;
+    if (!node || pill === node || !node.contains(pill)) return;
+    const rail = node.getBoundingClientRect();
+    const box = pill.getBoundingClientRect();
+    // A pill wider than the rail (the longest label on the narrowest phone) can only be
+    // left-aligned, so the breathing room is dropped rather than demanded.
+    const margin = box.width + 2 * REVEAL_MARGIN <= rail.width ? REVEAL_MARGIN : 0;
+    if (box.left >= rail.left + margin && box.right <= rail.right - margin) return;
+    const style = getComputedStyle(node);
+    const rtl = style.direction === "rtl";
+    const max = node.scrollWidth - node.clientWidth;
+    const offset = rtl
+      ? rail.right - box.right + Math.abs(node.scrollLeft)
+      : box.left - rail.left + node.scrollLeft;
+    const padding = parseFloat(rtl ? style.scrollPaddingRight : style.scrollPaddingLeft) || 0;
+    const target = Math.max(0, Math.min(offset - padding, max));
+    node.scrollLeft = rtl ? -target : target;
+  }, []);
+
+  /**
+   * Reveal the pill keyboard focus lands on. The browser only scrolls a focused element
+   * that is entirely out of view, so a half-visible pill stays half-visible: measured on
+   * the live site, the apply pill sat at 206..505 in a rail of 33..357 at 390 and read
+   * "Apply sav", and at 1032..1332 in a rail of 454..1237 at 1280.
+   *
+   * Pointer focus is left alone: the member tapped the part they could see, and moving the
+   * rail under their finger afterwards helps nobody.
+   */
+  useEffect(() => {
+    const node = trackRef.current;
+    if (!node) return;
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target || target === node) return;
+      if (!target.matches(":focus-visible")) return;
+      revealInRail(target);
+    };
+    node.addEventListener("focusin", onFocusIn);
+    return () => node.removeEventListener("focusin", onFocusIn);
+  }, [revealInRail]);
+
   /** Arrow-key navigation between the pills inside the rail. */
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     const keys = ["ArrowRight", "ArrowLeft", "Home", "End"];
@@ -114,8 +167,8 @@ export default function PillScroller({
     if (next > pills.length - 1) next = pills.length - 1;
     if (next !== current) {
       event.preventDefault();
+      // Focusing the pill is enough: the focusin handler above reveals it at its snap point.
       pills[next]?.focus();
-      pills[next]?.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
   };
 
