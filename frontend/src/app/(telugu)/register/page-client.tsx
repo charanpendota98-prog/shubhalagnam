@@ -3143,7 +3143,6 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     value={f.sub_caste}
                     onChange={(v) => set("sub_caste", v)}
                     maxLength={100}
-                    placeholder={T("వర్తిస్తే మీ స్వంత వివరణ నమోదు చేయండి", "Enter your own description if it applies")}
                     hint="ఈ వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు."
                   />
                 )}
@@ -3738,7 +3737,6 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                           value={f.sub_caste}
                           onChange={(v) => set("sub_caste", v)}
                           maxLength={100}
-                          placeholder={T("వర్తిస్తే మీ స్వంత వివరణ నమోదు చేయండి", "Enter your own description if it applies")}
                           hint="ఈ వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు."
                         />
                       )}
