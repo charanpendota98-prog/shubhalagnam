@@ -136,13 +136,16 @@ def test_gate_enforce_rejects_blurry_422(M, monkeypatch):
     assert ei.value.detail["en"] and ei.value.detail["te"]
 
 
-def test_gate_enforce_unavailable_is_503_not_a_photo_claim(M, monkeypatch):
+def test_gate_enforce_unavailable_passes_with_the_marker(M, monkeypatch):
+    """Changed 26 Dec: an unavailable face check no longer refuses the upload (it used to
+    be a 503). It passes, marked unjudged, and _photo_approval_gate is what stops that
+    photo being approved in the same act as the profile."""
     monkeypatch.setenv("PHOTO_QUALITY_V2", "enforce")
     _patch_quality(monkeypatch, _bad("FACE_CHECK_UNAVAILABLE"))
-    with pytest.raises(M.HTTPException) as ei:
-        asyncio.run(M._photo_quality_gate(b"img", {}))
-    assert ei.value.status_code == 503 and ei.value.detail["reason"] == "FACE_CHECK_UNAVAILABLE"
-    assert "form is still here" in ei.value.detail["en"].lower()
+    checks, hints = {}, {}
+    asyncio.run(M._photo_quality_gate(b"img", checks, hints))
+    assert checks["face_check"] == "unavailable"
+    assert hints["photo_face_check"] == "unavailable"
 
 
 def test_gate_enforce_ok_records_checks(M, monkeypatch):
@@ -297,8 +300,14 @@ def test_api_photo_upload_enforce_rejects_and_keeps_old_photo(M, monkeypatch):
         r3 = c.post("/api/photo/upload", data={"tsap_id": tsap_id},
                     files={"file": ("fixture.jpg", PORTRAIT, "image/jpeg")},
                     headers={"X-Tsap-Token": token})
-        assert r3.status_code == 503 and r3.json()["detail"]["reason"] == "FACE_CHECK_UNAVAILABLE"
-        assert u["photo_url"] == old_photo
+        # Changed 26 Dec: an unavailable face check passes, so this replacement DOES
+        # land - marked unjudged, and still pending, so it is not live on its own. That
+        # the member's previous approved photo is replaced here is the cost of the trade,
+        # and _photo_approval_gate is what keeps the new one from riding a profile approval.
+        assert r3.status_code == 200, r3.text
+        assert (u.get("photo_checks") or {}).get("face_check") == "unavailable"
+        assert u["photo_status"] == "pending"
+        assert u["photo_url"] != old_photo
     finally:
         _restore_stores(M, users_before, photos_before)
 

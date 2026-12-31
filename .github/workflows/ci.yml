@@ -361,6 +361,25 @@ jobs:
         # Needs node_modules and python3; independent of the gates above.
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run check:copy-truth
+      # sitemap-dates.json is generated from git history, and nothing regenerated it
+      # for four days: the served sitemap dated /bureau 2026-12-18 while #975 changed
+      # the page on 27 Dec, and only the nightly ever noticed. The check already
+      # existed and already failed correctly; a merge simply never ran it.
+      - name: Sitemap dates are current (a changed page regenerates them)
+        # Needs node_modules, git and the FULL history: the script dates each route
+        # from `git log -1 -- <files>`, and this checkout is depth 2. On a shallow
+        # clone every path looks untouched or last-changed at the tip, so the step
+        # unshallows first and fails closed rather than comparing against nothing.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+            git fetch --unshallow --no-tags --quiet origin '+refs/heads/*:refs/remotes/origin/*' || {
+              echo "::error title=Sitemap dates gate::could not unshallow this checkout, so the sitemap date check did not run"
+              exit 1
+            }
+          fi
+          node scripts/sitemap-dates.mjs --check
       - run: npm run lint
         # Needs node_modules only; independent of every guard above it.
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
