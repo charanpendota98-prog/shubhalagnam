@@ -31,14 +31,26 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        id: checkout
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        id: node
         with:
           node-version: "22"
       # The clocks first: 24-hour acknowledgement and 15-day resolution are deadlines,
       # and this is the only place either is checked against what a member is served.
+      #
+      # EACH CHECK NAMES ITS OWN DEPENDENCY, NEVER THE CHECK BEFORE IT. A step with no
+      # `if:` inherits success(), so it is a post-condition on every earlier step in the
+      # job, including ones it has nothing to do with. That is not hypothetical here: the
+      # clocks check failed on 2026-12-28, 29, 30 and 31, and the banned-copy check
+      # SKIPPED behind it all four nights. A guard that exists, is correct, and does not
+      # run is the exact shape this repository spent December hunting. The guard on the
+      # class is frontend/scripts/nightly-alert-wiring.test.mjs.
       - name: Grievance clocks on the served legal pages
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 scripts/legal-clocks-served.py https://manavivaha.in
       - name: Banned copy on the served pages
+        if: ${{ !cancelled() && steps.node.outcome == 'success' }}
         run: node scripts/check-served-copy.mjs https://manavivaha.in
 
   repo:
@@ -53,9 +65,11 @@ jobs:
           # here rather than in the gate for exactly this reason.
           fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        id: node
         with:
           node-version: "22"
       - name: Sitemap dates are not stale
+        if: ${{ !cancelled() && steps.node.outcome == 'success' }}
         working-directory: frontend
         run: node scripts/sitemap-dates.mjs --check
 
