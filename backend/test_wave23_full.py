@@ -127,13 +127,27 @@ _msrc = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "main.py")
 _lines = _msrc.split("\n")
 _admin_routes = [(m.start(), m.group(1), m.group(2)) for m in
                  re.finditer(r'@app\.(get|post|put|patch|delete)\("(/api/admin/[^"]+)"', _msrc)]
+# What counts as a guard name in the 45 lines below a route decorator.
+#
+# `_plan_grant_role` is the money-act guard: it admits the owner (or an operator key) and
+# a control session holding a finance role (CSRF required unless api_key_session), and
+# refuses everyone else with 403 plan_grant_is_a_money_act. Recognising it here is the
+# audit learning a real guard, not a route being exempted.
+#
+# The audit's own limit, stated plainly: this is a substring check for a token in the next
+# 45 lines of source. It answers "does this source region name a guard", not "is this
+# route guarded". A token match proves the region mentions a guard; it does not prove the
+# guard runs before the work or that its result is used. Do not read a green here as
+# proof that a route is guarded.
+_GUARD_TOKENS = (
+    "require_admin", "_admin_guard", "is_admin", "_control_owner_session_guard",
+    "_plan_grant_role",
+)
 _unguarded = []
 for pos, method, path in _admin_routes:
     ln = _msrc[:pos].count("\n")
     body = "\n".join(_lines[ln:ln + 45])
-    if not any(guard in body for guard in (
-        "require_admin", "_admin_guard", "is_admin", "_control_owner_session_guard"
-    )):
+    if not any(guard in body for guard in _GUARD_TOKENS):
         _unguarded.append(path)
 check("C1 ALL admin routes guarded", not _unguarded, _unguarded)
 check("C2 admin route count sane (>=50)", len(_admin_routes) >= 50, len(_admin_routes))
