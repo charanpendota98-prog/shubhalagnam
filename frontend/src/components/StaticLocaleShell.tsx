@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@/app/globals.css";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import { BUILD_YEAR } from "@/lib/build-year";
 import StickyCTA from "@/components/StickyCTA";
 import PWA from "@/components/PWA";
 import SupportWidget from "@/components/SupportWidget";
@@ -156,7 +157,7 @@ export default function SiteShell({
           <SiteHeader />
           <main id="main-content" className="flex-1" tabIndex={-1}><RouteFrame>{children}</RouteFrame></main>
           <SupportWidget />
-          <SiteFooter />
+          <SiteFooter buildYear={BUILD_YEAR} />
           <SupportBot />
           <StickyCTA />
           <PWA />
