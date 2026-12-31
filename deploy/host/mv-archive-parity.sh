@@ -38,8 +38,10 @@
 # the pair that was accepted: if either side changes - the box gets a new copy, or main moves - the row
 # goes back to being an unexplained MISMATCH on its own, with no one having to remember to delete a
 # line. The expiry is a second net: past that date the line stops matching even if nothing changed, so
-# a known item cannot sit there forever unnoticed. A line with fewer than four fields is malformed: it
-# is named on stderr and cannot quiet anything.
+# a known item cannot sit there forever unnoticed. THE EXPIRY IS REQUIRED, not optional: a four-field
+# row is malformed, because an omitted date would otherwise mean "forever" and nobody would have
+# decided that. A row that genuinely should be permanent gets a far-future date someone wrote on
+# purpose. A malformed row is named on stderr and cannot quiet anything.
 set -uo pipefail
 
 ARCHIVE=""; KEY=""; REPO="${REPO:-}"   # pass --repo; there is no default, because the default would be a stale clone
@@ -96,8 +98,8 @@ today=$(date -u +%Y-%m-%d)
 # A line that cannot be read is named once, up front, and can quiet nothing. Without this the same
 # warning would repeat on every mismatching row and a malformed line would still look like a pass.
 if [ -f "$KNOWN" ]; then
-  awk -F'\t' '/^[[:space:]]*#/ { next } NF == 0 { next } NF < 4 {
-        printf "parity-known.txt line %d is malformed and quiets nothing (needs path, repo sha, archive sha, reason, expires): %s\n", NR, $1 > "/dev/stderr" }' "$KNOWN"
+  awk -F'\t' '/^[[:space:]]*#/ { next } NF == 0 { next } (NF < 5 || $5 == "" || $5 !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) {
+        printf "parity-known.txt line %d is malformed and quiets nothing (needs path, repo sha, archive sha, reason, and an expires-YYYY-MM-DD that is actually written): %s\n", NR, $1 > "/dev/stderr" }' "$KNOWN"
 fi
 unexplained=0; known_seen=0; skipped=0; parity=0; checked=0; lines=""
 while IFS=$'\t' read -r path verdict box repo; do
@@ -115,8 +117,8 @@ while IFS=$'\t' read -r path verdict box repo; do
     reason=$(awk -F'\t' -v p="$path" -v r="$rsha" -v a="$asha" -v today="$today" '
                /^[[:space:]]*#/ { next }
                NF == 0 { next }
-               NF < 4 { next }
-               $1==p && $2==r && $3==a && ($5=="" || $5>=today) { print $4; exit }' "$KNOWN")
+               NF < 5 || $5 == "" || $5 !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/ { next }
+               $1==p && $2==r && $3==a && $5>=today { print $4; exit }' "$KNOWN")
   fi
   if [ -n "$reason" ]; then
     known_seen=$((known_seen+1))
