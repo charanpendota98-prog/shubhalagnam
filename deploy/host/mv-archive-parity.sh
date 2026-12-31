@@ -32,8 +32,14 @@
 # A clean run reads like: parity archive=20261226T001814Z checked=23 parity=22 skipped=1 unexplained=0
 # known=0 test_exit=0 - green, and it says what it skipped instead of hiding it.
 #
-# A known mismatch lives in parity-known.txt beside this script, one "path<TAB>reason" per line, and is
-# reported once as KNOWN rather than every hour. Remove the line when the drift is fixed.
+# A known mismatch lives in parity-known.txt beside this script. A line is five tab-separated fields:
+#   path <TAB> repo_sha256 <TAB> archive_sha256 <TAB> reason <TAB> expires-YYYY-MM-DD
+# It is reported once as KNOWN instead of unexplained, and it only matches while BOTH shas are exactly
+# the pair that was accepted: if either side changes - the box gets a new copy, or main moves - the row
+# goes back to being an unexplained MISMATCH on its own, with no one having to remember to delete a
+# line. The expiry is a second net: past that date the line stops matching even if nothing changed, so
+# a known item cannot sit there forever unnoticed. A line with fewer than four fields is malformed: it
+# is named on stderr and cannot quiet anything.
 set -uo pipefail
 
 ARCHIVE=""; KEY=""; REPO="${REPO:-}"   # pass --repo; there is no default, because the default would be a stale clone
@@ -86,6 +92,13 @@ REPORT=$(printf '%s\n' "$OUT" | awk '
   END { flush() }
 ')
 
+today=$(date -u +%Y-%m-%d)
+# A line that cannot be read is named once, up front, and can quiet nothing. Without this the same
+# warning would repeat on every mismatching row and a malformed line would still look like a pass.
+if [ -f "$KNOWN" ]; then
+  awk -F'\t' '/^[[:space:]]*#/ { next } NF == 0 { next } NF < 4 {
+        printf "parity-known.txt line %d is malformed and quiets nothing (needs path, repo sha, archive sha, reason, expires): %s\n", NR, $1 > "/dev/stderr" }' "$KNOWN"
+fi
 unexplained=0; known_seen=0; skipped=0; parity=0; checked=0; lines=""
 while IFS=$'\t' read -r path verdict box repo; do
   [ -n "${path:-}" ] || continue
@@ -95,7 +108,16 @@ while IFS=$'\t' read -r path verdict box repo; do
   # not carried in an archive). It is not a mismatch and it is not hidden: the count is on the
   # machine line, and the test prints the reason on the row itself.
   if [ "$verdict" = "SKIPPED" ]; then skipped=$((skipped+1)); continue; fi
-  reason=$(awk -F'\t' -v p="$path" '$1==p {print $2}' "$KNOWN" 2>/dev/null)
+  rsha=$(printf '%s' "$repo" | awk '{print $NF}')
+  asha=$(printf '%s' "$box"  | awk '{print $NF}')
+  reason=""
+  if [ -f "$KNOWN" ]; then
+    reason=$(awk -F'\t' -v p="$path" -v r="$rsha" -v a="$asha" -v today="$today" '
+               /^[[:space:]]*#/ { next }
+               NF == 0 { next }
+               NF < 4 { next }
+               $1==p && $2==r && $3==a && ($5=="" || $5>=today) { print $4; exit }' "$KNOWN")
+  fi
   if [ -n "$reason" ]; then
     known_seen=$((known_seen+1))
     lines="$lines"$'\n'"KNOWN     $path  repo[$repo] archive[$box]  - $reason"
