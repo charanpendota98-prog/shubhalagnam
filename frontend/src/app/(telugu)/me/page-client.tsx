@@ -44,6 +44,7 @@ import { useMemberId } from "@/lib/member-id";
 import Tilt3D from "@/components/Tilt3D";
 import SceneStage from "@/components/SceneStage";
 import NotificationPrefs from "@/components/NotificationPrefs";
+import CommunityChannelSharing from "@/components/CommunityChannelSharing";
 import {
   CASTES,
   CASTES_DETAILED,
@@ -517,6 +518,11 @@ export default function MePage() {
           {visibilityMsg.text}
         </p>
       )}
+
+      {/* The member's own answer about the community channel, beside the
+          hide-from-search control: the privacy page promises this can be
+          stopped, and this is the control that flag was always waiting for. */}
+      <CommunityChannelSharing />
 
       {myId ? (
         <>

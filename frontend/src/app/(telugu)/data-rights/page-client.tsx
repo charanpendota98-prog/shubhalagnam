@@ -39,8 +39,8 @@ const RIGHTS: { te: string; en: string; teWhat: string; enWhat: string; href?: s
   {
     te: "సమ్మతి ఉపసంహరణ (withdraw consent)",
     en: "Withdraw consent",
-    teWhat: "ప్రొఫైల్‌ను search నుంచి hide చెయ్యవచ్చు, ఛానల్/WhatsApp షేరింగ్ ఆపవచ్చు. మిగతా ప్రాసెసింగ్ ఆపాలంటే సహాయ కేంద్రంలో ticket పెట్టండి.",
-    enWhat: "Hide your profile from search and stop channel/WhatsApp sharing in your settings; raise a ticket in the Help centre to stop the rest.",
+    teWhat: "ప్రొఫైల్‌ను search నుంచి hide చెయ్యవచ్చు, మీ caste community channel లో profile పోస్ట్ అవ్వడం మీ account page లో ఆపొచ్చు. మిగతా ప్రాసెసింగ్ ఆపాలంటే సహాయ కేంద్రంలో ticket పెట్టండి.",
+    enWhat: "Hide your profile from search and stop your profile being posted in the community channel for your caste on your account page; raise a ticket in the Help centre to stop the rest.",
   },
   {
     te: "ఫిర్యాదు (grievance)",
