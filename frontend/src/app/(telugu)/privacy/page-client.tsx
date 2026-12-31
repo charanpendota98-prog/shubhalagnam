@@ -222,7 +222,7 @@ export default function PrivacyPage() {
                 <li><b>Delete (erasure):</b> మీ ఖాతా పేజీలో <b>Delete my account</b> ఉంది. ఇది డేటాను తొలగిస్తుంది — మూసివేత (Close) లాగా రికార్డ్ ఉంచదు; మూసివేత కంటే ఇది వేరే, శాశ్వతమైన పని. ఏమి తొలగించబడుతుంది, ఏమి ఉంటుంది, మరియు ఏ ఖచ్చితమైన తేది నాడు తొలగింపు జరుగుతుంది (మీరు ఒప్పుకున్న 14 రోజుల తర్వాత) అనేది ఒప్పుకునే ముందే చూపిస్తాం. ఆ తేది వరకు sign in చేసి ఖాతాను తిరిగి పొందవచ్చు; ఆ తర్వాత తొలగింపు జరిగాక ఆ డేటాను తిరిగి పొందడం సాధ్యం కాదు. Sign in అవ్వలేకపోతే క్రింది privacy contact కి <b>erasure request</b> పంపండి — మా support identity verify చేసి, చట్టం ప్రకారం process చేస్తుంది.</li>
               )}
               <li><b>బ్యాకప్‌లు:</b> మీరు తొలగించడానికి ముందు తీసుకున్న బ్యాకప్‌లో మీ డేటా, ఆ బ్యాకప్ మా రిటెన్షన్ నుంచి తొలగించబడే వరకు ఉండవచ్చు. తొలగించిన ఖాతాను మళ్లీ సభ్యుడిగా తీసుకురావడానికి బ్యాకప్‌ను ఎప్పుడూ ఉపయోగించము: బ్యాకప్ నుంచి రీస్టోర్ జరిగితే, తొలగింపు స్వయంచాలకంగా మళ్లీ వర్తించబడుతుంది.</li>
-              <li><b>సమ్మతి వెనక్కి తీసుకోవడం:</b> channels/WhatsApp sharing ఆపించొచ్చు (కానీ అప్పుడు service reach తక్కువ అవుతుంది).</li>
+              <li><b>సమ్మతి వెనక్కి తీసుకోవడం:</b> మీ caste community channel లో profile పోస్ట్ అవ్వడం మీ account page లో ఆపొచ్చు (కానీ అప్పుడు service reach తక్కువ అవుతుంది).</li>
               <li><b>మార్కెటింగ్ మెసేజ్‌లు ఆపేయడం:</b> support కి చెప్పండి — ఆపేస్తాం. ఇప్పుడు automatic keyword ఆప్షన్ లేదు.</li>
             </>
           ) : (
@@ -253,7 +253,7 @@ export default function PrivacyPage() {
                 </>
               )}
               <li><b>Backups:</b> A backup taken before you delete can still contain your data until that backup rotates out of our retention. A backup is never used to bring an erased account back as a member: if a restore from a backup happens, the deletion is applied again automatically.</li>
-              <li><b>Consent withdraw:</b> you can stop channels/WhatsApp sharing (but service reach drops then).</li>
+              <li><b>Consent withdraw:</b> on your account page you can stop your profile being posted in the community channel for your caste (but service reach drops then).</li>
               <li><b>Marketing opt-out:</b> tell support and we stop the messages. There is no automatic keyword opt-out today.</li>
             </>
           )}
