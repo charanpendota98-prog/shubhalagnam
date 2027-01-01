@@ -27,7 +27,9 @@ export async function communityListingTotal(slug: string): Promise<number | null
   const parsed = parseSlug(slug);
   if (!parsed) return null;
   const snapshot = await loadCommunitySnapshot(parsed.caste.name, parsed.role, parsed.district?.name, { backend: BACKEND });
-  return snapshot ? snapshot.total : null;
+  // "ok" is the only state that carries a number. "closed" (policy) and "unavailable"
+  // (a refused read) both mean unknown here, so an outage never deindexes a hub.
+  return snapshot.state === "ok" ? snapshot.total : null;
 }
 
 /** True only when the page itself has nothing to show. Unknown is false. */

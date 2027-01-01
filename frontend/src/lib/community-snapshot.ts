@@ -27,26 +27,34 @@
  * says so, and never invents one. The fallback is the last resort, not the first answer.
  */
 
-export type CommunitySnapshot = {
-  total: number;
-  /**
-   * True when the community has members but the site does not publish counts for it.
-   * `total` stays 0 in that case, deliberately: the page is server-rendered, so a real
-   * number passed here would travel to the browser inside the payload and leak the
-   * count the policy withholds. The page needs to know which sentence to print, not
-   * the number behind it.
-   */
-  countsClosed?: boolean;
-  preview: Array<{
-    age: number | null;
-    maritalStatus: string;
-    district: string;
-    state: string;
-    hasPhoto: boolean;
-    selfieRecorded: boolean;
-    idRecorded: boolean;
-  }>;
+/**
+ * What the loader actually knows, in three states that are not the same fact.
+ *
+ * The page used to receive `CommunitySnapshot | null`, and null carried THREE different
+ * situations: the backend refused the read, the payload was unreadable, or the read
+ * SUCCEEDED and the count is withheld by policy. The hub printed one sentence for all
+ * three, so a deliberate privacy state and a broken data layer were indistinguishable to a
+ * visitor - and a fix that turned null into an error page would have reported a working page
+ * as an outage. Hence a discriminated result: "closed" is a true statement about policy and
+ * keeps its sentence, "unavailable" is a failure and is not dressed as copy.
+ */
+export type SnapshotPreview = {
+  age: number | null;
+  maritalStatus: string;
+  district: string;
+  state: string;
+  hasPhoto: boolean;
+  selfieRecorded: boolean;
+  idRecorded: boolean;
 };
+
+export type SnapshotResult =
+  | { state: "ok"; total: number; preview: SnapshotPreview[] }
+  | { state: "closed" }
+  | { state: "unavailable" };
+
+/** The payload shape a caller sees when the read answered. */
+export type CommunitySnapshot = Extract<SnapshotResult, { state: "ok" }>;
 
 export type SnapshotOptions = {
   backend: string;
@@ -61,10 +69,10 @@ const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(r
 /** How long a community's count is reused before the endpoint is asked again. */
 export const CACHE_TTL_MS = 5 * 60 * 1000;
 
-type CacheEntry = { at: number; value: CommunitySnapshot | null };
+type CacheEntry = { at: number; value: SnapshotResult };
 
 const cache = new Map<string, CacheEntry>();
-const inFlight = new Map<string, Promise<CommunitySnapshot | null>>();
+const inFlight = new Map<string, Promise<SnapshotResult>>();
 
 /** Test seam: drop every cached count. */
 export function clearCommunitySnapshotCache() {
@@ -81,11 +89,14 @@ const FAILURE_TTL_MS = 30 * 1000;
 
 async function shared(
   key: string,
-  load: () => Promise<CommunitySnapshot | null>
-): Promise<CommunitySnapshot | null> {
+  load: () => Promise<SnapshotResult>
+): Promise<SnapshotResult> {
   const now = Date.now();
   const hit = cache.get(key);
-  if (hit && now - hit.at < (hit.value ? CACHE_TTL_MS : FAILURE_TTL_MS)) return hit.value;
+  // A policy answer is a real answer and is reused for the full TTL; a failure is reused
+  // only briefly, so recovery is quick.
+  const ttl = hit && hit.value.state === "unavailable" ? FAILURE_TTL_MS : CACHE_TTL_MS;
+  if (hit && now - hit.at < ttl) return hit.value;
   const pending = inFlight.get(key);
   if (pending) return pending;
   const promise = load()
@@ -94,8 +105,9 @@ async function shared(
       return value;
     })
     .catch(() => {
-      cache.set(key, { at: Date.now(), value: null });
-      return null;
+      const value: SnapshotResult = { state: "unavailable" };
+      cache.set(key, { at: Date.now(), value });
+      return value;
     })
     .finally(() => {
       inFlight.delete(key);
@@ -115,7 +127,7 @@ export async function loadCommunitySnapshot(
   role: "bride" | "groom",
   districtName: string | undefined,
   options: SnapshotOptions
-): Promise<CommunitySnapshot | null> {
+): Promise<SnapshotResult> {
   // One cache key per community, not per URL: every visitor looking at this community
   // shares one fetch per TTL, which is what keeps a crawl inside the endpoint's budget.
   const key = `${options.backend}|${casteName}|${role}|${districtName || ""}`;
@@ -127,7 +139,7 @@ async function fetchSnapshot(
   role: "bride" | "groom",
   districtName: string | undefined,
   options: SnapshotOptions
-): Promise<CommunitySnapshot | null> {
+): Promise<SnapshotResult> {
   const { backend, timeoutMs = 4000, retryDelayMs = 1200, fetchImpl = fetch, sleep = defaultSleep } = options;
   const params = new URLSearchParams({
     caste: casteName,
@@ -151,10 +163,10 @@ async function fetchSnapshot(
         await sleep(retryAfterMs(payload, retryDelayMs));
         continue;
       }
-      if (!response.ok) return null;
+      if (!response.ok) return { state: "unavailable" };
       const payload = await response.json();
       const total = Number(payload?.total);
-      if (!Number.isFinite(total) || total < 0) return null;
+      if (!Number.isFinite(total) || total < 0) return { state: "unavailable" };
       const countsPublished = payload?.counts_published === true;
       // Three cases, decided here because this is where the copy lives:
       //   zero               -> the zero sentence. "No approved profile is recorded here"
@@ -162,15 +174,16 @@ async function fetchSnapshot(
       //                         that withholds totals, and it must never become the fallback.
       //   above zero, closed -> the fallback, and the number is never printed.
       //   above zero, open   -> the count.
-      if (total === 0) return { total: 0, preview: [] };
+      if (total === 0) return { state: "ok", total: 0, preview: [] };
       // Members exist but counts are closed: say so, and never carry the number.
       // A withheld count is the FALLBACK, not a zero and not a closed flag carrying a zero:
       // "0 members" is a statement about the site, and an object with countsClosed true and
       // total 0 is one render away from printing it. The page already has a sentence for
       // "the count is not available", and null is what reaches it.
-      if (!countsPublished) return null;
+      if (!countsPublished) return { state: "closed" };
       const rows = Array.isArray(payload?.preview) ? payload.preview : [];
       return {
+        state: "ok",
         total,
         preview: rows.slice(0, 3).map((row: Record<string, unknown>) => ({
           age: typeof row.age === "number" ? row.age : null,
@@ -183,8 +196,8 @@ async function fetchSnapshot(
         })),
       };
     } catch {
-      return null;
+      return { state: "unavailable" };
     }
   }
-  return null;
+  return { state: "unavailable" };
 }

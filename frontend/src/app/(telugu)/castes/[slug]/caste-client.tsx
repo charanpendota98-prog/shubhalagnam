@@ -34,14 +34,14 @@ type FaqItem = { id: string; q: string; a: string };
  * type that did not have it, so the value was read here (line 143) and the type said it
  * could not exist. One owner for the shape; this page imports it.
  */
-import type { CommunitySnapshot } from "@/lib/community-snapshot";
-export type { CommunitySnapshot };
+import type { SnapshotResult } from "@/lib/community-snapshot";
+export type { SnapshotResult };
 
 export default function CasteClient({ caste, role, district, chan, otherChan, faqEn, faqTe, snapshot }: {
   caste: Caste; role: "bride" | "groom"; district: District | null;
   chan: Chan | null; otherChan: Chan | null;
   faqEn?: FaqItem[]; faqTe?: FaqItem[];
-  snapshot?: CommunitySnapshot | null;
+  snapshot?: SnapshotResult;
 }) {
   const { lang } = useLang();
   const te = lang === "te";
@@ -133,18 +133,36 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
                   one apology: a community with an approved member read as a broken page,
                   and the zero state asked the visitor to come back later without telling
                   them how. */}
-              {snapshot
-                ? snapshot.total > 0
-                  ? (te ? <><b>{snapshot.total}</b> ఆమోదించిన ప్రొఫైళ్లు ఈ సమాజంలో నమోదు ఉన్నాయి{district ? ` (${district.name})` : ""}.</>
-                          : <><b>{snapshot.total}</b> approved profiles are recorded in this community{district ? ` (${district.name})` : ""}.</>)
-                  : snapshot.countsClosed
-                    ? (te ? "ఈ సమాజంలో సభ్యులు ఉన్నారు. లెక్క, ప్రివ్యూ ఇంకా ప్రచురించడం లేదు. ఉచితంగా నమోదు చేసుకుని పూర్తి ప్రొఫైళ్లు చూడండి."
-                          : "This community has members. Counts and previews are not published for it yet. Register free to see full profiles.")
-                    : (te ? "ఈ సమాజంలో ఇప్పుడు ఆమోదించిన ప్రొఫైల్ లేదు. మొదటి ప్రొఫైల్ మీరే అవ్వండి — ఉచితంగా నమోదు చేయండి, స్టాఫ్ రివ్యూ తర్వాత ఇక్కడ కనిపిస్తుంది."
-                          : "No approved profile in this community yet. Be the first: register free, and your profile appears here once our staff review approves it.")
-                : (te ? "ప్రస్తుత లెక్క ఇప్పుడు అందుబాటులో లేదు — కింది దశలు అలాగే ఉన్నాయి."
-                       : "The current count is not available right now — the steps below still apply.")}
+              {/* Three states, three different facts. "closed" is policy and keeps a
+                  sentence. "unavailable" is a refused read and is NOT a sentence inside hub
+                  copy: it gets its own panel below, so a visitor is not reading a hub that
+                  quietly lost its data layer, and a check can assert that state's content
+                  instead of a status code. */}
+              {snapshot?.state === "unavailable"
+                ? null
+                : snapshot?.state === "closed"
+                  ? (te ? "ఈ సమాజంలో సభ్యులు ఉన్నారు. లెక్క, ప్రివ్యూ ఇంకా ప్రచురించడం లేదు. ఉచితంగా నమోదు చేసుకుని పూర్తి ప్రొఫైళ్లు చూడండి."
+                        : "This community has members. Counts and previews are not published for it yet. Register free to see full profiles.")
+                  : snapshot && snapshot.total > 0
+                    ? (te ? <><b>{snapshot.total}</b> ఆమోదించిన ప్రొఫైళ్లు ఈ సమాజంలో నమోదు ఉన్నాయి{district ? ` (${district.name})` : ""}.</>
+                            : <><b>{snapshot.total}</b> approved profiles are recorded in this community{district ? ` (${district.name})` : ""}.</>)
+                    : snapshot
+                      ? (te ? "ఈ సమాజంలో ఇప్పుడు ఆమోదించిన ప్రొఫైల్ లేదు. మొదటి ప్రొఫైల్ మీరే అవ్వండి — ఉచితంగా నమోదు చేయండి, స్టాఫ్ రివ్యూ తర్వాత ఇక్కడ కనిపిస్తుంది."
+                            : "No approved profile in this community yet. Be the first: register free, and your profile appears here once our staff review approves it.")
+                      : null}
             </p>
+            {snapshot?.state === "unavailable" ? (
+              <div role="status" data-community-unavailable="true"
+                className="mt-3 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-[13px] leading-relaxed text-rose-900">
+                <div className="font-bold">
+                  {te ? "ఈ సమాజం వివరాలు ఇప్పుడు అందుబాటులో లేవు" : "This community's details are unavailable right now"}
+                </div>
+                <div className="mt-1">
+                  {te ? "మా డేటా సేవ ఈ లెక్కను ఇవ్వలేదు. సంఖ్య లేదా ప్రివ్యూ ఏమీ చూపడం లేదు — ఏదైనా సంఖ్య కనిపిస్తే అది నిజమైనది."
+                        : "Our data service did not answer for this count, so nothing here is a count or a preview. If a number appears on this page, it came from the data service."}
+                </div>
+              </div>
+            ) : null}
             <p className="mt-1 text-[11px] text-gray-500 telugu">
               {te
                 ? "ఇవి పేరు, ఫోటో, సంప్రదింపు వివరాలు లేని సారాంశాలు. పూర్తి ప్రొఫైల్ చూడాలంటే ఉచితంగా రిజిస్టర్ చేసుకోండి. బ్యాడ్జ్ అంటే ఒక తనిఖీ నమోదైంది అని మాత్రమే; అది హామీ కాదు — వివరాలు మీరే నిర్ధారించుకోండి."
@@ -156,7 +174,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
                     : <>This page also covers <span className="font-semibold text-ink">{memberNames.join(", ")}</span>.</>}
               </p>
             ) : null}
-            {snapshot && snapshot.total === 0 ? (
+            {snapshot?.state === "ok" && snapshot.total === 0 ? (
               <Link href="/register" className="mt-2 inline-block maroon-gradient text-white font-bold text-[12px] px-3 py-2 rounded-lg">
                 {te ? "ఉచితంగా నమోదు చేయండి →" : "Register free →"}
               </Link>
@@ -179,7 +197,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
                 ))}
               </div>
             </div>
-            {snapshot && snapshot.preview.length > 0 ? (
+            {snapshot?.state === "ok" && snapshot.preview.length > 0 ? (
               <ul className="mt-3 space-y-2">
                 {snapshot.preview.map((row, index) => (
                   <li key={index} className="rounded-xl border border-gold/25 bg-cream px-3 py-2 text-[12px]">

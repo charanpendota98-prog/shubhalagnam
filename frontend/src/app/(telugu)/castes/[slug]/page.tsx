@@ -11,7 +11,7 @@ import { SITE_CONFIG } from "@/lib/site-config";
 import { serializeJsonLd } from "@/lib/safe-json-ld";
 import { communityBreadcrumb, communityFaq, communityFaqSchema } from "@/lib/community-faq.mjs";
 import Breadcrumbs, { type Crumb } from "@/components/Breadcrumbs";
-import CasteClient, { type CommunitySnapshot } from "./caste-client";
+import CasteClient, { type SnapshotResult } from "./caste-client";
 import NotFoundPanel from "@/components/NotFoundPanel";
 import { loadCommunitySnapshot as loadSnapshot } from "@/lib/community-snapshot";
 
