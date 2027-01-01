@@ -3254,7 +3254,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-800">{T("రాష్ట్రం", "State")} *</label>
                   <select aria-label={te ? "రాష్ట్రం" : "State"}
-                    id="state-quick"
+                    id="reg-field-state"
                     name="state-quick"
                         aria-required="true"
                     aria-invalid={errFor("state") ? true : undefined}
@@ -3743,6 +3743,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       {T("ఇక్కడి నక్షత్రం, రాశి, గోత్రం మరియు దోషం వివరాలు మీరు నమోదు చేసే ఐచ్ఛిక ప్రొఫైల్ వివరాలు మాత్రమే; ఇవి వెరిఫై చేసిన జాతకం లేదా పొందిక ఫలితం కాదు. అసలైన జాతక పత్రం కోసం నా ప్రొఫైల్‌లో పత్ర పరిశీలన ఉపయోగించండి.", "Nakshatram, rasi, gothram, and dosham here are optional member-entered profile references only; they are not a verified horoscope or compatibility result. Use document review from My Profile for a real horoscope document.")}
                     </p>)}
                     <SearchSelect
+                      id="reg-field-caste"
                       label={community.field}
                       options={casteOpts}
                       value={f.caste}
@@ -3876,7 +3877,10 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     <div className="space-y-1.5">
                       <label className="text-xs font-bold text-slate-800">{T("విద్యార్హత", "Education")} *</label>
                       <select aria-label={te ? "విద్యార్హత" : "Education"}
+                        id="reg-field-education"
                         name="education-full"
+                        aria-invalid={errFor("education") ? true : undefined}
+                        aria-describedby={errFor("education") ? "reg-field-education-error" : undefined}
                         value={f.education}
                         onChange={(e) => set("education", e.target.value)}
                         className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
@@ -3888,6 +3892,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                           </option>
                         ))}
                       </select>
+                      {errFor("education") && <p id="reg-field-education-error" className="text-[11px] font-bold text-rose-700">{errFor("education")}</p>}
                     </div>
 
                     <div className="space-y-2">
@@ -3925,8 +3930,10 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <TextField
+                        id="reg-field-job"
                         label={T("ఉద్యోగం / హోదా", "Occupation / job title")}
                         value={f.job}
+                        error={errFor("job")}
                         onChange={(v) => set("job", v)}
                         required
                         placeholder={T("మీ వృత్తి లేదా ఉద్యోగ హోదా నమోదు చేయండి", "Enter your occupation or job title")}
@@ -3971,7 +3978,10 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-800">{T("రాష్ట్రం", "State")} *</label>
                         <select aria-label={te ? "రాష్ట్రం" : "State"}
+                          id="reg-field-state"
                           name="state-full"
+                          aria-invalid={errFor("state") ? true : undefined}
+                          aria-describedby={errFor("state") ? "reg-error-state" : undefined}
                         aria-required="true"
                           value={f.state}
                           onChange={(e) => {
@@ -3985,9 +3995,11 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                           <option value="AP">{T("ఆంధ్రప్రదేశ్", "Andhra Pradesh")}</option>
                           <option value="Other">{T("ఇతర రాష్ట్రం / NRI", "Other state or NRI location")}</option>
                         </select>
+                        {errFor("state") && <p id="reg-error-state" className="text-[11px] font-bold text-rose-700">{errFor("state")}</p>}
                       </div>
 
                       <SearchSelect
+                        id="reg-field-district"
                         label="జిల్లా (District)"
                         options={DISTRICTS_BY_STATE[f.state] || []}
                         value={f.district}
@@ -4011,6 +4023,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                         hint={te ? "వెరిఫై చేసిన ఈమెయిల్ మాత్రమే పాస్‌వర్డ్ రికవరీకి ఉపయోగపడుతుంది." : "Only a verified email can be used for password recovery. Keep your password safe if you skip email."}
                       />
                       <TextField
+                        id="reg-field-phone"
                         label={te ? "ఫోన్ నంబర్ (10 అంకెలు)" : "Mobile number (10 digits)"}
                         value={f.phone}
                 error={errFor("phone")}
@@ -4021,7 +4034,9 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                         hint={te ? "ఈ నంబర్ మీ ప్రొఫైల్‌లో లేదా వెతుకుడులో ఎవరికీ కనిపించదు. సంప్రదింపు వివరాలు పరస్పర సమ్మతి తర్వాతే పంచబడతాయి." : "This number is not shown on your profile or in search. Contact details are shared only after both sides agree."}
                       />
                       <TextField
+                        id="new-password"
                         label="పాస్‌వర్డ్ (Password)"
+                        error={errFor("password")}
                         value={f.password}
                         onChange={(v) => set("password", v)}
                         required

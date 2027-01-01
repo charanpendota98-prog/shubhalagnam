@@ -17,7 +17,7 @@ export const SUMMARY_FIELD_IDS = {
   height: "quick-height",
   marital_status: "quick-marital",
   family_type: "quick-family-type",
-  state: "state-quick",
+  state: "reg-field-state",
   about_myself: "quick-about",
   expectations: "quick-expectations",
   password: "new-password",
