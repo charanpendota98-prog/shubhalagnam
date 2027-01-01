@@ -4,11 +4,21 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
-    # Not 'labeled': a label change used to start a run in which every job
-    # skipped, and a skipped required check reads as satisfied. With no label
-    # event there is nothing to skip.
-    types: [opened, synchronize, reopened]
+    # No `branches: [main]` filter. A pull request whose base is another branch ran no
+    # gate at all, and the check it needed was the one nobody saw missing: the run simply
+    # did not exist, so no red appeared and the absence read as nothing to report. A gate
+    # that can be skipped by choosing a different base is not a gate.
+    #
+    # `edited` is in the list because editing a pull request can change what is being
+    # merged into: a base-branch change re-targets every file in the diff, and the green
+    # earned against the old base says nothing about the new one. The body and title edits
+    # that also arrive with `edited` cost a run and are worth it - the alternative is a
+    # green that describes a diff nobody is merging.
+    #
+    # Not `labeled`: a label change used to start a run in which every job skipped, and a
+    # skipped required check reads as satisfied. `edited` does not have that problem - the
+    # jobs' own conditions decide, and a skipped job still fails gate-completeness.
+    types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
     inputs:
       # Diagnosis only. A narrowed run is NOT a gate: merge decisions are only
@@ -24,19 +34,32 @@ permissions:
   contents: read
 
 concurrency:
-  # One group per PR head or per main commit, and a new push QUEUES behind a run that is
-  # still in flight instead of cancelling it.
+  # One group per workflow and ref, and THE ASYMMETRY BELOW IS DELIBERATE. Do not make these
+  # two lines consistent: on a pull request a superseded run must be cancelled, and on main it
+  # must not, because the two runs prove different things.
   #
-  # It used to cancel on every non-main ref. That reads as a saving of CI minutes, but it
-  # cancels in the middle of the eight browser shards, and the QA aggregate then refuses to
-  # call a cancelled shard a success, correctly. So a superseding push manufactured a red
-  # aggregate that had nothing to do with the code, on the run that was already halfway
-  # through answering the question. Seen on 6e6c9c71: shards 2, 4 and 5 cancelled and the
-  # aggregate red while every completed shard was green.
-  # Cancelling on purpose is a separate, explicit decision; it should not be the accidental
-  # consequence of pushing.
+  # On a pull request, a superseded head's gate is worthless by definition. The head is gone -
+  # re-merging a branch onto a new main replaces it, and the verdict for the old one describes a
+  # tree no branch carries. Cancelling it is not losing information, it is refusing to spend a
+  # machine producing an answer nobody can use. On 2027-01-01 one superseded gate took the only
+  # available machine for a full cycle while the real gate for the same pull request queued
+  # behind it, and every re-merge that night orphaned another one.
+  #
+  # On main, do NOT cancel. The post-merge run is the only thing that proves what actually
+  # landed, and it is what caught a merge that slipped through on a green which had not seen its
+  # main (#1015, 2027-01-01: merged one behind, and the post-merge run on the merged tree was
+  # the proof after the fact). Cancel that and a slipped merge leaves no record at all. If two
+  # merges land close together the second run covers the accumulated tree, which is weaker but
+  # still a proof; a cancelled run is no proof.
+  #
+  # The cost that used to be the argument for never cancelling: cancelling in flight kills the
+  # eight browser shards, and the QA aggregate refuses to call a cancelled shard a success, so a
+  # superseding push manufactured a red aggregate on a run that was halfway to answering
+  # (6e6c9c71: shards 2, 4 and 5 cancelled, aggregate red, every completed shard green). That is
+  # now accepted on pull requests only, and it is harmless there: the red lands on a run whose
+  # head has already been replaced, and the run that decides is the new head's.
   group: quality-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
 # ---------------------------------------------------------------------------
@@ -218,14 +241,40 @@ jobs:
         # setup steps' measured few minutes to spare.
         run: |
           timeout 600 bash -c '
-            set -euo pipefail
+            set -uo pipefail
             passed=0
+            failed_files=()
+            failed_tests=()
             for test_file in tests/test_*.py; do
               echo "=== ${test_file} ==="
-              python -m pytest "${test_file}" -q
-              passed=$((passed + 1))
+              out=$(mktemp)
+              if python -m pytest "${test_file}" -q >"$out" 2>&1; then
+                cat "$out"
+                passed=$((passed + 1))
+              else
+                cat "$out"
+                failed_files+=("${test_file}")
+                # Name the TEST, not only the file. A matrix that says "this file failed" sends
+                # the reader into a 900-line log to find which assertion; pytest already printed
+                # the id on a FAILED line, so it is carried out to the annotation.
+                while IFS= read -r failed_line; do
+                  failed_tests+=("${failed_line#FAILED }")
+                done < <(grep -E "^FAILED " "$out" | sed "s/ - .*//" || true)
+              fi
+              rm -f "$out"
             done
             echo "${passed} pytest suites passed"
+            if [ "${#failed_files[@]}" -gt 0 ]; then
+              named=""
+              if [ "${#failed_tests[@]}" -gt 0 ]; then
+                named=$(printf "%s; " "${failed_tests[@]:0:20}")
+              fi
+              echo "::error title=Backend pytest::${#failed_files[@]} suite(s) failed of $(( passed + ${#failed_files[@]} )). Failing tests: ${named:-none named - the failure was not a test assertion (collection error, import error or a crash), see the log above}"
+              echo "=== ${#failed_files[@]} SUITE(S) FAILED"
+              printf "  %s\n" "${failed_files[@]}"
+              [ "${#failed_tests[@]}" -eq 0 ] || { echo "=== failing tests"; printf "  %s\n" "${failed_tests[@]}"; }
+              exit 1
+            fi
           '
       - name: Verify tests did not mutate tracked runtime fixtures
         # Dependent on the two test steps and on NOTHING else: this is their post-condition.
@@ -1261,7 +1310,9 @@ jobs:
         with:
           node-version: "22"
       - name: The refusals are tested, not just written
-        run: node --test scripts/gate-record.test.mjs
+        run: |
+          node --test scripts/gate-record.test.mjs
+          node --test scripts/gate-record-assert.test.mjs
       - name: A backend test file that runs nothing when executed is caught here
         # The matrix runs every backend/test_*.py as a SCRIPT. A pytest-style file
         # defines its tests and calls none of them, so it passes under pytest and
