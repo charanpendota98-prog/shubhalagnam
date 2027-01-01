@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 
 /**
  * Structural guards for the isolated CI control-session fixture.
@@ -66,4 +66,38 @@ test("the specs and the verifier agree on the synthetic token", () => {
   const verifier = fs.readFileSync(path.join(root, "tests/fixtures/control-verifier.mjs"), "utf8");
   assert.ok(helper.includes(TOKEN), "control-session.ts must use the synthetic token");
   assert.ok(verifier.includes(TOKEN), "control-verifier.mjs must accept the synthetic token");
+});
+
+test("the verifier answers the community snapshot the caste hub reads", async (t) => {
+  // The caste hub reads /internal/community-snapshot on the SERVER, so no browser stub can
+  // answer it and the verifier is the only thing that can. When it did not answer, every
+  // hub in every browser shard rendered its "count is not available" fallback and the
+  // positive control in locale-restricted.spec.ts passed anyway. This checks the fixture
+  // against the contract src/lib/community-snapshot.ts enforces before it will render a
+  // count, so the two cannot drift apart again without a red here.
+  const port = 8087;
+  const child = spawn(process.execPath, [path.join(root, "tests/fixtures/control-verifier.mjs")], {
+    env: { ...process.env, CONTROL_TEST_VERIFIER: "1", CONTROL_TEST_VERIFIER_PORT: String(port) },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  t.after(() => child.kill("SIGTERM"));
+  const deadline = Date.now() + 15_000;
+  let up = false;
+  while (Date.now() < deadline && !up) {
+    try {
+      up = (await fetch(`http://127.0.0.1:${port}/__control-test-verifier`)).ok;
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  }
+  assert.ok(up, "the verifier never answered its readiness path");
+  const response = await fetch(`http://127.0.0.1:${port}/internal/community-snapshot?caste=Reddy&gender=Bride`);
+  assert.equal(response.status, 200, "the hub's count read must be answered, or the page prints its fallback");
+  const payload = await response.json();
+  assert.ok(
+    Number.isFinite(payload.total) && payload.total > 0,
+    "a zero total prints the zero sentence, which is the opposite of what the hub test proves"
+  );
+  assert.equal(payload.counts_published, true, "without this the loader returns null and the hub prints the fallback");
+  assert.ok(Array.isArray(payload.preview), "preview must be an array");
 });

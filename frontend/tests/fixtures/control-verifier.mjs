@@ -141,6 +141,38 @@ const server = http.createServer((req, res) => {
   // browser and must not be turned into 404s by a missing local backend.
   // CMS custom pages: every slug answers a published page, except MISSING-*,
   // which is the shape that makes /p/[slug] return a real 404 status.
+  // The count a caste hub prints. src/lib/community-snapshot.ts reads this path on the
+  // SERVER, so a browser-level stub can never answer it: every hub page in every browser
+  // shard rendered its "the current count is not available" fallback, and the positive
+  // control in locale-restricted.spec.ts could not tell a hub with members from a hub
+  // whose read had failed. That is the green this fixture exists to make impossible.
+  //
+  // The PATH is real: backend/main.py serves INTERNAL_SNAPSHOT_PATH, and the app reads it
+  // in production. Only this payload is a fixture. A green hub here says the page renders
+  // a count from a well-formed snapshot; it says nothing about the backend route, which is
+  // covered by backend/test_internal_snapshot.py. Three members, because zero would print
+  // the "no approved profile here" sentence and prove the opposite.
+  if (path === "/internal/community-snapshot") {
+    console.log(`[control-test-verifier] ${req.method} ${path} -> 200`);
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({
+      total: 3,
+      counts_published: true,
+      preview: [
+        {
+          age: 29,
+          marital_status: "Never married",
+          district: "Hyderabad",
+          state: "Telangana",
+          has_photo: true,
+          selfie_verified: true,
+          id_verified: false,
+        },
+      ],
+    }));
+    return;
+  }
+
   if (path === "/api/cms/pages") {
     res.writeHead(200, { "content-type": "application/json" });
     res.end(JSON.stringify({ success: true, pages: [{ slug: "fictional-guide", title_en: "Fictional Guide", title_te: "కల్పిత మార్గదర్శిని", body_en: "Fictional body.", body_te: "కల్పిత వివరణ.", photos: [], tags: [] }] }));

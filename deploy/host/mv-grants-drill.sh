@@ -13,9 +13,13 @@
 #
 # Usage: mv-grants-drill.sh [--keep]
 #   Without --keep the temp tree is always deleted, including on failure (only the logs are kept).
-#   MV_BACKUP  path to mv-backup.sh   (default: ../oci/mv-backup.sh relative to this script)
-#   MV_RESTORE path to mv-restore.sh  (default: mv-restore.sh beside this script)
-# exit 0 = every case behaved, 1 = at least one did not.
+#   MV_BACKUP / MV_BACKUP_SHA256      path to mv-backup.sh and the sha256 of the bytes to run
+#   MV_RESTORE / MV_RESTORE_SHA256    path to mv-restore.sh and the sha256 of the bytes to run
+#   Both hashes are REQUIRED. The drill refuses a script whose bytes the caller did not name, which
+#   is how the drifted deploy/host copy of mv-restore.sh is caught instead of exercised: the caller
+#   names the canonical file's hash, and the fallback path cannot satisfy it.
+# exit 0 = every case behaved, 1 = at least one did not, 2 = a script it must run is missing,
+# not executable, or not the bytes the caller named.
 set -uo pipefail
 
 SELF_DIR=$(cd "$(dirname "$0")" && pwd)
@@ -32,9 +36,25 @@ pass=0; failn=0
 check() { if [ "$2" = 1 ]; then echo "  PASS $1"; pass=$((pass+1)); else echo "  FAIL $1"; failn=$((failn+1)); fi; }
 note() { echo "  $*"; }
 
+# The two scripts this drill runs come from the environment, so each one's identity is an argument:
+# the caller names the sha256 it expects beside the path, and the drill refuses anything else before
+# the first case runs. A hash that the drill computed for itself and then compared with itself would
+# say nothing; naming it is what makes "the bytes I ran are the bytes I meant" a claim the caller
+# makes and the drill checks. This is also what catches the drifted copy: naming ops/restore's hash
+# means the deploy/host fallback below cannot be exercised by accident.
 for f in "$MV_BACKUP" "$MV_RESTORE"; do
   [ -f "$f" ] || { echo "missing: $f" >&2; exit 2; }
 done
+[ -x "$MV_BACKUP" ] || { echo "not executable: $MV_BACKUP" >&2; exit 2; }
+[ -n "${MV_BACKUP_SHA256:-}" ] || { echo "MV_BACKUP_SHA256 is required: name the sha256 of the backup script to run" >&2; exit 2; }
+BACKUP_SHA=$(sha256sum "$MV_BACKUP" | cut -d' ' -f1)
+[ "$BACKUP_SHA" = "$MV_BACKUP_SHA256" ] || { echo "refusing $MV_BACKUP: it is $BACKUP_SHA, not the $MV_BACKUP_SHA256 the caller named" >&2; exit 2; }
+echo "  backup script $MV_BACKUP sha256 $BACKUP_SHA"
+[ -x "$MV_RESTORE" ] || { echo "not executable: $MV_RESTORE" >&2; exit 2; }
+[ -n "${MV_RESTORE_SHA256:-}" ] || { echo "MV_RESTORE_SHA256 is required: name the sha256 of the restore script to run" >&2; exit 2; }
+RESTORE_SHA=$(sha256sum "$MV_RESTORE" | cut -d' ' -f1)
+[ "$RESTORE_SHA" = "$MV_RESTORE_SHA256" ] || { echo "refusing $MV_RESTORE: it is $RESTORE_SHA, not the $MV_RESTORE_SHA256 the caller named" >&2; exit 2; }
+echo "  restore script $MV_RESTORE sha256 $RESTORE_SHA"
 
 R=$(mktemp -d /tmp/mv-grants-drill-XXXXXX)
 # The drill restores real archives, so its temp tree holds plaintext member-shaped data: a restored
