@@ -547,12 +547,18 @@ function SearchSelect({
       </label>
       {hint && <div className="text-[11px] text-slate-500">{registrationCopy(hint, "")}</div>}
 
+      {/* The trigger is a real <button>, so it keeps the button role. A combobox role would promise
+          the member can type into it, and they cannot: typing happens in the search field inside the
+          popup, and that field is the combobox. A button carrying aria-haspopup="listbox",
+          aria-expanded and aria-controls is the disclosure pattern, and it is what the register
+          specs query. Decided 2027-01-01: the missing listbox/option roles on the popup were the
+          defect; the trigger's role was not. Do not put role="combobox" back here without moving the
+          specs and the popup's search field at the same time. */}
       <button
         ref={triggerRef}
         id={fieldId}
         type="button"
         aria-labelledby={`${fieldId}-label ${fieldId}-value`}
-        role="combobox"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={optionsId}

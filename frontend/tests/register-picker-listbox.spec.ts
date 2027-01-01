@@ -34,13 +34,16 @@ for (const route of ROUTES) {
     await open(page, route.path);
 
     // While the caste picker is disabled it must say WHY, not just sit there greyed out.
-    const beforeReligion = page.getByRole('combobox', {name: new RegExp(route.caste)});
+    const beforeReligion = page.getByRole('button', {name: new RegExp(route.caste)});
     await expect(beforeReligion).toHaveCount(1);
     await expect(beforeReligion).toBeDisabled();
     await expect(beforeReligion).toHaveAccessibleDescription(route.reason);
     // The other locale's reason must not be what is announced here.
     await expect(beforeReligion).not.toHaveAccessibleDescription(other.reason);
 
+    // The trigger is queried as a BUTTON, deliberately: it is a real <button> and the thing this
+    // branch adds is the listbox semantics on the popup, not a combobox on the trigger. Typing
+    // happens in the search field inside the popup, and that field is the combobox.
     // Choosing a religion enables it, and it must then be a real listbox. The pill is a button,
     // but its label is rendered with the language suffix, so fall back to its text if the role
     // query misses - a spec that cannot find the control must not pass by doing nothing.
@@ -50,7 +53,7 @@ for (const route of ROUTES) {
     } else {
       await page.getByText(route.religion, {exact: false}).first().click();
     }
-    const trigger = page.getByRole('combobox', {name: new RegExp(route.caste)});
+    const trigger = page.getByRole('button', {name: new RegExp(route.caste)});
     await expect(trigger).toBeEnabled();
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
     await trigger.click();
@@ -84,7 +87,7 @@ for (const route of ROUTES) {
 
   test(`${route.lang}: the district picker carries the same semantics`, async ({page}) => {
     await open(page, route.path);
-    const district = page.getByRole('combobox', {name: new RegExp(route.district)});
+    const district = page.getByRole('button', {name: new RegExp(route.district)});
     await expect(district).toHaveCount(1);
     await expect(district).toBeDisabled();
     await expect(district).toHaveAccessibleDescription(route.reason);
