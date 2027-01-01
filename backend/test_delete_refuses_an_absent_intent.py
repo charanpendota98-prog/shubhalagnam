@@ -133,6 +133,34 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
     check("the member is told the date", bool((r.json().get("erasure") or {}).get("due_at")),
           r.text[:200])
 
+    print("=== 5. The row records which action closed it, on both branches ===")
+    check("a hide records closed_action hide", (row(HIDER) or {}).get("closed_action") == "hide",
+          (row(HIDER) or {}).get("closed_action"))
+    check("a delete records closed_action delete", (row(ERASER) or {}).get("closed_action") == "delete",
+          (row(ERASER) or {}).get("closed_action"))
+
+    print("=== 6. The one reader reports it, and says unknown when the row has no field ===")
+    # A row closed before the field existed: the shape the live store holds. It must read
+    # "unknown", not "hide", because nothing can tell the two apart after the event.
+    legacy = row(SILENT)
+    legacy["status"] = "deleted"
+    legacy["deleted_at"] = "2026-12-01T00:00:00"
+    legacy.pop("closed_action", None)
+    main._persist_core_state()
+    real_is_admin = main.is_admin
+    main.is_admin = lambda request: True
+    try:
+        hidden_audit = client.get("/api/control/member-audit/" + HIDER, headers=auth(HIDER)).json()
+        legacy_audit = client.get("/api/control/member-audit/" + SILENT, headers=auth(SILENT)).json()
+    finally:
+        main.is_admin = real_is_admin
+    check("the audit summary names a hide",
+          (hidden_audit.get("summary") or {}).get("closed_action") == "hide",
+          hidden_audit.get("summary"))
+    check("a row with no field reads unknown, not hide",
+          (legacy_audit.get("summary") or {}).get("closed_action") == "unknown",
+          legacy_audit.get("summary"))
+
 print()
 print("%d passed, %d failed" % (len(PASS), len(FAIL)))
 if FAIL:
