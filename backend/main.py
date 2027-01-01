@@ -127,6 +127,7 @@ from hardening import (
     TOKEN_VERSIONS_PATH, TOKEN_TTL_SECONDS, MEMBER_COOKIE_SESSIONS, MEMBER_SESSION_COOKIE, PRODUCTION,
     MEMBER_CSRF_COOKIE, member_cookie_is_used, member_csrf_valid, CLOSED_SCOPE,
     SEARCH_READ_LIMITS, network_limit_messages, server_side_request,
+    trusted_proxy_posture,
 )
 import production_gates as PRODUCTION_GATES
 import auth_policy as AUTH_POLICY
@@ -18198,7 +18199,11 @@ def _operational_health_payload() -> dict:
         # The other half of the same dependency: the edge adds the header, and this
         # allow-list is what makes it believable. Unset, every visitor buckets on the
         # proxy's own address and the anonymous allowance is one shared bucket.
-        "trusted_proxy_allowlist": hardening.trusted_proxy_posture(),
+        # Imported by name, like every other hardening helper in this module: `hardening` is
+        # never imported as a module here, so `hardening.trusted_proxy_posture()` raised
+        # NameError on /api/health - a 500 on the health route, which twelve backend test
+        # scripts caught. The tripwire test passed because it imports hardening itself.
+        "trusted_proxy_allowlist": trusted_proxy_posture(),
         "edge_forwarded_header": {
             "visitor_shaped_requests_classified_server": int(
                 abuse_snapshot().get("server_class_visitor_shaped", 0)
