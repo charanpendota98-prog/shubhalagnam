@@ -14,6 +14,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { routeFileSets } from './sitemap-route-files.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' });
@@ -38,17 +39,13 @@ function lastTouched(paths) {
   return latest;
 }
 
-/** Files that render a route: its own directory's components, or the root page. */
-function routeFiles(route) {
-  const base = route === '/' ? 'src/app/(telugu)' : `src/app/(telugu)${route}`;
-  const dir = path.join(root, base);
-  const files = [];
-  if (!fs.existsSync(dir)) return files;
-  for (const name of fs.readdirSync(dir)) {
-    if (/\.(tsx|ts)$/.test(name)) files.push(path.join(base, name));
-  }
-  return files;
-}
+/**
+ * Files that render a route: its own directory plus the modules only that route
+ * reaches, so a body rendered from a component elsewhere is dated from it. The
+ * walk stops at a shared module; scripts/sitemap-route-files.mjs says why.
+ */
+const fileSets = routeFileSets(root, routes);
+const routeFiles = (route) => fileSets.get(route) || [];
 
 /**
  * Route keys touched by each commit to the shared copy map. A changed te:/en:
