@@ -29,6 +29,16 @@ import { BOTTOM_NAV } from "../src/lib/bottom-nav";
  * The last assertion in each block is the one that keeps the fix honest: the
  * accessible name is still the FULL label, because a shortened visible label
  * with a shortened accessible name is the same defect as a truncated one.
+ *
+ * TELUGU PAINTS ONE WORD PER TAB AT BOTH SIZES. Its labels are not a large-text
+ * set: a tab that renames itself when the reader enlarges their text splits one
+ * destination into two words, so the Telugu strings are the tab's word and both
+ * fields carry it (asserted below on the data, and asserted at 100% and at 200%
+ * as the painted label). With జోడీలు for the matches tab the five painted words
+ * at 200% are 290.60px (50.20 + 59.60 + 74.50 + 64.80 + 48.20), so a 390 phone
+ * holds them on ONE row (366px of room, 15px between words) and a 320 phone does
+ * not (296px of room, which would leave the words touching), and the bar splits
+ * into two rows there instead. Both sides of that line are asserted.
  */
 
 const LANGS = [
@@ -106,6 +116,35 @@ function overlaps(labels: ReturnType<typeof measure>["labels"]) {
   return found;
 }
 
+/** The tap target a thumb actually gets: probed outward from the item's centre
+ *  with elementFromPoint, because a bounding box can be wider than the area that
+ *  answers a touch. 44px is about the thumb, so it is measured, not read off the
+ *  box. */
+async function tapTargets(page: import("@playwright/test").Page, nav: import("@playwright/test").Locator) {
+  return nav.evaluate((el) => {
+    const out: { w: number; h: number }[] = [];
+    for (const item of [...el.querySelectorAll(".mv-bnav-item")] as HTMLElement[]) {
+      const r = item.getBoundingClientRect();
+      const cx = (r.left + r.right) / 2;
+      const cy = (r.top + r.bottom) / 2;
+      const inside = (x: number, y: number) => {
+        const hit = document.elementFromPoint(x, y);
+        return !!hit && item.contains(hit);
+      };
+      let a = cx;
+      let b = cx;
+      while (a > r.left && inside(a - 1, cy)) a -= 1;
+      while (b < r.right && inside(b + 1, cy)) b += 1;
+      let t = cy;
+      let u = cy;
+      while (t > r.top && inside(cx, t - 1)) t -= 1;
+      while (u < r.bottom && inside(cx, u + 1)) u += 1;
+      out.push({ w: Math.round(b - a), h: Math.round(u - t) });
+    }
+    return out;
+  });
+}
+
 test.describe("at 200% of the root font", () => {
   for (const width of [390, 320]) {
     for (const { lang, path } of LANGS) {
@@ -125,6 +164,15 @@ test.describe("at 200% of the root font", () => {
         expect(m.labels.filter((l) => l.clipped).map((l) => l.text), "no label may be clipped inside its own box").toEqual([]);
         expect(overlaps(m.labels), "no two labels may overlap").toEqual([]);
         expect(wordsThatDoNotFit(m.labels), "every painted word fits the box that holds it - a word wider than its box is a word broken mid-glyph").toEqual([]);
+
+        /* 44px, the size of a thumb, at the size the reader asked for. English
+           needed a floor for it: at 200% the compact "Pay" and "You" items
+           measured 38.5 and 39.1 wide before this change. */
+        const targets = await tapTargets(page, nav);
+        expect(
+          targets.map((t, i) => ({ word: m.labels[i].shown, ...t })).filter((t) => t.w < 43 || t.h < 43),
+          "every item is at least 44px in both directions at 200% text",
+        ).toEqual([]);
 
         if (lang === "en") {
           /* The compact set is the fix: every English label on one line at the
@@ -169,50 +217,100 @@ test.describe("at 200% of the root font", () => {
 });
 
 test.describe("Telugu with 200% text", () => {
-  /* Five whole Telugu words fit 390 (336.26px in 366px) but the slack divides into
-     11.88px between items - enough to separate words in a sentence, not
-     destinations in a bar - and a gap wide enough to separate them is 80px where
-     there are 29.7. So both widths take a second row: three items above, two
-     below, each word whole, the bar taller. English fits one row at both widths
-     and is asserted to stay there above, so this path is Telugu only. */
-  for (const width of [390, 320]) {
-    test(`the bar takes a second row rather than a dense band at ${width}`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 844 });
-      await page.addInitScript(rootFont200);
-      const nav = await openBar(page, "te", "/");
-      const m = await nav.evaluate(measure);
+  /* One word per tab at both sizes, and the layout follows the width rather than
+     the language: 390 holds the five words on one row (290.60px in 366px, 15px
+     between them), 320 does not (290.60px in 296px would put the words against
+     each other), so the narrow phone takes a second row. English fits one row at
+     both widths and is asserted to stay there above, so the split is Telugu's. */
+  test("the bar holds five whole Telugu words on one row at 390", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(rootFont200);
+    const nav = await openBar(page, "te", "/");
+    const m = await nav.evaluate(measure);
 
-      expect(m.labels.map((l) => l.shown)).toEqual(BOTTOM_NAV.map((item) => item.teCompact));
-      expect(wordsThatDoNotFit(m.labels), "no Telugu word may break mid-glyph").toEqual([]);
-      expect(m.labels.filter((l) => l.lines > 1.1).map((l) => l.shown), "every word on its own single line").toEqual([]);
-      expect(overlaps(m.labels), "no two labels may overlap").toEqual([]);
-      expect(Math.round(m.barHeight), "the bar grew to hold the second row").toBeGreaterThan(65);
+    expect(m.labels.map((l) => l.shown)).toEqual(BOTTOM_NAV.map((item) => item.teCompact));
+    expect(wordsThatDoNotFit(m.labels), "no Telugu word may break mid-glyph").toEqual([]);
+    expect(m.labels.filter((l) => l.lines > 1.1).map((l) => l.shown), "every word on its own single line").toEqual([]);
+    expect(overlaps(m.labels), "no two labels may overlap").toEqual([]);
+    expect(m.labels.filter((l) => l.clipped).map((l) => l.shown), "no label may be clipped").toEqual([]);
 
-      /* Three above, two below, in that order: the three heaviest words on the
-         first row, so the second row does not read as an afterthought. */
-      const firstRow = m.labels.filter((l) => Math.abs(l.top - m.labels[0].top) < 1);
-      expect(firstRow.length, "three items on the first row").toBe(3);
-      const secondRow = m.labels.filter((l) => l.top > m.labels[0].bottom - 1);
-      expect(secondRow.length, "two items on the second row").toBe(2);
+    const firstRow = m.labels.filter((l) => Math.abs(l.top - m.labels[0].top) < 1);
+    expect(firstRow.length, "all five items on one row").toBe(5);
+    expect(Math.round(m.barHeight), "the one-row bar is 66px, not the 127px of the two-row bar").toBe(66);
 
-      /* The icons stay above their own words across the split: the second row is
-         two items where the first is three, and it must not read as a different
-         component. Each item's icon is horizontally centred over its own label. */
-      const centred = await nav.evaluate(() => {
-        const out: string[] = [];
-        for (const a of [...document.querySelectorAll(".mobile-bottom-nav a")]) {
-          const icon = a.querySelector("svg")!.getBoundingClientRect();
-          const label = a.querySelector(".mv-bnav-label")!.getBoundingClientRect();
-          if (Math.abs((icon.left + icon.right) / 2 - (label.left + label.right) / 2) > 1) out.push((a.textContent || "").trim());
-        }
-        return out;
-      });
-      expect(centred, "every icon is centred over its own label").toEqual([]);
+    /* The words must not be touching. Measured between painted words, not between
+       item boxes: at this width the gaps are 15-16px. */
+    const gaps: number[] = [];
+    for (let i = 1; i < m.labels.length; i += 1) gaps.push(Math.round(m.labels[i].left - m.labels[i - 1].right));
+    expect(gaps.every((g) => g >= 10), `the words are separated (gaps ${gaps.join("/")}px)`).toBe(true);
+
+    const targets = await tapTargets(page, nav);
+    expect(
+      targets.map((t, i) => ({ word: m.labels[i].shown, ...t })).filter((t) => t.w < 43 || t.h < 43),
+      "every Telugu item is at least 44px in both directions",
+    ).toEqual([]);
+
+    /* Descender room: the labels sit near the bar's bottom edge and Telugu's
+       క/ఖ/గ hooks hang below the baseline. The box clearance is asserted here and
+       the painted pixels were measured by hand on the built branch: the lowest
+       ink in the bar is 8px above the bar's bottom edge on one row at 390, the
+       same 8px the two-row bar has at 320, against 11px at default text. */
+    expect(
+      m.labels.map((l) => Math.round(m.barHeight - (l.bottom - m.labels[0].top))).filter((x) => x < 0),
+      "no label hangs below the bar",
+    ).toEqual([]);
+    expect(
+      Math.round(await page.evaluate(() => {
+        const nav = document.querySelector(".mobile-bottom-nav")!;
+        const label = nav.querySelector(".mv-bnav-label")!;
+        return nav.getBoundingClientRect().bottom - label.getBoundingClientRect().bottom;
+      })),
+      "the label box keeps at least 6px of the bar below it for descenders",
+    ).toBeGreaterThanOrEqual(6);
+  });
+
+  test("the bar takes a second row at 320 rather than a dense band", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.addInitScript(rootFont200);
+    const nav = await openBar(page, "te", "/");
+    const m = await nav.evaluate(measure);
+
+    expect(m.labels.map((l) => l.shown)).toEqual(BOTTOM_NAV.map((item) => item.teCompact));
+    expect(wordsThatDoNotFit(m.labels), "no Telugu word may break mid-glyph").toEqual([]);
+    expect(m.labels.filter((l) => l.lines > 1.1).map((l) => l.shown), "every word on its own single line").toEqual([]);
+    expect(overlaps(m.labels), "no two labels may overlap").toEqual([]);
+    expect(Math.round(m.barHeight), "the bar grew to hold the second row").toBeGreaterThan(65);
+
+    /* Three above, two below, in that order: the three heaviest words on the
+       first row, so the second row does not read as an afterthought. */
+    const firstRow = m.labels.filter((l) => Math.abs(l.top - m.labels[0].top) < 1);
+    expect(firstRow.length, "three items on the first row").toBe(3);
+    const secondRow = m.labels.filter((l) => l.top > m.labels[0].bottom - 1);
+    expect(secondRow.length, "two items on the second row").toBe(2);
+
+    /* The icons stay above their own words across the split: the second row is
+       two items where the first is three, and it must not read as a different
+       component. Each item's icon is horizontally centred over its own label. */
+    const centred = await nav.evaluate(() => {
+      const out: string[] = [];
+      for (const a of [...document.querySelectorAll(".mobile-bottom-nav a")]) {
+        const icon = a.querySelector("svg")!.getBoundingClientRect();
+        const label = a.querySelector(".mv-bnav-label")!.getBoundingClientRect();
+        if (Math.abs((icon.left + icon.right) / 2 - (label.left + label.right) / 2) > 1) out.push((a.textContent || "").trim());
+      }
+      return out;
     });
-  }
+    expect(centred, "every icon is centred over its own label").toEqual([]);
 
-  /* The blast radius of the 13em threshold, pinned: a reader at 125% on a 390
-     phone keeps one row, because there the five words are 210px in 375. */
+    const targets = await tapTargets(page, nav);
+    expect(
+      targets.map((t, i) => ({ word: m.labels[i].shown, ...t })).filter((t) => t.w < 43 || t.h < 43),
+      "every Telugu item is at least 44px in both directions at 320 too",
+    ).toEqual([]);
+  });
+
+  /* The blast radius of the threshold, pinned: a reader at 125% on a 390 phone
+     keeps one row, because there the five words are 210px in 375. */
   test("at 125% on a 390 phone the Telugu bar stays on one row", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.addInitScript(() => {
@@ -224,6 +322,15 @@ test.describe("Telugu with 200% text", () => {
     const firstRow = m.labels.filter((l) => Math.abs(l.top - m.labels[0].top) < 1);
     expect(firstRow.length, "all five on one row at 125%").toBe(5);
     expect(wordsThatDoNotFit(m.labels), "no word broken at 125%").toEqual([]);
+
+    /* The 44px floor holds at every size above 100%, not only at 200%: at 125%
+       హోమ్ and ఖాతా measured 36px wide before the floor and were the reason it
+       moved out of the 200%-only band. */
+    const targets = await tapTargets(page, nav);
+    expect(
+      targets.map((t, i) => ({ word: m.labels[i].shown, ...t })).filter((t) => t.w < 43 || t.h < 43),
+      "every item is at least 44px in both directions at 125% too",
+    ).toEqual([]);
   });
 });
 
@@ -272,6 +379,13 @@ test.describe("at the reader's normal text size", () => {
       ).toEqual([]);
       expect(wordsThatDoNotFit(m.labels), "every painted word fits the box that holds it").toEqual([]);
       expect(m.labels.map((l) => l.shown)).toEqual(BOTTOM_NAV.map((item) => (lang === "te" ? item.te : item.en)));
+      if (lang === "te") {
+        /* One word per tab at every size: the Telugu label painted at 100% is the
+           same string painted at 200%, so a member at either size names the tab
+           the same way. The matches tab is the one this rule was written for. */
+        const matches = BOTTOM_NAV.find((item) => item.href === "/matches")!;
+        expect(matches.te, "the Telugu matches tab carries one word at both sizes").toBe(matches.teCompact);
+      }
       /* At the size a member reads by default, the name is the label they see. */
       const links = nav.locator("a");
       for (let i = 0; i < BOTTOM_NAV.length; i += 1) {
