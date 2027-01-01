@@ -1,0 +1,6 @@
+/login	The sign-in page gains a notice that signing in needs JavaScript, in Telugu and English, rendered by (telugu)/login/page-client.tsx.
+/en/login	/en/login re-exports the same page module, so the English notice appears there too.
+/matches	The matches page gains a notice that filtering and member results need JavaScript, in both languages, rendered by (telugu)/matches/page-client.tsx.
+/en/matches	/en/matches re-exports the same page module, so the English notice appears there too.
+/register	The register page gains a notice that creating a profile needs JavaScript plus the line Contact us if you need help, in both languages, rendered by (telugu)/register/page-client.tsx.
+/en/register	/en/register re-exports the same page module, so the English notice appears there too.
