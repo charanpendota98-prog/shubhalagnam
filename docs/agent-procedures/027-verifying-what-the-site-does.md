@@ -1732,3 +1732,83 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 **Enforced by:** attention. The cap is the only mechanism, and it acts on the hundred-and-first wake rather than on the instinct that added it.
 
 **Status, 2026-12-26, read against main `2a8ba83e`. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 137. A request's method does not decide whether it is a write
+
+**Rule.** "A REQUEST'S METHOD DOES NOT DECIDE WHETHER IT IS A WRITE." Read-only describes the request and the authorisation, not the outcome you hope for. A POST that the server is expected to refuse is still a request that reached the server, and the refusal leaves whatever the box chose to log - a body, a stack, a rate-limit counter, an audit row. Before calling a probe read-only, name what the server does with it *including the path where it says no*.
+
+**Incident.** 2027-01-01, reported by main. Main told a lane that an invalid POST against production would be acceptable as a read-only check, on the reasoning that the server would refuse it. The lane declined and was right. The rule is written because the reasoning was persuasive and wrong in the ordinary direction: nobody was proposing to change data.
+
+**Check.** The sentence names the method, the path, and what the server writes on the refusal path - or says plainly that the probe is a read and names the method that makes it one.
+
+**Enforced by:** attention. A mechanical half is nameable and not written: a guard that refuses any production URL paired with a non-GET method, whatever the expected outcome, in the same family as `deploy/host/mv-flip.sh`'s refusals. It would live beside the deploy scripts and would have to be run by the person issuing the probe, which is the part no test can see.
+
+## 138. An earlier unexamined action is not precedent
+
+**Rule.** "AN EARLIER UNEXAMINED ACTION IS NOT PRECEDENT." That something was done before, and was not stopped, establishes that it was not stopped. It does not establish that it was allowed. When a rule forbids a class of action - a production write for testing, say - the record of a previous one is evidence that the rule was broken before, not a licence for this one.
+
+**Incident.** 2027-01-01, reported by main. Main treated a previously accepted production ticket as permission to submit another, when the data rule forbids production writes for testing regardless of what was done before. The shape is the same as a record that describes a missing thing: it reads as settled when nothing settled it.
+
+**Check.** Before relying on a precedent, name the rule that permitted it and where that rule is written. If the only evidence is that it happened, there is no precedent.
+
+**Enforced by:** attention only. Nothing can test whether a person treated an example as permission; the file's own value here is that the next reader meets the sentence before the instinct.
+
+## 139. A capacity number is only true for the population you counted
+
+**Rule.** "A CAPACITY NUMBER IS ONLY TRUE FOR THE POPULATION YOU COUNTED." "Ten views a minute exhausts the budget" was arithmetic done on one caller against one bucket. Every other reader of that bucket - a crawler on the same URLs, a bot, a second server-side path, a page that later moves from the browser to the server - spends from the same twenty. State who shares the budget before stating what exhausts it, because the fix chosen depends on the population: a fix sized for quiet traffic fails exactly when the site gets the traffic it wants.
+
+**Incident.** 2027-01-01. `deploy/host/SSR-SEARCH-CALLERS.md` establishes that a Next server-side fetch carries no visitor address, so the backend sees `127.0.0.1` and every visitor shares one anonymous bucket of 20 requests per 60 s (`SEARCH_READ_LIMITS`, `backend/hardening.py`, applied at `backend/main.py:6829`). One profile view costs two of them - the proxy's existence probe and the page's own read - so ten views in a minute exhaust it. The arithmetic is right and the sentence was written as though the two server-side callers were the only population, when any crawler on the profile URLs spends from the same bucket.
+
+**Check.** The sentence names the bucket, the population sharing it, and which members of that population were counted.
+
+**Enforced by:** a test is buildable and not written: a check that classifies every `/api/search` reference in the built `.next/server` output as Node-side or browser-side and fails when a Node-side caller appears that the budget arithmetic does not account for. It would live in `deploy/ci/`, read the build, and compare against the written list. See 140, which is the same check from the other end.
+
+## 140. A location is not a behaviour
+
+**Rule.** "A LOCATION IS NOT A BEHAVIOUR." A module under `server/chunks/ssr/` is a module the SSR pass *uses*, not proof that its code *runs* on the server. A `"use client"` module ships inside an SSR chunk and its handlers and effects run in the browser, on the visitor's own budget. Classify by what executes, and read the built output rather than the source tree: the source says what the author meant, the build says what is served.
+
+**Incident.** 2027-01-01, from the same document. Of the seven chunks in `.next/server` that mention `/api/search`, two execute in Node - the proxy probe (`frontend/src/proxy.ts:122`) and the page read (`app/(telugu)/search/[id]/page.tsx`) - and five are client code that ships inside an SSR chunk. Reading the chunk path would have counted seven and overstated the shared cost by more than three times.
+
+**Check.** Every claim about where code runs names the file, whether it carries `"use client"`, and which build artefact was read.
+
+**Enforced by:** the same build-reading check as 139. Until it exists, attention: the document above lists all seven rows with the classification written down, so a change of classification is visible against it.
+
+## 141. Prove by tree and by diff, never by sha
+
+**Rule.** "PROVE BY TREE AND BY DIFF, NEVER BY SHA." A commit hash is a claim that something exists; a tree hash and a diff are the thing itself. Before citing a sha as evidence, open it: if `git cat-file -e` refuses it, nothing was proved, whatever the record says. And a hash-shaped string in a filename is a delivery tag until you check what it identifies.
+
+**Incident.** 2027-01-01, two instances in one night. A record claimed five fixed routes on a head that was not an object in the repository at all - the same shape as the fbe88b3 surprise - and a patch's filename carried `0b1aa26b` while its content hashed to `8d5927ad`, with the record quoting the filename's string as if it identified the bytes. Both were caught by opening the object rather than by reading the reference.
+
+**Check.** Every cited sha is opened before it is cited, and the citation carries the tree or the diff it was opened to.
+
+**Enforced by:** partly enforced already: the merge gate (`deploy/host/mv-merge-check.sh`, on main since b9dbd3a9) refuses with exit 6 or 7 when no gate run exists for the head or the run did not pass, which is the mechanical half of "the thing you cite must be openable and tested". The half it does not cover - a sha quoted in prose - is attention, and `git cat-file -e` is the one command that settles it.
+
+## 142. Sweep by behaviour, not by name, and make the count the deliverable
+
+**Rule.** "SWEEP BY BEHAVIOUR, NOT BY NAME, AND MAKE THE COUNT THE DELIVERABLE." When a route gains a required field, or a component gains a required role, the search is not for the name you know - it is an enumeration of every call site that touches the thing, with a count and a per-site reading. The boundary is stated as what the code says (these are the handlers that read the field), never as where you stopped looking. A grep cannot be checked by its reader; a count can.
+
+**Incident.** 2027-01-01. Three passes at one sweep. The first searched `/api/user/delete-account` by name and missed the alias `/api/profile/{tsap_id}/delete`. The second patched line 193 of a file and missed line 137 of the same file. The third found a file that had never been touched at all. What finally held was the enumeration: 47 call-site lines across 20 files naming a delete route, 45 carrying `intent`, and the two that did not being an assertion string and a comment - plus both frontend callers checked by hand, which is where a wrong guess would have hurt a member.
+
+**Check.** The report carries a number, the per-site list, and the rule in the code that draws the boundary.
+
+**Enforced by:** attention for the sweep itself; the mechanical half is that every required-field change ships with a refusal test - `backend/test_delete_refuses_an_absent_intent.py` is the model - so a caller that loses the field fails loudly instead of silently taking the default.
+
+## 143. A flake is a spec defect, not weather
+
+**Rule.** "A FLAKE IS A SPEC DEFECT, NOT WEATHER." A spec that fails for a timing reason and passes on re-run cannot see the thing it claims to check, and it charges a gate cycle each time it fires. The fix belongs in the spec - wait on the page's own signal, or assert that the interaction landed before asserting its effect - not in the re-run button. Re-running until green is the one habit that turns a real red into a green nobody questions.
+
+**Incident.** 2027-01-01, two instances. `register-summary-links.spec.ts:71` failed on attempt 1 and passed on attempt 2 on the identical head and tree, because it clicked before hydration; the suite already had the helper (`frontend/tests/helpers/register-ready.ts`, waiting on `window.__mvRegisterFormReady`) and only one spec used it. Separately, a latency spec's 100 ms bar measured the runner rather than the code: 2.8 ms on an idle box, 111.1 ms on the shared gate runner, same tree, no product change.
+
+**Check.** A red is read for its mechanism before any re-run, and the re-run is reported as a re-run with the reason it was legitimate.
+
+**Enforced by:** buildable and not written: a check that fails on a bare `waitForTimeout` in `frontend/tests` and requires a wait on a page-owned flag, in the same family as `gate:parity`. The helper it should point at already exists.
+
+## 144. A declaration written before its reader is a guess at the reader
+
+**Rule.** "A DECLARATION WRITTEN BEFORE ITS READER IS A GUESS AT THE READER." A declaration, a spec, a manifest, a config key - each has a reader somewhere, and the reader decides what the format means. Before writing to a format you have only seen used, read the code that consumes it. A file that looks right and is read by nothing is the same defect as a guard that exists and is run by nothing.
+
+**Incident.** 2027-01-01. Six route declarations were written for a batch's changed routes, in a format that looked settled. Reading `deploy/host/mv-flip.sh` afterwards showed `ROUTE_SET` is a fixed ten-route list that does not contain `/login`, `/matches` or `/register` at all - so the declarations were inert, and worse, the stale check fails on a route declared but never captured, so those six lines would have blocked the flip they were written to smooth.
+
+**Check.** The report names the consumer of the format and the line it was read at, before the declaration is written.
+
+**Enforced by:** partly enforced: the stale check refuses a declaration for a route that was never captured, which is the consequence this rule names. The part no check covers is writing the declaration before reading the consumer, and that is attention.
