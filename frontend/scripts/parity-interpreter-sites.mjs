@@ -125,8 +125,10 @@ function callsOf(lines, fn) {
   // substitution, or one of the shell's block keywords.
   const call = new RegExp(String.raw`(?:^|[;&|(\x60{]|\$\(|\bthen\b|\bdo\b|\belse\b)\s*${fn}\s+(.+)$`);
   for (let i = 0; i < lines.length; i++) {
-    if (FUNC_RE.test(lines[i])) continue;
-    const match = lines[i].match(call);
+    // A one-line function body defines AND calls: "case_one() { run_it --script "$1"; }" is a
+    // definition and the only call site of run_it. Skipping the line would lose the call.
+    const line = FUNC_RE.test(lines[i]) ? lines[i].replace(/^[^{]*\{/, "") : lines[i];
+    const match = line.match(call);
     if (!match) continue;
     out.push({ line: lineOf(lines, i), args: match[1].trim().split(/\s+/) });
   }
@@ -310,7 +312,7 @@ function readEnvironmentLine(lines, name) {
 }
 
 /** Paths that reach `fn`'s positional parameter `index`, following calls back through parameters. */
-function argumentSources(ctx, fn, index, depth, seen) {
+function argumentSources(ctx, fn, index, depth, seen, flag = null) {
   if (depth > 6 || seen.has(`${fn}#${index}`)) return [];
   seen.add(`${fn}#${index}`);
   const out = [];
@@ -318,10 +320,13 @@ function argumentSources(ctx, fn, index, depth, seen) {
     const argument = call.args[index - 1];
     if (!argument) continue;
     const resolution = resolveToken(argument, ctx, call.line, 0);
-    const flag = call.args[index - 2];
-    if (resolution.kind === "path") out.push({ line: call.line, path: resolution.path, flag: flag && flag.startsWith("--") ? flag : null });
+    // The flag that names the slot belongs to the outermost call: it is what a reader sees at the
+    // call that fixes which script runs, and following a parameter one level in does not rename it.
+    const local = call.args[index - 2];
+    const slot = local && local.startsWith("--") ? local : flag;
+    if (resolution.kind === "path") out.push({ line: call.line, path: resolution.path, flag: slot });
     else if (resolution.kind === "param" && resolution.fn) {
-      out.push(...argumentSources(ctx, resolution.fn, resolution.index, depth + 1, seen));
+      out.push(...argumentSources(ctx, resolution.fn, resolution.index, depth + 1, seen, slot));
     }
   }
   return out;
