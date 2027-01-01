@@ -18,6 +18,11 @@
 #     QUEUE_JSON={"read_ok":true,"read_at":"2027-01-01T05:22:00Z","pending":2,"rows":[{"stamp":"...","unit":"...","path":"..."}]}
 #     QUEUE_JSON={"read_ok":false,"read_at":"...","error":"no alert index at /tmp/x/index.log (the queue is unread, not empty)"}
 #
+#   THE HUMAN BLOCK IS A RENDERING OF THE SAME VALUES, NOT A SECOND OPINION. Both blocks are
+#   printed from one parse and one decision inside queue_render, so they cannot disagree. Editing
+#   one of those prints without the other breaks that guarantee, which is the whole reason the
+#   machine line can be trusted alone.
+#
 #   THE READER'S RULE, one sentence, and it never changes: find the QUEUE_JSON line; if it is
 #   absent, unparseable, or read_ok is false, that is a failed read; otherwise pending must equal
 #   len(rows) and any disagreement is a failed read. No header detection, no vocabulary, and no
@@ -72,42 +77,48 @@ readfail(){ printf 'READ FAILED: %s\n' "$*" >&2; FAILED_READ=1; }
 stamp_now(){ date -u +%Y-%m-%dT%H:%M:%SZ; }
 
 # ── THE QUEUE SECTION ───────────────────────────────────────────────────────────────────────
-# stamp line, the reader's own rows and status unchanged, then the one machine line.
+# ONE SET OF COMPUTED VALUES, RENDERED TWICE. The rows and the pending count are parsed and decided
+# once, in queue_render, and both the human block and the machine line are printed from that one
+# result. The human block is a rendering of the same values, not a second opinion: a disagreement
+# between it and the machine line is impossible by construction, so "the machine line wins" is a
+# tautology rather than a preference. Do not edit one of those prints without the other.
 queue_section(){ # <alert-script> [alert-dir]
-  local script="$1" dir="${2:-}" rc read_at out errf json errtxt
+  local script="$1" dir="${2:-}" rc read_at out errf errtxt rendered
   read_at=$(stamp_now)
-  printf 'READ_AT_UTC=%s\n' "$read_at"
   if [ ! -x "$script" ]; then
-    errf="the alert reader $script is missing or not executable; the queue is unread, not empty"
-    readfail "$errf"
-    emit_queue_json "$read_at" "$errf" ""
+    readfail "the alert reader $script is missing or not executable; the queue is unread, not empty"
+    queue_render "$read_at" 3 "the alert reader $script is missing or not executable; the queue is unread, not empty" </dev/null
     return 3
   fi
   errf=$(mktemp) || { readfail "cannot make a scratch file"; return 3; }
   if [ -n "$dir" ]; then out=$(ALERT_DIR="$dir" "$script" 2>"$errf"); rc=$?
   else out=$("$script" 2>"$errf"); rc=$?; fi
-  # The reader's own reason for a failed read is carried into the machine line, so a reader on the
-  # other side gets the cause and not only the exit code. First line only: one line in, one line out.
+  # The reader's own reason for a failed read is carried into the machine line, so the other side
+  # gets the cause and not only the exit code. First line only: one line in, one line out.
   errtxt=$(head -1 "$errf" 2>/dev/null | cut -c1-300)
+  rendered=$(printf '%s' "$out" | queue_render "$read_at" "$rc" "$errtxt")
+  printf '%s\n' "$rendered"
+  # The reader's own stderr is echoed AFTER the section, so that a stream that carries both does
+  # not show the reason before the stamp line that dates it. The machine line already carries the
+  # reason, so nothing depends on this ordering; it is here so a human reading a combined stream
+  # sees the reading first and the complaint second.
   [ -s "$errf" ] && cat "$errf" >&2
   rm -f "$errf"
-  # the reader's own lines, unchanged and untruncated: the human block
-  [ -n "$out" ] && printf '%s\n' "$out"
-  json=$(printf '%s' "$out" | queue_json_for "$rc" "$read_at" "$errtxt")
-  printf '%s\n' "$json"
-  case "$json" in
+  case "$rendered" in
     *'"read_ok":true'*) return 0 ;;
-    *) readfail "$(printf '%s' "$json" | sed -n 's/.*"error":"\([^"]*\)".*/\1/p')"
+    *) readfail "$(printf '%s' "$rendered" | tail -1 | sed -n 's/.*"error":"\([^"]*\)".*/\1/p')"
        return 3 ;;
   esac
 }
 
-# Builds the machine line from the reader's output. Counts are taken from the rows themselves and
-# checked against the status line: a disagreement is a failed read, never a pick-one.
-queue_json_for(){ # <rc> <read_at> [reader-stderr-first-line] ; rows text on stdin
+# queue_render <read_at> <reader-rc> <reader-stderr-first-line> ; the reader's output on stdin.
+# Parses once, decides once, then renders the human block and the machine line from that decision.
+# A failed read prints the stamp line and the machine line and NO status line, so a queue that
+# could not be read cannot be mistaken for one that was read and was empty.
+queue_render(){
   python3 -c '
 import sys, json, re
-rc = int(sys.argv[1]); read_at = sys.argv[2]
+read_at, rc = sys.argv[1], int(sys.argv[2])
 errtxt = sys.argv[3] if len(sys.argv) > 3 else ""
 text = sys.stdin.read()
 rows, status, bad = [], None, None
@@ -127,32 +138,33 @@ for line in text.splitlines():
         rows.append({"stamp": parts[0], "unit": parts[1], "path": ""})
     else:
         bad = "a line in the reader output is neither a row nor a status line: " + s[:80]
-def emit(d):
+
+def machine(d):
     print("QUEUE_JSON=" + json.dumps(d, separators=(",", ":"), ensure_ascii=False))
+
+print("READ_AT_UTC=" + read_at)
 if rc not in (0, 1):
     why = ("the alert reader exited %d: %s" % (rc, errtxt)) if errtxt else \
           ("the alert reader exited %d without a status line" % rc)
-    emit({"read_ok": False, "read_at": read_at, "error": why})
-elif bad:
-    emit({"read_ok": False, "read_at": read_at, "error": bad})
-elif status is None:
-    emit({"read_ok": False, "read_at": read_at, "error": "the alert reader printed no status line"})
-else:
-    m = re.match(r"PENDING:\s*(\d+)", status)
-    n = int(m.group(1)) if m else 0
-    if n != len(rows):
-        emit({"read_ok": False, "read_at": read_at,
-              "error": "the status line says %d pending but %d rows were printed" % (n, len(rows))})
-    else:
-        emit({"read_ok": True, "read_at": read_at, "pending": len(rows), "rows": rows})
-' "$1" "$2" "${3:-}"
-}
-
-emit_queue_json(){ # <read_at> <error> [ignored]
-  python3 -c '
-import sys, json
-print("QUEUE_JSON=" + json.dumps({"read_ok": False, "read_at": sys.argv[1], "error": sys.argv[2]},
-                                 separators=(",", ":"), ensure_ascii=False))
+    machine({"read_ok": False, "read_at": read_at, "error": why}); sys.exit(0)
+if bad:
+    machine({"read_ok": False, "read_at": read_at, "error": bad}); sys.exit(0)
+if status is None:
+    machine({"read_ok": False, "read_at": read_at, "error": "the alert reader printed no status line"}); sys.exit(0)
+m = re.match(r"PENDING:\s*(\d+)", status)
+n = int(m.group(1)) if m else 0
+if n != len(rows):
+    # NEITHER COUNT IS REPORTED. Not the status line s number, not the row count: one of the two
+    # sources is wrong and there is no way to tell which, so the pass says so and stops.
+    machine({"read_ok": False, "read_at": read_at,
+             "error": "the status line says %d pending but %d rows were printed" % (n, len(rows))})
+    sys.exit(0)
+pending = len(rows)
+for r in rows:
+    print("%s  %s  %s" % (r["stamp"], r["unit"], r["path"]))
+print("no unacknowledged unit failures" if pending == 0
+      else "PENDING: %d unacknowledged unit failure(s)" % pending)
+machine({"read_ok": True, "read_at": read_at, "pending": pending, "rows": rows})
 ' "$1" "$2" "${3:-}"
 }
 
@@ -280,14 +292,29 @@ selftest(){
   [ "$(jget "$(printf '%s\n' "$out" | tail -1)" 'd["read_ok"]')" = "False" ] \
     && pass "failed-read: read_ok false" || failc "failed-read: read_ok is not false"
 
-  # 4. THE COUNT AND THE ROWS DISAGREE: a failed read, not a pick-one
+  # 4. THE COUNT AND THE ROWS DISAGREE: a failed read, and NEITHER count is reported. This is the
+  #    case that proves the single-source rule: the human block carries no status line at all and
+  #    the machine line carries no pending field, so there is no number to disagree about.
   fixture "$tmp/liar.sh" 2 "PENDING: 3 unacknowledged unit failure(s)" 1
   out=$(queue_section "$tmp/liar.sh" "$tmp" 2>"$tmp/err"); rc=$?
   [ "$rc" = 3 ] && pass "disagree: exit 3" || failc "disagree: rc=$rc"
   [ "$(jget "$(printf '%s\n' "$out" | tail -1)" 'd["read_ok"]')" = "False" ] \
     && pass "disagree: read_ok false" || failc "disagree: read_ok is not false"
   [ "$(jget "$(printf '%s\n' "$out" | tail -1)" '"pending" in d')" = "False" ] \
-    && pass "disagree: no count is reported" || failc "disagree: a count was reported"
+    && pass "disagree: the machine line reports no count" || failc "disagree: a count was reported"
+  printf '%s\n' "$out" | grep -qE 'PENDING:|no unacknowledged unit failures' \
+    && failc "disagree: the human block printed a status line" || pass "disagree: the human block prints no status line"
+  printf '%s\n' "$out" | grep -q 'PENDING: 3' \
+    && failc "disagree: the reader's own count leaked into the human block" || pass "disagree: neither count is printed"
+
+  # 4b. THE TWO RENDERINGS AGREE ON A GOOD READING, because they come from one computation.
+  fixture "$tmp/three.sh" 2 "PENDING: 2 unacknowledged unit failure(s)" 1
+  out=$(queue_section "$tmp/three.sh" "$tmp" 2>"$tmp/err")
+  human=$(printf '%s\n' "$out" | sed -n '/^PENDING:/s/PENDING: \([0-9]*\).*/\1/p')
+  machine=$(jget "$(printf '%s\n' "$out" | tail -1)" 'd["pending"]')
+  [ -n "$human" ] && [ "$human" = "$machine" ] \
+    && pass "single-source: the status line and the machine line carry the same count" \
+    || failc "single-source: status line '$human' vs machine line '$machine'"
 
   # 5. A MISSING READER IS A FAILED READ
   out=$(queue_section "$tmp/no-such-reader.sh" "$tmp" 2>"$tmp/err"); rc=$?
