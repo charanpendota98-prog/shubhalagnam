@@ -287,6 +287,12 @@ jobs:
         # arithmetic behind its downtime, forecast and marker decision. No pm2, no sudo, no port.
         if: always()
         run: bash deploy/host/test-mv-flip-sameport.sh
+      - name: Run the deploy-lane pass self-test
+        # Independent: runs the script's own fixtures; no box, no sudo, no pm2, no network.
+        # A real pass needs pm2, the running build and the real reader, and a merge gate has
+        # none of them; its --selftest needs nothing, which is why this one can be a gate.
+        if: always()
+        run: bash deploy/host/mv-deploy-lane-pass.sh --selftest
 
 
   frontend:
