@@ -602,32 +602,75 @@ jobs:
               raise SystemExit(1)
           PY
       - name: Surface responsive failure diagnostics
+        # The report nests one suite per file and one more per describe block, so a test
+        # inside a describe sits two levels down. This step used to walk only the top
+        # level, which found the top-level tests and reported nothing for the rest: shard
+        # 3 of run 53089236167 printed "1 failed" under a step that said no test had
+        # failed, while the failing test sat in the same file under
+        # register-summary-census.spec.ts > quick mode. So the walk covers every level,
+        # and when it still cannot name a test it says the runner failed and this file
+        # did not explain it, with the counts and errors the file does carry.
         if: ${{ always() && steps.visual.outcome == 'failure' }}
         run: |
           python3 - <<'PY'
           import json
           from pathlib import Path
 
+          FAILED = {"unexpected", "flaky", "interrupted"}
           report = Path("artifacts/visual-results.json")
+
+
+          def annotate(title, message):
+              print(f"::error title=Responsive QA::{title}: {message}")
+
+
+          def failed_tests(suite, trail=()):
+              chain = [*trail, str(suite.get("title") or "").strip()]
+              for spec in suite.get("specs") or []:
+                  for test in spec.get("tests") or []:
+                      if test.get("status") in FAILED:
+                          yield chain, spec, test
+              for child in suite.get("suites") or []:
+                  yield from failed_tests(child, chain)
+
+
           if not report.exists():
-              print("::error title=Responsive QA::Playwright did not produce a JSON report")
+              annotate(
+                  "no JSON report",
+                  "the visual step failed and wrote no artifacts/visual-results.json, so no test can be named from it",
+              )
               raise SystemExit(0)
-          data = json.loads(report.read_text())
+
+          try:
+              data = json.loads(report.read_text())
+          except ValueError as error:
+              annotate(
+                  "unreadable JSON report",
+                  f"artifacts/visual-results.json is not JSON ({error}), so no test can be named from it",
+              )
+              raise SystemExit(0)
+
           emitted = 0
-          for suite in data.get("suites", []):
-              for spec in suite.get("specs", []):
-                  for test in spec.get("tests", []):
-                      if test.get("status") not in {"unexpected", "flaky", "interrupted"}:
-                          continue
-                      title = " > ".join([*suite.get("titlePath", []), spec.get("title", "")]).strip(" >")
-                      results = test.get("results", [])
-                      errors = results[-1].get("errors", []) if results else []
-                      message = " ".join(str(error.get("message", "")) for error in errors).replace("\n", " ").strip()
-                      message = message[:3500] or "No Playwright error message was recorded"
-                      print(f"::error title=Responsive QA::{title}: {message}")
-                      emitted += 1
+          for suite in data.get("suites") or []:
+              for chain, spec, test in failed_tests(suite):
+                  title = " > ".join([part for part in [*chain, str(spec.get("title") or "")] if part])
+                  where = f"{spec.get('file') or 'unknown file'}:{spec.get('line') or '?'}"
+                  results = test.get("results") or []
+                  errors = (results[-1].get("errors") or []) if results else []
+                  message = " ".join(str(error.get("message") or "") for error in errors).replace("\n", " ").strip()
+                  annotate(where, f"{title}: {message[:3500] or 'No Playwright error message was recorded'}")
+                  emitted += 1
+
           if emitted == 0:
-              print("::error title=Responsive QA::The visual suite failed without a serialised test failure")
+              stats = data.get("stats") or {}
+              counts = ", ".join(f"{key} {stats.get(key, 0)}" for key in ("expected", "unexpected", "flaky", "skipped"))
+              top = " | ".join(
+                  str(error.get("message") or "").replace("\n", " ")[:500] for error in data.get("errors") or []
+              ) or "none recorded"
+              annotate(
+                  "the report does not explain the failure",
+                  f"the runner reported a failure and visual-results.json names no failed test (stats: {counts}; top-level errors: {top})",
+              )
           PY
       - name: Print this shard's per-file durations
         # Calibration for the follow-up commit that pins explicit file lists per shard.
