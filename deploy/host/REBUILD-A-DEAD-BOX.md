@@ -1306,10 +1306,13 @@ Every path here is resolved by the flip path and must exist under `/home/ubuntu/
   `mv-release-drift.sh`, `mv-store-count.py`, `mv-verify-tree.sh`, `store_subset.py`
 - `mv-postflip-checks.sh` calls: `mv-store-count.py`, `store_subset.py`
 - `mv-flip-finish.sh` calls: `mv-pm2.sh`, `mv-postflip-checks.sh`
+- `mv-postflip-pages.py` reads: `mv-postflip-pages-baseline.json`, resolved from its own directory.
+  A missing baseline FAILS the page gate rather than passing it, and a red page gate aborts the flip
+  before the old colour is stopped, so the two files are installed together or not at all.
 - `mv-flip-refusals.sh` reads `/etc/caddy/Caddyfile` and writes a backup beside it
 
-That is eleven files under `/home/ubuntu/bin/`, not ten. An earlier version of this paragraph said
-ten and then listed eleven.
+That is twelve files under `/home/ubuntu/bin/`, not eleven. An earlier version of this paragraph said
+ten and then listed eleven; the twelfth is the page gate's baseline, added 2027-01-01.
 
 `store_subset.py` is the one that gets missed: nothing calls it by name in the flip script, and it
 is executed from `mv-postflip-checks.sh`. It was found by grepping the box's scripts for absolute
