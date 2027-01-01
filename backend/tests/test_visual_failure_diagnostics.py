@@ -1,19 +1,28 @@
-"""The step that answers "which test failed" must answer with a test, or say it cannot.
+"""The steps that answer "which test failed" must answer with a test, or say they cannot.
 
-On run 53089236167, shard 3 of 8 (job 164396669861), the runner printed "1 failed" and
-the diagnostics step printed "The visual suite failed without a serialised test failure".
-The failing test was in visual-results.json the whole time, under
-`register-summary-census.spec.ts > quick mode`: Playwright nests one suite per file and
-one more per describe block, and the step read only the top-level suites' specs. So it
-looked at 31 file suites, found nothing, and called a real failure unexplained.
+Both browser jobs carry one. They read a Playwright JSON report, and both used to read
+only the top-level suites' specs. Playwright nests one suite per file and one more per
+describe block, so a test inside a describe sits two levels down and was invisible:
 
-These tests run the step's own bytes, lifted out of .github/workflows/ci.yml, so the
-thing under test is the thing CI runs. The fixtures are cut down from that job's artefact
-rather than invented: same nesting, same spec file and line, same assertion text.
+* Responsive, live: run 53089236167 shard 3 of 8 (job 164396669861) printed "1 failed"
+  while the step printed "The visual suite failed without a serialised test failure".
+  The failing test was in that shard's own visual-results.json, under
+  register-summary-census.spec.ts > quick mode. 12 of the 43 suites in that report are
+  nested.
+* Accessibility, latent: the axe job runs one spec that has no describe blocks today, so
+  its step could not miss one yet. Adding a describe to a scratch copy of tests/a11y.spec.ts
+  and running it for real - axe against a page with an image that has no alt text, a
+  critical violation - produced a report with the failure at depth 1 and the step printed
+  "The axe suite failed without a serialised test failure" over it.
 
-A red shard must always name something. The last two tests are the half that makes the
-silence impossible: when the report cannot explain the failure, the step has to say the
-runner reported one and the report did not explain it, not print nothing.
+These tests run each step's own bytes, lifted out of .github/workflows/ci.yml by job and
+step name, so the thing under test is the thing CI runs. The fixtures are cut down from
+those two reports rather than invented: same nesting, same spec file and line, same
+assertion text.
+
+A red job must always name something. The last tests are the half that makes the silence
+impossible: when the report cannot explain the failure, the step has to say the runner
+reported one and the report did not explain it, with the counts it does carry.
 """
 from __future__ import annotations
 
@@ -28,33 +37,38 @@ import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
-STEP_NAME = "Surface responsive failure diagnostics"
-JOB_NAME = "browser-visual"
+
+# (job, step name, annotation title, report file) - one entry per diagnostics step.
+STEPS = [
+    ("browser-visual", "Surface responsive failure diagnostics", "Responsive QA", "visual-results.json"),
+    ("browser-axe", "Surface accessibility failure diagnostics", "Accessibility QA", "axe-results.json"),
+]
+STEP_IDS = [entry[1] for entry in STEPS]
 
 
-def _step_body() -> str:
+def _step_body(job: str, step_name: str) -> str:
     """The python the workflow runs for this step, as it runs it."""
     document = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
-    steps = ((document.get("jobs") or {}).get(JOB_NAME) or {}).get("steps") or []
-    matching = [step for step in steps if step.get("name") == STEP_NAME]
-    assert matching, f"{WORKFLOW.name} has no step named {STEP_NAME!r} in job {JOB_NAME!r}"
+    steps = ((document.get("jobs") or {}).get(job) or {}).get("steps") or []
+    matching = [step for step in steps if step.get("name") == step_name]
+    assert matching, f"{WORKFLOW.name} has no step named {step_name!r} in job {job!r}"
     lines = (matching[0].get("run") or "").splitlines()
     openers = [index for index, line in enumerate(lines) if line.strip() == "python3 - <<'PY'"]
-    assert openers, f"the step {STEP_NAME!r} no longer runs its python through a heredoc, so this test cannot lift it"
+    assert openers, f"the step {step_name!r} no longer runs its python through a heredoc, so this test cannot lift it"
     start = openers[0]
     closers = [index for index, line in enumerate(lines) if index > start and line.strip() == "PY"]
-    assert closers, f"the step {STEP_NAME!r} has an unterminated heredoc"
+    assert closers, f"the step {step_name!r} has an unterminated heredoc"
     return "\n".join(lines[start + 1 : closers[0]]) + "\n"
 
 
-def _run(tmp_path, body: str, report) -> str:
+def _run(tmp_path, body: str, report_name: str, report) -> str:
     """Run the step in a directory shaped like the frontend job's, and return its stdout."""
     script = tmp_path / "diagnostics.py"
     script.write_text(body, encoding="utf-8")
     if report is not None:
         (tmp_path / "artifacts").mkdir(exist_ok=True)
         raw = report if isinstance(report, str) else json.dumps(report)
-        (tmp_path / "artifacts" / "visual-results.json").write_text(raw, encoding="utf-8")
+        (tmp_path / "artifacts" / report_name).write_text(raw, encoding="utf-8")
     completed = subprocess.run(
         [sys.executable, str(script)],
         cwd=tmp_path,
@@ -92,11 +106,11 @@ def _passing_suite(title: str, spec_title: str = "a test that passed") -> dict:
     }
 
 
-def _failing_test(spec_title: str, line: int, message: str) -> dict:
+def _failing_test(spec_title: str, line: int, message: str, file: str = "register-summary-census.spec.ts") -> dict:
     return {
         "title": spec_title,
         "ok": False,
-        "file": "register-summary-census.spec.ts",
+        "file": file,
         "line": line,
         "column": 9,
         "tests": [
@@ -116,6 +130,7 @@ def _failing_test(spec_title: str, line: int, message: str) -> dict:
     }
 
 
+# The responsive failure's own words, from that shard's report.
 REAL_MESSAGE = (
     "Error: expect(locator).toBeVisible() failed\n\n"
     "Locator: locator('[data-summary-field]').first()\n"
@@ -124,6 +139,14 @@ REAL_MESSAGE = (
     "Error: element(s) not found"
 )
 REAL_SPEC = "/en/register: every line reaches its element, and every invalid control has a line"
+
+# The accessibility failure's own words, from the scratch axe run: a critical violation.
+AXE_MESSAGE = (
+    "Error: axe violations on /: [\n  {\n    \"id\": \"image-alt\",\n"
+    "    \"impact\": \"critical\",\n    \"nodes\": 1,\n    \"targets\": [\n      [\n        \"img\"\n"
+    "      ]\n    ]\n  }\n]"
+)
+AXE_SPEC = "/ has no serious or critical axe violations"
 
 
 def _report(suites, stats=None, errors=None) -> dict:
@@ -135,12 +158,12 @@ def _report(suites, stats=None, errors=None) -> dict:
     }
 
 
-def test_a_failure_inside_a_describe_block_is_named(tmp_path):
+@pytest.mark.parametrize("job,step,title,report_name", STEPS, ids=STEP_IDS)
+def test_a_failure_inside_a_describe_block_is_named(tmp_path, job, step, title, report_name):
     """The exact shape that produced "nothing to report" over a real failure.
 
     A file suite with no specs of its own, a describe suite under it, and the failing
-    test in that describe. This is the case that was silent: reading only the top-level
-    suites' specs sees an empty list and reports no failure.
+    test in that describe. Reading only the top-level suites' specs sees an empty list.
     """
     report = _report(
         [
@@ -164,9 +187,9 @@ def test_a_failure_inside_a_describe_block_is_named(tmp_path):
         ]
     )
 
-    out = _run(tmp_path, _step_body(), report)
+    out = _run(tmp_path, _step_body(job, step), report_name, report)
 
-    assert "::error" in out, f"the step stayed silent over a failure it could name: {out!r}"
+    assert f"title={title}::" in out, f"the annotation does not carry the {title} title: {out!r}"
     assert "register-summary-census.spec.ts:106" in out, out
     assert "quick mode" in out, f"the describe block the test sits in is missing from {out!r}"
     assert REAL_SPEC in out, out
@@ -174,7 +197,8 @@ def test_a_failure_inside_a_describe_block_is_named(tmp_path):
     assert "without a serialised test failure" not in out, out
 
 
-def test_a_failure_three_suites_deep_is_named(tmp_path):
+@pytest.mark.parametrize("job,step,title,report_name", STEPS, ids=STEP_IDS)
+def test_a_failure_three_suites_deep_is_named(tmp_path, job, step, title, report_name):
     """One level of recursion is not the fix; every level is."""
     inner = {
         "title": "inner",
@@ -191,18 +215,28 @@ def test_a_failure_three_suites_deep_is_named(tmp_path):
                 "column": 0,
                 "line": 0,
                 "specs": [],
-                "suites": [{"title": "quick mode", "file": "register-summary-census.spec.ts", "line": 2, "column": 1, "specs": [], "suites": [inner]}],
+                "suites": [
+                    {
+                        "title": "quick mode",
+                        "file": "register-summary-census.spec.ts",
+                        "line": 2,
+                        "column": 1,
+                        "specs": [],
+                        "suites": [inner],
+                    }
+                ],
             }
         ]
     )
 
-    out = _run(tmp_path, _step_body(), report)
+    out = _run(tmp_path, _step_body(job, step), report_name, report)
 
     assert "register-summary-census.spec.ts:106" in out, out
     assert "quick mode > inner" in out, out
 
 
-def test_a_top_level_failure_is_still_named(tmp_path):
+@pytest.mark.parametrize("job,step,title,report_name", STEPS, ids=STEP_IDS)
+def test_a_top_level_failure_is_still_named(tmp_path, job, step, title, report_name):
     """The case the old walk did handle, kept so the fix is a fix and not a swap.
 
     It asserts the spec title, which is what the old step printed for a top-level
@@ -222,13 +256,63 @@ def test_a_top_level_failure_is_still_named(tmp_path):
         ]
     )
 
-    out = _run(tmp_path, _step_body(), report)
+    out = _run(tmp_path, _step_body(job, step), report_name, report)
 
     assert REAL_SPEC in out, out
     assert "toBeVisible" in out, out
 
 
-def test_a_failure_the_report_does_not_explain_is_still_reported(tmp_path):
+def test_the_axe_step_names_a_critical_violation_under_a_describe(tmp_path):
+    """The accessibility half with its own words: a real axe violation, nested.
+
+    Taken from a real Playwright run of a scratch copy of tests/a11y.spec.ts with the
+    route loop wrapped in a describe, against a page whose image has no alt text.
+    """
+    report = _report(
+        [
+            {
+                "title": "a11y-describe.spec.ts",
+                "file": "a11y-describe.spec.ts",
+                "column": 0,
+                "line": 0,
+                "specs": [],
+                "suites": [
+                    {
+                        "title": "scratch wcag",
+                        "file": "a11y-describe.spec.ts",
+                        "line": 8,
+                        "column": 1,
+                        "specs": [
+                            _failing_test(
+                                AXE_SPEC,
+                                12,
+                                AXE_MESSAGE,
+                                file="a11y-describe.spec.ts",
+                            )
+                        ],
+                    }
+                ],
+            }
+        ],
+        stats={"expected": 1, "skipped": 0, "unexpected": 1, "flaky": 0},
+    )
+
+    out = _run(
+        tmp_path,
+        _step_body("browser-axe", "Surface accessibility failure diagnostics"),
+        "axe-results.json",
+        report,
+    )
+
+    assert "title=Accessibility QA::" in out, out
+    assert "a11y-describe.spec.ts:12" in out, out
+    assert "scratch wcag" in out, out
+    assert "image-alt" in out, f"the violation id is missing from {out!r}"
+    assert "without a serialised test failure" not in out, out
+
+
+@pytest.mark.parametrize("job,step,title,report_name", STEPS, ids=STEP_IDS)
+def test_a_failure_the_report_does_not_explain_is_still_reported(tmp_path, job, step, title, report_name):
     """The other half of the outcome: a failure this file cannot name must still be named.
 
     The runner said a test failed and the report carries no test that failed. The step
@@ -241,33 +325,36 @@ def test_a_failure_the_report_does_not_explain_is_still_reported(tmp_path):
         errors=[{"message": "Process from config.webServer was not able to start"}],
     )
 
-    out = _run(tmp_path, _step_body(), report)
+    out = _run(tmp_path, _step_body(job, step), report_name, report)
 
-    assert "::error" in out, out
+    assert f"title={title}::" in out, out
     assert "does not explain" in out, out
     assert "unexpected 1" in out, f"the counts the report does carry are missing from {out!r}"
     assert "config.webServer" in out, f"the report's own error is missing from {out!r}"
 
 
-def test_a_missing_report_is_an_error_not_silence(tmp_path):
-    out = _run(tmp_path, _step_body(), None)
+@pytest.mark.parametrize("job,step,title,report_name", STEPS, ids=STEP_IDS)
+def test_a_missing_report_is_an_error_not_silence(tmp_path, job, step, title, report_name):
+    out = _run(tmp_path, _step_body(job, step), report_name, None)
 
-    assert "::error" in out, out
-    assert "visual-results.json" in out, out
-
-
-def test_an_unreadable_report_is_an_error_not_silence(tmp_path):
-    out = _run(tmp_path, _step_body(), "{not json")
-
-    assert "::error" in out, out
-    assert "visual-results.json" in out, out
+    assert f"title={title}::" in out, out
+    assert report_name in out, out
 
 
+@pytest.mark.parametrize("job,step,title,report_name", STEPS, ids=STEP_IDS)
+def test_an_unreadable_report_is_an_error_not_silence(tmp_path, job, step, title, report_name):
+    out = _run(tmp_path, _step_body(job, step), report_name, "{not json")
+
+    assert f"title={title}::" in out, out
+    assert report_name in out, out
+
+
+@pytest.mark.parametrize("job,step,title,report_name", STEPS, ids=STEP_IDS)
 @pytest.mark.parametrize("shape", ["missing", "unreadable", "unexplained"])
-def test_the_step_never_runs_and_prints_no_error(tmp_path, shape):
+def test_the_step_never_runs_and_prints_no_error(tmp_path, job, step, title, report_name, shape):
     """A step whose silence is indistinguishable from a pass is the defect family.
 
-    It only runs when the visual step already failed, so every path through it owes at
+    It only runs when its test step already failed, so every path through it owes at
     least one error annotation.
     """
     reports = {
@@ -276,6 +363,6 @@ def test_the_step_never_runs_and_prints_no_error(tmp_path, shape):
         "unexplained": _report([_passing_suite("account-email-panel.spec.ts")]),
     }
 
-    out = _run(tmp_path, _step_body(), reports[shape])
+    out = _run(tmp_path, _step_body(job, step), report_name, reports[shape])
 
     assert "::error" in out, f"the step printed no error for the {shape} report: {out!r}"
