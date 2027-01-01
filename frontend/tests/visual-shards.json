@@ -22,7 +22,8 @@
   "privacy-erasure-copy.spec.ts",
   "biodata-name-age-privacy.spec.ts",
   "photo-upload-unchanged-note.spec.ts",
-  "help-page-controls.spec.ts"
+  "help-page-controls.spec.ts",
+  "register-summary-census.spec.ts"
  ],
  "file_seconds": {
   "a11y.spec.ts": 16.3,
@@ -250,6 +251,7 @@
   "login-credential-fields.spec.ts": 9.7,
   "register-prehydration-values.spec.ts": 1.0,
   "register-summary-links.spec.ts": 45.0,
+  "register-summary-census.spec.ts": 90.0,
   "castes-hub-card-reflow.spec.ts": 12.0,
   "text-wrap-everywhere.spec.ts": 10.0,
   "home-hero-text-scale.spec.ts": 8.0,
@@ -259,7 +261,7 @@
  "declared_seconds": {
   "1": 524.5,
   "2": 587.4,
-  "3": 522.4,
+  "3": 612.4,
   "4": 536.4,
   "5": 531.4,
   "6": 578.3,
@@ -358,7 +360,8 @@
    "shortlist-write-integrity.spec.ts",
    "support-bot-launcher-arrival.spec.ts",
    "visual.spec.ts",
-   "privacy-erasure-copy.spec.ts"
+   "privacy-erasure-copy.spec.ts",
+   "register-summary-census.spec.ts"
   ],
   "4": [
    "a11y.spec.ts",
@@ -514,5 +517,5 @@
    "whatsapp-claims.spec.ts"
   ]
  },
- "total_seconds": 4350.4
+ "total_seconds": 4440.4
 }
