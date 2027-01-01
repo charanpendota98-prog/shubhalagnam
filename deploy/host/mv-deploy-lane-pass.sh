@@ -18,6 +18,13 @@
 #     QUEUE_JSON={"read_ok":true,"read_at":"2027-01-01T05:22:00Z","pending":2,"rows":[{"stamp":"...","unit":"...","path":"..."}]}
 #     QUEUE_JSON={"read_ok":false,"read_at":"...","error":"no alert index at /tmp/x/index.log (the queue is unread, not empty)"}
 #
+#   A SELFTEST IS NOT A READING. --selftest prints no machine line at all: its assertions read the
+#   queue section through a variable, so nothing reaches stdout that a reader could mistake for a
+#   reading. A run against a scratch ALERT_DIR (a demonstration, a fixture) does print one, and it
+#   carries "selftest":true so it cannot be believed. A real pass never carries that field. A
+#   reader that finds a machine line without the field may trust it; one that finds the field must
+#   ignore it, and one that finds no line at all has a failed read, not a clean queue.
+#
 #   THE HUMAN BLOCK IS A RENDERING OF THE SAME VALUES, NOT A SECOND OPINION. Both blocks are
 #   printed from one parse and one decision inside queue_render, so they cannot disagree. Editing
 #   one of those prints without the other breaks that guarantee, which is the whole reason the
@@ -87,7 +94,7 @@ queue_section(){ # <alert-script> [alert-dir]
   read_at=$(stamp_now)
   if [ ! -x "$script" ]; then
     readfail "the alert reader $script is missing or not executable; the queue is unread, not empty"
-    queue_render "$read_at" 3 "the alert reader $script is missing or not executable; the queue is unread, not empty" </dev/null
+    queue_render "$read_at" 3 "the alert reader $script is missing or not executable; the queue is unread, not empty" "live" </dev/null
     return 3
   fi
   errf=$(mktemp) || { readfail "cannot make a scratch file"; return 3; }
@@ -96,7 +103,11 @@ queue_section(){ # <alert-script> [alert-dir]
   # The reader's own reason for a failed read is carried into the machine line, so the other side
   # gets the cause and not only the exit code. First line only: one line in, one line out.
   errtxt=$(head -1 "$errf" 2>/dev/null | cut -c1-300)
-  rendered=$(printf '%s' "$out" | queue_render "$read_at" "$rc" "$errtxt")
+  # A scratch alert directory, passed in or set in the environment, means this run is a
+  # demonstration and not a reading. The reader honours ALERT_DIR too, so both are checked.
+  local mode="live" eff="${dir:-${ALERT_DIR:-}}"
+  if [ -n "$eff" ] && [ "$eff" != "/var/lib/manavivaha/alerts" ]; then mode="fixture"; fi
+  rendered=$(printf '%s' "$out" | queue_render "$read_at" "$rc" "$errtxt" "$mode")
   printf '%s\n' "$rendered"
   # The reader's own stderr is echoed AFTER the section, so that a stream that carries both does
   # not show the reason before the stamp line that dates it. The machine line already carries the
@@ -120,6 +131,7 @@ queue_render(){
 import sys, json, re
 read_at, rc = sys.argv[1], int(sys.argv[2])
 errtxt = sys.argv[3] if len(sys.argv) > 3 else ""
+mode = sys.argv[4] if len(sys.argv) > 4 else "live"
 text = sys.stdin.read()
 rows, status, bad = [], None, None
 for line in text.splitlines():
@@ -140,6 +152,10 @@ for line in text.splitlines():
         bad = "a line in the reader output is neither a row nor a status line: " + s[:80]
 
 def machine(d):
+    # A READING FROM A FIXTURE IS NOT A READING. A scratch ALERT_DIR means the queue section was
+    # run as a demonstration, so the line says so and no reader can believe it by accident.
+    if mode == "fixture":
+        d = dict(d, selftest=True)
     print("QUEUE_JSON=" + json.dumps(d, separators=(",", ":"), ensure_ascii=False))
 
 print("READ_AT_UTC=" + read_at)
@@ -165,7 +181,7 @@ for r in rows:
 print("no unacknowledged unit failures" if pending == 0
       else "PENDING: %d unacknowledged unit failure(s)" % pending)
 machine({"read_ok": True, "read_at": read_at, "pending": pending, "rows": rows})
-' "$1" "$2" "${3:-}"
+' "$1" "$2" "${3:-}" "${4:-live}"
 }
 
 # ── THE OTHER SECTIONS. Outside the contract; order and shape may change ─────────────────────
@@ -315,6 +331,25 @@ selftest(){
   [ -n "$human" ] && [ "$human" = "$machine" ] \
     && pass "single-source: the status line and the machine line carry the same count" \
     || failc "single-source: status line '$human' vs machine line '$machine'"
+
+  # 4c. A FIXTURE RUN IS MARKED, so a demonstration can never be read as a reading.
+  out=$(queue_section "$tmp/two.sh" "$tmp" 2>"$tmp/err")
+  [ "$(jget "$(printf '%s\n' "$out" | tail -1)" 'd.get("selftest")')" = "True" ] \
+    && pass "fixture: the machine line says selftest true" || failc "fixture: the machine line is not marked"
+
+  # 4d. --selftest PRINTS NO MACHINE LINE AT ALL. Run this file as a subprocess, with a depth guard
+  #     so the check does not recurse, and assert that nothing a reader keys on reaches stdout.
+  if [ "${MV_SELFTEST_DEPTH:-0}" = "1" ]; then
+    pass "selftest-output: skipped at depth 2 (the outer run already proves it)"
+  else
+    MV_SELFTEST_DEPTH=1 bash "$0" --selftest > "$tmp/selftest.out" 2>&1
+    grep -q '^QUEUE_JSON=' "$tmp/selftest.out" \
+      && failc "selftest-output: --selftest printed a machine line" \
+      || pass "selftest-output: --selftest prints no machine line"
+    grep -q '^READ_AT_UTC=' "$tmp/selftest.out" \
+      && failc "selftest-output: --selftest printed a stamp line" \
+      || pass "selftest-output: --selftest prints no stamp line"
+  fi
 
   # 5. A MISSING READER IS A FAILED READ
   out=$(queue_section "$tmp/no-such-reader.sh" "$tmp" 2>"$tmp/err"); rc=$?
