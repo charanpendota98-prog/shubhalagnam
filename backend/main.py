@@ -8295,7 +8295,16 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
     # at, so their session survives. "delete" is the destructive path and ends every
     # session. The default is hide, because that is the only action the account page
     # offers today.
-    intent = str((payload or {}).get("intent") or "hide").strip().lower()
+    # This route is destructive, so it does not guess which action was asked for. It used
+    # to default to "hide", which meant a caller that lost the field was quietly given the
+    # gentler action - and a hide writes status "deleted", so the row then read as deleted
+    # to every operator and every report while the person was still entirely there. That is
+    # the same reasoning as the erasure_not_enabled refusal below: a caller who asked for
+    # one action must not be given the other. Both callers in the product say which they
+    # mean, and so must anyone else.
+    intent = str((payload or {}).get("intent") or "").strip().lower()
+    if not intent:
+        raise HTTPException(400, "intent is required: hide or delete. Nothing was changed.")
     if intent not in {"hide", "delete"}:
         raise HTTPException(400, "intent must be hide or delete")
     if intent == "delete" and not _destructive_delete_enabled():
