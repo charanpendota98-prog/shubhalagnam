@@ -88,7 +88,7 @@ test("the fallback is reached only when the endpoint keeps refusing", async () =
     fetchImpl,
     sleep: noSleep,
   });
-  assert.equal(snapshot, null, "a permanently limited endpoint must yield no count, never a made-up one");
+  assert.equal(snapshot.state, "unavailable", "a permanently limited endpoint must yield no count, never a made-up one");
   assert.equal(calls.length, 2, "it must not loop; one retry then the fallback");
 });
 
@@ -99,7 +99,7 @@ test("a failing backend yields no count and no retry storm", async () => {
     fetchImpl: async () => { calls += 1; return stubResponse(500, {}); },
     sleep: noSleep,
   });
-  assert.equal(snapshot, null);
+  assert.equal(snapshot.state, "unavailable");
   assert.equal(calls, 1, "a 500 is not retried");
 });
 
@@ -109,7 +109,7 @@ test("a hung backend is abandoned at the timeout, not awaited forever", async ()
     fetchImpl: async () => { throw new DOMException("timed out", "TimeoutError"); },
     sleep: noSleep,
   });
-  assert.equal(snapshot, null);
+  assert.equal(snapshot.state, "unavailable");
 });
 
 test("a payload without a usable total is not rendered as a count", async () => {
@@ -119,7 +119,7 @@ test("a payload without a usable total is not rendered as a count", async () => 
       fetchImpl: async () => stubResponse(200, body),
       sleep: noSleep,
     });
-    assert.equal(snapshot, null, `body ${JSON.stringify(body)} must not become a count`);
+    assert.equal(snapshot.state, "unavailable", `body ${JSON.stringify(body)} must not become a count`);
   }
 });
 
@@ -169,8 +169,8 @@ test("a failed fetch is not cached as if it were a real answer for long", async 
   let calls = 0;
   const fetchImpl = async () => { calls += 1; return stubResponse(500, {}); };
   const load = () => mod.loadCommunitySnapshot("Rajaka", "groom", undefined, { backend: "https://backend.test", fetchImpl, sleep: noSleep });
-  assert.equal(await load(), null);
-  assert.equal(await load(), null);
+  assert.equal((await load()).state, "unavailable");
+  assert.equal((await load()).state, "unavailable");
   assert.equal(calls, 1, "a failing backend must not be hammered once per render");
 });
 
@@ -199,7 +199,7 @@ test("a zero count renders the zero sentence even while the policy withholds tot
     fetchImpl: async () => stubResponse(200, { total: 0, preview: [], counts_published: false }),
     sleep: noSleep,
   });
-  assert.notEqual(snap, null, "a genuine zero must never be turned into the fallback");
+  assert.equal(snap.state, "ok", "a genuine zero must never be turned into the fallback");
   assert.equal(snap.total, 0);
   assert.deepEqual(snap.preview, []);
 });
@@ -210,7 +210,8 @@ test("a count above zero is withheld while the policy is closed, and the number 
     fetchImpl: async () => stubResponse(200, { total: 7, preview: [], counts_published: false }),
     sleep: noSleep,
   });
-  assert.equal(snap, null, "a withheld count must reach the page as the fallback, not as a number");
+  assert.equal(snap.state, "closed", "a withheld count is a policy answer, not a failure and not a number");
+  assert.equal("total" in snap, false, "a withheld count must never carry the number");
 });
 
 test("a count above zero is shown once the policy is open", async () => {
@@ -235,7 +236,7 @@ test("the fallback never renders while the true count is zero, under either poli
         fetchImpl: async () => stubResponse(200, body),
         sleep: noSleep,
       });
-      assert.notEqual(snap, null, `a zero count with counts_published=${counts_published} rendered the fallback`);
+      assert.equal(snap.state, "ok", `a zero count with counts_published=${counts_published} rendered the fallback`);
       assert.equal(snap.total, 0);
     }
   }
