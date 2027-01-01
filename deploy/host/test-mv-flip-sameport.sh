@@ -37,7 +37,13 @@ expect_in(){ # <file> <needle> <label>
 [ -x "$SCRIPT" ] || { echo "FAIL the script under test is missing or not executable: $SCRIPT"; exit 1; }
 
 # ── 1. THE SCRIPT'S OWN SELFTEST: the pure pieces, red cases included ────────────────────────
-if MV_SAMEPORT_SELFTEST=1 bash "$SCRIPT" > "$TMP/selftest.out" 2>&1; then
+# This one call spells the path out as "$HERE"/mv-flip-sameport.sh instead of using $SCRIPT. It is
+# the same file with the same environment. The reason is gate-parity.mjs: it reads a shell guard's
+# text for a literal name after an interpreter, so a call through a variable is invisible to it and
+# this script was reported as executed by no gate. Writing it literally makes THIS file visible to
+# THAT scan. The scan's blindness to an interpreter call through a variable is unchanged, and
+# whether a script-under-test should be subject to this rule at all is a separate question.
+if MV_SAMEPORT_SELFTEST=1 bash "$HERE"/mv-flip-sameport.sh > "$TMP/selftest.out" 2>&1; then
   case_pass "the script's selftest passes (safety inputs, forecast, downtime, eco parsing, marker, order)"
 else
   case_fail "the script's selftest failed:"; sed 's/^/    /' "$TMP/selftest.out"
