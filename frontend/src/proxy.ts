@@ -119,7 +119,14 @@ export async function proxy(request:NextRequest){
   if(cached&&cached>Date.now())return NextResponse.next({status:404});
   let state="unknown";
   try{
-   const res=await fetch(`${BACKEND_URL}${probe}`,{cache:"no-store",signal:AbortSignal.timeout(PROBE_TIMEOUT_MS)});
+   /* The internal probe is credential-gated when the owner sets INTERNAL_SNAPSHOT_TOKEN, and
+      an edge that never presents it would then be refused on every request: the verdict stays
+      "unknown" and every missing profile renders 200 again, with no red anywhere. Send it when
+      it is configured, so turning the hardening on cannot silently switch the 404 contract off. */
+   const internalToken=process.env.INTERNAL_SNAPSHOT_TOKEN||"";
+   const probeHeaders=probe.startsWith(INTERNAL_ENTITY_PREFIX)&&internalToken
+    ?{"X-Internal-Snapshot":internalToken}:undefined;
+   const res=await fetch(`${BACKEND_URL}${probe}`,{cache:"no-store",headers:probeHeaders,signal:AbortSignal.timeout(PROBE_TIMEOUT_MS)});
    if(probe.startsWith(INTERNAL_ENTITY_PREFIX)){
     /* The internal probe answers JSON {"state":"present"|"missing"|"unknown"} and carries no
        per-IP budget, so its word is the whole answer. Anything that is not exactly "missing" -
