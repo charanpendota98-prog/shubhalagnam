@@ -114,6 +114,26 @@ grep -q "cannot verify that a gate ran" "$T/out.txt" && check "the refusal says 
 rc=$(run main --no-fetch); check "without the flag the clean verdict still passes, and says the runs were not checked" 0 "$rc"
 grep -q "gate runs NOT CHECKED" "$T/out.txt" && check "the omission is printed rather than silent" 0 0 || check "the omission is printed rather than silent" 0 1
 
+echo "== every run-check exit code, against fixtures =="
+# These three are the ones a live test can only catch by luck: no run at all, a run that is not
+# successful, and a run that passed. GITHUB_REPOSITORY and GITHUB_RUNS_URL let the same script read
+# a fixture, so each refusal is proved here rather than assumed from reading the branch.
+printf '%s' '{"workflow_runs":[{"name":"backend-triage","status":"completed","conclusion":"success","created_at":"2027-01-01T10:00:00Z"}]}' > "$T/runs-none.json"
+printf '%s' '{"workflow_runs":[{"name":"quality-gates","id":77,"status":"in_progress","conclusion":null,"created_at":"2027-01-01T10:00:00Z"}]}' > "$T/runs-running.json"
+printf '%s' '{"workflow_runs":[{"name":"quality-gates","id":88,"status":"completed","conclusion":"success","created_at":"2027-01-01T10:00:00Z"}]}' > "$T/runs-passed.json"
+
+rc=$(GITHUB_REPOSITORY=o/r GITHUB_TOKEN=x GITHUB_RUNS_URL="file://$T/runs-none.json" bash "$CHECK" main --no-fetch --require-runs >"$T/o1.txt" 2>&1; echo $?)
+check "no gate run at all is exit 6" 6 "$rc"
+grep -q "no quality-gates run exists" "$T/o1.txt" && check "the refusal says nothing has tested the head" 0 0 || check "the refusal says nothing has tested the head" 0 1
+
+rc=$(GITHUB_REPOSITORY=o/r GITHUB_TOKEN=x GITHUB_RUNS_URL="file://$T/runs-running.json" bash "$CHECK" main --no-fetch --require-runs >"$T/o2.txt" 2>&1; echo $?)
+check "a gate that has not concluded is exit 7" 7 "$rc"
+grep -q "is in_progress/None" "$T/o2.txt" && check "the refusal names the run and its state" 0 0 || check "the refusal names the run and its state" 0 1
+
+rc=$(GITHUB_REPOSITORY=o/r GITHUB_TOKEN=x GITHUB_RUNS_URL="file://$T/runs-passed.json" bash "$CHECK" main --no-fetch --require-runs >"$T/o3.txt" 2>&1; echo $?)
+check "a gate that passed is exit 0" 0 "$rc"
+grep -q "gate    run 88 completed/success" "$T/o3.txt" && check "the passing run is named" 0 0 || check "the passing run is named" 0 1
+
 echo
 echo "$PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ] || exit 1

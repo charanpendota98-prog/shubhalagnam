@@ -93,14 +93,21 @@ RC=0
 # silence, and silence in a checks box reads exactly like a pass to anyone skimming it.
 if [ "$RC" -eq 0 ] && [ "$REQUIRE_RUNS" = 1 ]; then
   SLUG=$(git remote get-url origin 2>/dev/null | sed -nE 's#.*github\.com[:/]+([^/]+/[^/.]+)(\.git)?$#\1#p')
+  # A repository slug from the environment is what lets the selftest exercise every branch of this
+  # check against fixtures instead of leaving three exit codes to be proved by hand once.
+  [ -n "$SLUG" ] || SLUG="${GITHUB_REPOSITORY:-}"
   TOKEN=$(git remote get-url origin 2>/dev/null | sed -nE 's#https://x-access-token:([^@]+)@.*#\1#p')
   [ -n "$TOKEN" ] || TOKEN="${GITHUB_TOKEN:-}"
   if [ -z "$SLUG" ] || [ -z "$TOKEN" ]; then
     echo "verdict REFUSED: cannot verify that a gate ran for $HEAD_SHA (no repository slug or no token available)"
     exit 8
   fi
+  # The URL is overridable for the same reason the slug is: file:// fixtures let the selftest prove
+  # the "no run at all" and "run not successful" refusals, which are the two that matter most and
+  # the two a live test can only catch by luck.
+  RUNS_URL="${GITHUB_RUNS_URL:-https://api.github.com/repos/$SLUG/actions/runs?head_sha=$HEAD_SHA&per_page=50}"
   RUNS_JSON=$(curl -sf -H "Authorization: token $TOKEN" -H "Accept: application/vnd.github+json" \
-      "https://api.github.com/repos/$SLUG/actions/runs?head_sha=$HEAD_SHA&per_page=50") || {
+      "$RUNS_URL") || {
     echo "verdict REFUSED: the GitHub API did not answer, so whether a gate ran for $HEAD_SHA is unknown"
     exit 8
   }
