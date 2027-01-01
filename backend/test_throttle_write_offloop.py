@@ -226,28 +226,46 @@ def slow_save():
     return real_save()
 
 main._pw_save_state_locked = slow_save
-login_code = {}
 
-def failing_login():
-    login_code["code"] = login(WRONG, "203.0.113.240")
+# MEASUREMENT BUILD - throwaway branch, no PR, never merged.
+# PART 6's bar has to be set from the runner's own numbers rather than from an argument,
+# so take ten baseline GETs and ten GETs made while a forced 300 ms write is in flight.
+# Twenty numbers, printed; nothing here ships.
+def _reset_throttle():
+    with main._PW_LOCK:
+        main.PW_PAIRS.clear()
+        main.PW_PHONE_FAILS.clear()
+    main._PW_SWEEP_AT = None
 
-writer = threading.Thread(target=failing_login)
-writer.start()
-started = writing.wait(10.0)
-check("the slow write started, so the endpoint below is timed against it", started,
-      "started=%s" % started)
-cheap_ms = None
-if started:
-    cheap_ms = cheap_health()
-writer.join(timeout=30.0)
-print("        slow write running %.0f ms; cheap GET during it: %.1f ms; login -> %s"
-      % (SLOW_SECONDS * 1000, cheap_ms if cheap_ms is not None else -1, login_code.get("code")))
-check("the failed login completed and its write ran",
-      login_code.get("code") == 401, "code=%s" % login_code.get("code"))
-check("a cheap GET during a %.0f ms write is not made to wait for it" % (SLOW_SECONDS * 1000),
-      cheap_ms is not None and cheap_ms < 100.0,
-      "cheap GET took %.1f ms while the write was running (the write is %.0f ms)"
-      % (cheap_ms if cheap_ms is not None else -1, SLOW_SECONDS * 1000))
+baseline_ms = []
+for _i in range(10):
+    _reset_throttle()
+    baseline_ms.append(cheap_health())
+print("MEASURE baseline_ms: " + " ".join("%.1f" % v for v in baseline_ms))
+
+during_ms = []
+login_codes = []
+for _i in range(10):
+    _reset_throttle()
+    writing.clear()
+    _code = {}
+
+    def _failing_login(_ip="203.0.113.%d" % (100 + _i), _sink=_code):
+        _sink["code"] = login(WRONG, _ip)
+
+    _writer = threading.Thread(target=_failing_login)
+    _writer.start()
+    if writing.wait(10.0):
+        during_ms.append(cheap_health())
+    _writer.join(timeout=30.0)
+    login_codes.append(_code.get("code"))
+print("MEASURE during_write_ms: " + " ".join("%.1f" % v for v in during_ms))
+print("MEASURE login_codes: %s" % login_codes)
+check("every measured attempt completed and wrote", login_codes == [401] * 10,
+      "codes=%s" % login_codes)
+if during_ms:
+    check("the measurement block ran ten times", len(during_ms) == 10,
+          "n=%d" % len(during_ms))
 main._pw_save_state_locked = recording_save
 
 server.should_exit = True
