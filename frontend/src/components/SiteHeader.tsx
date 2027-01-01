@@ -62,7 +62,7 @@ const NavIcon = ({ href, className = "w-4 h-4" }: { href: string; className?: st
 /* Desktop pills — neat & clean single labels */
 const NAV_MAIN: NavItem[] = [
   { href: "/", en: "Home", te: "హోమ్" },
-  { href: "/matches", en: "Matches", te: "సంబంధాలు" },
+  { href: "/matches", en: "Matches", te: "జోడీలు" },
   { href: "/second-marriage", en: "Second Marriage", te: "పునర్వివాహం" },
   { href: "/spotlight", en: "Spotlight", te: "స్పాట్‌లైట్" },
   { href: "/channels", en: "Channels", te: "ఛానళ్లు" },
