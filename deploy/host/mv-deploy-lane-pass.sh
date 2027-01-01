@@ -204,7 +204,12 @@ BOXS_FILE="${BOXS_FILE:-/home/ubuntu/.mv-lane/box-set.txt}"
 boxset_section(){
   local read_at tmp names count split
   read_at=$(stamp_now)
-  names=$(find "$BOXS_DIR" -maxdepth 1 -name 'data-*.tar.gz.enc' -printf '%f\n' 2>/dev/null | LC_ALL=C sort)
+  # DEPTH 2, NOT 1, and the reason is on the box: an archive is not a file in the backups directory,
+  # it is /home/ubuntu/backups/manavivaha-<stamp>/data-<stamp>.tar.gz.enc, root-only, one directory per
+  # backup. A maxdepth 1 search finds nothing and reports an empty box - a live misread caught on
+  # 2027-01-01 by looking at the directory rather than at the code. The file's own name is the name the
+  # carrier uses, so %f is the right thing to print.
+  names=$(find "$BOXS_DIR" -maxdepth 2 -name 'data-*.tar.gz.enc' -printf '%f\n' 2>/dev/null | LC_ALL=C sort)
   if [ -z "$names" ]; then
     readfail "no archives found under $BOXS_DIR; an empty listing is a failed read, not an empty set"
     return 3
@@ -411,9 +416,12 @@ selftest(){
   # 7. THE ARCHIVE SET FILE: the contract shape, the count, the split, and an empty box refused.
   local bd="$tmp/backups" bf="$tmp/lane/box-set.txt" saved_dir saved_file
   mkdir -p "$bd"
-  : > "$bd/data-20270101T010101Z.tar.gz.enc"
-  : > "$bd/data-20270101T020202Z.tar.gz.enc"
-  : > "$bd/data-20261231T235959Z.tar.gz.enc"
+  # The real layout: one directory per stamp, the archive inside it. A flat directory of files would
+  # let a maxdepth-1 search pass a selftest that the box fails.
+  mkdir -p "$bd/manavivaha-20270101T010101Z" "$bd/manavivaha-20270101T020202Z" "$bd/manavivaha-20261231T235959Z"
+  : > "$bd/manavivaha-20270101T010101Z/data-20270101T010101Z.tar.gz.enc"
+  : > "$bd/manavivaha-20270101T020202Z/data-20270101T020202Z.tar.gz.enc"
+  : > "$bd/manavivaha-20261231T235959Z/data-20261231T235959Z.tar.gz.enc"
   : > "$bd/not-an-archive.txt"
   saved_dir="$BOXS_DIR"; saved_file="$BOXS_FILE"
   BOXS_DIR="$bd"; BOXS_FILE="$bf"
@@ -431,7 +439,7 @@ selftest(){
     && pass "boxset: the year split is computed from the names" || failc "boxset: year split wrong: $(printf '%s\n' "$out" | grep BOX_YEAR_SPLIT)"
   printf '%s\n' "$out" | grep -q "^BOX_SET_FILE=$bf$" \
     && pass "boxset: the pass names the file it wrote" || failc "boxset: BOX_SET_FILE missing"
-  rm -f "$bd"/data-*
+  rm -f "$bd"/manavivaha-*/data-*
   out=$(boxset_section 2>/dev/null); rc=$?
   [ "$rc" = 3 ] && pass "boxset: an empty directory is exit 3, not an empty set" || failc "boxset: empty dir rc=$rc"
   BOXS_DIR="$saved_dir"; BOXS_FILE="$saved_file"
