@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {waitForRegisterReady} from './helpers/register-ready';
 
 /**
  * A member who submits /register with nothing filled must be told what failed.
@@ -20,6 +21,7 @@ const summaryAlert = (page: import('@playwright/test').Page) =>
 
 async function submitEmpty(page: import('@playwright/test').Page) {
   await page.goto('/register', {waitUntil: 'load'});
+  await waitForRegisterReady(page);
   await page.getByRole('button', {name: /నా ప్రొఫైల్ సృష్టించండి|Create my profile/}).first().click();
 }
 

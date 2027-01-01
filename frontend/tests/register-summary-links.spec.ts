@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {waitForRegisterReady} from './helpers/register-ready';
 
 /**
  * The validation summary must be a way in, not a wall.
@@ -66,6 +67,12 @@ const EXPECTED_FIELDS = [
 async function submitEmpty(page: import('@playwright/test').Page, path: string) {
   await page.route('**/api/**', (route) => route.fulfill({json: {success: true, items: [], plans: [], banners: [], offers: []}}));
   await page.goto(path, {waitUntil: 'load'});
+  // THE PAGE SAYS WHEN ITS HANDLERS ARE ATTACHED. A click before hydration is a silent
+  // no-op: nothing happens, nothing errors, and a spec asserting something already true on
+  // load reports that the page works when the click never happened. This spec went red on
+  // #1012's gate exactly this way - "Create my profile" clicked, ten seconds of nothing, and
+  // the error context showed a fully painted form with no validation state at all.
+  await waitForRegisterReady(page);
   await page.getByRole('button', {name: /నా ప్రొఫైల్ సృష్టించండి|Create my profile/}).first().click();
   const alert = summaryAlert(page);
   await expect(alert).toBeVisible();
