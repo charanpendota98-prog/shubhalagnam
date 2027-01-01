@@ -31,11 +31,14 @@ async function fill(page: Page, lang: string) {
   await page.getByLabel(lang === 'en' ? 'Month' : 'నెల', {exact: true}).selectOption('1');
   await page.getByLabel(lang === 'en' ? 'Year' : 'సంవత్సరం', {exact: true}).selectOption('1998');
   await page.locator('#quick-religion').selectOption('Hindu');
-  await page.getByRole('button', {name: /Select a caste|Select a community|కులం|సంఘం/}).click();
-  await page.getByRole('button', {name: lang === 'en' ? 'Kapu' : 'కాపు (Kapu)', exact: true}).click();
+  // The picker is a listbox (#1019): the trigger opens a popup and the rows are role=option,
+  // not buttons, so a button query waits forever. Scoped to the popup because the religion
+  // <select> also contributes role=option entries, which are hidden.
+  await page.locator('#reg-field-caste').click();
+  await page.getByRole('listbox').getByRole('option', {name: /Kapu/}).first().click();
   await page.getByLabel(lang === 'en' ? 'State' : 'రాష్ట్రం', {exact: true}).selectOption('TS');
-  await page.getByRole('button', {name: /Select a district|జిల్లా ఎంచుకోండి/}).click();
-  await page.getByRole('button', {name: /Hyderabad|హైదరాబాద్/}).click();
+  await page.locator('#reg-field-district').click();
+  await page.getByRole('listbox').getByRole('option', {name: /Hyderabad|హైదరాబాద్/}).first().click();
   await page.getByLabel(registerPhoneField(lang)).fill('9000000001');
   await page.getByLabel(lang === 'en' ? 'Password (minimum 8 characters)' : 'పాస్‌వర్డ్ (కనీసం 8 అక్షరాలు)', {exact: true}).fill('synthetic-test-only');
   await fillGateFields(page, lang);
