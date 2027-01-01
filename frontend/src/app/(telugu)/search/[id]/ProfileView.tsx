@@ -265,9 +265,14 @@ export default function ProfileView() {
     setLoading(false);
     if (!ok || !d) {
       setData(null);
+      /* 429 is the search allowance, and the server's own body says the limit is shared by
+         everyone on this internet connection. Saying "could not load, please retry" hides that
+         and invites a retry that cannot succeed for a minute; say what the server said. */
       setErr(status === 404
         ? (te ? `🔍 ఈ ప్రొఫైల్ ID దొరకలేదు: ${id} — ID సరిగా ఉందా చూసుకోండి. మీరు రిజిస్టర్ అయ్యారా?` : `🔍 Profile ID not found: ${id} — check the ID is correct (registered?)`)
-        : (errorTelugu || (te ? "Profile లోడ్ కాలేదు — మళ్లీ ప్రయత్నించండి" : "Could not load this profile — please retry")));
+        : status === 429
+          ? (te ? "ఈ ఇంటర్నెట్ కనెక్షన్ నుంచి గత నిమిషంలో చాలా ప్రొఫైళ్లు తెరిచారు. దయచేసి ఒక నిమిషం ఆగి మళ్లీ ప్రయత్నించండి." : "This internet connection has opened a lot of profiles in the last minute. Please wait about a minute and try again.")
+          : (errorTelugu || (te ? "Profile లోడ్ కాలేదు — మళ్లీ ప్రయత్నించండి" : "Could not load this profile — please retry")));
       return;
     }
     setData(d);

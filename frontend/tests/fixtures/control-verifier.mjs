@@ -206,6 +206,50 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // THE INTERNAL ENTITY PROBE (#1043). src/proxy.ts asks this path instead of the public
+  // /api/search/<id>, so the same five shapes have to be answerable here or the 404
+  // contract stops being exercised by any test. It answers one word and never a status:
+  // a miss is {"state":"missing"}, not a 404, because a 404 here would be indistinguishable
+  // from the route not existing at all.
+  // The id may contain hyphens: profile-not-found-status.spec.ts asks for MISSING-PROFILE-404,
+  // and a [A-Za-z0-9]+ id would send it past this block to the generic 404 below, which the proxy
+  // reads as "unknown" and renders 200. The shape decides, the id is anything a real id can be.
+  const internalEntity = /^\/internal\/entity-exists\/profile\/(PRESENT|MISSING|BOOM|HANG|REFUSE)-[A-Za-z0-9-]+$/.exec(path);
+  if (internalEntity) {
+    // When this fixture is started with INTERNAL_SNAPSHOT_TOKEN set it demands the header,
+    // exactly as backend/main.py does. That is what makes the token run meaningful: a
+    // fixture that ignored the token would go green whether or not the proxy sent it.
+    const requiredInternalToken = (process.env.INTERNAL_SNAPSHOT_TOKEN || "").trim();
+    if (requiredInternalToken && (req.headers["x-internal-snapshot"] || "") !== requiredInternalToken) {
+      console.log(`[control-test-verifier] ${req.method} ${path} -> 403 (internal token required)`);
+      res.writeHead(403, { "content-type": "application/json" });
+      res.end(JSON.stringify({ detail: "internal entity probe: credential required" }));
+      return;
+    }
+    const shape = internalEntity[1];
+    if (shape === "REFUSE") {
+      console.log(`[control-test-verifier] ${req.method} ${path} -> socket destroyed`);
+      req.destroy();
+      return;
+    }
+    if (shape === "HANG") {
+      console.log(`[control-test-verifier] ${req.method} ${path} -> hanging`);
+      setTimeout(() => { try { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ state: "present" })); } catch { /* client gone */ } }, 5000);
+      return;
+    }
+    if (shape === "BOOM") {
+      console.log(`[control-test-verifier] ${req.method} ${path} -> 500 (BOOM)`);
+      res.writeHead(500, { "content-type": "application/json" });
+      res.end(JSON.stringify({ detail: "internal error" }));
+      return;
+    }
+    const state = shape === "PRESENT" ? "present" : "missing";
+    console.log(`[control-test-verifier] ${req.method} ${path} -> 200 (${state})`);
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ state }));
+    return;
+  }
+
   // ENTITY PROBES for tests/entity-404.spec.ts. The proxy asks the backend whether a
   // vendor or a profile exists before it decides a 404, so a browser-level stub cannot
   // answer it: these three shapes are the only way to assert the rule that a backend

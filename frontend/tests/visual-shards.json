@@ -25,7 +25,8 @@
   "help-page-controls.spec.ts",
   "legal-first-clause-clearance.spec.ts",
   "register-summary-census.spec.ts",
-  "register-picker-listbox.spec.ts"
+  "register-picker-listbox.spec.ts",
+  "entity-404-token.spec.ts"
  ],
  "file_seconds": {
   "a11y.spec.ts": 16.3,
@@ -79,6 +80,7 @@
   "elder-note-privacy-warning.spec.ts": 8.4,
   "emoji-font.spec.ts": 5.1,
   "entity-404.spec.ts": 2.2,
+  "entity-404-token.spec.ts": 0.5,
   "export-download-feedback.spec.ts": 19.0,
   "fixed-element-text-cover.spec.ts": 49.2,
   "fixed-overlay-clearance.spec.ts": 50.6,
@@ -388,6 +390,7 @@
    "photo-permission-read.spec.ts",
    "profile-input-sinks.spec.ts",
    "profile-read-count.spec.ts",
+   "entity-404-token.spec.ts",
    "proposal-ui-clarity.spec.ts",
    "referral-payout-presentation.spec.ts",
    "register-error-announcement.spec.ts",

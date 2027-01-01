@@ -521,7 +521,19 @@ _TRUSTED_PROXY_NETWORKS = _trusted_proxy_networks()
 # trip it. These limits are therefore applied by the search routes themselves,
 # keyed on the client IP, from this one table so there is still a single place
 # to tune them.
-SEARCH_READ_LIMITS: Dict[str, Tuple[int, int]] = {"anonymous": (20, 60), "member": (120, 60)}
+#
+# The third class is our own server. A page render issued by the Next server reaches
+# the API over loopback with no forwarding header, so it has no visitor to bucket; see
+# server_side_request() below. Charging those reads to the anonymous class gave the
+# whole site ONE bucket of 20 a minute - about ten profile page views - after which
+# every profile page rendered without its metadata. This allowance is a tripwire, not
+# a visitor control: ten times the anonymous one, above anything ordinary traffic
+# does, so a runaway render loop reaches it, is counted in
+# abuse_snapshot()["server_side_search_tripped"], and is logged. The anonymous and
+# member allowances are unchanged.
+SEARCH_READ_LIMITS: Dict[str, Tuple[int, int]] = {
+    "anonymous": (20, 60), "member": (120, 60), "server": (600, 60),
+}
 
 RL_RULES: Dict[str, Tuple[int, int]] = {          # route-prefix → (max hits, window seconds)
     "POST /api/otp/send": (5, 300),
@@ -602,6 +614,39 @@ def client_ip(request: Request) -> str:
         return peer or "unknown"
     except Exception:
         return "unknown"
+
+
+LOOPBACK_ADDRESSES = frozenset({"127.0.0.1", "::1", "::ffff:127.0.0.1"})
+
+
+def server_side_request(request: Request) -> bool:
+    """True when this request was issued by a process on this box, not by a visitor.
+
+    Two conditions, both required:
+
+      * the immediate peer is a loopback address. Nothing outside this machine can
+        connect from one, and no header can change a peer address; and
+      * no X-Forwarded-For arrived. Caddy adds that header to every request it
+        forwards, so a request that carries one came through the edge and belongs to a
+        visitor. A request without one was made straight at the loopback listener,
+        which in this deployment is our own Next server rendering a page.
+
+    Deliberately NOT "client_ip() returned a loopback address": client_ip() also
+    returns the peer when a forwarding header names only trusted proxies, and that
+    shape is reachable through a misconfigured edge. This function cannot be satisfied
+    by any header at all - only by the absence of one, from a loopback peer.
+    """
+    try:
+        peer = str(request.client.host if request and request.client else "").strip()
+    except Exception:
+        return False
+    if peer not in LOOPBACK_ADDRESSES:
+        return False
+    try:
+        forwarded = (request.headers.get("x-forwarded-for") or "").strip()
+    except Exception:
+        forwarded = ""
+    return not forwarded
 
 
 def network_limit_messages(retry_after: int, subject_en: str = "requests",
@@ -802,6 +847,10 @@ def abuse_snapshot() -> Dict[str, Any]:
         "validation_errors": ABUSE["validation_errors"], "validation_by_field": dict(ABUSE["validation_by_field"]),
         "blocked_interest": ABUSE["blocked_interest"], "duplicate_phone_registers": ABUSE["duplicate_phone_registers"],
         "sanitized_inputs": ABUSE["sanitized_inputs"], "recent": list(ABUSE["events"])[-25:],
+        # A server-side search caller that trips its allowance means our own render is
+        # looping or a page went back onto a visitor's budget. Operator-visible, because
+        # a counter nobody reads is the same as no counter.
+        "server_side_search_tripped": int(ABUSE.get("server_side_search_tripped", 0)),
     }
 
 
