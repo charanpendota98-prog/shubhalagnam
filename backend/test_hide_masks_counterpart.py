@@ -132,9 +132,12 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
           and sent_accepted_before.get("note_en") == NOTE_EN and sent_accepted_before.get("contact_shared") is True,
           sent_accepted_before)
 
-    print("=== 2. The hider hides (no intent = hide, not erase) ===")
+    print("=== 2. The hider hides, and says so: an absent intent is refused, not defaulted ===")
+    # The route refuses a delete with no intent (2027-01-01). A hide must name itself; the
+    # assertion below reads back the intent the route recorded, so a silent downgrade to
+    # erase could not pass this either.
     hidden = client.post("/api/user/delete-account",
-                         json={"tsap_id": HIDER, "reason": "privacy_other"}, headers=hider_auth)
+                         json={"tsap_id": HIDER, "reason": "privacy_other", "intent": "hide"}, headers=hider_auth)
     check("hide succeeds and reports hide, not delete",
           hidden.status_code == 200 and hidden.json().get("intent") == "hide", hidden.text[:200])
     check("the member row is deactivated, not erased",
