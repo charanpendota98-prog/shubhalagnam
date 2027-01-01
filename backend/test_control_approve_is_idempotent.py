@@ -23,6 +23,15 @@ os.environ.setdefault("TSAP_AUTH_SECRET", "control-approve-idempotent-secret")
 os.environ["ADMIN_KEY"] = "dev-admin-key-control-approve-idempotent"
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+# The registration fixture must not depend on the face detector: /api/register runs
+# check_photo_face() in a subprocess, and where that cannot run the route answers 503
+# FACE_CHECK_UNAVAILABLE before a member exists, so every test here fails on a fixture that
+# has nothing to do with this file's subject. Declares itself a test sandbox; the
+# declaration fails closed and cannot apply in production. See backend/testutil_sandbox.py.
+from testutil_sandbox import sandbox_face_bypass  # noqa: E402
+
+sandbox_face_bypass()
+
 import control_auth  # noqa: E402
 
 OWNER_USERNAME = "owner"

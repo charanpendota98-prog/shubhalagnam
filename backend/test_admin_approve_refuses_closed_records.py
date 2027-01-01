@@ -34,6 +34,16 @@ os.environ["PAYMENT_AUTO_APPROVE"] = "false"
 os.environ["TSAP_AUTH_MODE"] = "enforce"
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+# The fixture must not depend on the face detector: /api/register runs check_photo_face()
+# in a subprocess, and where that cannot run the route answers 503 FACE_CHECK_UNAVAILABLE
+# before a member exists, so all ten tests here fail on the fixture's own assertEqual(200).
+# Nothing in this file is about photo eligibility, so the process declares itself a test
+# sandbox. The declaration fails closed and cannot apply in production; the details, and
+# the measurements, are in backend/testutil_sandbox.py.
+from testutil_sandbox import sandbox_face_bypass  # noqa: E402
+
+sandbox_face_bypass()
+
 from test_storage import isolate_test_stores  # noqa: E402
 
 isolate_test_stores("admin-approve-closed-records")
@@ -74,9 +84,23 @@ class AdminApproveRefusesClosedRecords(unittest.TestCase):
         }
         r = client.post("/api/register", data=payload,
                         files={"photo_file": ("profile.jpg", TEST_PROFILE_PHOTO, "image/jpeg")})
+        if r.status_code == 429 and "REGISTER_QUOTA" in r.text:
+            # This file registers 12 members and hardening.SUCCESS_QUOTAS["register"] allows
+            # 12 successes per network per hour, so the fixture sits exactly on the boundary.
+            # A thirteenth registration in the same process (a new test, a retry) turns this
+            # file red with a 429 that reads like a broken fixture. Say which it is.
+            self.fail("the fixture ran out of the registration quota %r: this file registers "
+                      "12 members, so any extra registration in the same hour lands here and "
+                      "not on the behaviour under test" % (hardening.SUCCESS_QUOTAS["register"],))
         self.assertEqual(r.status_code, 200, r.text)
         tsap_id = r.json()["tsap_id"]
         record = self.record(tsap_id)
+        # The subject of this file is a member who still has their photographs. If
+        # registration ever stops storing one, every approve assertion below still passes
+        # while proving less than its docstring says, so pin the photo here.
+        self.assertTrue(record.get("photo_url"), record.keys())
+        self.assertTrue((record.get("photo_checks") or {}).get("bytes"),
+                        "the registration stored no photo bytes")
         record["status"] = status
         record.update(extra)
         return tsap_id

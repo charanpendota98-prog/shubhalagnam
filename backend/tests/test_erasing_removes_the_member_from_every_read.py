@@ -40,7 +40,7 @@ VIEWER_NAME = "Synthetic Viewer Person"
 
 def member(tid, phone, name, **extra):
     row = {"tsap_id": tid, "full_name": name, "phone": phone, "email": tid.lower() + "@test.invalid",
-           "gender": "Bride", "age": 29, "district": "Hyderabad", "status": "approved",
+           "gender": "Bride", "age": 29, "district": "Hyderabad", "status": "approved", "public_preview_consent": True,
            "is_approved": True, "is_active": True, "credits": 2, "plan": "FREE",
            "photo_status": "approved", "created_at": "2026-12-01T00:00:00"}
     row.update(extra)
@@ -76,12 +76,12 @@ class TheMemberIsGoneFromEveryRead(unittest.TestCase):
                               "status": "accepted", "created_at": "2026-12-03T00:00:00"}]
         A11.STORIES.append({"story_id": "STORY-READ-1", "tsap_id": PERSON,
                             "couple_names": NAME + " & " + VIEWER_NAME, "text": "synthetic story",
-                            "status": "approved", "likes": 0, "created_at": "2026-12-03T00:00:00"})
+                            "status": "approved", "public_preview_consent": True, "likes": 0, "created_at": "2026-12-03T00:00:00"})
         A11.save_stories()
         SPOT._save_spotlights(SPOT._load_spotlights() + [{
             "promo_id": "SPOT-READ-1", "tsap_id": PERSON, "full_name": NAME, "gender": "Bride",
             "headline": "synthetic headline", "plan": "SPOT_1", "amount": 99,
-            "payment_status": "verified", "status": "approved"}])
+            "payment_status": "verified", "status": "approved", "public_preview_consent": True}])
         M._reindex_users()
         M._persist_core_state()
         IDENTITY.upsert_member_from_dict(M._find_user(PERSON))

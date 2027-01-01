@@ -134,6 +134,76 @@ def _values(prefs: Dict[str, Any], key: str) -> List[str]:
     return out
 
 
+def _norm_community(value: Any) -> str:
+    return " ".join(str(value or "").casefold().replace("_", " ").split())
+
+
+def _community_tokens(value: str) -> List[str]:
+    return [t for t in _norm_community(value).split(" ") if t]
+
+
+def _edit_distance(a: str, b: str, cap: int = 3) -> int:
+    """Levenshtein, capped: only ever asked whether two names are one typo apart."""
+    if a == b:
+        return 0
+    if abs(len(a) - len(b)) > cap:
+        return cap + 1
+    previous = list(range(len(b) + 1))
+    for i, ca in enumerate(a, start=1):
+        current = [i]
+        for j, cb in enumerate(b, start=1):
+            current.append(min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (ca != cb)))
+        previous = current
+    return previous[-1]
+
+
+def community_overlap(candidate_value: Any, pref_list: Any) -> bool:
+    """Is the candidate's community one of the communities the member chose?
+
+    THE RULE, in one place, because the gate and the why-sheet disagreed about it.
+
+    Matching is by OVERLAP over a list: saved preferences carry `castes`, plural. A
+    member who chose two communities must match a candidate in either of them, and the
+    explanation must say the same thing the gate decided.
+
+    A spelling variant is the same community (Yadav / Yadava). A SUBSET is not: "Arya
+    Vysya" is narrower than "Vysya", and treating a narrower community as a variant of a
+    wider one widens who a member sees without her saying so - the same ruling that lets
+    Yadav match Yadava and refuses to let Arya Vysya match Vysya.
+
+    Nothing stated is not a refusal: an empty list, an empty candidate value, or "any"
+    is a match, because a value that was never stated is unknown rather than refused.
+    """
+    entries = pref_list if isinstance(pref_list, (list, tuple, set)) else [pref_list]
+    entries = [e for e in entries if str(e or "").strip()]
+    candidate = _norm_community(candidate_value)
+    if not entries:
+        return True
+    if not candidate:
+        return True
+    for entry in entries:
+        # One entry may hold several spellings ("Reddy/Kamma"); each part is a choice.
+        parts = [part for part in str(entry).replace("/", "|").replace(",", "|")
+                 .replace("+", "|").replace("&", "|").replace("(", "|").replace(")", "|").split("|")]
+        for part in parts:
+            wanted = _norm_community(part)
+            if not wanted:
+                continue
+            if wanted in {"any", "all", "anni", "castenobar", "no bar", "no preference", "no caste bar"}:
+                return True
+            if wanted == candidate:
+                return True
+            wanted_tokens, candidate_tokens = set(_community_tokens(wanted)), set(_community_tokens(candidate))
+            if wanted_tokens and candidate_tokens and (
+                wanted_tokens < candidate_tokens or candidate_tokens < wanted_tokens
+            ):
+                # One name is a narrower form of the other. Different communities.
+                continue
+            if _edit_distance(wanted, candidate) <= (1 if min(len(wanted), len(candidate)) <= 6 else 2):
+                return True
+    return False
+
+
 def _in(listed: Any, wanted: Sequence[str]) -> bool:
     want = {_fold(w) for w in wanted}
     tokens = {_fold(t) for t in _s(listed).split(",") if _s(t)}

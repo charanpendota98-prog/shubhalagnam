@@ -95,8 +95,22 @@ STUB
   : > "$root/stub.log"
 }
 
-run_abort() { # run_abort <script> <root> [args...]
-  local script="$1" root="$2"; shift 2
+run_abort() { # run_abort --script <path> --root <dir> [args...]
+  # The script under test is a NAMED argument, not the first positional one. This helper is called
+  # with the repo's script and with a mutant copy of it, so a positional script made "which file
+  # ran" a question of argument order - something a reader has to trace and a scan cannot see.
+  # Named, it cannot be confused with the fixture root, and the call that fixes which script runs
+  # is visible where it is made.
+  local script="" root=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --script) script="${2:?--script needs a path}"; shift 2 ;;
+      --root)   root="${2:?--root needs a directory}"; shift 2 ;;
+      *) break ;;
+    esac
+  done
+  [ -n "$script" ] || { echo "run_abort: --script is required" >&2; return 90; }
+  [ -n "$root" ] || { echo "run_abort: --root is required" >&2; return 90; }
   MV_ABORT_ROOT="$root" STUB_LOG="$root/stub.log" STUB_CADDY_TARGET="$root/Caddyfile.restored" \
   STUB_ROOT="$root" STUB_S8="$S8" STUB_OLD_S8="$OLD_S8" STUB_OLD_SHA="$OLD_SHA" \
   STUB_BUILDID="${STUB_BUILDID:-$OLD_SHA}" STUB_RELOAD_RC="${STUB_RELOAD_RC:-0}" \
@@ -109,7 +123,7 @@ deleted_anything() { grep -qE "pm2 delete" "$1/stub.log"; }
 # ------------------------------------------------------------------ cases ---
 case_refuses_without_arguments() {
   local root; root="$(mktemp -d)"; make_root "$root"
-  local out; out="$(run_abort "$1" "$root")"; local rc=$?
+  local out; out="$(run_abort --script "$1" --root "$root")"; local rc=$?
   [ "$rc" -ne 0 ] || { echo "exited 0 with no arguments"; rm -rf "$root"; return 1; }
   case "$out" in *usage:*) ;; *) echo "no usage line: $out"; rm -rf "$root"; return 1 ;; esac
   [ ! -s "$root/stub.log" ] || { echo "executed something: $(cat "$root/stub.log")"; rm -rf "$root"; return 1; }
@@ -119,7 +133,7 @@ case_refuses_without_arguments() {
 case_refuses_without_a_recorded_backup() {
   local root; root="$(mktemp -d)"; make_root "$root"
   rm -f "$root/flip-caddy-backup-$SHA.path"
-  local out; out="$(run_abort "$1" "$root" "$SHA" "$root/eco-front-$S8.json" "$root/eco-back-$S8.json")"; local rc=$?
+  local out; out="$(run_abort --script "$1" --root "$root" "$SHA" "$root/eco-front-$S8.json" "$root/eco-back-$S8.json")"; local rc=$?
   [ "$rc" -ne 0 ] || { echo "aborted with no recorded backup"; rm -rf "$root"; return 1; }
   case "$out" in *"refusing to guess"*) ;; *) echo "did not say it refused to guess: $out"; rm -rf "$root"; return 1 ;; esac
   [ ! -s "$root/stub.log" ] || { echo "executed something: $(cat "$root/stub.log")"; rm -rf "$root"; return 1; }
@@ -130,7 +144,7 @@ case_refuses_without_a_recorded_backup() {
 case_refuses_when_the_recorded_backup_is_gone() {
   local root; root="$(mktemp -d)"; make_root "$root"
   rm -f "$root/Caddyfile.bak-old"
-  local out; out="$(run_abort "$1" "$root" "$SHA" "$root/eco-front-$S8.json" "$root/eco-back-$S8.json")"; local rc=$?
+  local out; out="$(run_abort --script "$1" --root "$root" "$SHA" "$root/eco-front-$S8.json" "$root/eco-back-$S8.json")"; local rc=$?
   [ "$rc" -ne 0 ] || { echo "aborted with a missing backup file"; rm -rf "$root"; return 1; }
   case "$out" in *"does not exist - refusing"*) ;; *) echo "did not name the missing backup: $out"; rm -rf "$root"; return 1 ;; esac
   [ ! -s "$root/stub.log" ] || { echo "executed something: $(cat "$root/stub.log")"; rm -rf "$root"; return 1; }
@@ -140,7 +154,7 @@ case_refuses_when_the_recorded_backup_is_gone() {
 case_refuses_an_unreadable_eco() {
   local root; root="$(mktemp -d)"; make_root "$root"
   printf 'not json\n' > "$root/eco-front-$S8.json"
-  local out; out="$(run_abort "$1" "$root" "$SHA" "$root/eco-front-$S8.json" "$root/eco-back-$S8.json")"; local rc=$?
+  local out; out="$(run_abort --script "$1" --root "$root" "$SHA" "$root/eco-front-$S8.json" "$root/eco-back-$S8.json")"; local rc=$?
   [ "$rc" -ne 0 ] || { echo "accepted an eco that is not JSON"; rm -rf "$root"; return 1; }
   case "$out" in *"cannot read app name"*) ;; *) echo "did not name the unreadable eco: $out"; rm -rf "$root"; return 1 ;; esac
   rm -rf "$root"; return 0
@@ -149,7 +163,7 @@ case_refuses_an_unreadable_eco() {
 case_dry_run_executes_nothing() {
   local root; root="$(mktemp -d)"; make_root "$root"
   local out rc
-  out="$(run_abort "$1" "$root" "$SHA" "$root/eco-front-$S8.json" "$root/eco-back-$S8.json" --dry-run)"; rc=$?
+  out="$(run_abort --script "$1" --root "$root" "$SHA" "$root/eco-front-$S8.json" "$root/eco-back-$S8.json" --dry-run)"; rc=$?
   local ok=0
   [ "$rc" -eq 0 ] || { echo "dry run exited $rc"; ok=1; }
   # a dry run may READ (pm2 jlist, to identify the old release) but must not change anything
@@ -166,7 +180,7 @@ case_dry_run_executes_nothing() {
 
 case_real_path_restores_then_stops_the_new_colour() {
   local root; root="$(mktemp -d)"; make_root "$root"
-  STUB_BUILDID=$OLD_SHA run_abort "$1" "$root" "$SHA" "$root/eco-front-$S8.json" "$root/eco-back-$S8.json" >/dev/null 2>&1
+  STUB_BUILDID=$OLD_SHA run_abort --script "$1" --root "$root" "$SHA" "$root/eco-front-$S8.json" "$root/eco-back-$S8.json" >/dev/null 2>&1
   local rc=$?
   local ok=0
   [ "$rc" -eq 0 ] || { echo "real path exited $rc"; ok=1; }
@@ -190,7 +204,7 @@ PY
 case_failed_reload_stops_before_deleting() {
   local root; root="$(mktemp -d)"; make_root "$root"
   local out rc
-  out="$(STUB_RELOAD_RC=1 STUB_BUILDID=$OLD_SHA run_abort "$1" "$root" "$SHA" "$root/eco-front-$S8.json" "$root/eco-back-$S8.json")"; rc=$?
+  out="$(STUB_RELOAD_RC=1 STUB_BUILDID=$OLD_SHA run_abort --script "$1" --root "$root" "$SHA" "$root/eco-front-$S8.json" "$root/eco-back-$S8.json")"; rc=$?
   local ok=0
   [ "$rc" -ne 0 ] || { echo "exited 0 after both reload paths failed"; ok=1; }
   if deleted_anything "$root"; then echo "deleted an app after a failed reload: $(cat "$root/stub.log")"; ok=1; fi
@@ -206,7 +220,7 @@ PY
 case_buildid_mismatch_stops_before_deleting() {
   local root; root="$(mktemp -d)"; make_root "$root"
   local out rc
-  out="$(STUB_BUILDID=$SHA run_abort "$1" "$root" "$SHA" "$root/eco-front-$S8.json" "$root/eco-back-$S8.json")"; rc=$?
+  out="$(STUB_BUILDID=$SHA run_abort --script "$1" --root "$root" "$SHA" "$root/eco-front-$S8.json" "$root/eco-back-$S8.json")"; rc=$?
   local ok=0
   [ "$rc" -ne 0 ] || { echo "exited 0 while the site still served the new release"; ok=1; }
   if deleted_anything "$root"; then echo "deleted an app while the buildId was wrong: $(cat "$root/stub.log")"; ok=1; fi
@@ -222,7 +236,7 @@ PY
 case_unknown_old_release_refuses_to_claim_success() {
   local root; root="$(mktemp -d)"; make_root "$root"
   local out rc
-  out="$(PM2_JLIST_MODE=single STUB_BUILDID=$OLD_SHA run_abort "$1" "$root" "$SHA" "$root/eco-front-$S8.json" "$root/eco-back-$S8.json")"; rc=$?
+  out="$(PM2_JLIST_MODE=single STUB_BUILDID=$OLD_SHA run_abort --script "$1" --root "$root" "$SHA" "$root/eco-front-$S8.json" "$root/eco-back-$S8.json")"; rc=$?
   local ok=0
   [ "$rc" -ne 0 ] || { echo "exited 0 without being able to identify the old release"; ok=1; }
   if deleted_anything "$root"; then echo "deleted an app while the old release was unknown"; ok=1; fi
@@ -240,7 +254,7 @@ PY
 case_explicit_old_sha_is_honoured() {
   local root; root="$(mktemp -d)"; make_root "$root"
   local out rc
-  out="$(PM2_JLIST_MODE=single STUB_BUILDID=$OLD_SHA run_abort "$1" "$root" "$SHA" "$root/eco-front-$S8.json" "$root/eco-back-$S8.json" --old-sha "$OLD_SHA")"; rc=$?
+  out="$(PM2_JLIST_MODE=single STUB_BUILDID=$OLD_SHA run_abort --script "$1" --root "$root" "$SHA" "$root/eco-front-$S8.json" "$root/eco-back-$S8.json" --old-sha "$OLD_SHA")"; rc=$?
   local ok=0
   [ "$rc" -eq 0 ] || { echo "exited $rc with an explicit --old-sha that matched: $out"; ok=1; }
   grep -q "pm2 delete manavivaha-frontend-$S8" "$root/stub.log" || { echo "did not stop the new front on the happy path"; ok=1; }
@@ -250,7 +264,7 @@ case_explicit_old_sha_is_honoured() {
 case_refuses_a_malformed_old_sha() {
   local root; root="$(mktemp -d)"; make_root "$root"
   local out rc
-  out="$(run_abort "$1" "$root" "$SHA" "$root/eco-front-$S8.json" "$root/eco-back-$S8.json" --old-sha notasha)"; rc=$?
+  out="$(run_abort --script "$1" --root "$root" "$SHA" "$root/eco-front-$S8.json" "$root/eco-back-$S8.json" --old-sha notasha)"; rc=$?
   [ "$rc" -ne 0 ] || { echo "accepted --old-sha notasha"; rm -rf "$root"; return 1; }
   case "$out" in *"40 lowercase hex"*) ;; *) echo "did not name the sha rule: $out"; rm -rf "$root"; return 1 ;; esac
   [ ! -s "$root/stub.log" ] || { echo "executed something: $(cat "$root/stub.log")"; rm -rf "$root"; return 1; }
@@ -262,18 +276,22 @@ echo "== the script must be present"
 if [ -f "$ABORT" ]; then pass "mv-flip-abort.sh is in the tree at deploy/host/mv-flip-abort.sh"; else fail "mv-flip-abort.sh is MISSING from the tree"; echo; echo "mv-flip-abort self-test: $PASS passed, $FAIL failed"; exit 1; fi
 
 echo "== refusals, the dry run, and the real path"
-for c in case_refuses_without_arguments case_refuses_without_a_recorded_backup \
-         case_refuses_when_the_recorded_backup_is_gone case_refuses_an_unreadable_eco \
-         case_refuses_a_malformed_old_sha case_dry_run_executes_nothing \
-         case_real_path_restores_then_stops_the_new_colour case_explicit_old_sha_is_honoured; do
-  if reason="$($c "$ABORT")"; then pass "$c"; else fail "$c${reason:+ - $reason}"; fi
-done
+# Each case is called by name, so the script it runs is written at the call rather than arriving as
+# a value from a list. Same cases, same order, same arguments.
+if reason="$(case_refuses_without_arguments "$ABORT")"; then pass case_refuses_without_arguments; else fail "case_refuses_without_arguments${reason:+ - $reason}"; fi
+if reason="$(case_refuses_without_a_recorded_backup "$ABORT")"; then pass case_refuses_without_a_recorded_backup; else fail "case_refuses_without_a_recorded_backup${reason:+ - $reason}"; fi
+if reason="$(case_refuses_when_the_recorded_backup_is_gone "$ABORT")"; then pass case_refuses_when_the_recorded_backup_is_gone; else fail "case_refuses_when_the_recorded_backup_is_gone${reason:+ - $reason}"; fi
+if reason="$(case_refuses_an_unreadable_eco "$ABORT")"; then pass case_refuses_an_unreadable_eco; else fail "case_refuses_an_unreadable_eco${reason:+ - $reason}"; fi
+if reason="$(case_refuses_a_malformed_old_sha "$ABORT")"; then pass case_refuses_a_malformed_old_sha; else fail "case_refuses_a_malformed_old_sha${reason:+ - $reason}"; fi
+if reason="$(case_dry_run_executes_nothing "$ABORT")"; then pass case_dry_run_executes_nothing; else fail "case_dry_run_executes_nothing${reason:+ - $reason}"; fi
+if reason="$(case_real_path_restores_then_stops_the_new_colour "$ABORT")"; then pass case_real_path_restores_then_stops_the_new_colour; else fail "case_real_path_restores_then_stops_the_new_colour${reason:+ - $reason}"; fi
+if reason="$(case_explicit_old_sha_is_honoured "$ABORT")"; then pass case_explicit_old_sha_is_honoured; else fail "case_explicit_old_sha_is_honoured${reason:+ - $reason}"; fi
 
 echo "== the two hard stops that used to be gaps"
-for c in case_failed_reload_stops_before_deleting case_buildid_mismatch_stops_before_deleting \
-         case_unknown_old_release_refuses_to_claim_success; do
-  if reason="$($c "$ABORT")"; then pass "$c"; else fail "$c${reason:+ - $reason}"; fi
-done
+# The two hard stops, also called by name for the same reason.
+if reason="$(case_failed_reload_stops_before_deleting "$ABORT")"; then pass case_failed_reload_stops_before_deleting; else fail "case_failed_reload_stops_before_deleting${reason:+ - $reason}"; fi
+if reason="$(case_buildid_mismatch_stops_before_deleting "$ABORT")"; then pass case_buildid_mismatch_stops_before_deleting; else fail "case_buildid_mismatch_stops_before_deleting${reason:+ - $reason}"; fi
+if reason="$(case_unknown_old_release_refuses_to_claim_success "$ABORT")"; then pass case_unknown_old_release_refuses_to_claim_success; else fail "case_unknown_old_release_refuses_to_claim_success${reason:+ - $reason}"; fi
 
 # --------------------------------------------------------------- mutants ----
 MUTANT_DIR="$(mktemp -d)"

@@ -23,11 +23,54 @@ import { fileURLToPath } from "node:url";
 const frontendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const testsDir = path.join(frontendRoot, "tests");
 
-function discover(dir, acc = []) {
+function walk(dir, acc = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) discover(full, acc);
-    else if (entry.name.endsWith(".spec.ts")) acc.push(path.relative(frontendRoot, full).split(path.sep).join("/"));
+    if (entry.isDirectory()) walk(full, acc);
+    else acc.push(full);
+  }
+  return acc;
+}
+
+function discover(dir, acc = []) {
+  for (const full of walk(dir)) {
+    if (full.endsWith(".spec.ts")) acc.push(path.relative(frontendRoot, full).split(path.sep).join("/"));
+  }
+  return acc;
+}
+
+/**
+ * WHAT COUNTS AS A BROWSER SPEC IS A RULE, NOT AN EXTENSION.
+ *
+ * `discover` above matches *.spec.ts, which is the glob the shard runner uses, so the
+ * extension is load-bearing: a Playwright spec saved as `foo.test.ts` exists, never runs,
+ * and every assertion in this file stays green, because nothing here ever looks at it. That
+ * is worse than a spec with no bucket, which at least fails.
+ *
+ * So the rule is written down and does not read the name: a file under tests/ is a browser
+ * spec when it imports the Playwright test runner AND declares at least one test.
+ *
+ * Why not "every file under tests/", or "every *.test.ts"?
+ *   - tests/ holds helpers, fixtures and global-setup.ts that import @playwright/test for
+ *     types and declare no test; a location rule would call them specs and fail on them.
+ *   - frontend/scripts holds node tests (scripts/*.test.mjs) run from package.json that are
+ *     not Playwright at all; an extension rule would call those specs too.
+ * The conjunction of the import and a declaration separates exactly the files the shard
+ * runner is meant to schedule.
+ */
+const PLAYWRIGHT_RUNNER = /(?:from\s*|require\(\s*)["']@playwright\/test["']/;
+const DECLARES_TEST = /^[ \t]*test(?:\.(?:describe|skip|only|fixme|slow))?\s*\(/m;
+
+function declaresBrowserTests(full) {
+  const text = fs.readFileSync(full, "utf8");
+  return PLAYWRIGHT_RUNNER.test(text) && DECLARES_TEST.test(text);
+}
+
+// Files the rule calls a browser spec that the name-based discovery did not pick up.
+function specsTheNameMissed(dir, acc = []) {
+  for (const full of walk(dir)) {
+    if (full.endsWith(".spec.ts")) continue;
+    if (declaresBrowserTests(full)) acc.push(path.relative(frontendRoot, full).split(path.sep).join("/"));
   }
   return acc;
 }
@@ -37,6 +80,20 @@ const gateParity = JSON.parse(fs.readFileSync(path.join(frontendRoot, "scripts",
 const skipped = new Set(Object.keys(gateParity.specs ?? {}));
 const running = discovered.filter((f) => !skipped.has(f));
 const manifest = JSON.parse(fs.readFileSync(path.join(testsDir, "visual-shards.json"), "utf8"));
+
+test("a browser spec is found by rule, not by the name it was saved under", () => {
+  const invisible = specsTheNameMissed(testsDir).sort();
+  assert.deepEqual(
+    invisible,
+    [],
+    "files under frontend/tests that the rule catches as browser specs but the discovery misses, " +
+      "so no shard runs them and nothing goes red. The rule: the file imports @playwright/test " +
+      "and declares a test. Caught: " +
+      invisible.join(", ") +
+      " - rename to <name>.spec.ts (and add it to a bucket), or extend the discovery rule and the " +
+      "shard runner together so the extension stops being the thing that decides",
+  );
+});
 
 test("the manifest covers every running spec exactly once", () => {
   const seen = new Map();

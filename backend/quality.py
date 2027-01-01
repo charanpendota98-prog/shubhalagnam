@@ -148,14 +148,53 @@ def ranking_completeness_percent(user: Dict[str, Any]) -> int:
     return int(round(got * 100 / total)) if total else 0
 
 
-def profile_completeness(user: Dict[str, Any]) -> Dict[str, Any]:
+def withheld_birth_keys(user: Dict[str, Any], viewer_id: Optional[str] = None) -> frozenset:
+    """Birth keys this viewer may not see on this record, resolved once.
+
+    A member can withhold star, rasi and gothram per viewer. Every computation that reads
+    those three fields - a completeness score, a filter, a count, a sort - must see a
+    withheld value exactly as it sees a value the member never filled, or the computation
+    reports that the member HAS one while every payload withholds it. This is the one place
+    that answer is worked out, so a new reader cannot invent a different one.
+
+    viewer_id=None means "no viewer context" (the owner's own view, an internal ranking, a
+    backfill): the record's own fields are the input, which is what those callers mean.
+    An empty string is a real answer - an anonymous caller - and it is not the owner.
+    """
+    if viewer_id is None:
+        return frozenset()
+    owner = str((user or {}).get("tsap_id") or "").strip().upper()
+    viewer = str(viewer_id or "").strip().upper()
+    if not owner:
+        return frozenset()
+    if viewer and viewer == owner:
+        return frozenset()
+    try:
+        import profile_grants as _G
+        if _G.birth_public_visible(owner, viewer):
+            return frozenset()
+        return frozenset(_G.BIRTH_DETAIL_KEYS)
+    except Exception:
+        # A grant store that cannot answer is not permission to read the field.
+        return frozenset(("dob", "birth_time", "birth_place", "star", "rasi", "gothram", "dosham"))
+
+
+def profile_completeness(user: Dict[str, Any], viewer_id: Optional[str] = None) -> Dict[str, Any]:
     """% + ఏం miss ayyindo + Telugu tips (register clarity + profile improve fix)."""
-    got = sum(f["w"] for f in COMPLETENESS_FIELDS if _filled(user, f))
+    # A field this viewer may not see counts as not filled, so a withheld value and a
+    # value the member never entered produce the same score. The alternative - scoring the
+    # raw record and hiding only the payload - tells the viewer the member has one.
+    _hidden = withheld_birth_keys(user, viewer_id)
+
+    def _counts(f: Dict[str, Any]) -> bool:
+        return f["key"] not in _hidden and _filled(user, f)
+
+    got = sum(f["w"] for f in COMPLETENESS_FIELDS if _counts(f))
     percent = int(round(got * 100 / TOTAL_WEIGHT)) if TOTAL_WEIGHT else 0
     missing = [{"key": f["key"], "label": f["label"],
                 "label_en": COMPLETENESS_LABELS_EN.get(f["key"], f["key"].replace("_", " ").title()),
                 "group": f["group"], "weight": f["w"]}
-               for f in COMPLETENESS_FIELDS if not _filled(user, f)]
+               for f in COMPLETENESS_FIELDS if not _counts(f)]
     important = [m for m in missing if m["weight"] >= 5 and not m.get("optional")][:5]
     if percent >= 90:
         level, telugu, english = "excellent", "✅ Profile‌లోని చాలా వివరాలు నింపబడ్డాయి; member-entered వివరాలను స్వతంత్రంగా నిర్ధారించండి.", "✅ Most profile fields are complete. Independently verify member-provided details."
@@ -540,10 +579,17 @@ def _children_count(value: Any) -> Optional[int]:
     return int(match.group()) if match else None
 
 
-def matches_filters(user: Dict[str, Any], filters: Dict[str, Any]) -> bool:
-    """Match one profile using the same user-visible semantics as /api/search."""
+def matches_filters(user: Dict[str, Any], filters: Dict[str, Any], viewer_id: str = "") -> bool:
+    """Match one profile using the same user-visible semantics as /api/search.
+
+    viewer_id is who is asking. A star or rasi this viewer may not see is not in the field
+    this function reads: a withheld value matches nothing, exactly as a value the member
+    never entered matches nothing. Without that, a saved search or a filter would confirm a
+    hidden value by trying candidates.
+    """
     u = user or {}
     f = filters or {}
+    _hidden_birth = withheld_birth_keys(u, viewer_id)
 
     gender = str(f.get("gender") or "").strip().casefold()
     if gender:
@@ -620,10 +666,12 @@ def matches_filters(user: Dict[str, Any], filters: Dict[str, Any]) -> bool:
     if dosham_terms and not any(term in str(u.get("dosham") or "").casefold() for term in dosham_terms):
         return False
     star_terms = _filter_terms(f.get("star"))
-    if star_terms and not any(term in str(u.get("star") or "").casefold() for term in star_terms):
+    if star_terms and ("star" in _hidden_birth
+                       or not any(term in str(u.get("star") or "").casefold() for term in star_terms)):
         return False
     rasi_terms = _filter_terms(f.get("rasi"))
-    if rasi_terms and not any(term in str(u.get("rasi") or "").casefold() for term in rasi_terms):
+    if rasi_terms and ("rasi" in _hidden_birth
+                       or not any(term in str(u.get("rasi") or "").casefold() for term in rasi_terms)):
         return False
 
     children_terms = _filter_terms(f.get("children"))
@@ -709,7 +757,9 @@ def new_matches_for(rec: Dict[str, Any], users: List[Dict[str, Any]], exclude: O
         tid = str(u.get("tsap_id"))
         if tid in excl or tid in seen_ids:
             continue
-        if matches_filters(u, rec.get("filters") or {}):
+        # The saved search belongs to rec["tsap_id"]; that member is the viewer, so the
+        # alert matches exactly what the member could see on the page.
+        if matches_filters(u, rec.get("filters") or {}, str(rec.get("tsap_id") or "")):
             out.append(u)
         if len(out) >= limit:
             break

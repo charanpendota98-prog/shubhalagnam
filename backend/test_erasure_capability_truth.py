@@ -20,6 +20,8 @@ Run from the repository root: python backend/test_erasure_capability_truth.py
 """
 from __future__ import annotations
 
+import re
+
 import io
 import os
 import sys
@@ -108,8 +110,18 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
     check("the off-variant is the default before the capability answers",
           "erasureSelfService === false ?" not in privacy_src,
           "the promise renders while the capability is still unknown")
-    check("the off-variant is honest about the state",
-          "Self-service erase is switched off" in privacy_src)
+    # The literal sentence this used to require ("Self-service erase is switched off")
+    # was true only while the feature was off; the unknown state renders the
+    # off-variant too, so for a deployment with the feature on it denied a right. The
+    # assertion holds the invariant instead: the off-variant must not promise the
+    # self-service route and must name the way to request erasure.
+    _off = re.search(r'erasureSelfService !== true \? "((?:[^"\\]|\\.)*)"', privacy_src)
+    check("the off-variant is readable as a string", _off is not None)
+    _off_text = _off.group(1) if _off else ""
+    check("the off-variant does not promise the self-service route",
+          "Delete my account" not in _off_text, _off_text[:120])
+    check("the off-variant names the way to request erasure",
+          "erasure request" in _off_text, _off_text[:120])
 
     print("=== 4. The pre-press sentence keeps the window and the way back ===")
     check("the erasure paragraph states the 14-day window",

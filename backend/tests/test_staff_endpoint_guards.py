@@ -73,6 +73,12 @@ GUARD_TOKENS = (
     # test_the_support_bot_guard_is_the_owner_session_guard pins what it is pointed at, so
     # a future edit cannot turn this token into a no-op.
     "_guarded(",
+    # The money-act guard: admits the owner (or an operator key) and a control session
+    # holding a finance role (CSRF required unless api_key_session), and refuses everyone
+    # else with 403 plan_grant_is_a_money_act. Recognising it is this audit learning a real
+    # guard, not a route being exempted. Like every token above, a match only proves the
+    # handler's own source names a guard; it does not prove the route is guarded.
+    "_plan_grant_role",
 )
 
 # Routes with no guard call in their own source, each with the reason. The reason is the

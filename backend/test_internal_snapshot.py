@@ -60,6 +60,11 @@ PROFILE = {
     "marital_status": "Never Married",
     "photo_url": "",
     "is_banned": False,
+    # The fixture predates public_preview_consent. The snapshot route calls the anonymous
+    # branch of /api/search by design (request=None), so it now returns only members who
+    # consented to being seen signed-out. This profile consents so the count and preview
+    # assertions have a subject. No assertion in this file changes.
+    "public_preview_consent": True,
 }
 
 checks = []

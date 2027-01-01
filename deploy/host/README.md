@@ -36,6 +36,7 @@ interface.
 | `mv-capture-routes.sh` | records status, size and sha256 of the public routes whose unintended change is a legal or trust problem, and compares them after the flip; a difference fails the flip | every flip, before and after |
 | `mv-preflight-flip.sh` | `static` and `post-start` checks for a flip: readable ecos, free ports, unused app names, the current colour's pm2 record agreeing with the release it serves, no non-current release on a non-loopback address, the new backend answering on its own port, the front's `BACKEND_URL` port matching it | before and during every flip |
 | `mv-flip.sh` | blue/green flip: static preflight, start the new colour, post-start preflight, a caste hub twice at 200, Caddy backup + validate + reload, public gate, stop the old colour | every release |
+| `mv-flip-sameport.sh` | planned-window flip: stop the old colour, start the new one on the SAME ports, Caddy never touched, a whole-window public poller for the downtime, a pre-stop memory forecast, a post-stop store snapshot, two readiness reads at their pages' own budgets | every release on the 956MB box, which cannot hold two colours |
 | `rollback-frontend.sh` | roll the front back to a named release on an idle port, refusing if it cannot verify the build id or a backend-reading route | when a front has to come back |
 | `deploy-guarded.sh` | deploy with a guard around it, logging to `/home/ubuntu/deploy-guarded-<sha>.log` | manual deploys |
 | `mv-preflight.sh` | small pre-deploy checks (disk, listeners, store presence) | before a deploy |

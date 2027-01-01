@@ -30,6 +30,16 @@ set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD_RELEASE="${BUILD_RELEASE:-$HERE/build-release.sh}"
 [ -f "$BUILD_RELEASE" ] || { echo "no script at $BUILD_RELEASE" >&2; exit 2; }
+# The script under test can be replaced from the environment, so its identity is an argument: the
+# caller names the sha256 it expects beside the path, and this refuses anything else before the
+# first case runs. A test that will happily run whatever BUILD_RELEASE points at cannot say which
+# build-release.sh its green is about - and the whole point of this file is to prove what the
+# running release was resolved FROM, so "which script ran" is the one thing it must not guess.
+[ -x "$BUILD_RELEASE" ] || { echo "not executable: $BUILD_RELEASE" >&2; exit 2; }
+[ -n "${BUILD_RELEASE_SHA256:-}" ] || { echo "BUILD_RELEASE_SHA256 is required: name the sha256 of the build-release.sh to test" >&2; exit 2; }
+BUILD_RELEASE_ACTUAL=$(sha256sum "$BUILD_RELEASE" | cut -d' ' -f1)
+[ "$BUILD_RELEASE_ACTUAL" = "$BUILD_RELEASE_SHA256" ] || { echo "refusing $BUILD_RELEASE: it is $BUILD_RELEASE_ACTUAL, not the $BUILD_RELEASE_SHA256 the caller named" >&2; exit 2; }
+echo "testing: $BUILD_RELEASE sha256 $BUILD_RELEASE_ACTUAL"
 
 SHA=9d622e8854ea8268bbc004da71fb0003955baf29
 PASS=0
@@ -84,7 +94,7 @@ run_case() { # run_case <name> <env assignments...> -- <expected>
   ERR=$(cat "$ROOT/err")
 }
 
-echo "testing: $BUILD_RELEASE"
+echo "cases below run against the script whose sha256 is printed above"
 echo "fixture: manavivaha-back-aaa11111 is the live tree (sorts LOW), manavivaha-back-zzz99999 is"
 echo "         a stale tree (sorts HIGH). A name sort picks the stale one; that is the regression."
 echo
