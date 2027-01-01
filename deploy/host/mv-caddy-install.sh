@@ -33,6 +33,27 @@ for p in $ports; do
 done
 say "every candidate port is an online app and listening"
 
+# THE API HANDLE IS A DEPENDENCY, NOT A CONVENIENCE.
+# The frontend's built /api rewrite names the CI runner's own port (8018), not
+# this box's backend, so the only path from a visitor to the API is the handle
+# that terminates /api here. A candidate without it installs cleanly and then
+# answers every API call from a dead port while the pages still render. Refuse.
+grep -qE "^[[:space:]]*handle[[:space:]]+/api(/\*)?[[:space:]]*\{" "$CAND" \
+  || die "candidate has no handle for /api - the built frontend's /api rewrite points at the CI runner's port (8018), so this handle is the only route to the backend"
+api_port=$(awk '/^[[:space:]]*handle[[:space:]]+\/api(\/\*)?[[:space:]]*\{/{f=1} f&&/reverse_proxy[[:space:]]+localhost:[0-9]+/{print; exit}' "$CAND" | grep -oE "localhost:[0-9]+" | cut -d: -f2)
+[ -n "$api_port" ] || die "candidate has an /api handle with no reverse_proxy target"
+say "candidate terminates /api -> localhost:$api_port"
+
+# Order matters as much as presence: Caddy matches handle blocks top to bottom,
+# so an /api handle sitting below the catch-all handle is never reached and the
+# dependency above is unmet even though the text is there.
+api_line=$(grep -nE "^[[:space:]]*handle[[:space:]]+/api(/\*)?[[:space:]]*\{" "$CAND" | head -1 | cut -d: -f1)
+catchall_line=$(grep -nE "^[[:space:]]*handle[[:space:]]*\{" "$CAND" | head -1 | cut -d: -f1)
+if [ -n "$catchall_line" ] && [ -n "$api_line" ] && [ "$api_line" -gt "$catchall_line" ]; then
+  die "the /api handle is below the catch-all handle (line $api_line vs $catchall_line) - Caddy matches top to bottom, so /api would never reach the backend"
+fi
+say "the /api handle precedes the catch-all (line ${api_line:-none} vs ${catchall_line:-none})"
+
 # The verifier runs batched crawler passes against the public host. A reload landing inside
 # one turns a clean measurement into a mystery, so a sweep in progress blocks the install
 # unless the operator says otherwise.

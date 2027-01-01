@@ -231,6 +231,27 @@ jobs:
           rm -rf /tmp/build-2 && cp -a .next /tmp/build-2
           echo "BUILD_2_DONE"
 
+      # SAY OUT LOUD WHAT THE BUILD BAKED.
+      # The frontend's rewrites take their destination from BACKEND_URL at build
+      # time, and above that is the CI runner's own port (8018), not the port the
+      # live backend listens on. That is not a bug while the edge terminates /api
+      # before the front sees it, but nothing in the artefact says so, and a person
+      # reading routes-manifest.json would reasonably conclude the address is real.
+      # So the log states the baked origin and who owns /api, on every build.
+      - name: Report the backend origin baked into the artefact
+        working-directory: frontend
+        run: |
+          set -euo pipefail
+          for n in 1 2; do
+            baked=$(jq -r '.rewrites.afterFiles[] | select(.source == "/api/:path*") | .destination' "/tmp/build-$n/routes-manifest.json" | head -1)
+            [ -n "$baked" ] && [ "$baked" != "null" ] || { echo "no /api rewrite found in build $n" >&2; exit 1; }
+            echo "build $n bakes /api -> $baked"
+          done
+          echo "NOTE: that origin is this CI runner's own backend port. In production the edge"
+          echo "terminates /api before the frontend sees it (deploy/caddy/Caddyfile.production,"
+          echo "handle /api/*), so this baked address is never used there. It is not a statement"
+          echo "about where the live backend listens."
+
       # The release tree, assembled twice from the two builds. This is what the tarball
       # contains: next.config.mjs sets output: "standalone", so it is server.js, a trimmed
       # node_modules, .next/static, public and package.json - the same shape as
