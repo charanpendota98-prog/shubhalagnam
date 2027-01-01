@@ -183,7 +183,9 @@ test('wizard steps 2 to 5: each step is one line per invalid control', async ({p
   // a missing popup fails here rather than timing out somewhere downstream.
   await page.locator('#reg-field-caste').click();
   await expect(page.getByRole('listbox')).toHaveCount(1);
-  await page.getByRole('option').first().click();
+  // Scoped to the popup: an unscoped option query also matches the <option> elements inside the
+  // religion and state <select>s, which are hidden, and the click then waits on one of those.
+  await page.getByRole('listbox').getByRole('option').first().click();
   await expect(page.getByRole('listbox')).toHaveCount(0);
   await next().click();
 
@@ -206,7 +208,9 @@ test('wizard steps 2 to 5: each step is one line per invalid control', async ({p
   await page.locator('select[name="state-full"]').selectOption('TS');
   await page.locator('#reg-field-district').click();
   await expect(page.getByRole('listbox')).toHaveCount(1);
-  await page.getByRole('option').first().click();
+  // Scoped to the popup: an unscoped option query also matches the <option> elements inside the
+  // religion and state <select>s, which are hidden, and the click then waits on one of those.
+  await page.getByRole('listbox').getByRole('option').first().click();
   await expect(page.getByRole('listbox')).toHaveCount(0);
   await page.locator('#reg-field-phone').fill('9876543210');
   await page.locator('#new-password').fill('TestPass1234');

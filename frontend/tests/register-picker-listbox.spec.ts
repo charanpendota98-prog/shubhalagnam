@@ -77,7 +77,12 @@ for (const route of ROUTES) {
 
     const listbox = page.getByRole('listbox');
     await expect(listbox).toHaveCount(1);
-    const options = page.getByRole('option');
+    // SCOPED TO THE POPUP. `getByRole('option')` alone also matches the <option> elements
+    // inside the religion <select>, which are in the accessibility tree and are hidden - so an
+    // unscoped query resolves to "Select a religion" and waits for it to become visible. The
+    // listbox role is the popup only (a plain <select> is a combobox), and the line above
+    // already asserts there is exactly one of them.
+    const options = page.getByRole('listbox').getByRole('option');
     await expect(options.first()).toBeVisible();
     expect(await options.count()).toBeGreaterThan(0);
     // The active option is what a screen reader announces; it must exist once the list is open.
