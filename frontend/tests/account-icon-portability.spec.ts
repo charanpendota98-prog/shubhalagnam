@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';import fs from 'node:fs';
+import {test,expect} from './fixtures/api-stub-guard';import fs from 'node:fs';
 for(const lang of ['en','te'])for(const width of [320,390,1280])test(`account navigation uses bundled SVG ${lang} ${width}`,async({page})=>{
  await page.setViewportSize({width,height:920});await page.addInitScript(l=>{localStorage.setItem('tsap_lang',l);localStorage.setItem('tsap_id','TEST-ICONS')},lang);
  await page.route('**/api/**',r=>r.fulfill({json:new URL(r.request().url()).pathname==='/api/auth/verify'?{valid:true,tsap_id:'TEST-ICONS'}:{success:true,items:[],profile:{tsap_id:'TEST-ICONS'},completeness_score:0,missing_fields:[]}}));await page.goto(localeHref('/me',lang));await page.getByRole('button',{name:lang==='en'?'Show in English':'తెలుగులో చూపించండి',exact:true}).first().click();const nav=page.getByRole('navigation',{name:lang==='en'?'Main account controls':'ముఖ్యమైన ఖాతా ఎంపికలు',exact:true});await expect(nav.locator('button')).toHaveCount(7);await expect(nav.locator('button svg[aria-hidden=true]')).toHaveCount(7);

@@ -1,5 +1,5 @@
 import http from 'node:http';
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-stub-guard';
 for(const lang of ['te','en'])test(`unknown URL is a localized real 404 without JavaScript ${lang}`,async({browser,request})=>{
  const path=(lang==='en'?'/en':'')+'/FICTIONAL-UNKNOWN-404/deep';const response=await request.get(path);expect(response.status()).toBe(404);expect(response.headers()['cache-control']||'','unknown URL must not be shared-cached').toContain('no-store');const html=await response.text();expect(html).toContain(`lang="${lang}-IN"`);expect(html).toMatch(/name="robots" content="[^"]*noindex/);expect(html).toContain(lang==='en'?'This page was not found (404)':'ఈ పేజీ దొరకలేదు (404)');
  const c=await browser.newContext({javaScriptEnabled:false});const p=await c.newPage();await p.goto(path);await expect(p.locator('h1')).toHaveText(lang==='en'?'This page was not found (404)':'ఈ పేజీ దొరకలేదు (404)');await expect(p.locator('.mv-missing-page a').first()).toHaveAttribute('href',lang==='en'?'/en':'/');await p.screenshot({path:`artifacts/missing-page-${lang}.png`});await c.close();

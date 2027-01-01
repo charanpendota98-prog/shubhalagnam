@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-stub-guard';
 for(const lang of ['en','te'])for(const width of [320,1280])test(`proposal links and absent gender stay factual ${lang} ${width}`,async({page})=>{
  await page.setViewportSize({width,height:900});await page.addInitScript(l=>localStorage.setItem('tsap_lang',l),lang);const writes:string[]=[];
  await page.route('**/api/**',r=>{if(r.request().method()!=='GET')writes.push(r.request().url());return r.fulfill({json:r.request().url().includes('/api/search?')?{results:[{tsap_id:'TEST-FACTUAL',full_name:'Fictional Proposal',age:28}],total:1,count:1,offset:0,limit:24}:{success:true}})});

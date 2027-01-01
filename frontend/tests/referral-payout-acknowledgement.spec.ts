@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect,type Page} from '@playwright/test';
+import {test,expect,type Page} from './fixtures/api-stub-guard';
 import {referralPayoutResult,referralPayoutRecheck} from '../src/lib/referral-payout-result';
 import fs from 'node:fs';fs.mkdirSync('artifacts/referral-payout-acknowledgement',{recursive:true});
 const id='SWEEP169',upi='fictional@invalid';

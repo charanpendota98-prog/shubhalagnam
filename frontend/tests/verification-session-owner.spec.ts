@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';import fs from 'node:fs';
+import {test,expect} from './fixtures/api-stub-guard';import fs from 'node:fs';
 for(const lang of ['en','te'])for(const width of [320,390,1280])test(`Verification verified owner ${lang} ${width}`,async({page})=>{
  const errors:string[]=[];page.on("pageerror",e=>errors.push(String(e)));await page.setViewportSize({width,height:900});await page.addInitScript(l=>{localStorage.setItem('tsap_lang',l);localStorage.setItem('tsap_id','LOCAL_WRONG')},lang);const reads:string[]=[],posts:{path:string,body:string}[]=[];let submitted=false;
  await page.route('**/api/**',r=>{const path=new URL(r.request().url()).pathname;if(path==='/api/auth/verify')return r.fulfill({json:{valid:true,tsap_id:'VERIFIED_OWNER'}});if(path.includes('/verification/')||path.includes('/photo/status/'))reads.push(path);if(r.request().method()==='POST'){posts.push({path,body:r.request().postData()||''});submitted=true;return r.fulfill({json:{success:true,message_en:'Submitted for review.',message_telugu:'రివ్యూ కోసం పంపబడింది.'}})}if(path.endsWith('/badges'))return r.fulfill({json:{badges:[],submissions:submitted?[{id:'FIXTURE',badge_type:'education',status:'pending',document_type:'Fictional Degree'}]:[]}});return r.fulfill({json:{selfie_status:'none',checks:[],sections:[]}})});

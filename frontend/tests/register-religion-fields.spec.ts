@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-stub-guard';
 import fs from 'node:fs';
 import {registrationReligionPayload} from '../src/lib/registration-religion';
 const out=process.env.REGISTER_RELIGION_OUT||'artifacts/register-religion';fs.mkdirSync(out,{recursive:true});

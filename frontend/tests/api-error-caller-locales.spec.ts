@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-stub-guard';
 import fs from 'node:fs';
 // The pricing catalogue this file used to start on port 8000 was never consulted: the
 // pricing page reads /api/plans server-side from BACKEND_URL, which playwright.config.ts

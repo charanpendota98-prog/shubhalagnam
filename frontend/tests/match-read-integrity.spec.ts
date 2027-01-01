@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-stub-guard';
 import fs from 'node:fs';
 fs.mkdirSync('artifacts/match-read-integrity',{recursive:true});
 const profile = (id='TEST-SEARCH-ONE') => ({tsap_id:id,full_name:'Fictional Search Candidate',age:28,caste:'Reddy',district:'Hyderabad'});

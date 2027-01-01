@@ -1,6 +1,6 @@
 import {localeHref} from "./locale-href";
 import {grantControlSession} from "./fixtures/control-session";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-stub-guard';
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{if(!localStorage.getItem('tsap_lang'))localStorage.setItem('tsap_lang','en');});await grantControlSession(page);});
 const stats={visits_total:20,visits_today:4,visitors_unique:10,leads_total:2,leads_new:1,conversion:20};
 async function setup(page:any,reply:any){await page.route('**/api/**',async(r:any)=>{const p=new URL(r.request().url()).pathname;if(p==='/api/leads/stats')return reply(r);if(p==='/api/leads')return r.fulfill({json:{items:[]}});if(p==='/api/inventory')return r.fulfill({json:{total_profiles:0,approved_profiles:0,pending_profiles:0}});if(p==='/api/wa/status')return r.fulfill({json:{sent_total:0,whatsapp_mode:'off'}});return r.fulfill({json:{success:true,items:[],profiles:[]}});});}

@@ -1,5 +1,5 @@
 import { localeHref } from "./locale-href";
-import { test, expect } from "@playwright/test";
+import { test, expect } from './fixtures/api-stub-guard';
 
 const DOB_FIXTURE = "1998-03-14";
 

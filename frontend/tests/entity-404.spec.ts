@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-stub-guard';
 
 /**
  * A vendor or a profile that does not exist must answer 404 WITH the app's own document.

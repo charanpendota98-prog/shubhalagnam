@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-stub-guard';
 import {LOCALE_ROUTES,localeHref} from '../src/lib/locale-path';
 import fs from 'node:fs';
 

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from './fixtures/api-stub-guard';
 
 /**
  * The home search card's inside, held from the first frame.

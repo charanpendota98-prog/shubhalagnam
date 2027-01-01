@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-stub-guard';
 import fs from 'node:fs';fs.mkdirSync('artifacts/campaign-telugu-clarity',{recursive:true});
 const id='ABCDEFGHIJKLMNOPQRSTUVWX';
 for(const width of [320,390,1280])test(`Telugu campaign instructions and controls ${width}`,async({page})=>{

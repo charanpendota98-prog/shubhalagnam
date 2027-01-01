@@ -1,4 +1,4 @@
-import {test,expect,type Page} from '@playwright/test';
+import {test,expect,type Page} from './fixtures/api-stub-guard';
 import fs from 'node:fs';
 import backendErrors from './fixtures/profile-update-errors.json';
 fs.mkdirSync('artifacts/profile-completion-refresh',{recursive:true});

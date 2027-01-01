@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-stub-guard';
 import fs from 'node:fs';
 const out='artifacts/mv-partner-referral-review';fs.mkdirSync(out,{recursive:true});
 const vendor={id:'FICTIONAL-VENDOR',business_name:'FICTIONAL BUSINESS FOR LOCAL PREVIEW ONLY',category:'photography',category_en:'Photography',category_te:'ఫోటోగ్రఫీ',city:'Hyderabad',district:'Hyderabad',about:'Fictional layout fixture, not an endorsement or a real service.',service_areas:'Fictional preview area',price_range:'Fictional range, not an offer',icon:'📷',package:'V_BASIC',listing_details_reviewed:false};

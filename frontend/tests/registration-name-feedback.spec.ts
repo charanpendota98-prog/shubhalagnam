@@ -1,6 +1,6 @@
 import {localeHref} from "./locale-href";
 import {registerNameField} from "./helpers/register-fields";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-stub-guard';
 import fs from 'node:fs';
 import {registrationNameError,registrationFailureMessage} from '../src/lib/registration-validation';
 import {apiDisplayMessage} from '../src/lib/api';

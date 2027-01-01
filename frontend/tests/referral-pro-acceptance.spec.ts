@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect,type Page} from '@playwright/test';import fs from 'node:fs';fs.mkdirSync('artifacts/referral-pro',{recursive:true});
+import {test,expect,type Page} from './fixtures/api-stub-guard';import fs from 'node:fs';fs.mkdirSync('artifacts/referral-pro',{recursive:true});
 const proPaths=['wallet','earnings','insights','invites'];
 async function setup(page:Page,lang='en'){
  let failed='',malformed='',status=503,slow=false,created=false,inviteFails=false;const writes:unknown[]=[];

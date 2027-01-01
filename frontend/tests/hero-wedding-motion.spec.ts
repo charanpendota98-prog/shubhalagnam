@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';import fs from 'node:fs';
+import {test,expect} from './fixtures/api-stub-guard';import fs from 'node:fs';
 /** The hero's motion, as a contract rather than a screenshot: the still paints first and the clip
  * fades in over it only when the visitor allows motion and is not on Save-Data. */
 const STUB={json:{success:true,items:[],rows:[],profiles:[],total:0}};

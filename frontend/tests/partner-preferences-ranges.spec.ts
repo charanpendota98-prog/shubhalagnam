@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';import fs from 'node:fs';
+import {test,expect} from './fixtures/api-stub-guard';import fs from 'node:fs';
 for(const lang of ['en','te'])for(const width of [320,390,1280])test(`preference range validity and exact options ${lang} ${width}`,async({page})=>{
  fs.mkdirSync('artifacts/preference-ranges',{recursive:true});await page.setViewportSize({width,height:900});await page.addInitScript(l=>{localStorage.setItem('tsap_lang',l);localStorage.setItem('tsap_id','UI_ONLY')},lang);
  let posts=0;let saved:Record<string,unknown>={age_min:31,age_max:33,height_min:'160 cm',height_max:'180 cm',castes:[],sub_castes:[],caste_no_bar:true,educations:[],jobs:[],districts:[],marital_statuses:[],min_salary:'Any',diet:'Any'};const errors:string[]=[];page.on('pageerror',e=>errors.push(String(e)));

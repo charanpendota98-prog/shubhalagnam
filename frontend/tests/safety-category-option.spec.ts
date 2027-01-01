@@ -10,7 +10,7 @@
  * The fixture's description is longer than forty characters on purpose: a short one would
  * pass either way and prove nothing.
  */
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/api-stub-guard';
 import fs from 'node:fs';
 import path from 'node:path';
 import { localeHref } from './locale-href';

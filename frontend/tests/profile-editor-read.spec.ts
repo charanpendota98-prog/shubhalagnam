@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';import fs from 'node:fs';
+import {test,expect} from './fixtures/api-stub-guard';import fs from 'node:fs';
 for(const lang of ['en','te'])for(const width of [320,390,1280])test(`profile editor failed read has retry instead of blank edits ${lang} ${width}`,async({page})=>{
  await page.setViewportSize({width,height:920});await page.addInitScript(l=>{localStorage.setItem('tsap_lang',l);localStorage.setItem('tsap_id','TEST-EDITOR')},lang);let fail=true,writes=0;
  await page.route('**/api/**',r=>{const p=new URL(r.request().url()).pathname;if(p==='/api/auth/verify')return r.fulfill({json:{valid:true,tsap_id:'TEST-EDITOR'}});if(p==='/api/profile/TEST-EDITOR')return fail?r.fulfill({status:503,json:{detail:'Test unavailable read'}}):r.fulfill({json:{success:true,profile:{tsap_id:'TEST-EDITOR',full_name:'Test saved name',gender:'Bride',district:'Hyderabad',state:'TS'},completeness_score:0,missing_fields:['education']}});if(p==='/api/profile/update')writes++;return r.fulfill({json:{success:true,items:[],profiles:[],total:0}})});

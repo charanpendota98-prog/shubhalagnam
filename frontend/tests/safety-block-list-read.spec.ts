@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect,Page} from '@playwright/test';import fs from 'node:fs';
+import {test,expect,Page} from './fixtures/api-stub-guard';import fs from 'node:fs';
 const list=(p:Page)=>p.getByTestId('safety-block-list');
 async function setup(page:Page,{lang='en',mode='ok',guest=false,siblingFailure=false}:{lang?:string,mode?:string,guest?:boolean,siblingFailure?:boolean}={}){
  const state={mode,reads:0,present:true,posts:0};await page.addInitScript(l=>localStorage.setItem('tsap_lang',l),lang);

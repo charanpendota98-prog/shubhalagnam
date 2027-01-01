@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';import fs from 'node:fs';
+import {test,expect} from './fixtures/api-stub-guard';import fs from 'node:fs';
 for(const lang of ['en','te'])for(const active of [false,true])test(`Matches toolbar fit ${lang} ${active?'active':'empty'}`,async({page})=>{
  fs.mkdirSync('artifacts/toolbar-fit',{recursive:true});await page.addInitScript(l=>localStorage.setItem('tsap_lang',l),lang);const queries:string[]=[];
  await page.route('**/api/**',r=>{if(r.request().url().includes('/api/search?'))queries.push(r.request().url());return r.fulfill({json:{success:true,rows:[],results:[],total:0}})});

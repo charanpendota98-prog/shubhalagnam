@@ -1,4 +1,4 @@
-import {test, expect, type Page} from '@playwright/test';
+import {test, expect, type Page} from './fixtures/api-stub-guard';
 import {localeHref} from './locale-href';
 import fs from 'node:fs';
 

@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-stub-guard';
 
 /**
  * What a screen reader HEARS on each register route, not what the source says.

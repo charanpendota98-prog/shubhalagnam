@@ -1,5 +1,5 @@
 import { localeHref } from "./locale-href";
-import { test, expect } from "@playwright/test";
+import { test, expect } from './fixtures/api-stub-guard';
 
 /** The empty vendor card on the home page offers "Add your business" as its call to action.
  *  It shipped as `variant="light"`, which sets white text for a dark surface; the card is

@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';import fs from 'node:fs';
+import {test,expect} from './fixtures/api-stub-guard';import fs from 'node:fs';
 for(const lang of ['en','te'])for(const width of [320,390,1280])test(`profile actions use verified owner and displayed target ${lang} ${width}`,async({page})=>{
  await page.setViewportSize({width,height:900});await page.addInitScript(l=>{localStorage.setItem('tsap_lang',l);localStorage.setItem('tsap_id','WRONG_HINT')},lang);const posts:{path:string,body:Record<string,unknown>}[]=[];
  await page.route('**/api/**',r=>{const path=new URL(r.request().url()).pathname;if(path==='/api/auth/verify')return r.fulfill({json:{valid:true,tsap_id:'COOKIE_OWNER'}});if(path.startsWith('/api/search/'))return r.fulfill({json:{profile:{tsap_id:path.split('/').pop(),full_name:'Fictional member',age:29,gender:'Bride'},quality:{}}});if(path.startsWith('/api/saved/'))return r.fulfill({json:{saved:[]}});if(['/api/interest/send','/api/unlock','/api/block','/api/report'].includes(path)){posts.push({path,body:r.request().postDataJSON()});return r.fulfill({json:{success:true,request_id:'REQ-FIXTURE',phone:'919000000099'}})}return r.fulfill({json:{success:true,rows:[],total:0,items:[]}})});

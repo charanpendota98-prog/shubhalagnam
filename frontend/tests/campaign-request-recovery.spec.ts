@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect,type Page} from '@playwright/test';
+import {test,expect,type Page} from './fixtures/api-stub-guard';
 import fs from 'node:fs';fs.mkdirSync('artifacts/campaign-request-recovery',{recursive:true});
 async function fixture(page:Page,lang='en',mode='read-network'){
  let stall=true,started=false,posts=0,reads=0,release!:()=>void;const pending=new Promise<void>(r=>release=r);

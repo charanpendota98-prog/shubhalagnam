@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from './fixtures/api-stub-guard';
 
 /**
  * No word on any page is wider than the box that holds it.

@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';import fs from 'node:fs';
+import {test,expect} from './fixtures/api-stub-guard';import fs from 'node:fs';
 const valid={can_send:true,blockers:[],credits:3,sent_today:0,daily_limit:20,what_owner_receives:[{en:'Your published profile card.',te:'మీ ప్రొఫైల్ కార్డ్.'},{en:'Your message without changes.',te:'మీ సందేశం అలాగే.'},{en:'No contact details before acceptance.',te:'అంగీకారం ముందు contact వివరాలు లేవు.'}],next_steps:[{step:'recorded',en:'Request recorded.',te:'Request నమోదవుతుంది.'},{step:'decision',en:'Owner accepts or declines.',te:'యజమాని నిర్ణయం తీసుకుంటారు.'}],suggested_notes:[],delivery_note_en:'Delivery is not guaranteed.',delivery_note_te:'డెలివరీ హామీ లేదు.'};
 for(const lang of ['en','te'])for(const width of [320,390,1280])test(`profile guidance rejects sparse success and retries ${lang} ${width}`,async({page})=>{
  await page.setViewportSize({width,height:920});await page.addInitScript(l=>localStorage.setItem('tsap_lang',l),lang);let fail=true;

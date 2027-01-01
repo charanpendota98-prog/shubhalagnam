@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-stub-guard';
 import fs from 'node:fs';
 const out='artifacts/mv-credit-review';fs.mkdirSync(out,{recursive:true});
 for(const lang of ['en','te'])for(const width of [320,390,1280])test(`request credit promise ${lang} ${width}`,async({page})=>{

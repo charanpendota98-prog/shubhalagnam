@@ -1,4 +1,4 @@
-import {test, expect} from '@playwright/test';
+import {test, expect} from './fixtures/api-stub-guard';
 
 /**
  * A tap on "create my profile" that lands before the page is interactive must be

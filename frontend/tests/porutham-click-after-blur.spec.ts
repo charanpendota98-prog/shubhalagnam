@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-stub-guard';
 // Regression: a real pointer click on "Upload for review" right after typing the Profile ID
 // must not be swallowed by the blur-triggered status load (button used to disable on blur).
 for(const lang of ['en','te'])test(`jathakam upload survives blur status load (${lang})`,async({page})=>{

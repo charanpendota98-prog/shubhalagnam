@@ -1,6 +1,6 @@
 import {localeHref} from "./locale-href";
 import {grantControlSession} from "./fixtures/control-session";
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/api-stub-guard';
 import fs from 'node:fs';
 
 for (const role of ['member', 'owner']) for (const lang of ['en', 'te']) for (const width of [320, 390, 1280]) {

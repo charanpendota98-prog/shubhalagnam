@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-stub-guard';
 for(const lang of ['en','te'])for(const mode of ['login','forgot','reset'])test(`ignore stale ${mode} completion ${lang}`,async({page})=>{
  await page.setViewportSize({width:390,height:850});await page.addInitScript(l=>localStorage.setItem('tsap_lang',l),lang);let release:()=>void=()=>{};const pending=new Promise<void>(r=>release=r);let started=false,writes=0;
  await page.route('**/api/**',async r=>{const p=new URL(r.request().url()).pathname;if(p==='/api/auth/capabilities')return r.fulfill({json:{password_login:true,phone_otp:false,email_recovery_configured:true,passkeys_configured:false}});if(mode==='reset'&&p==='/api/auth/forgot-email')return r.fulfill({json:{success:true}});if(['/api/auth/login-password','/api/auth/forgot-email','/api/auth/reset-email'].includes(p)){writes++;started=true;await pending;return r.fulfill({json:{success:true,tsap_id:'FICTIONAL-STALE',auth_token:''}})}return r.fulfill({status:503,json:{detail:'Isolated fixture'}})});

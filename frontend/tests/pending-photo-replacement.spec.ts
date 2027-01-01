@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-stub-guard';
 import {localeHref} from './locale-href';
 import fs from 'node:fs';
 // The uploaded photo's URL used to be /photos/fictional-pending.jpg, which nothing

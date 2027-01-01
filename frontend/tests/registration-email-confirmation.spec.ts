@@ -1,6 +1,6 @@
 import {localeHref} from "./locale-href";
 import {fillGateFields} from "./helpers/register-fields";
-import {test,expect,type Page} from '@playwright/test';
+import {test,expect,type Page} from './fixtures/api-stub-guard';
 import fs from 'node:fs';
 import {confirmedEmailVerification} from '../src/lib/email-verification-confirmation';
 fs.mkdirSync('artifacts/registration-email-confirmation',{recursive:true});
