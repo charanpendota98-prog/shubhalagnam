@@ -8,7 +8,9 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
+import { SUPPORT_TICKET_ROUTE } from "@/lib/policy-facts";
 import { useSupportBot, type SupportBotState } from "@/components/SupportBotProvider";
 
 type Bi = { en: string; te: string };
@@ -314,8 +316,17 @@ export default function SupportBot() {
             )}
             <div ref={endRef} />
           </div>
+          <div className="border-t border-gray-200">
+          {/* A real link, in the one place this panel can carry one. The bot's answers name the
+              ticket form by its path, and a reader who would rather use the page than the chat
+              leaves from here. The panel is one door; it must not look like the only one. */}
+          <p className="px-3 pt-1 text-xs">
+            <Link href={SUPPORT_TICKET_ROUTE} className="focus-brand inline-flex min-h-11 items-center font-semibold text-[#7a1f3d] underline">
+              {te ? "ticket ఫారం తెరవండి" : "Open the ticket form"}
+            </Link>
+          </p>
           <form
-            className="flex items-center gap-2 border-t border-gray-200 p-2"
+            className="flex items-center gap-2 px-2 pb-2"
             onSubmit={(e) => {
               e.preventDefault();
               void send(input);
@@ -329,6 +340,7 @@ export default function SupportBot() {
               {te ? "పంపు" : "Send"}
             </button>
           </form>
+          </div>
           <footer className="flex justify-between px-3 pb-2 text-[11px] text-gray-500">
             <span>{te ? "Chat 7 రోజులు మాత్రమే ఉంటుంది" : "Chats are kept 7 days"}</span>
             {msgs.length > 0 && (

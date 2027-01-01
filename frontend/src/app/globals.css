@@ -5020,13 +5020,18 @@ html[data-lang="en"] .brand-name-telugu {
   .mobile-bottom-nav__row { flex-wrap: wrap; }
   .mobile-bottom-nav__row .mv-bnav-item {
     flex: 0 1 auto;
-    /* min-content, not a 44px or percentage floor: a floor larger than the word
-       is what a phone at 200% zoom cannot pay (five of them are 220px of a 148px
-       row), and a percentage floor resolves to less than the word and breaks it -
-       which is what an earlier draft of this did at 160px. min-content is the one
-       floor that is exactly "the word it holds". The touch target at the default
-       size is untouched at 75.6px. */
-    min-width: min-content;
+    /* 44px, the size of a thumb, at EVERY size above 100% rather than only in the
+       200% band: a floor that holds in one band is not a floor. Measured, that is
+       what lifts the two items that were under it - English "Pay" (38.5) and "You"
+       (39.1) at 200%, and Telugu హోమ్ and ఖాతా (36 each) at 125%. Five items at
+       44px is 220px of a 148px row at 160px of layout (a 320 phone at 200% zoom),
+       where the row wraps rather than overflowing - the zoom spec asserts every
+       label stays inside the bar. The word-break guard is the spec's nowrap-clone
+       assertion, which fails if any item is ever squeezed below the word it holds;
+       in this band the widest content set (English at 200%, 267.2px) still fits
+       the narrowest row the band applies to. The touch target at the default size
+       is untouched at 75.6px, because 24.4em is outside this block. */
+    min-width: 44px;
   }
   /* min-width: 0 so the halo cannot set a floor above the label: at 200% zoom a
      36px halo in a 148px row is five floors of 36 that do not fit, and it was the
@@ -5058,28 +5063,29 @@ html[data-lang="en"] .brand-name-telugu {
 }
 
 /* Telugu at 200% on a 320 phone cannot hold five whole words on one row: the
-   painted words are 336.26px against 296px of room, and సంబంధాలు is one word, so
-   "wrap at a word boundary" has nowhere to go - it either breaks inside the word
-   (the defect) or overflows (the #822 overlap). The bar takes a second row
-   instead: three items above, two below, every word whole, and the bar taller.
-   That is honest - the reader asked for bigger text and the bar made room - where
-   a broken word reads as a site that could not cope.
+   painted words are 290.60px against 296px of room, which fits by 5.4px and puts
+   the words against each other, and జోడీలు is one word, so "wrap at a word
+   boundary" has nowhere to go - it either breaks inside the word (the defect) or
+   overflows (the #822 overlap). The bar takes a second row instead: three items
+   above, two below, every word whole, and the bar taller. That is honest - the
+   reader asked for bigger text and the bar made room - where a broken word reads
+   as a site that could not cope.
 
    English never takes this path: its five painted words are 277.58px and fit the
    296px a 320 phone has, so the English bar does not move for a Telugu problem.
 
-   The threshold is 13em of bar width, and the number that decides it is the gap
-   rather than the fit: five whole words fit 390 (336.26px in 366px) but the slack
-   divides into 11.88px between items, and eleven pixels at 20px type separates
-   words in a sentence, not destinations in a bar. A gap wide enough to separate
-   them is 80px and there are 29.7. So both widths take two rows.
+   The threshold is 11em of bar width, and it sits between the two widths that
+   matter rather than on a guess: a 320 phone at 200% gives 10em, where the words
+   do not fit, and a 390 phone gives 12.19em, where they do (290.60px in 366px).
+   Both sides of the line are asserted in the spec - 390 one row, 320 two.
 
-   Blast radius, all three checked: 320 Telugu two rows (10em), 390 Telugu two
-   rows (12.19em), 390 at 125% one row (19.5em, and the words are 210px in 375 so
-   they fit), English never (its row is marked data-nav-rows="one"). min-width: min-content and
-   overflow-wrap: normal at that size are the assertion made in CSS - an item can
-   never be narrower than the word it holds, so a word cannot break mid-glyph. */
-@container (max-width: 13em) {
+   Blast radius, all checked: 320 Telugu two rows (10em), 390 Telugu one row
+   (12.19em), 390 at 125% one row (19.5em, and the words are 210px in 375 so they
+   fit), English never (its row is marked data-nav-rows="one"). min-width:
+   min-content and overflow-wrap: normal at that size are the assertion made in
+   CSS - an item can never be narrower than the word it holds, so a word cannot
+   break mid-glyph. */
+@container (max-width: 11em) {
   .mobile-bottom-nav__row[data-nav-rows="wrap"] {
     flex-wrap: wrap;
     padding-inline: 0.125rem;
@@ -5093,6 +5099,16 @@ html[data-lang="en"] .brand-name-telugu {
     min-width: min-content;
   }
   .mobile-bottom-nav__row[data-nav-rows="wrap"] .mv-bnav-label { overflow-wrap: normal; }
+}
+
+/* The same descender room on ONE row. The Telugu bar keeps one row at 390 at
+   200% text, and there the label sits on the bar's bottom edge just as it does
+   when the bar splits: చెల్లింపు and ఖాతా hang their hooks below the baseline and
+   the bar's bottom border is where they land. Scoped to the Telugu row
+   (data-nav-rows="wrap") and to the large-text band, so the 65px bar a normal
+   reader sees, and the English bar at any size, do not move. */
+@container (max-width: 13em) {
+  .mobile-bottom-nav__row[data-nav-rows="wrap"] { padding-block-end: 0.25rem; }
 }
 
 /*

@@ -282,6 +282,11 @@ jobs:
         # Independent: runs the script's own fixtures; needs nothing an earlier step produced.
         if: always()
         run: bash deploy/host/test-mv-flip-abort.sh
+      - name: Run the same-port flip self-test
+        # The planned-window variant: its refusals, its dry-run order assertions and the pure
+        # arithmetic behind its downtime, forecast and marker decision. No pm2, no sudo, no port.
+        if: always()
+        run: bash deploy/host/test-mv-flip-sameport.sh
 
 
   frontend:
