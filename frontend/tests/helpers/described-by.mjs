@@ -18,13 +18,14 @@
  * nothing from module scope. described-by.test.mjs exercises it against a stubbed document
  * with one id, two ids, an empty attribute and a malformed one.
  */
-export function describedByTexts(elementId) {
-  if (!elementId) return [];
-  const element = document.getElementById(elementId);
-  if (!element) return [];
-  const attribute = (element.getAttribute("aria-describedby") || "").trim();
+export function describedByTexts(attribute) {
+  // The ATTRIBUTE, not an element id: the date-of-birth control carries aria-describedby and
+  // has no id at all, so a resolver keyed on the control's own id silently skips it and reports
+  // a field that does announce its error as one that does not.
   if (!attribute) return [];
-  return attribute
+  const value = String(attribute).trim();
+  if (!value) return [];
+  return value
     .split(/\s+/)
     .filter(Boolean)
     .map((id) => document.getElementById(id))
@@ -36,8 +37,8 @@ export function describedByTexts(elementId) {
 }
 
 /** True when any of the control's descriptions is exactly `line`. */
-export function describedByMatches(elementId, line) {
+export function describedByMatches(attribute, line) {
   const wanted = String(line || "").trim().replace(/^•\s*/, "").replace(/\s+/g, " ").trim();
   if (!wanted) return false;
-  return describedByTexts(elementId).some((text) => text === wanted);
+  return describedByTexts(attribute).some((text) => text === wanted);
 }

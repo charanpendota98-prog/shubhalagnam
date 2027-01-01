@@ -84,12 +84,14 @@ async function reverseCensus(page: import('@playwright/test').Page) {
       tag: el.tagName,
       id: el.id || null,
       name: el.getAttribute('name'),
+      describedBy: el.getAttribute('aria-describedby') || '',
     })),
   );
   const invalid: {tag: string; id: string | null; name: string | null; text: string}[] = [];
   for (const control of controls) {
-    const texts = control.id ? await page.evaluate(describedByTexts, control.id) : [];
-    invalid.push({...control, text: texts.map(clean).join(' ')});
+    // Keyed on the ATTRIBUTE, so a control with no id of its own - date of birth - is still read.
+    const texts = await page.evaluate(describedByTexts, control.describedBy);
+    invalid.push({tag: control.tag, id: control.id, name: control.name, text: texts.map(clean).join(' ')});
   }
   const orphanControls = invalid.filter((c) => !c.text || !lines.some((l) => c.text.includes(l.text)));
   const orphanLines = lines.filter((l) => !invalid.some((c) => c.text.includes(l.text)));

@@ -18,8 +18,14 @@ import {test,expect} from '@playwright/test';
 type Route = {path: string; lang: 'te' | 'en'; religion: string; caste: string; district: string; reason: RegExp};
 
 const ROUTES: Route[] = [
-  {path: '/register', lang: 'te', religion: 'హిందూ', caste: 'సమాజం', district: 'జిల్లా', reason: /పైన ఉన్న ఎంపిక/},
-  {path: '/en/register', lang: 'en', religion: 'Hindu', caste: 'Community', district: 'District', reason: /field above/},
+  // THIS LABEL IS STATE-DEPENDENT, and the spec has to say which state it is in. With no religion
+  // chosen the page shows the combined "కులం / సమాజం" - the Hindu word and the Muslim/Christian
+  // one - because the field means different things by religion. Choosing Hindu narrows it to
+  // కులం alone, which is the page being right. So the matcher names both forms: a spec that
+  // queries only the combined label passes while it is still disabled and fails the moment a
+  // religion is chosen, which is exactly how this one went red.
+  {path: '/register', lang: 'te', religion: 'హిందూ', caste: 'కులం|సమాజం', district: 'జిల్లా', reason: /పైన ఉన్న ఎంపిక/},
+  {path: '/en/register', lang: 'en', religion: 'Hindu', caste: 'Caste|Community', district: 'District', reason: /field above/},
 ];
 
 async function open(page: import('@playwright/test').Page, path: string) {

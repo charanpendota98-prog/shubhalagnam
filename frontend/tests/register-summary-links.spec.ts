@@ -165,14 +165,16 @@ for (const [path, locale] of [['/register', 'te'], ['/en/register', 'en']] as co
         line: (link.textContent || '').replace(/^•\s*/, '').trim(),
       })),
     );
-    const controlIds = await page.evaluate(() =>
+    // The ATTRIBUTE, not the control's own id: the date-of-birth control carries
+    // aria-describedby and has no id, and keying on the id silently skipped it.
+    const controlDescriptions = await page.evaluate(() =>
       Array.from(document.querySelectorAll('[aria-invalid="true"]'))
-        .map((el) => el.id || null)
-        .filter((id): id is string => Boolean(id)),
+        .map((el) => el.getAttribute('aria-describedby') || '')
+        .filter(Boolean),
     );
-    const descriptions: {id: string; texts: string[]}[] = [];
-    for (const id of controlIds) {
-      descriptions.push({id, texts: await page.evaluate(describedByTexts, id)});
+    const descriptions: {attribute: string; texts: string[]}[] = [];
+    for (const attribute of controlDescriptions) {
+      descriptions.push({attribute, texts: await page.evaluate(describedByTexts, attribute)});
     }
     const pairs = rows.map((row) => ({
       ...row,
