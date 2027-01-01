@@ -39,6 +39,43 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+# ---------------------------------------------------------------------------
+# EVERY STEP THAT DOES NOT NEED AN EARLIER STEP'S OUTPUT RUNS AFTER A FAILURE.
+#
+# A failed step skips every step after it, so the job's one red word names the first
+# failure and says nothing about the work behind it. On #970's red at 5de78049 the
+# frontend job's static guard failed and `npm run lint`, `npx tsc --noEmit` and the
+# production build never ran at all; the annotation said "Process completed with exit
+# code 1". The checks were missing and nothing said so.
+#
+# Two shapes. A step takes the first one it qualifies for, and says why in a comment:
+#
+#   if: always()
+#       The step reads the repository and its own inputs and needs nothing an earlier
+#       step produced, so a red here is a verdict about the code and not about a missing
+#       file. The checkout is the one prerequisite every step shares and is not written
+#       into these conditions: a failed checkout fails step one, the job is already dead,
+#       and there is no later verdict left to protect from the noise.
+#
+#   if: ${{ !cancelled() && steps.<id>.outcome == 'success' }}
+#       The step needs an artefact an earlier step produced: node_modules, the pip
+#       install, a .next build, a docker image. It still runs after an UNRELATED failure,
+#       which is the whole point, and it stays skipped when its own prerequisite is
+#       missing, because its red would then name a missing file instead of a defect.
+#       `id:` exists on those producers only so a condition can name them.
+#
+# A step that is a POST-CONDITION on the steps before it, asserting what they did,
+# keeps its default condition: with no work done there is nothing to assert and running
+# it anyway would report a false green.
+#
+# Adding a step: decide which shape it is and write the reason. Copying the syntax
+# without the reason is how a step ends up running against a directory nobody built.
+#
+# Two jobs are deliberately left alone. browser-qa's first step IS its verdict and
+# everything behind it reads the shard artefacts that a failed leg may not have
+# produced; gate-record's steps are one conditional chain whose only job is to write a
+# record when the gate passed. Neither has an independent check hidden behind a red.
+# ---------------------------------------------------------------------------
   backend:
     name: Backend regression matrix
     # Pinned LTS, not ubuntu-latest: the voice-validation step needs ffmpeg, and
@@ -70,18 +107,29 @@ jobs:
       # build writes and proves it refuses to start without its environment. A guard nobody has
       # seen fail is not known to be a guard, so the cases run where a merge waits for them.
       - name: The app-user guard refuses a tree the app user cannot read
+        # Independent: reads the repo and a temp dir of its own; needs nothing an earlier step made.
+        if: always()
         run: bash deploy/build/test-env-permission-guard.sh
       - name: The generated launcher refuses to start without its environment
+        # Independent: reads the repo and generates its launcher into a temp dir; no earlier output.
+        if: always()
         run: bash deploy/build/test-launcher-env-guard.sh
       - name: The backend port is carried forward, never defaulted
+        # Independent: reads the release scripts and a temp tree; no earlier output.
+        if: always()
         run: bash deploy/build/test-release-port-guard.sh
       - name: The build names the release that is running, or refuses
         run: bash deploy/build/test-build-release-prev.sh
       - name: The app pm2 starts is the app the release wrote
+        # Independent: reads the release scripts and a temp tree; no earlier output.
+        if: always()
         run: bash deploy/build/test-release-identity-guard.sh
       - name: The front tree's runtime directories are writable by the app user
+        # Independent: reads the repo and a temp tree; no earlier output.
+        if: always()
         run: bash deploy/build/test-front-tree-writable.sh
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        id: python
         with:
           python-version: "3.11"
           cache: pip
@@ -93,6 +141,9 @@ jobs:
       # in this workflow, which is why no packages.microsoft.com line exists here to
       # remove: pinning apt to the Ubuntu source is the fix, not deleting a repo.
       - name: Install bounded voice-validation runtime
+        id: ffmpeg
+        # Independent: installs a system package and asserts it; reads no step output.
+        if: always()
         run: |
           set -euo pipefail
           if command -v ffmpeg >/dev/null 2>&1; then
@@ -121,10 +172,19 @@ jobs:
           command -v ffmpeg
           ffmpeg -version | head -1
       - name: Install pinned test dependencies
+        id: deps
+        # Needs the interpreter setup-python provides, and nothing else. It is the one
+        # producer of site-packages, so it is gated on python alone, never on itself.
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
         run: python -m pip install -r backend/requirements-test.txt
       - name: Compile application and tests
+        # Needs only the interpreter, NOT the installed dependencies: a red pip install must not hide a syntax error.
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
         run: python -m py_compile backend/main.py backend/*.py
       - name: Run every backend test script in an isolated process
+        id: scripts
+        # Needs the installed dependencies and the ffmpeg runtime; independent of the pytest step below.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && steps.ffmpeg.outcome == 'success' }}
         working-directory: backend
         shell: bash
         # WRAPPED IN `timeout` SO A STALL CONCLUDES FAILURE, NOT CANCELLED.
@@ -147,6 +207,9 @@ jobs:
       # The browser spec for the same work (frontend/tests/request-safety-actions.spec.ts)
       # is in the frontend `test:visual` list, which the browser-visual job runs.
       - name: Run pytest suites in isolated processes
+        id: pytest
+        # Needs the installed dependencies and the ffmpeg runtime, and NOT the script loop above: this is the half that used to be skipped whenever that loop failed, and every pytest-only file went unexercised in silence.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && steps.ffmpeg.outcome == 'success' }}
         working-directory: backend
         shell: bash
         # Same reason as the step above: a step that hits its own deadline exits 124 and
@@ -165,8 +228,18 @@ jobs:
             echo "${passed} pytest suites passed"
           '
       - name: Verify tests did not mutate tracked runtime fixtures
+        # Dependent on the two test steps and on NOTHING else: this is their post-condition.
+        # Both steps allow themselves to run after an unrelated earlier failure (their `if:`
+        # is !cancelled() plus their setup outcomes, not success()), so plain success() skips
+        # this check in exactly the runs where the tests ran anyway and could have mutated a
+        # fixture unobserved. `outcome != 'skipped'` says "the tests ran", which is this
+        # assertion's only precondition. A failed test run is included on purpose: a failure
+        # that left a mutated fixture is worth reporting as two facts, not one.
+        if: ${{ !cancelled() && (steps.scripts.outcome != 'skipped' || steps.pytest.outcome != 'skipped') }}
         run: git diff --exit-code -- backend/weekly_showcase.json
       - name: Run the backup script's self-test (fail-closed on a missing key)
+        # Independent: builds its own fixtures under /tmp and reads the repo; no earlier output.
+        if: always()
         # The script refuses to ship a backup with no operating machinery, which is right on the
         # box and wrong on a runner that has no /home/ubuntu/bin: without the three host
         # directories fifteen of its forty-two cases fail for the runner's sake, not the code's.
@@ -180,6 +253,8 @@ jobs:
           HOST_BIN=/tmp/hostbin HOST_LOCALBIN=/tmp/hostlocal HOST_UNITS=/tmp/hostunits \
             bash deploy/oci/mv-backup.sh --self-test
       - name: The backup script's self-test still fails closed on a missing key
+        # Independent: builds its own fixtures and a temp data root; independent of the self-test above.
+        if: always()
         # The HOST_* fixtures above must not turn the key check into a pass. Prove the refusal
         # survives them: a run with no ENC_KEY_FILE has to exit non-zero and leave no archive.
         run: |
@@ -200,8 +275,12 @@ jobs:
           [ "$found" -eq 0 ] || { echo "FAIL: a refused run left $found archive(s)"; exit 1; }
           echo "OK: refused without a key and left no archive"
       - name: Run the migration gate's self-test
+        # Independent: runs the script's own fixtures; needs nothing an earlier step produced.
+        if: always()
         run: bash deploy/host/test_migration_gate.sh
       - name: Run the flip-abort self-test
+        # Independent: runs the script's own fixtures; needs nothing an earlier step produced.
+        if: always()
         run: bash deploy/host/test-mv-flip-abort.sh
 
 
@@ -214,6 +293,7 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        id: checkout
         with:
           # Two commits, not one: the copy-pins gate below takes HEAD^ as its base on a
           # push to main, and a depth-1 checkout has no parent to diff against. A pull
@@ -222,11 +302,13 @@ jobs:
           # rather than by every job in the workflow.
           fetch-depth: 2
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        id: node
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
+        id: deps
       # A PATH TWO BRANCHES CREATE IS REFUSED BEFORE ANYTHING ELSE RUNS.
       #
       # Two same-path collisions in one day - docs/telugu-term-decisions.json and
@@ -239,6 +321,8 @@ jobs:
       # rather than passing: a check that cannot run must not read as a check that passed.
       # The message says which half could not run so the reader is not sent to the script.
       - name: A path two branches create is refused
+        # Needs the repo, git and gh, and NOT node_modules: it runs a plain .mjs.
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         working-directory: .
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -261,6 +345,8 @@ jobs:
       # `npm run lint`, which chains eslint, check:links and test:security: a red
       # eslint would otherwise mask whether the guards ran at all.
       - name: Static guards (test:static)
+        # Needs node_modules only. THE step that hid lint, tsc and the build on 5de78049.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run test:static
       # copy-string-sweep.py and copy-pins-gate.mjs were both tested and neither was
       # invoked: test:static ran the guard's test, so this job was green whether or not
@@ -268,20 +354,52 @@ jobs:
       # the repository root, and the gate fails (exit 2) when it cannot resolve a base
       # instead of reporting clean after comparing nothing.
       - name: Copy pins gate (removed copy must not stay pinned in a test)
+        # Needs node_modules only; independent of the static guards above.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run check:copy-pins
       # 0.22s and 251 assertions over 17 page files: at that price there is no argument
       # for leaving it to whoever remembers to run it.
       - name: Copy truth pins (the same pins, without the backend stack)
+        # Needs node_modules and python3; independent of the gates above.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run check:copy-truth
+      # sitemap-dates.json is generated from git history, and nothing regenerated it
+      # for four days: the served sitemap dated /bureau 2026-12-18 while #975 changed
+      # the page on 27 Dec, and only the nightly ever noticed. The check already
+      # existed and already failed correctly; a merge simply never ran it.
+      - name: Sitemap dates are current (a changed page regenerates them)
+        # Needs node_modules, git and the FULL history: the script dates each route
+        # from `git log -1 -- <files>`, and this checkout is depth 2. On a shallow
+        # clone every path looks untouched or last-changed at the tip, so the step
+        # unshallows first and fails closed rather than comparing against nothing.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+            git fetch --unshallow --no-tags --quiet origin '+refs/heads/*:refs/remotes/origin/*' || {
+              echo "::error title=Sitemap dates gate::could not unshallow this checkout, so the sitemap date check did not run"
+              exit 1
+            }
+          fi
+          node scripts/sitemap-dates.mjs --check
       - run: npm run lint
+        # Needs node_modules only; independent of every guard above it.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
       - run: npx tsc --noEmit
+        # Needs node_modules only; independent of lint and of every guard above it.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
       # A single hung test is invisible from outside a running job: GitHub will not
       # serve a running log. This keeps the per-test ceiling explicit and low.
       - name: Per-test timeout budget
+        # Runs a plain node script over the spec files; needs node_modules, not the build.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: node scripts/timeout-budget.mjs
       # The build guard fails a production build with no BACKEND_URL, because the
       # fallback would be baked into the artifact. CI has no backend, so state one.
       - run: npm run build
+        id: build
+        # Needs node_modules only; independent of every guard, lint and tsc above it, and the producer the two served checks below wait for.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         env:
           BACKEND_URL: http://127.0.0.1:8000
       # A document must not carry two robots directives that disagree. Three 404s shipped
@@ -292,6 +410,8 @@ jobs:
       # the shell and the static routes; the not-found families are covered with the API
       # intercepted by tests/robots-single-directive.spec.ts in the browser job.
       - name: One robots directive per response (served)
+        # DEPENDENT on the build: it starts `next start` over the .next that step made. A red build leaves this unreachable, and running it would report a server that never came up.
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           set -euo pipefail
           # set -m so the server is its own process group: killing the group on the way out
@@ -320,6 +440,8 @@ jobs:
       # community a listing so the second direction has something to check; without it the
       # guard would pass while proving only half of what it exists for.
       - name: Community pages are indexable only when they have something
+        # DEPENDENT on the same build, for the same reason as the robots step above.
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           set -euo pipefail
           node scripts/fixtures/caste-indexability-stub-backend.mjs &
@@ -380,13 +502,18 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        id: checkout
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        id: node
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
+        id: deps
       - name: Drop the Microsoft apt source the runner image adds
+        # Independent: edits the runner's apt sources; reads nothing an earlier step produced.
+        if: always()
         # ubuntu-latest moved to 26.04 "resolute", and the packages.microsoft.com
         # feed the image adds answers 403 for that release, so any apt-get update
         # fails and the browser install dies with exit 100 before a test runs.
@@ -396,12 +523,20 @@ jobs:
                     /etc/apt/sources.list.d/azure*.list
           sudo apt-get update
       - name: Install Chromium for strict browser tests
+        id: browser
+        # Needs node_modules for npx playwright; independent of the build.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npx playwright install --with-deps chromium
       - name: Build and verify delayed server pricing snapshots
+        id: build
+        # Needs node_modules only; independent of the chromium install, so a failed browser download no longer hides a broken build.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run build && node scripts/pricing-browser.mjs
         env:
           BACKEND_URL: http://127.0.0.1:8000
       - name: Count the tests this shard is responsible for
+        # Lists the specs through node_modules; needs neither the build nor a browser.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         # A shard that silently runs nothing must fail here, not pass quietly. Both
         # numbers are derived in this run from the same file list the run uses; no
         # expected count is hardcoded, so adding a spec cannot make this stale.
@@ -417,6 +552,8 @@ jobs:
           test -n "${shard}" && test "${shard}" -gt 0
           echo "SHARD_EXPECTED=${shard}" >> "$GITHUB_ENV"
       - name: Run responsive viewport checks
+        # Needs node_modules, a browser and the .next build; independent of the two steps above that do not produce those.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && steps.browser.outcome == 'success' && steps.build.outcome == 'success' }}
         id: visual
         # Below the job's 40-minute cap on purpose: the step times out first and
         # the failure diagnostics below still run, so a stall names itself.
@@ -561,13 +698,18 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        id: checkout
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        id: node
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
+        id: deps
       - name: Drop the Microsoft apt source the runner image adds
+        # Independent: edits the runner's apt sources; reads nothing an earlier step produced.
+        if: always()
         # ubuntu-latest moved to 26.04 "resolute", and the packages.microsoft.com
         # feed the image adds answers 403 for that release, so any apt-get update
         # fails and the browser install dies with exit 100 before a test runs.
@@ -577,12 +719,20 @@ jobs:
                     /etc/apt/sources.list.d/azure*.list
           sudo apt-get update
       - name: Install Chromium for strict browser tests
+        id: browser
+        # Needs node_modules for npx playwright; independent of the build.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npx playwright install --with-deps chromium
       - name: Build and verify delayed server pricing snapshots
+        id: build
+        # Needs node_modules only; independent of the chromium install.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run build && node scripts/pricing-browser.mjs
         env:
           BACKEND_URL: http://127.0.0.1:8000
       - name: Run rendered WCAG and keyboard-focus checks
+        # Needs node_modules, a browser and the .next build, and nothing else.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && steps.browser.outcome == 'success' && steps.build.outcome == 'success' }}
         id: axe
         timeout-minutes: 20
         env:
@@ -831,7 +981,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        id: checkout
       - name: Create non-production interpolation values
+        id: env
         run: |
           cat > ci.compose.env <<'EOF'
           TSAP_API_KEY=ci-only-api-key
@@ -843,14 +995,24 @@ jobs:
           PUBLIC_SITE_URL=https://ci.example.invalid
           EOF
       - name: Validate production Compose targets
+        # DEPENDENT on the env file written above: docker compose needs --env-file to exist.
+        if: ${{ !cancelled() && steps.env.outcome == 'success' }}
         run: docker compose --env-file ci.compose.env -f docker-compose.prod.yml config --quiet
       - name: Build backend production target
+        id: backend-image
+        # Independent: builds from the repo with docker; needs no earlier output.
+        if: always()
         run: docker build --file backend/Dockerfile --target prod --tag mana-vivaha-ci-backend:sha-${GITHUB_SHA} backend
       - name: Build frontend standalone runtime target
+        id: frontend-image
+        # Independent: builds from the repo with docker; independent of the backend image and of the compose validation.
+        if: always()
         # The image has no .git, so the commit identity has to be passed in;
         # without it generateBuildId stops the build rather than inventing an id.
         run: docker build --file frontend/Dockerfile --target runner --build-arg RELEASE_ID=${GITHUB_SHA:0:8} --tag mana-vivaha-ci-frontend:sha-${GITHUB_SHA} frontend
       - name: Verify runtime users are non-root
+        # DEPENDENT on both images: it inspects them. It does NOT depend on the compose validation above, so a red compose file no longer hides the image builds.
+        if: ${{ !cancelled() && steps.backend-image.outcome == 'success' && steps.frontend-image.outcome == 'success' }}
         run: |
           test "$(docker image inspect mana-vivaha-ci-backend:sha-${GITHUB_SHA} --format '{{.Config.User}}')" = app
           test "$(docker image inspect mana-vivaha-ci-frontend:sha-${GITHUB_SHA} --format '{{.Config.User}}')" = nextjs
@@ -864,13 +1026,19 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        id: checkout
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        id: node
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
+        id: deps
       - name: Dependency advisories at high or above fail this job
+        id: audit
+        # Needs node_modules; independent of nothing before it except that install.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         # This gates. The old step ended in `|| true`, so its name promised a check
         # it could not perform. `npm audit` writes the report before it exits, and
         # the upload below runs even when this step fails, so a red job hands over
@@ -886,6 +1054,8 @@ jobs:
           if-no-files-found: error
           retention-days: 3
       - name: Reject committed secret-like material
+        # Independent: greps the checked-out tree; needs no dependency install and no earlier output, so a red npm audit no longer skips the secret scan.
+        if: always()
         working-directory: .
         run: |
           set -euo pipefail
