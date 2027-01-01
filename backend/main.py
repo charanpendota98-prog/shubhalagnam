@@ -18189,6 +18189,22 @@ def _operational_health_payload() -> dict:
             "window_seconds": SEARCH_READ_LIMITS["server"][1],
             "trips": int(abuse_snapshot().get("server_side_search_tripped", 0)),
         },
+        # The edge is supposed to add X-Forwarded-For to everything it forwards, and
+        # server_side_request() trusts the ABSENCE of that header as proof a request
+        # came from our own render. If the edge ever stops adding it, every visitor
+        # classifies as our server and the anonymous allowance quietly becomes 600 a
+        # minute. Zero is healthy; anything else means the edge changed, and the
+        # counter is the only thing that would say so.
+        # The other half of the same dependency: the edge adds the header, and this
+        # allow-list is what makes it believable. Unset, every visitor buckets on the
+        # proxy's own address and the anonymous allowance is one shared bucket.
+        "trusted_proxy_allowlist": hardening.trusted_proxy_posture(),
+        "edge_forwarded_header": {
+            "visitor_shaped_requests_classified_server": int(
+                abuse_snapshot().get("server_class_visitor_shaped", 0)
+            ),
+            "expects": "X-Forwarded-For from the edge on every forwarded request",
+        },
         # A lifecycle row that failed to write must be a number an operator can see,
         # not a line on a box nobody reads. Fail open, never fail quietly.
         "member_audit": MEMBER_AUDIT.health(),
