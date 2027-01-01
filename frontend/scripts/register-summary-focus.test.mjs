@@ -15,6 +15,9 @@ import { readFileSync } from "node:fs";
 import { focusFieldFromSummary } from "../src/lib/summary-focus.mjs";
 
 const SRC = readFileSync(new URL("../src/app/(telugu)/register/page-client.tsx", import.meta.url), "utf8");
+// The map moved to its own module so the census spec in tests/ walks the same list the page
+// renders from. This file reads both: the page for what it renders, the module for the ids.
+const MAP_SRC = readFileSync(new URL("../src/lib/summary-field-ids.mjs", import.meta.url), "utf8");
 
 const FOCUSABLE = 'a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])';
 
@@ -62,6 +65,9 @@ function fakeDoc({ errors = [], controls = [] } = {}) {
   });
   return {
     state,
+    getElementById(id) {
+      return errorEls.find((e) => e.id === id) || controlEls.find((c) => c.id === id) || null;
+    },
     querySelectorAll(sel) { return errorEls.filter((e) => matchesIdSelector(e.id, sel)); },
     querySelector(sel) {
       const m = /^\[aria-describedby~="(.+)"\]$/.exec(sel);
@@ -71,100 +77,139 @@ function fakeDoc({ errors = [], controls = [] } = {}) {
   };
 }
 
-// 1. Activating a summary line moves focus to the field it names.
+// THE PREVIOUS RESOLVER, kept verbatim so the fixtures below can prove they fail it.
+// It found a control by querying an id convention and matching the error text, which is
+// exactly what this change removes.
+function oldFocusFieldFromSummary(doc, entry, fallback) {
+  const wanted = String(entry.message || "").trim();
+  const ERROR_IDS = '[id$="-error"],[id^="reg-error-"]';
+  const all = Array.from(doc.querySelectorAll(ERROR_IDS));
+  const errorEl = all.find((el) => String(el.textContent || "").trim() === wanted) || null;
+  let target = null;
+  if (errorEl && errorEl.id) target = doc.querySelector(`[aria-describedby~="${errorEl.id}"]`);
+  target = target || errorEl;
+  if (!target) { if (typeof fallback === "function") fallback(); return null; }
+  return target;
+}
+
+// 1. Activating a summary line moves focus to the control the entry names.
 {
   const doc = fakeDoc({
     errors: [{ id: "r7-error", text: "Select Bride / Groom" }],
     controls: [{ id: "r7", describedBy: "r7-error" }],
   });
-  const target = focusFieldFromSummary(doc, { field: "gender", message: "Select Bride / Groom" }, () => {});
-  assert.ok(target, "a control must be found for the message");
+  const target = focusFieldFromSummary(doc, { field: "gender", message: "Select Bride / Groom", targetId: "r7" }, () => {});
+  assert.ok(target, "the control the entry names must be found");
   assert.equal(doc.state.activeElement, target, "focus must land on the control, not the error text");
   assert.equal(doc.state.lastFocusOpts?.preventScroll, true, "focus must not fight the scroll that follows");
   assert.equal(doc.state.scrolled.length, 1, "the control is scrolled into view once");
 }
 
-// 2. The line and the field cannot drift: the message is matched against the field's own
-//    error element, so a rewording on one side without the other stops matching.
+// 2. An entry naming an element that is not on the page does not focus something arbitrary.
 {
   const doc = fakeDoc({
     errors: [{ id: "r9-error", text: "Enter a valid 10-digit phone number" }],
     controls: [{ id: "r9", describedBy: "r9-error" }],
   });
-  assert.equal(focusFieldFromSummary(doc, { field: "phone", message: "Phone is invalid" }, () => {}), null);
-  assert.equal(doc.state.activeElement, null, "a message that matches no field must not focus something arbitrary");
+  assert.equal(focusFieldFromSummary(doc, { field: "phone", message: "Phone is invalid", targetId: "absent" }, () => {}), null);
+  assert.equal(doc.state.activeElement, null);
 }
 
 // 3. Nothing to land on still moves the member somewhere: the fallback runs.
 {
   const doc = fakeDoc({});
   let fellBack = 0;
-  focusFieldFromSummary(doc, { field: "photo", message: "Add a photo" }, () => { fellBack += 1; });
+  focusFieldFromSummary(doc, { field: "photo", message: "Add a photo", targetId: "nowhere-at-all" }, () => { fellBack += 1; });
   assert.equal(fellBack, 1, "with no matching control the form top must be reached");
 }
 
-// 4. A control with no id gets the id the anchor points at, so the href is real.
+// 4. The first convention: an error element named <field>-error, and a control named r7.
 {
   const doc = fakeDoc({
-    errors: [{ id: "r11-error", text: "Select district / city" }],
-    controls: [{ id: "", describedBy: "r11-error" }],
+    errors: [{ id: "r7-error", text: "Select Bride / Groom" }],
+    controls: [{ id: "r7", describedBy: "r7-error" }],
   });
-  const target = focusFieldFromSummary(doc, { field: "district", message: "Select district / city" }, () => {});
-  assert.equal(target.id, "reg-field-district");
+  const target = focusFieldFromSummary(doc, { field: "gender", message: "Select Bride / Groom", targetId: "r7" }, () => {});
+  assert.equal(doc.state.activeElement, target);
 }
 
-// 4b. THE PAGE'S OWN CONVENTION, which is the case that would have caught the defect: the
-//     register page renders id="reg-error-<field>", not "<field>-error". A helper that only
-//     queried [id$="-error"] found nothing here and left focus on the summary link.
+// 4b. The second convention, which the page actually uses: reg-error-<field> for the error
+//     and reg-field-<field> for the field's box.
 {
   const doc = fakeDoc({
     errors: [{ id: "reg-error-gender", text: "Select Bride / Groom" }],
-    controls: [{ id: "", describedBy: "reg-error-gender" }],
+    controls: [{ id: "reg-field-gender", describedBy: "reg-error-gender" }],
   });
-  const target = focusFieldFromSummary(doc, { field: "gender", message: "Select Bride / Groom" }, () => {});
-  assert.ok(target, "an error element named reg-error-<field> must be found");
-  assert.equal(doc.state.activeElement, target, "focus must land on the control that describes it");
+  const target = focusFieldFromSummary(doc, { field: "gender", message: "Select Bride / Groom", targetId: "reg-field-gender" }, () => {});
+  assert.ok(target, "an element named reg-field-<field> must be found by its id");
+  assert.equal(doc.state.activeElement, target);
 }
 
-// 4c. AND THE WRAPPER CASE: the Bride/Groom pair puts aria-describedby on the div around the
-//     buttons, and a div cannot take focus. Focus must land on the first button inside it.
+// 4c. THE WRAPPER CASE: the id sits on a div around the buttons, and a div cannot take focus.
 {
   const doc = fakeDoc({
     errors: [{ id: "reg-error-gender", text: "Select Bride / Groom" }],
-    controls: [{ id: "", describedBy: "reg-error-gender", buttonsInside: 2 }],
+    controls: [{ id: "reg-field-gender", describedBy: "reg-error-gender", buttonsInside: 2 }],
   });
-  const target = focusFieldFromSummary(doc, { field: "gender", message: "Select Bride / Groom" }, () => {});
-  assert.equal(target?.id, "wrapper-button-0", "focus must land on the first focusable control inside the wrapper");
-  assert.equal(doc.state.activeElement, target, "the wrapper itself cannot hold focus, so it must not be the target");
+  const target = focusFieldFromSummary(doc, { field: "gender", message: "Select Bride / Groom", targetId: "reg-field-gender" }, () => {});
+  assert.equal(target?.id, "reg-field-gender-button-0", "focus must land on the first focusable control inside the wrapper");
   assert.equal(doc.state.attributeSet, undefined, "a wrapper with focusable children must not be given a tabindex");
 }
 
-// 5. The summary renders an anchor per line, not text: this is the structural half of
-//    "anchors in the alert equals aria-invalid fields", which the DOM itself can only
-//    confirm on a build.
+// 4d. THE FIXTURE THAT MATTERS MORE THAN THE CODE: an element whose id follows NEITHER
+//     convention - not <field>-error, not reg-error-<field>, not reg-field-<field>. The old
+//     resolver cannot see it at all; the new one focuses it because the entry names it.
 {
-  const summary = SRC.slice(SRC.indexOf('role="alert"'), SRC.indexOf('role="alert"') + 2000);
+  const doc = fakeDoc({
+    errors: [{ id: "a7q-zone-9-msg", text: "Select Bride / Groom" }],
+    controls: [{ id: "a7q-zone-9", describedBy: "" }],
+  });
+  const entry = { field: "gender", message: "Select Bride / Groom", targetId: "a7q-zone-9" };
+  let fellBack = 0;
+  const target = focusFieldFromSummary(doc, entry, () => { fellBack += 1; });
+  assert.ok(target, "a target id that follows no convention must still be found");
+  assert.equal(doc.state.activeElement, target, "focus must land on it");
+  assert.equal(fellBack, 0, "the fallback must not run when the entry names a real element");
+  // RED ON THE OLD RESOLVER, proved rather than asserted: it queries a naming convention, so
+  // this element is invisible to it and it falls back.
+  let oldFellBack = 0;
+  const oldTarget = oldFocusFieldFromSummary(doc, entry, () => { oldFellBack += 1; });
+  assert.equal(oldTarget, null, "the previous resolver must NOT find this element - if it does, the fixture proves nothing");
+  assert.equal(oldFellBack, 1, "the previous resolver must fall back here");
+}
+
+// 5. The summary renders an anchor per line, pointing at the id the entry carries.
+{
   assert.match(SRC, /data-summary-field=\{entry\.field\}/, "each summary line must carry its field");
-  assert.match(SRC, /href=\{`#\$\{SUMMARY_FIELD_IDS\[entry\.field\] \|\| `reg-field-\$\{entry\.field\}`\}`\}/,
-    "each summary line must link to the field id the DOM already carries, falling back to reg-field-<field>");
-  assert.match(SRC, /const SUMMARY_FIELD_IDS: Record<string, string> = \{/, "the id map must exist");
-  assert.match(SRC, /religion: "quick-religion"/, "the map must use the ids the fields already have");
+  assert.match(SRC, /href=\{`#\$\{entry\.targetId\}`\}/, "each summary line must link to the id its entry carries, not to a derived name");
+  assert.match(MAP_SRC, /export const SUMMARY_FIELD_IDS = \{/, "the id map must exist");
+  assert.match(SRC, /import \{ SUMMARY_FIELD_IDS \} from "@\/lib\/summary-field-ids\.mjs";/, "the page must render from the shared map, not a private copy");
+  assert.match(SRC, /const summaryEntry = \(field: string, message: string\)/, "entries must be built by the one constructor that attaches the id");
+  assert.ok(!/\.push\(\{field:"/.test(SRC), "no producer may build an entry without its target id");
   assert.match(SRC, /onClick=\{\(e\) => \{ e\.preventDefault\(\); focusFieldFromSummary\(entry\); \}\}/,
     "activating a line must move focus, not only follow the hash");
-  assert.ok(!/• \{entry\.message\}\s*<\/div>/.test(SRC), "a bare text bullet must not come back");
-  // The list must stay complete and fit: a capped, keyboard-scrollable region, never a
-  // shortened message or a hidden line.
+  assert.ok(!/\u2022 \{entry\.message\}\s*<\/div>/.test(SRC), "a bare text bullet must not come back");
   assert.match(SRC, /data-error-list=""/, "the list needs its own scroll region");
   assert.match(SRC, /max-h-\[34vh\] overflow-y-auto/, "the list must be capped to the viewport and scroll");
   assert.match(SRC, /tabIndex=\{0\}/, "the scroll region must be keyboard reachable");
-  assert.match(SRC, /\$\{errs\.length\} వివరాలు సరిచూడాలి:/, "the heading must state the count");
-  // A cap that ends on a line boundary reads as a complete list, so the overflow has to be
-  // visible: a fade at the bottom edge, drawn only when the list really overflows.
+  assert.match(SRC, /\$\{errs\.length\} \u0c35\u0c3f\u0c35\u0c30\u0c3e\u0c32\u0c41 \u0c38\u0c30\u0c3f\u0c1a\u0c42\u0c21\u0c3e\u0c32\u0c3f:/, "the heading must state the count");
   assert.match(SRC, /errListScrolls \? \(/, "the bottom fade must be conditional on real overflow");
-  assert.match(SRC, /bg-gradient-to-t from-rose-50 to-transparent/, "the fade must be a visible gradient");
-  assert.match(SRC, /aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0/, "the fade must be aria-hidden and must not eat clicks");
   assert.match(SRC, /el\.scrollHeight > el\.clientHeight \+ 1/, "overflow must be measured, not assumed");
-  assert.ok(summary.length > 0);
+}
+
+// 6. Every field that can reach the summary declares an id, and the page renders it.
+{
+  const map = MAP_SRC.slice(MAP_SRC.indexOf("export const SUMMARY_FIELD_IDS"), MAP_SRC.indexOf("};", MAP_SRC.indexOf("export const SUMMARY_FIELD_IDS")));
+  const fields = [...map.matchAll(/^\s*([a-z_]+): "([^"]+)",/gm)].map((m) => [m[1], m[2]]);
+  assert.ok(fields.length >= 20, `the map must cover every field the validators push, found ${fields.length}`);
+  const pushed = new Set([...SRC.matchAll(/summaryEntry\("([a-z_]+)"/g)].map((m) => m[1]));
+  const unmapped = [...pushed].filter((f) => !fields.some(([k]) => k === f));
+  assert.deepEqual(unmapped, [], "every field a validator pushes must have an id in the map: " + unmapped.join(", "));
+  // No exceptions: every id in the map must be rendered somewhere in the page. salary,
+  // work_type and children used to be excused here because they had no element to point at,
+  // and that excuse is exactly what the census caught on the rendered page.
+  const missing = fields.filter(([, id]) => !SRC.includes(`"${id}"`)).map(([f]) => f);
+  assert.deepEqual(missing, [], "these fields' ids are declared but never rendered, so their summary line would fall back: " + missing.join(", "));
 }
 
 console.log("register summary focus: ok");

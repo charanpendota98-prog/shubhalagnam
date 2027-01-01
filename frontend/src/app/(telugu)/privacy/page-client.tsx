@@ -36,11 +36,11 @@ export default function PrivacyPage() {
   // which is true in both states.
   const erasureSelfService = useErasureSelfService();
   return (
-    <div className="mv-trust-workspace max-w-3xl mx-auto px-4 py-8 pb-36">
+    <div className="mv-trust-workspace max-w-3xl mx-auto px-4 pt-3 pb-36 sm:pt-8">
       <h1 className="text-2xl md:text-3xl font-extrabold text-[#7A0C2E] telugu">
         {te ? "గోప్యతా విధానం (Privacy Policy)" : "Privacy Policy"}
       </h1>
-      <div className="text-xs text-gray-500 mt-1">{te ? "చివరిగా అప్‌డేట్ చేసినది" : "Last updated"}: {LAST_UPDATED} • {SITE_CONFIG.legalName} ({SITE_CONFIG.domain})</div>
+      <div className="text-xs text-gray-500 mt-0.5">{te ? "చివరిగా అప్‌డేట్ చేసినది" : "Last updated"}: {LAST_UPDATED} • {SITE_CONFIG.legalName} ({SITE_CONFIG.domain})</div>
 
       {/* The resolved sentence is longer than the one the server renders, so this block
         used to grow 60px in Telugu and 40px in English when the capability answered,
@@ -52,7 +52,7 @@ export default function PrivacyPage() {
         the content column reaches its 768px maximum. Between those widths the
         reservation is an upper bound rather than an exact one; the test pins both
         ends and fails if the copy grows past them. */}
-      <div className="mt-5 min-h-[294px] min-[768px]:min-h-[154px] rounded-2xl bg-[#FFF8E1] border border-[#B8860B]/30 p-4 text-sm telugu text-[#7A0C2E]">
+      <div className="mt-3 min-h-[294px] min-[768px]:min-h-[154px] rounded-2xl bg-[#FFF8E1] border border-[#B8860B]/30 px-4 py-3 text-sm telugu text-[#7A0C2E]">
         {te ? (
           <><b>Short గా:</b> మీ data ని <b>అమ్మము, rent కి ఇవ్వము</b>. Photos private mode తో చూపిస్తాం; numbers <b>రెండు వైపులా ఒప్పుక తర్వాతే</b> share అవుతాయి. ప్రొఫైల్‌ను ఎప్పుడైనా మూసివేయవచ్చు — అది public search, directories నుంచి తీస్తుంది; మళ్లీ sign in చేస్తే తిరిగి కనిపిస్తుంది. మీ రికార్డ్, అప్‌లోడ్ చేసిన ఫోటోలు, చెల్లింపు మరియు audit రికార్డులు ఉంచబడతాయి. {erasureSelfService !== true ? "డేటాను తొలగించాలంటే క్రింది privacy సంప్రదింపుకు erasure request పంపండి — support గుర్తింపు నిర్ధారించి, చట్టం ప్రకారం ప్రాసెస్ చేస్తుంది; తర్వాత వెనక్కి తీసుకోలేరు." : "డేటాను తొలగించాలంటే మీ ఖాతా పేజీలో Delete my account వాడండి — 14 రోజుల తర్వాత తొలగింపు జరుగుతుంది, మీరు confirm చేసే ముందే ఆ తేదీ చెబుతాం; తర్వాత వెనక్కి తీసుకోలేరు. Sign in అవ్వలేకపోతే సహాయ కేంద్రంలో (/help) ticket పెట్టండి — గుర్తింపు నిర్ధారించి, చట్టం ప్రకారం ప్రాసెస్ చేస్తాం."}</>
         ) : (
@@ -60,7 +60,7 @@ export default function PrivacyPage() {
         )}
       </div>
 
-      <p data-testid="policy-payment-fact" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{te ? "పెయిడ్ చెల్లింపు (checkout) ఇంకా తెరవలేదు — ఈరోజు ఏదీ కొనలేరు; తెరిచే వరకు మన వివాహ క్రెడిట్‌ల కోసం ఎవరికీ డబ్బు పంపవద్దు. ప్లాన్లు, ధరలు సమాచారం మాత్రమే. ఇప్పటికే చెల్లించి ఉంటే, మీ రీఫండ్, క్రెడిట్ హక్కులకు మార్పు లేదు." : "Paid checkout has not opened: nothing is for sale today, and do not send money to anyone for Mana Vivaha credits until it opens. Plans and prices are information only. If you already paid for credits, your refund and credit rights are unchanged."}</p>
+      <p data-testid="policy-payment-fact" className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm">{te ? "పెయిడ్ చెల్లింపు (checkout) ఇంకా తెరవలేదు — ఈరోజు ఏదీ కొనలేరు; తెరిచే వరకు మన వివాహ క్రెడిట్‌ల కోసం ఎవరికీ డబ్బు పంపవద్దు. ప్లాన్లు, ధరలు సమాచారం మాత్రమే. ఇప్పటికే చెల్లించి ఉంటే, మీ రీఫండ్, క్రెడిట్ హక్కులకు మార్పు లేదు." : "Paid checkout has not opened: nothing is for sale today, and do not send money to anyone for Mana Vivaha credits until it opens. Plans and prices are information only. If you already paid for credits, your refund and credit rights are unchanged."}</p>
 
       <LegalSectionIndex te={te} items={legalIndexItems(SECTION_TITLES, te)} />
 
@@ -306,9 +306,9 @@ export default function PrivacyPage() {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section id={legalSectionId(title)} data-legal-section className="mt-6 scroll-mt-24">
+    <section id={legalSectionId(title)} data-legal-section className="mt-3 scroll-mt-24 sm:mt-6">
       <h2 className="font-bold text-[#7A0C2E] telugu">{title}</h2>
-      <div className="mt-2 text-sm text-gray-700 telugu leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5">
+      <div className="mt-1.5 text-sm text-gray-700 telugu leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5">
         {children}
       </div>
     </section>
