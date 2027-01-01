@@ -21,7 +21,8 @@
   "home-hero-text-scale.spec.ts",
   "privacy-erasure-copy.spec.ts",
   "biodata-name-age-privacy.spec.ts",
-  "photo-upload-unchanged-note.spec.ts"
+  "photo-upload-unchanged-note.spec.ts",
+  "help-page-controls.spec.ts"
  ],
  "file_seconds": {
   "a11y.spec.ts": 16.3,
@@ -84,6 +85,7 @@
   "grants-page-states.spec.ts": 11.6,
   "growth-error-state.spec.ts": 6.6,
   "header-fit.spec.ts": 61.8,
+  "help-page-controls.spec.ts": 45.0,
   "hero-artwork.spec.ts": 17.8,
   "hero-video-requests.spec.ts": 17.4,
   "hero-wedding-motion.spec.ts": 16.8,
@@ -260,7 +262,7 @@
   "3": 522.4,
   "4": 536.4,
   "5": 531.4,
-  "6": 533.3,
+  "6": 578.3,
   "7": 529.3,
   "8": 540.7
  },
@@ -446,7 +448,8 @@
    "request-contact-labels.spec.ts",
    "shortlist-intent.spec.ts",
    "te-vocabulary-surfaces.spec.ts",
-   "verification-parity-fallback.spec.ts"
+   "verification-parity-fallback.spec.ts",
+   "help-page-controls.spec.ts"
   ],
   "7": [
    "assist-feedback.spec.ts",
@@ -511,5 +514,5 @@
    "whatsapp-claims.spec.ts"
   ]
  },
- "total_seconds": 4305.4
+ "total_seconds": 4350.4
 }
