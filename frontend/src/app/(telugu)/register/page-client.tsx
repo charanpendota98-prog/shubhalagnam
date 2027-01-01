@@ -3006,6 +3006,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
 
               {/* 3. DOB — day/month/year selects, with the age echoed back as text. */}
               <DobFields
+                id="reg-field-dob"
                 error={errFor("dob")}
                 value={f.dob}
                 onChange={(v) => set("dob", v)}
@@ -3273,6 +3274,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-800">{T("రాష్ట్రం", "State")} *</label>
                   <select aria-label={te ? "రాష్ట్రం" : "State"}
+                    id="state-quick"
                     name="state-quick"
                         aria-required="true"
                     aria-invalid={errFor("state") ? true : undefined}
@@ -3343,6 +3345,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     </button>
                   </label>
                   <input aria-label={T("పాస్‌వర్డ్ (కనీసం 8 అక్షరాలు)", "Password (minimum 8 characters)")}
+                    id="new-password"
                     name="new-password"
                     aria-required="true"
                     aria-invalid={errFor("password") ? true : undefined}
@@ -3622,6 +3625,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     )}
 
                     <TextField
+                      id="reg-field-full-name"
                       label={profileNameCopy(String(f.registrant || ""), te).label}
                       value={f.full_name}
                       onChange={(v) => set("full_name", v)}
@@ -3632,6 +3636,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     />
 
                     <DobFields
+                id="reg-field-dob"
                 error={errFor("dob")}
                       value={f.dob}
                       onChange={(v) => set("dob", v)}
@@ -3685,6 +3690,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-800">{T("పిల్లలు", "Children")} *</label>
                         <select aria-label={te ? "పిల్లలు" : "Children"}
+                          id="reg-field-children"
                           name="children"
                           aria-required={f.marital_status && !isNeverMarriedStatus(f.marital_status) ? true : undefined}
                           value={f.children}
@@ -3862,6 +3868,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     <div className="space-y-1.5">
                       <label className="text-xs font-bold text-slate-800">{T("వృత్తి / ఉద్యోగ రంగం", "Work sector")} *</label>
                       <select aria-label={te ? "వృత్తి రంగం" : "Work sector"}
+                        id="reg-field-work-type"
                         name="work-sector"
                         aria-required="true"
                         value={f.work_type}
@@ -3949,6 +3956,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     <div className="space-y-1.5">
                       <label className="text-xs font-bold text-slate-800">{T("వార్షిక వేతనం", "Annual salary")} *</label>
                       <select aria-label={te ? "ఆదాయం" : "Income"}
+                        id="reg-field-salary"
                         name="income"
                         aria-required="true"
                         value={f.salary}

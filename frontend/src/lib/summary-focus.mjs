@@ -13,6 +13,23 @@
  * Kept as a plain function over a document-like object so it can be tested without a
  * browser, and so the React component holds no DOM logic of its own.
  */
+const FOCUSABLE = 'a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])';
+/* Form controls only: a link inside the form (the summary's own lines are anchors) is not
+   the start of the form. */
+const FORM_CONTROL = 'input:not([type="hidden"]),select,textarea,button';
+
+function firstControl(scope) {
+  if (!scope || typeof scope.querySelector !== "function") return null;
+  return scope.querySelector(FORM_CONTROL);
+}
+
+function moveFocus(el) {
+  if (!el) return null;
+  if (typeof el.scrollIntoView === "function") el.scrollIntoView({ behavior: "smooth", block: "center" });
+  if (typeof el.focus === "function") el.focus({ preventScroll: true });
+  return el;
+}
+
 export function focusFieldFromSummary(doc, entry, fallback) {
   if (!doc || !entry) return null;
   /* THE ENTRY NAMES ITS TARGET. It used to be inferred: this function queried
@@ -28,26 +45,49 @@ export function focusFieldFromSummary(doc, entry, fallback) {
     if (typeof doc.getElementById === "function") target = doc.getElementById(targetId);
     if (!target && typeof doc.querySelector === "function") target = doc.querySelector(`[id="${targetId}"]`);
   }
+  /* No element carries the id. Leaving focus on the summary link is the one outcome that
+     helps nobody: the page scrolls, nothing is announced, and the next Tab starts from the
+     summary again. Land on the first control of the form instead - the same place a
+     form-level failure points - and only call the caller's fallback when there is no form. */
   if (!target) {
+    const form = typeof doc.querySelector === "function" ? doc.querySelector("form") : null;
+    const first = firstControl(form);
+    if (first) return moveFocus(first);
     if (typeof fallback === "function") fallback();
     return null;
   }
-  // The element the entry names is not always focusable: a field rendered by a component
-  // that draws its own control puts the id on a wrapper, and calling focus() on a div does
-  // nothing. So focus the first focusable thing inside it, or make the wrapper itself
-  // focusable.
-  const FOCUSABLE = 'a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])';
+  /* A form is not focusable and its first focusable descendant is not the field: the error
+     summary sits inside the form, so the old "first focusable thing inside" rule focused the
+     list the member was already on. A form target means "start of the form", which is its
+     first control. */
+  const isForm = String(target.tagName || "").toUpperCase() === "FORM";
   let focusTarget = target;
-  const focusable = typeof target.matches === "function" && target.matches(FOCUSABLE);
-  if (!focusable) {
+  if (isForm) {
+    focusTarget = firstControl(target) || target;
+  } else if (!(typeof target.matches === "function" && target.matches(FOCUSABLE))) {
+    // The element the entry names is not always focusable: a field rendered by a component
+    // that draws its own control puts the id on a wrapper, and calling focus() on a div does
+    // nothing. So focus the first focusable thing inside it, or make the wrapper focusable.
     const inner = typeof target.querySelector === "function" ? target.querySelector(FOCUSABLE) : null;
     if (inner) focusTarget = inner;
     else if (typeof target.setAttribute === "function") target.setAttribute("tabindex", "-1");
   }
-  // The id is the entry's, never a name invented from the field key: an id derived here
-  // would be the naming convention coming back in through the other door.
-  if (!focusTarget.id && targetId) focusTarget.id = targetId;
-  if (typeof focusTarget.scrollIntoView === "function") focusTarget.scrollIntoView({ behavior: "smooth", block: "center" });
-  if (typeof focusTarget.focus === "function") focusTarget.focus({ preventScroll: true });
-  return focusTarget;
+  /* A disabled control cannot take focus, and a summary line that silently does nothing is
+     the defect this whole function exists to remove. The field's own wrapper is the honest
+     target then: it is on screen, it carries the id, and it is where the control will be
+     once the field it depends on is answered. */
+  if (focusTarget && focusTarget.disabled === true) {
+    /* The wrapper when the control itself is the target (a disabled select trigger), the
+       wrapper's parent when the target is the wrapper and the control inside it is off. */
+    const wrapper = focusTarget === target ? target.parentElement : target;
+    if (wrapper && typeof wrapper.setAttribute === "function") {
+      wrapper.setAttribute("tabindex", "-1");
+      focusTarget = wrapper;
+    }
+  }
+  /* THE ID IS NEVER REWRITTEN HERE. This function used to copy the entry's id onto whatever
+     it focused, which is how the form-level line turned the error list into a second
+     #register-form while the <form> still carried it. The entry names an element that its
+     owner rendered with that id; if that element does not exist, the branch above says so. */
+  return moveFocus(focusTarget);
 }
