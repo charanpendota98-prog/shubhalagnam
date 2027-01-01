@@ -27,7 +27,7 @@ import {
    ("Vendor promo kits"); only the mutable number travels with the client. A
    failed read therefore leaves the label, which is the honest state, and no
    prerendered byte depends on backend availability. */
-export default function SiteFooter() {
+export default function SiteFooter({ buildYear }: { buildYear: number }) {
   // The configured address if one exists. The constant is empty until the owner
   // supplies a verified one, so this is null in today's build and the Help centre
   // stands alone; the moment an address is configured the mailbox renders beside it.
@@ -56,7 +56,21 @@ export default function SiteFooter() {
   // points at the account page instead of "Register (FREE)".
   const { tsapId, ready } = useSession();
   const signedIn = ready && !!tsapId;
-  const year = new Date().getFullYear();
+  /* THE YEAR IS NOT READ DURING RENDER. Reading the clock here made the client render
+     a different value from the server-rendered HTML after 31 December, so on 1 January
+     every page threw React error #418 and the served bytes carried the previous year
+     for the rest of the year. The server passes the year it was built in
+     (lib/build-year.ts), so the first client render matches the HTML exactly, and the
+     effect below corrects it when the client's year has moved past the build.
+     The residual, stated rather than hidden: the SERVED BYTES carry the build year, so
+     a crawler or a no-JavaScript reader sees the previous year until the next deploy.
+     suppressHydrationWarning is not a substitute: it silences the error and leaves the
+     wrong year on the page. */
+  const [year, setYear] = useState(buildYear);
+  useEffect(() => {
+    const current = new Date().getFullYear();
+    if (current !== buildYear) setYear(current);
+  }, [buildYear]);
   /* The support address is the same one the legal pages publish, so the footer
      always carries a human route: a deployment with no support env still shows
      the grievance/support inbox rather than nothing. */

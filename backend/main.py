@@ -84,7 +84,7 @@ from channels_config import (
     build_hashtags, live_channels, pending_channels, all_channels, resolve_caste_key,
     setup_plan as channels_config_setup_plan, caste_split_report, channel_health_report,
     channel_links, BOT_USERNAME, _routing_is_explicit, is_public_channel,
-    public_channels, public_channel_stats, caste_matches,
+    public_channels, public_channel_stats, caste_matches, community_channel_opted_in,
 )
 try:
     from card_pro import create_pro_card, has_telugu_font  # full-detail neat card
@@ -532,6 +532,38 @@ def is_marketplace_demand(user: Dict[str, Any]) -> bool:
     return str(user.get("status") or "").strip().lower() != "married_fixed"
 
 
+# --- Staff payloads: one place that answers "is this row closed, and what is it" ---
+def staff_member_row(user: Dict[str, Any]) -> Dict[str, Any]:
+    """The state fields every staff row carries, built in one place.
+
+    ``status`` is the literal word the record holds; ``member_state`` is the derived
+    four-state answer. A view that needs either calls this instead of writing its own
+    pair, so a route cannot label one and forget the other, and a status added later is
+    interpreted once rather than once per screen.
+    """
+    record = user if isinstance(user, dict) else {}
+    return {"status": str(record.get("status") or ""), "member_state": member_state(record)}
+
+
+def staff_member_list(users: List[Dict[str, Any]], *, exclude_closed: bool = True) -> List[Dict[str, Any]]:
+    """Filter a staff list by the one closed predicate.
+
+    ``exclude_closed=True`` for a list somebody acts on: a queue drops a member who has
+    left, because they are not work. ``False`` for a list somebody reads: the directory
+    shows every record and labels it, because an export or a directory that hides history
+    cannot answer the question it was opened for. Either way the row carries
+    ``staff_member_row``, so "shown" always means "shown with its state".
+
+    This exists because the same question was answered in three places with two different
+    predicates: the photo queue grew its own narrower copy and kept a deactivated member's
+    face in front of reviewers. One function, one answer, and a test that refuses a new
+    staff view which does not go through it.
+    """
+    if not exclude_closed:
+        return list(users or [])
+    return [u for u in (users or []) if not is_departed_member(u)]
+
+
 def _write_ban_fields(user: Dict[str, Any], banned: bool) -> None:
     """Write the ban where it lives: the status.
 
@@ -905,15 +937,13 @@ def control_profile_queue(request: Request, status: str = "pending", limit: int 
     size = max(1, min(int(page_size if page_size is not None else limit), 100))
     query = str(q or "").strip().casefold()[:120]
     rows = []
-    for user in DB_USERS:
+    # The queue is work: approve, reject, and the duplicate hint that rides the approval
+    # row. A member who has left is not work, and this endpoint carries no phone or email
+    # to begin with, so there is nothing here to label instead. A banned member is kept,
+    # the same way the admin review queue keeps one.
+    for user in staff_member_list(DB_USERS, exclude_closed=(status == "all")):
         current = str(user.get("status", "pending"))
         if status != "all" and current != status:
-            continue
-        if status == "all" and is_departed_member(user):
-            # The queue is work: approve, reject, and the duplicate hint that rides the
-            # approval row. A member who has left is not work, and this endpoint carries
-            # no phone or email to begin with, so there is nothing here to label instead.
-            # A banned member is kept, the same way the admin review queue keeps one.
             continue
         if query and not any(query in str(user.get(k, "")).casefold() for k in ("tsap_id", "full_name", "district")):
             continue
@@ -933,8 +963,7 @@ def control_profile_queue(request: Request, status: str = "pending", limit: int 
                      "gender": str(user.get("gender", ""))[:20],
                      "age": user.get("age"),
                      "district": str(user.get("district", ""))[:80],
-                     "status": current,
-                     "member_state": member_state(user),
+                     **staff_member_row(user),
                      "photo_status": str(user.get("photo_status", "none")),
                      "duplicate_of": _dup_of,
                      "duplicate_matched": _dup_fields,
@@ -1347,8 +1376,8 @@ def control_profile_action(tsap_id: str, payload: dict, request: Request):
             raise HTTPException(409, {
                 "reason": _photo_gate["reason"],
                 "photo_status": _photo_gate["photo_status"],
-                "message_en": "This profile cannot be approved without its photo: approve the photo, or ask the member for one that passes.",
-                "message_te": "ఫోటో లేకుండా ఈ ప్రొఫైల్‌ను ఆమోదించలేము. ఫోటో ఆమోదించండి లేదా సభ్యుడిని మంచి ఫోటో అడగండి.",
+                "message_en": _photo_gate_text(_photo_gate, "en"),
+                "message_te": _photo_gate_text(_photo_gate, "te"),
             })
         # Before the card rebuild below, so the card is built from an approved photo.
         _approve_photo_in_the_same_act(user)
@@ -2420,7 +2449,7 @@ def control_directory(
         "pending_count": sum(1 for u in DB_USERS if str(u.get("status", "pending")) == "pending"),
     }
 
-    items = list(DB_USERS)
+    items = staff_member_list(DB_USERS, exclude_closed=False)
 
     # 1. Status filter
     if status and status != "all":
@@ -2533,12 +2562,11 @@ def control_directory(
             "phone": u.get("phone", "") if include_contact else "",
             "phone_masked": mask_phone(u.get("phone", "")),
             "contact_revealed": bool(include_contact),
-            "status": str(u.get("status", "pending")),
             # The directory deliberately shows every record, and showing them all
             # indistinguishably was the defect: a departed member, a banned member and a
-            # member awaiting review read the same in the row. This is the word the badge
-            # and the exported sheet read, so the row can be acted on without guessing.
-            "member_state": member_state(u),
+            # member awaiting review read the same in the row. The pair comes from the one
+            # staff serialiser so the badge and the exported sheet read the same answer.
+            **staff_member_row(u),
             "plan": str(u.get("plan", "FREE") or "FREE"),
             "plan_name": {"S_99": "స్వాగతం (Silver)", "S_199": "శుభారంభం (Gold)", "S_299": "కళ్యాణం (Platinum)", "S_499": "కళ్యాణ వైభోగం (Diamond)", "S_999": "మంగళసూత్రం (VIP)"}.get(str(u.get("plan", "FREE")), str(u.get("plan", "FREE"))),
             "is_premium": bool(u.get("is_premium") or str(u.get("plan", "FREE")).upper() not in ("FREE", "", "NONE")),
@@ -3112,10 +3140,63 @@ _CARD_LOCK = threading.RLock()
 # and the route refuses rather than publishing a card with no photograph.
 _PHOTO_STATUSES_THAT_BLOCK_APPROVAL = {"rejected", "quarantined", "blocked", "removed"}
 
+# A face check that could not run used to refuse the upload with a 503, so a model or
+# worker fault stopped registrations. It now lets the photo through with a staff hint -
+# and that creates a pending photo nobody has judged. This marker is what keeps such a
+# photo out of the same-act approval and inside the photo review queue. It is not noise.
+FACE_CHECK_UNAVAILABLE_MARK = "unavailable"
+
+
+def _photo_face_unjudged(checks: Optional[dict]) -> bool:
+    """True when the photo's face was never judged, because the check could not run."""
+    return str((checks or {}).get("face_check") or "").strip().lower() == FACE_CHECK_UNAVAILABLE_MARK
+
+
+def _log_photo_refusal(reason: str, checks: Optional[dict]) -> None:
+    """One line per refusal, before the raise: the reason and the check values only.
+
+    No tsap_id, no phone, no photo bytes, no filename. A refusal log that carries the
+    member's identity or their photograph is a copy of the store with worse access
+    control, and the numbers are all that is needed to see which check fired.
+    """
+    c = checks if isinstance(checks, dict) else {}
+
+    def _v(key: str) -> str:
+        val = c.get(key)
+        return "-" if val is None else str(val)
+
+    logging.getLogger("tsap").info(
+        "photo_refused reason=%s blur_var=%s jpeg_density=%s brightness_mean=%s "
+        "face_sharp=%s face_w_frac=%s mode=%s",
+        reason, _v("blur_var"), _v("jpeg_density"), _v("brightness_mean"),
+        _v("face_sharp"), _v("face_w_frac"), _v("quality_mode"))
+
+
+_PHOTO_GATE_MESSAGES = {
+    "PHOTO_FACE_CHECK_UNAVAILABLE": (
+        "This photo's face could not be checked, so it needs its own review: open the photo review queue and approve or replace it before this profile goes live.",
+        "ఈ ఫోటోలో ముఖాన్ని తనిఖీ చేయలేకపోయాం, కాబట్టి దానిని విడిగా సమీక్షించాలి. ప్రొఫైల్ ప్రచురించే ముందు ఫోటో రివ్యూ క్యూలో ఆ ఫోటోను ఆమోదించండి లేదా మార్చండి.",
+    ),
+}
+
+
+def _photo_gate_text(gate: Dict[str, Any], lang: str) -> str:
+    """The 409 a staff member reads. It names the photo when the photo is the reason."""
+    pair = _PHOTO_GATE_MESSAGES.get(str(gate.get("reason") or ""))
+    if pair:
+        return pair[0] if lang == "en" else pair[1]
+    if lang == "en":
+        return "This profile cannot be approved without its photo: approve the photo, or ask the member for one that passes."
+    return "ఫోటో లేకుండా ఈ ప్రొఫైల్‌ను ఆమోదించలేము. ఫోటో ఆమోదించండి లేదా సభ్యుడిని మంచి ఫోటో అడగండి."
+
 
 def _photo_approval_gate(user: Dict[str, Any]) -> Dict[str, Any]:
     """Whether this member's photo may be approved in the same act, and why not."""
     status = str(user.get("photo_status") or "").strip().lower()
+    # Before the status test: a photo whose face was never judged is "pending", which
+    # the status test below lets through. This is the one case where pending must not.
+    if _photo_face_unjudged(user.get("photo_checks")):
+        return {"ok": False, "reason": "PHOTO_FACE_CHECK_UNAVAILABLE", "photo_status": status or "pending"}
     if status in _PHOTO_STATUSES_THAT_BLOCK_APPROVAL:
         return {"ok": False, "reason": "PHOTO_NOT_APPROVABLE", "photo_status": status}
     if not str(user.get("photo_url") or "").strip():
@@ -5740,6 +5821,7 @@ async def register(
         photo_data = await photo_file.read(5 * 1024 * 1024 + 1)
         photo_verdict = validate_photo(photo_data, photo_file.filename or "")
         if not photo_verdict["ok"]:
+            _log_photo_refusal(photo_verdict["reason"], photo_verdict.get("checks"))
             raise HTTPException(422, {
                 "reason": photo_verdict["reason"],
                 "message_en": photo_verdict["en"],
@@ -5750,6 +5832,7 @@ async def register(
             })
         text_verdict = await run_in_threadpool(check_photo_text, photo_data)
         if not text_verdict["ok"]:
+            _log_photo_refusal(text_verdict["reason"], text_verdict.get("checks"))
             raise HTTPException(422, {
                 "reason": text_verdict["reason"],
                 "message_en": text_verdict["en"],
@@ -5760,12 +5843,18 @@ async def register(
             })
         photo_verdict["checks"].update(text_verdict["checks"])
         face_verdict = await run_in_threadpool(check_photo_face, photo_data)
-        if not face_verdict["ok"]:
-            raise HTTPException(503 if face_verdict["reason"] == "FACE_CHECK_UNAVAILABLE" else 422, {
+        if not face_verdict["ok"] and face_verdict.get("reason") != "FACE_CHECK_UNAVAILABLE":
+            _log_photo_refusal(face_verdict["reason"], face_verdict.get("checks"))
+            raise HTTPException(422, {
                 "reason": face_verdict["reason"], "message_en": face_verdict["en"],
                 "message_telugu": face_verdict["te"], "en": face_verdict["en"], "te": face_verdict["te"],
             })
         photo_verdict["checks"].update(face_verdict["checks"])
+        if face_verdict.get("reason") == "FACE_CHECK_UNAVAILABLE":
+            # Our fault, not the member's: the photo lands, marked unjudged, and the
+            # same-act approval refuses it until a staff member looks at it.
+            photo_verdict["checks"]["face_check"] = FACE_CHECK_UNAVAILABLE_MARK
+            _staff_hints["photo_face_check"] = FACE_CHECK_UNAVAILABLE_MARK
         await _photo_quality_gate(photo_data, photo_verdict["checks"], _staff_hints)
         _photo_dup_check(photo_data, photo_verdict["checks"],
                          face_box=(face_verdict.get("checks") or {}).get("face_box"))
@@ -10123,7 +10212,7 @@ def admin_export_users(request: Request):
                          "", "", "", "", "", "", "", "", "", "", "",
                          u.get("created_at"), u.get("credits"), u.get("plan"),
                          u.get("wallet", 0), u.get("lifetime_earned", 0), False, False,
-                         "", bool(u.get("is_banned")), str(u.get("status") or ""), member_state(u)])
+                         "", bool(u.get("is_banned")), staff_member_row(u)["status"], staff_member_row(u)["member_state"]])
             continue
         rows.append([u.get("tsap_id"), u.get("full_name"), u.get("gender"), u.get("age"), u.get("phone"),
                      u.get("caste"), u.get("religion"), u.get("district"), u.get("state"),
@@ -10131,7 +10220,7 @@ def admin_export_users(request: Request):
                      u.get("star"), u.get("raasi"), u.get("created_at"), u.get("credits"), u.get("plan"),
                      u.get("wallet", 0), u.get("lifetime_earned", 0), bool(u.get("phone_verified")),
                      bool(u.get("photo_url") or u.get("photo_path")), u.get("boost_until", ""), bool(u.get("is_banned")),
-                     str(u.get("status") or ""), member_state(u)])
+                     staff_member_row(u)["status"], staff_member_row(u)["member_state"]])
     return _csv_response(hdr, rows, "manavivaha_profiles.csv")
 
 
@@ -10308,8 +10397,8 @@ def admin_approve(tsap_id: str, request: Request):
         raise HTTPException(409, {
             "reason": _photo_gate["reason"],
             "photo_status": _photo_gate["photo_status"],
-            "message_en": "This profile cannot be approved without its photo: approve the photo, or ask the member for one that passes.",
-            "message_te": "ఫోటో లేకుండా ఈ ప్రొఫైల్‌ను ఆమోదించలేము. ఫోటో ఆమోదించండి లేదా సభ్యుడిని మంచి ఫోటో అడగండి.",
+            "message_en": _photo_gate_text(_photo_gate, "en"),
+            "message_te": _photo_gate_text(_photo_gate, "te"),
         })
     user_before = copy.deepcopy(user)
     # Before the card rebuild below, so the card is built from an approved photo.
@@ -10799,11 +10888,17 @@ async def _photo_quality_gate(data: bytes, checks: dict, staff_hints: Optional[d
         if not _qv["ok"]:
             checks["quality_shadow_reason"] = _qv["reason"]  # distinguishes unavailable from not recorded
         return
-    if not _qv["ok"]:
-        raise HTTPException(503 if _qv["reason"] == "FACE_CHECK_UNAVAILABLE" else 422, {
+    if not _qv["ok"] and _qv.get("reason") != "FACE_CHECK_UNAVAILABLE":
+        _log_photo_refusal(_qv["reason"], _qv.get("checks"))
+        raise HTTPException(422, {
             "reason": _qv["reason"], "message_en": _qv["en"], "message_telugu": _qv["te"],
             "en": _qv["en"], "te": _qv["te"]})
     checks.update(_qv["checks"])
+    if _qv.get("reason") == "FACE_CHECK_UNAVAILABLE":
+        # Same trade as the face-count gate: pass, mark, and let the gate hold it back.
+        checks["face_check"] = FACE_CHECK_UNAVAILABLE_MARK
+        if staff_hints is not None:
+            staff_hints["photo_face_check"] = FACE_CHECK_UNAVAILABLE_MARK
 
 
 def _photo_source_check(data: bytes, staff_hints: dict, filename: str = "") -> None:
@@ -11061,7 +11156,7 @@ def _trust_queue(limit: int = 100) -> dict:
     # fields that say the same thing about three different states.
     for item in items:
         owner_record = _find_user(str(item.get("tsap_id") or ""))
-        item["member_state"] = member_state(owner_record) if owner_record else ""
+        item.update(staff_member_row(owner_record) if owner_record else {"status": "", "member_state": ""})
     items.sort(key=lambda r: (-int(r.get("score") or 0), str(r.get("tsap_id"))))
     cap = max(1, min(int(limit or 100), 500))
     return {"count": len(items), "items": items[:cap],
@@ -12388,6 +12483,7 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
     if _tid:
         text_verdict = await run_in_threadpool(check_photo_text, data)
         if not text_verdict["ok"]:
+            _log_photo_refusal(text_verdict["reason"], text_verdict.get("checks"))
             raise HTTPException(422, {
                 "reason": text_verdict["reason"], "en": text_verdict["en"], "te": text_verdict["te"],
                 "message_en": text_verdict["en"],
@@ -12396,13 +12492,30 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
             })
         verdict["checks"].update(text_verdict["checks"])
         face_verdict = await run_in_threadpool(check_photo_face, data)
-        if not face_verdict["ok"]:
-            raise HTTPException(503 if face_verdict["reason"] == "FACE_CHECK_UNAVAILABLE" else 422, {
+        if not face_verdict["ok"] and face_verdict.get("reason") != "FACE_CHECK_UNAVAILABLE":
+            _log_photo_refusal(face_verdict["reason"], face_verdict.get("checks"))
+            raise HTTPException(422, {
                 "reason": face_verdict["reason"], "en": face_verdict["en"], "te": face_verdict["te"],
                 "message_en": face_verdict["en"], "message_telugu": face_verdict["te"],
             })
         verdict["checks"].update(face_verdict["checks"])
+        if face_verdict.get("reason") == "FACE_CHECK_UNAVAILABLE":
+            verdict["checks"]["face_check"] = FACE_CHECK_UNAVAILABLE_MARK
+            _staff_hints["photo_face_check"] = FACE_CHECK_UNAVAILABLE_MARK
         await _photo_quality_gate(data, verdict["checks"], _staff_hints)
+        if (verdict["checks"].get("face_check") == FACE_CHECK_UNAVAILABLE_MARK
+                and str(_owner.get("photo_status") or "").strip().lower() == "approved"):
+            # A replacement must not take an APPROVED photo out of service because OUR
+            # check could not run: that is the same shape as the 503 it replaced - our
+            # infrastructure fault becoming the member's problem, one step quieter. So
+            # nothing is refused and nothing changes: the live photo stays and the member
+            # is asked to try again. A first upload has no photo to keep, which is why it
+            # takes the marked-pending path instead; the two cases are not one case.
+            return {"success": False, "unchanged": True,
+                    "url": str(_owner.get("photo_url") or ""), "status": "approved",
+                    "reason": "FACE_CHECK_UNAVAILABLE",
+                    "message_en": "Our photo check could not run just now, so your current photo has been kept. Please try again in a few minutes.",
+                    "message_telugu": "ఇప్పుడు మా ఫోటో తనిఖీ అమలు కాలేదు, కాబట్టి మీ ప్రస్తుత ఫోటో అలాగే ఉంది. కొన్ని నిమిషాల తర్వాత మళ్లీ ప్రయత్నించండి."}
         _photo_dup_check(data, verdict["checks"], exclude_tid=_tid,
                          face_box=(face_verdict.get("checks") or {}).get("face_box"))
         _photo_source_check(data, _staff_hints, file.filename or "")
@@ -12544,12 +12657,14 @@ def _photo_review_departed(user: Optional[dict]) -> bool:
     photographs must not sit in front of reviewers for that window, nor be fetchable
     by anyone holding a staff key and a tsap_id they saw in yesterday's queue.
     Erased members are covered too, so a row that survives erasure is still refused.
+
+    This used to be a second, narrower predicate - erasure states plus the status word
+    "deleted" - which missed a record deactivated by its owner (status "inactive"), one at
+    status "departed", and one closed through account_closed while its status said
+    something else. Those faces stayed in the queue while every other staff surface
+    already treated them as gone. It is now the predicate every other view uses.
     """
-    if not isinstance(user, dict):
-        return False
-    if ERASURE.is_pending(user) or ERASURE.is_erased(user):
-        return True
-    return str(user.get("status") or "").strip().lower() == "deleted"
+    return is_departed_member(user)
 
 
 @app.get("/api/admin/photos/pending")
@@ -12624,6 +12739,18 @@ def admin_photos_review(payload: dict, request: Request):
         u = next((x for x in DB_USERS if x.get("tsap_id") == str(d.get("tsap_id", ""))), None)
         if not u:
             raise HTTPException(404, "Profile dorakaledu")
+        # The queue refuses to LIST a departed member, but the id travels in the request
+        # body, so the endpoint has to refuse it too: otherwise a staff key plus an id from
+        # yesterday's queue reviews a face that asked to be forgotten, and a rejection on an
+        # approved record rewrites its status to "pending". Before the revision check, so a
+        # stale id cannot act either.
+        if is_departed_member(u):
+            raise HTTPException(409, {
+                "reason": "PROFILE_CLOSED",
+                "member_state": member_state(u),
+                "message_en": "This member has left, so their photo is not reviewed. Nothing has been changed.",
+                "message_te": "ఈ సభ్యుడు వెళ్ళిపోయారు — వారి ఫోటో సమీక్షించబడదు. ఏమీ మారలేదు.",
+            })
         kind = str(d.get("kind", "photo"))
         decision = str(d.get("decision", ""))
         if kind not in ("photo", "selfie") or decision not in ("approved", "rejected"):
@@ -14200,6 +14327,79 @@ def set_notification_prefs(tsap_id: str, payload: dict = Body(default={}), reque
     except Exception as exc:
         _record_consent_reconciliation(actor, action, exc)
     return _notification_state(user)
+
+
+def _community_channel_state(user: Dict[str, Any]) -> Dict[str, Any]:
+    """The member's own answer to "may this profile be listed in a community channel".
+
+    community_channel_opted_in is the single reader: route_profile refuses the
+    caste-specific community destination unless it returns True. This route writes
+    that flag and reports what the router would read right now, so the switch on the
+    account page cannot hold a second opinion about whether the profile may be posted.
+    """
+    opted_in = bool(community_channel_opted_in(user))
+    return {
+        "success": True,
+        "opt_in": opted_in,
+        "note": ("On: the router may select the community channel for the member's caste. "
+                 "Off: it refuses that destination and the profile is not posted there."),
+    }
+
+
+@app.get("/api/me/{tsap_id}/community-channel-opt-in")
+def get_community_channel_opt_in(tsap_id: str, request: Request = None):
+    """The owner's current choice for a caste/community channel listing."""
+    require_owner(request, tsap_id)
+    return _community_channel_state(_user_or_404(tsap_id))
+
+
+@app.post("/api/me/{tsap_id}/community-channel-opt-in")
+def set_community_channel_opt_in(tsap_id: str, payload: dict = Body(default={}), request: Request = None):
+    """Member-facing switch for the flag the channel router already reads.
+
+    The two directions do not carry the same harm, so they are not symmetric, for the
+    same reason as public preview consent. ON is an act of exposure: the consent ledger
+    is written first, and a choice that cannot be recorded is never stored. OFF is a
+    request to stop being shared: the flag is stored first, so the router stops
+    selecting the destination on the next request whatever the ledger does, and a
+    ledger failure becomes a reconciliation line instead of an error shown to the
+    member. Keeping someone in a listing because an audit write failed is the one
+    outcome a privacy control must never produce.
+    """
+    require_owner(request, tsap_id)
+    user = _user_or_404(tsap_id)
+    opt_in = req_bool_strict((payload or {}).get("opt_in"), "opt_in")
+    had_key = "community_channel_opt_in" in user
+    before = user.get("community_channel_opt_in")
+    action = "community_channel_opt_in" if opt_in else "community_channel_opt_out"
+    actor = str(user.get("tsap_id") or tsap_id)
+
+    def _restore_previous_choice() -> None:
+        if had_key:
+            user["community_channel_opt_in"] = before
+        else:
+            user.pop("community_channel_opt_in", None)
+
+    if opt_in:
+        try:
+            log_consent(action, actor, "", note="member allowed a community channel listing")
+        except Exception:
+            raise HTTPException(503, "Your choice was not saved, because it could not be recorded. Please try again.")
+        user["community_channel_opt_in"] = True
+        if not _persist_core_state():
+            _restore_previous_choice()
+            raise HTTPException(503, "Your choice could not be saved safely. Please try again.")
+        return _community_channel_state(user)
+
+    user["community_channel_opt_in"] = False
+    if not _persist_core_state():
+        _restore_previous_choice()
+        raise HTTPException(503, "Your choice could not be saved safely. Please try again.")
+    try:
+        log_consent(action, actor, "", note="member stopped a community channel listing")
+    except Exception as exc:
+        _record_consent_reconciliation(actor, action, exc)
+    return _community_channel_state(user)
 
 
 def _public_member_counts_allowed() -> bool:
@@ -18674,7 +18874,7 @@ def api_admin_profiles(
         # approve and reject buttons on this row act on an account that no longer exists,
         # and one click brings a deleted member back. A banned member stays here, because
         # a ban can be appealed and lifted, and that is a decision staff make in this view.
-        items = [u for u in items if not is_departed_member(u)]
+        items = staff_member_list(items)
 
     # Paid vs Unpaid filter
     paid_status = (paid_status or "all").strip().lower()
@@ -18732,7 +18932,11 @@ def api_admin_profiles(
                      "is_verified": safety.has_verification_evidence(u), "id_verified": bool(u.get("id_verified")),
                      "id_verification_method": u.get("id_verification_method", ""),
                      "id_verified_at": u.get("id_verified_at", ""), "is_approved": bool(u.get("is_approved")),
-                     "is_banned": bool(u.get("is_banned")), "member_state": member_state(u),
+                     # This queue's row deliberately does not carry the raw status: the
+                     # word that separates banned from pending is member_state, and the
+                     # existing contract is asserted by its own test. The state still comes
+                     # from the serialiser, never from a second call to member_state().
+                     "is_banned": bool(u.get("is_banned")), "member_state": staff_member_row(u)["member_state"],
                      "warnings": int(u.get("warnings", 0) or 0),
                      "credits": u.get("credits", 0), "plan": plan_name, "is_paid_member": is_paid,
                      "has_photo": bool(u.get("photo_urls")), "photo_status": u.get("photo_status", "none"),

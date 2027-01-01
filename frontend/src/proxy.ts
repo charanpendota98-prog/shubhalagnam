@@ -129,7 +129,7 @@ export async function proxy(request:NextRequest){
   }
  }
  const service=isServiceResourcePath(p);
- const staticFile=new Set(["/favicon.ico","/favicon.png","/og-image.png","/logo.png","/dp-tsbride.png","/dp-tsgroom1.png","/vercel.svg","/next.svg","/sw.js","/manifest.webmanifest","/robots.txt","/sitemap.xml"]).has(p);
+ const staticFile=new Set(["/favicon.ico","/favicon.png","/og-image.png","/logo.png","/vercel.svg","/next.svg","/sw.js","/manifest.webmanifest","/robots.txt","/sitemap.xml"]).has(p);
  if(!hasEnglishRoute(p) && !service && !staticFile)return NextResponse.next({status:404});
  return NextResponse.next();
 }
