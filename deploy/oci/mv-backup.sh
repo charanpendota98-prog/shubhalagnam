@@ -945,12 +945,13 @@ ARCHIVE="$OUT/data-$STAMP.tar.gz"
 archive_members=(data env host MANIFEST.txt)
 [ -f "$WORK/MANIFEST.sha256" ] && archive_members+=(MANIFEST.sha256)
 tar -C "$WORK" -czf "$ARCHIVE" "${archive_members[@]}" || { rm -f "$ARCHIVE"; fail "tar failed; no archive left behind"; }
-tar -tzf "$ARCHIVE" > /dev/null || fail "archive is not readable after writing"
+# ONE listing pass, not two. This used to run `tar -tzf > /dev/null` to prove the archive was
+# readable and then `tar -tzf > "$listing"` to produce the same listing again, which decompressed
+# the whole archive twice for one fact. The listing IS the readability proof: if it can be written,
+# the archive reads. The guards below test that file, so nothing downstream changes.
+listing="$WORK/archive-listing.txt"
+tar -tzf "$ARCHIVE" > "$listing" || fail "archive is not readable after writing"
 if [ -n "$ENC_KEY_FILE" ] && [ -f "$ENC_KEY_FILE" ]; then
-  # list to a file, never a pipe: grep -q closes the pipe early, tar takes SIGPIPE,
-  # and under pipefail that reads as "no match" - a guard that fails open.
-  listing="$WORK/archive-listing.txt"
-  tar -tzf "$ARCHIVE" > "$listing" || { rm -f "$ARCHIVE"; fail "could not list the archive before encrypting"; }
   key_base=$(basename "$ENC_KEY_FILE")
   if grep -Fxq -- "$key_base" "$listing" || grep -Fq -- "/$key_base" "$listing"; then
     rm -f "$ARCHIVE"
@@ -978,6 +979,36 @@ if [ -n "$ENC_KEY_FILE" ] && [ -f "$ENC_KEY_FILE" ]; then
 fi
 chmod 600 "$ARCHIVE"
 ( cd "$(dirname "$ARCHIVE")" && sha256sum "$(basename "$ARCHIVE")" > "$(basename "$ARCHIVE").sha256" ) || fail "could not write the archive checksum sidecar"
+# ---- release the page cache this run filled
+# The run streams the store and media through page cache and reads the archive back several times.
+# On this 956MB box the kernel then evicts the LIVE BACKEND instead of dropping those clean pages:
+# measured 2027-01-01, the hourly backup swapped 39MB of the backend out and its resident set
+# halved from 80MB to 38MB. POSIX_FADV_DONTNEED is advisory and read-side: it drops only CLEAN
+# pages, only for the paths named here, and it cannot lose a write.
+python3 - "$DATA" "$ARCHIVE" <<'PY'
+import os, sys
+dropped = 0
+for root in sys.argv[1:]:
+    if os.path.isdir(root):
+        targets = [os.path.join(d, f) for d, _s, fs in os.walk(root) for f in fs]
+    elif os.path.exists(root):
+        targets = [root]
+    else:
+        targets = []
+    for p in targets:
+        try:
+            fd = os.open(p, os.O_RDONLY)
+        except OSError:
+            continue
+        try:
+            os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+            dropped += 1
+        except OSError:
+            pass
+        finally:
+            os.close(fd)
+print("cache: released clean pages for", dropped, "files")
+PY
 echo "archive: $ARCHIVE"
 ls -l "$ARCHIVE"
 cat "$WORK/MANIFEST.txt"
