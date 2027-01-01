@@ -109,9 +109,9 @@ MV_MAX_SWAPOUT_PAGES="${MV_MAX_SWAPOUT_PAGES:-}"
 # public. Neither has a permissive default in the sense the three bars do - these are sample counts
 # with a stated shape, and require_safety_inputs refuses fewer than two samples, because a window
 # of one sample is the single read this exists to replace.
-MV_MEM_WINDOW_BEFORE_SAMPLES="${MV_MEM_WINDOW_BEFORE_SAMPLES:-10}"
+MV_MEM_WINDOW_BEFORE_SAMPLES="${MV_MEM_WINDOW_BEFORE_SAMPLES:-15}"
 MV_MEM_WINDOW_BEFORE_INTERVAL_S="${MV_MEM_WINDOW_BEFORE_INTERVAL_S:-5}"
-MV_MEM_WINDOW_STOP_SAMPLES="${MV_MEM_WINDOW_STOP_SAMPLES:-6}"
+MV_MEM_WINDOW_STOP_SAMPLES="${MV_MEM_WINDOW_STOP_SAMPLES:-3}"
 MV_MEM_WINDOW_STOP_INTERVAL_S="${MV_MEM_WINDOW_STOP_INTERVAL_S:-1}"
 MV_READY_TIMEOUT_S="${MV_READY_TIMEOUT_S:-90}"
 MV_PUBLIC_TIMEOUT_S="${MV_PUBLIC_TIMEOUT_S:-120}"
@@ -185,6 +185,20 @@ forecast_after_stop(){ # <memavailable_mb> <front_rss_mb> <back_rss_mb>
 # window beside the number - samples, interval and span - so a reader sees what was measured rather
 # than what was sampled once. The bars themselves are unchanged; this is how they are measured, not
 # what they are.
+#
+# TWO WINDOWS, because the two places cost different things:
+#   BEFORE  taken before anything stops, so it is free - fifteen samples five seconds apart, 70s of
+#           span from first to last. This is where the forecast comes from.
+#   STOP    taken inside the outage, so every second of it is public - three samples a second apart,
+#           2s of span. Ten extra seconds on a 22-second gap is 45 percent more downtime for a
+#           measurement, so this one is deliberately the cheap one.
+#
+# WHAT THE SHORT WINDOW CANNOT DO, said here so it is not mistaken for the long one: three samples a
+# second apart will catch a wild sample and it will NOT catch a slow trend. That trade is the right
+# one here, because the pre-stop window already gives seventy seconds of view before anything stops,
+# and the in-outage read exists to catch the one thing the pre-stop cannot see - what the stop itself
+# did to memory. An outlier is exactly that. Do not read the two as the same instrument: one is a
+# trend check, the other an outlier check wearing the same name.
 
 # The minimum of a series on stdin. Empty when the series is empty or holds nothing numeric, and an
 # empty minimum REFUSES at the gate rather than passing: a window that could not be read is not a
@@ -360,7 +374,8 @@ if [ "${MV_SAMEPORT_SELFTEST:-0}" = "1" ]; then
   expect "PASS" "$(mem_gate_line t 330 "$(printf '%s\n' $ok | window_min)" 3 5 | sed 's/.*-> //')" "an entirely healthy window passes"
   expect "MEMORY GATE [t]: min MemAvailable=UNREADABLE over samples=6 interval=1s span=5s (bar 330MB) -> REFUSE" "$(mem_gate_line t 330 "" 6 1)" "a window that could not be read refuses, and says UNREADABLE rather than a zero"
   expect "samples=6 interval=1s span=5s" "$(window_describe 6 1)" "the window prints its samples, interval and span"
-  expect "samples=10 interval=5s span=45s" "$(window_describe 10 5)" "the pre-stop window is 45s across"
+  expect "samples=15 interval=5s span=70s" "$(window_describe 15 5)" "the pre-stop window is 70s from first to last"
+  expect "samples=3 interval=1s span=2s" "$(window_describe 3 1)" "the in-outage window is 2s of span, deliberately the cheap one"
   ( MV_MEM_WINDOW_STOP_SAMPLES=1; MV_MIN_AVAILABLE_MB=330; MV_MIN_AVAILABLE_MB_AFTER=250; MV_MAX_SWAPOUT_PAGES=16384; require_safety_inputs ) >/dev/null 2>&1; expect 2 $? "a window of one sample is refused"
   ( MV_MEM_WINDOW_BEFORE_INTERVAL_S=x; MV_MIN_AVAILABLE_MB=330; MV_MIN_AVAILABLE_MB_AFTER=250; MV_MAX_SWAPOUT_PAGES=16384; require_safety_inputs ) >/dev/null 2>&1; expect 2 $? "a non-numeric sample interval is refused"
 

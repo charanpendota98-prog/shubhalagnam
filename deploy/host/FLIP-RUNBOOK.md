@@ -98,8 +98,11 @@ is re-litigated is not.
 number, because the bars were being compared against a single instant: on an idle box MemAvailable
 moved 36 MB in sixteen minutes (333,320 -> 322,960 -> 349,740 kB, load 0.00), so one reading near a
 bar passes or fails by luck. Two windows, because the two places cost different things: the
-pre-stop window is ten samples five seconds apart (45 s, free - nothing has stopped yet), and the
-in-outage window is six samples a second apart (5 s, because every second of it is public). A
+pre-stop window is fifteen samples five seconds apart (70 s of span, free - nothing has stopped
+yet), and the in-outage window is three samples a second apart (2 s, because every second of it is
+public and ten extra seconds on a 22-second gap is 45 percent more downtime for a measurement). The
+short window catches an outlier and not a slow trend, which is what it is for: the trend is the
+pre-stop window's job, and the in-outage read exists to catch what the stop itself did to memory. A
 manual reading and the script's own gate should agree; if they disagree, the script's log line
 names its minimum and its window, and that line is the one to argue with.
 **WHY THE READINGS MOVE, SO YOU DO NOT CHASE IT:** the front's V8 heap cycles across a ~36 MB band and
