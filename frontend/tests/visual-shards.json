@@ -23,6 +23,7 @@
   "biodata-name-age-privacy.spec.ts",
   "photo-upload-unchanged-note.spec.ts",
   "help-page-controls.spec.ts",
+  "legal-first-clause-clearance.spec.ts",
   "register-summary-census.spec.ts"
  ],
  "file_seconds": {
@@ -99,6 +100,7 @@
   "lang-pill-first-tap.spec.ts": 4.4,
   "language-url-agreement.spec.ts": 9.0,
   "legal-index-ssr.spec.ts": 1.1,
+  "legal-first-clause-clearance.spec.ts": 40.0,
   "list-status-live-region.spec.ts": 5.6,
   "live-region-overlay-guard.spec.ts": 20.3,
   "locale-not-found.spec.ts": 1.2,
@@ -261,7 +263,7 @@
  "declared_seconds": {
   "1": 524.5,
   "2": 587.4,
-  "3": 612.4,
+  "3": 652.4,
   "4": 536.4,
   "5": 531.4,
   "6": 578.3,
@@ -361,6 +363,7 @@
    "support-bot-launcher-arrival.spec.ts",
    "visual.spec.ts",
    "privacy-erasure-copy.spec.ts",
+   "legal-first-clause-clearance.spec.ts",
    "register-summary-census.spec.ts"
   ],
   "4": [
@@ -517,5 +520,5 @@
    "whatsapp-claims.spec.ts"
   ]
  },
- "total_seconds": 4440.4
+ "total_seconds": 4480.4
 }
