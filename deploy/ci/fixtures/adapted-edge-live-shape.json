@@ -1,0 +1,282 @@
+{
+ "admin": {
+  "listen": "localhost:2019"
+ },
+ "apps": {
+  "http": {
+   "servers": {
+    "srv0": {
+     "listen": [
+      ":443"
+     ],
+     "routes": [
+      {
+       "match": [
+        {
+         "host": [
+          "manavivaha.in",
+          "www.manavivaha.in"
+         ]
+        }
+       ],
+       "handle": [
+        {
+         "handler": "subroute",
+         "routes": [
+          {
+           "handle": [
+            {
+             "handler": "subroute",
+             "routes": [
+              {
+               "handle": [
+                {
+                 "handler": "reverse_proxy",
+                 "load_balancing": {
+                  "try_duration": 15000000000,
+                  "try_interval": 250000000
+                 },
+                 "upstreams": [
+                  {
+                   "dial": "localhost:8038"
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ],
+           "match": [
+            {
+             "path": [
+              "/api",
+              "/api/*"
+             ]
+            }
+           ]
+          },
+          {
+           "handle": [
+            {
+             "handler": "subroute",
+             "routes": [
+              {
+               "handle": [
+                {
+                 "handler": "reverse_proxy",
+                 "load_balancing": {
+                  "try_duration": 15000000000,
+                  "try_interval": 250000000
+                 },
+                 "upstreams": [
+                  {
+                   "dial": "localhost:8038"
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ],
+           "match": [
+            {
+             "path": [
+              "/photos/*"
+             ]
+            }
+           ]
+          },
+          {
+           "handle": [
+            {
+             "handler": "subroute",
+             "routes": [
+              {
+               "handle": [
+                {
+                 "handler": "reverse_proxy",
+                 "load_balancing": {
+                  "try_duration": 15000000000,
+                  "try_interval": 250000000
+                 },
+                 "upstreams": [
+                  {
+                   "dial": "localhost:8038"
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ],
+           "match": [
+            {
+             "path": [
+              "/cards/*"
+             ]
+            }
+           ]
+          },
+          {
+           "handle": [
+            {
+             "handler": "subroute",
+             "routes": [
+              {
+               "handle": [
+                {
+                 "handler": "reverse_proxy",
+                 "load_balancing": {
+                  "try_duration": 15000000000,
+                  "try_interval": 250000000
+                 },
+                 "upstreams": [
+                  {
+                   "dial": "localhost:8038"
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ],
+           "match": [
+            {
+             "path": [
+              "/voice/*"
+             ]
+            }
+           ]
+          },
+          {
+           "handle": [
+            {
+             "handler": "subroute",
+             "routes": [
+              {
+               "handle": [
+                {
+                 "handler": "reverse_proxy",
+                 "load_balancing": {
+                  "try_duration": 15000000000,
+                  "try_interval": 250000000
+                 },
+                 "upstreams": [
+                  {
+                   "dial": "localhost:8038"
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ],
+           "match": [
+            {
+             "path": [
+              "/docs"
+             ]
+            }
+           ]
+          },
+          {
+           "handle": [
+            {
+             "handler": "subroute",
+             "routes": [
+              {
+               "handle": [
+                {
+                 "handler": "reverse_proxy",
+                 "load_balancing": {
+                  "try_duration": 15000000000,
+                  "try_interval": 250000000
+                 },
+                 "upstreams": [
+                  {
+                   "dial": "localhost:8038"
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ],
+           "match": [
+            {
+             "path": [
+              "/openapi.json"
+             ]
+            }
+           ]
+          },
+          {
+           "handle": [
+            {
+             "handler": "static_response",
+             "status_code": 404
+            }
+           ],
+           "match": [
+            {
+             "path": [
+              "/metrics"
+             ]
+            }
+           ]
+          },
+          {
+           "handle": [
+            {
+             "handler": "headers",
+             "response": {
+              "set": {
+               "Server-Timing": [
+                "app"
+               ]
+              }
+             }
+            }
+           ],
+           "terminal": true
+          },
+          {
+           "handle": [
+            {
+             "handler": "reverse_proxy",
+             "upstreams": [
+              {
+               "dial": "localhost:3048"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "terminal": true
+      }
+     ],
+     "tls": {
+      "automation": {
+       "policies": [
+        {
+         "subjects": [
+          "manavivaha.in"
+         ]
+        }
+       ]
+      }
+     }
+    }
+   }
+  }
+ }
+}
