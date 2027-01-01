@@ -98,7 +98,8 @@ const COPY = {
     unknownViewer: "No member with that ID.",
     blockedViewer: "You have blocked this member, so access cannot be granted.",
     auditGap: "The activity log is running behind. Recent entries may be missing.",
-    storeBroken: "Privacy settings could not be read safely, so nothing is shared until this is fixed.",
+    storeBroken: "We could not read all of your privacy settings safely. The two choices below are the ones in force now; anything you have not chosen yourself stays off until this is fixed.",
+    storeDefault: "You have not changed these yet, so both are set to everyone. That is the default, not a choice you made.",
   },
   te: {
     title: "మీ జనన వివరాలు, ఫోటో ఎవరు చూడగలరు",
@@ -166,7 +167,8 @@ const COPY = {
     unknownViewer: "ఆ ID తో సభ్యుడు లేరు.",
     blockedViewer: "మీరు ఈ సభ్యుడిని బ్లాక్ చేశారు, అనుమతి ఇవ్వలేము.",
     auditGap: "యాక్టివిటీ లాగ్ వెనుకబడి ఉంది. కొన్ని ఎంట్రీలు మిస్ అవ్వవచ్చు.",
-    storeBroken: "గోప్యత సెట్టింగ్‌లు సురక్షితంగా చదవలేకపోయాం; సరిచేసే వరకు ఏదీ పంచుకోబడదు.",
+    storeBroken: "మీ గోప్యతా సెట్టింగ్‌లను పూర్తిగా సురక్షితంగా చదవలేకపోయాం. ఇప్పుడు అమలులో ఉన్నది క్రింది రెండు ఎంపికలే; మీరు స్వయంగా ఎంచుకోనిది ఇది సరిచేసే వరకు ఆఫ్‌లో ఉంటుంది.",
+    storeDefault: "మీరు ఇంకా ఏమీ మార్చలేదు, కాబట్టి రెండూ అందరికీ కనిపిస్తాయి. ఇది మీరు ఎంచుకున్నది కాదు, డిఫాల్ట్ సెట్టింగ్.",
   },
 } as const;
 
@@ -187,6 +189,15 @@ export default function GrantsPageClient() {
   const [warnEn, setWarnEn] = useState("");
   const [warnTe, setWarnTe] = useState("");
   const [audit, setAudit] = useState<{ audit_gaps?: number; store_status?: string }>({});
+  // "absent" is not a failure. It is the store nobody has written to yet, and the backend
+  // resolves both fields to public in that state (profile_grants.setting: an absent store is
+  // "nobody has chosen anything yet", while only a quarantined or unreadable one fails
+  // closed). The condition here used to treat every status except "ok" as broken, so a
+  // member who had never opened this screen was told nothing was shared while both fields
+  // were public - the one direction this screen must never be wrong in. A status we do not
+  // recognise still warns, because an unknown store is not evidence that anything is safe.
+  const storeFailClosed = Boolean(audit.store_status) && audit.store_status !== "ok"
+    && audit.store_status !== "absent";
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState("");
   const [note, setNote] = useState("");
@@ -414,9 +425,6 @@ export default function GrantsPageClient() {
         <p role="status" className="mt-3 text-sm text-[color:var(--ds-ink)]">{copy.loading}</p>
       ) : (
         <>
-          {audit.store_status && audit.store_status !== "ok" ? (
-            <p role="status" className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{copy.storeBroken}</p>
-          ) : null}
           {typeof audit.audit_gaps === "number" && audit.audit_gaps > 0 ? (
             <p role="status" className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{copy.auditGap}</p>
           ) : null}
@@ -425,6 +433,17 @@ export default function GrantsPageClient() {
             <h2 id="grants-fields-heading" className="text-sm font-bold text-[color:var(--ds-maroon)]">
               {copy.fieldsHeading}
             </h2>
+            {/* The state of the store is a statement about these two choices, so it sits
+                where the choices begin. It used to render between the "never shared"
+                box and this one, which put a sentence about visibility directly under a
+                heading asserting that nothing is shared: on a phone those two read as one
+                thought, and in the absent case the pair contradicted each other. */}
+            {storeFailClosed ? (
+              <p data-testid="store-warning" role="status" className="mt-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{copy.storeBroken}</p>
+            ) : audit.store_status === "absent"
+              && settings.birth_details === "public" && settings.photo === "public" ? (
+              <p data-testid="store-default" role="status" className="mt-2 rounded-xl bg-stone-50 p-3 text-sm text-stone-700">{copy.storeDefault}</p>
+            ) : null}
             {(["birth_details", "photo"] as Field[]).map((field) => (
               <div key={field} className="mt-3 border-t border-stone-100 pt-3 first:border-0 first:pt-0">
                 <p className="text-sm font-bold text-stone-800">{fieldLabel(field)}</p>

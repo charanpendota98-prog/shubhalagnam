@@ -9,8 +9,9 @@ does not decide that the whole web may hear it.
 What this file asserts, and nothing else:
   * the clip itself is a 404 with no bytes for an anonymous caller, and 200 audio
     for a signed-in member and for the member herself;
-  * the metadata route answers an anonymous caller with the same 404 a missing
-    member gets, and never puts voice_url in the body, so it cannot be used to
+  * the metadata route refuses an anonymous caller with the 401 the session prologue
+    raises before any member lookup (it used to answer the same 404 a missing member
+    gets), and never puts voice_url in the body, so the answer cannot be used to
     learn that a recording exists;
   * a clip the member has NOT opted in to stays refused to a signed-in member;
   * a blocked member is refused even with a session.
@@ -83,7 +84,13 @@ check('a missing clip answers the same 404 to an anonymous caller',
 
 # ── the metadata ────────────────────────────────────────────────────────────
 meta_anonymous = client.get('/api/voice/' + OWNER)
-check('an anonymous caller gets no voice metadata', meta_anonymous.status_code, 404)
+# 404 -> 401: the refusal used to come from the route, which answered a missing member
+# with the same 404 so that the status said nothing about existence - but it reached that
+# answer only by looking the member up for a stranger. The prologue now refuses an
+# anonymous caller before the lookup, and 401 is the one refusal every guarded member
+# route gives a stranger. The status still says nothing about existence; it no longer
+# needs a lookup to say it.
+check('an anonymous caller gets no voice metadata', meta_anonymous.status_code, 401)
 check('and no URL in the body', 'voice_url' in meta_anonymous.text, False)
 meta_member = client.get('/api/voice/' + OWNER, headers=H_VIEWER)
 check('a signed-in member gets the metadata', meta_member.status_code, 200)

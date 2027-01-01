@@ -52,7 +52,9 @@ test("referral terms keep payouts off and make no income promise", () => {
 });
 
 test("grievances route via the support contact and name no officer", () => {
-  assert.match(grievanceBlock, /POLICY_SUPPORT_EMAIL/);
+  // The mailbox that used to be named here bounced on 20 December 2026; the route
+  // is the in-app Help centre, which creates a real ticket.
+  assert.match(grievanceBlock, /SUPPORT_ROUTE|Help centre|సహాయ కేంద్రం/);
   assert.ok(!namesOfficer(grievanceBlock), "grievance copy names an officer or placeholder");
   // The whole page must not wire the optional officer config either.
   assert.ok(!/grievanceOfficer|GRIEVANCE_OFFICER/.test(terms));

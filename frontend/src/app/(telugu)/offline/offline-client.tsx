@@ -8,7 +8,6 @@ import Link from "@/components/LocaleLink";
 import { FileCheck, Heart, Home, RefreshCw, WifiOff } from "lucide-react";
 import { useLang } from "@/lib/lang";
 import { SITE_CONFIG } from "@/lib/site-config";
-import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
 
 export default function OfflinePage() {
   const { lang } = useLang();
@@ -46,9 +45,11 @@ export default function OfflinePage() {
             {te ? "వాట్సాప్ హెల్ప్ తెరవండి" : "Open WhatsApp support (configured contact)"}
           </LocaleAnchor>
         ) : (
-          <LocaleAnchor href={`mailto:${POLICY_SUPPORT_EMAIL}`} className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-700 px-4 py-2 text-[11px] font-bold text-white focus-brand break-words">
-            {te ? `సహాయ ఇమెయిల్: ${POLICY_SUPPORT_EMAIL}` : `Support email: ${POLICY_SUPPORT_EMAIL}`}
-          </LocaleAnchor>
+          <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-[11px] font-semibold text-amber-900">
+            {te
+              ? "మళ్లీ ఆన్‌లైన్ అయ్యాక సహాయ కేంద్రంలో ticket పెట్టండి. ఆఫ్‌లైన్‌లో ఉన్నప్పుడు సంప్రదింపు సాధ్యం కాదు."
+              : "When you are back online, raise a ticket in the Help centre. No contact works while you are offline."}
+          </p>
         )}
       </div>
     </div>

@@ -115,8 +115,8 @@ export default function NotificationPrefs() {
       <p className="mt-1 text-[11px] text-stone-500">
         {on
           ? te
-            ? "ఆన్ — ఇమెయిల్/WhatsApp సందేశాలు పంపబడతాయి."
-            : "On — we may send these messages by email or WhatsApp."
+            ? "ఆన్ — ఇమెయిల్ సందేశాలు పంపబడతాయి."
+            : "On — we may send these messages by email."
           : te
             ? "ఆఫ్ — ఈ సందేశాలు పంపము."
             : "Off — we will not send these messages."}

@@ -6,6 +6,7 @@ import "@/components/community-workspace.css";
 import Link from "@/components/LocaleLink";
 import { CASTES, DISTRICTS, buildSlug } from "@/lib/seo-pages";
 import { ALL_CHANNELS, CHANNEL_STATS } from "@/lib/channels";
+import { COMMUNITY_MEMBERS } from "@/lib/community-members";
 import { TelegramIcon, WhatsAppIcon } from "@/components/BrandIcons";
 import { useLang } from "@/lib/lang";
 import { stateFullName } from "@/lib/telugu-data";
@@ -25,19 +26,16 @@ type Chan = {
 
 type FaqItem = { id: string; q: string; a: string };
 
-/** Approved-profile count and anonymised rows for this community, from the server. */
-export type CommunitySnapshot = {
-  total: number;
-  preview: Array<{
-    age: number | null;
-    maritalStatus: string;
-    district: string;
-    state: string;
-    hasPhoto: boolean;
-    selfieRecorded: boolean;
-    idRecorded: boolean;
-  }>;
-};
+/**
+ * The server's snapshot type, re-exported rather than re-declared.
+ *
+ * This page used to keep its own hand-copied subset, and the copy drifted: the snapshot
+ * gained countsClosed in @/lib/community-snapshot and the page kept compiling against a
+ * type that did not have it, so the value was read here (line 143) and the type said it
+ * could not exist. One owner for the shape; this page imports it.
+ */
+import type { CommunitySnapshot } from "@/lib/community-snapshot";
+export type { CommunitySnapshot };
 
 export default function CasteClient({ caste, role, district, chan, otherChan, faqEn, faqTe, snapshot }: {
   caste: Caste; role: "bride" | "groom"; district: District | null;
@@ -61,6 +59,17 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
   // WhatsApp row that said the opposite; a visitor could not tell what was true.
   const telegramListed = Boolean(currentLinks.telegram);
   const whatsappListed = Boolean(currentLinks.whatsapp);
+  // An absence is not an action, and it is not a badge either. A community with no
+  // channel link used to say so four times on one screen: a hero button, a "NO LINK
+  // RECORDED" pill, and two empty pills. The hero now carries a channel action only
+  // when there is a link to open, and the sidebar states the absence once, quietly,
+  // while the directory-listing disclosure below it stays as written.
+  const anyLinkListed = telegramListed || whatsappListed;
+  // The names this cluster covers, from the registry's own member aliases. A visitor
+  // arrives asking "is my community here", and the answer is this list, not the label.
+  // Latin on both locales: these are proper nouns, the same as the channel labels, the
+  // "Other castes" chips and the district chips already on this page.
+  const memberNames = COMMUNITY_MEMBERS[caste.key] || [];
   const otherRole = role === "bride" ? "groom" : "bride";
   const roleTelugu = role === "bride" ? "పెళ్లి కూతురు (Bride)" : "పెళ్లి కొడుకు (Groom)";
   // The channel label is generated, not written, and it used to hardcode the Latin
@@ -97,9 +106,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
               <LocaleAnchor href={currentLinks.telegram} target="_blank" rel="noopener noreferrer" className="bg-white/10 border border-white/25 font-bold text-sm px-5 py-3 rounded-xl">
                 📢 {te ? `${myChanLabel} - నమోదైన Telegram లింక్` : `Open the recorded ${myChanLabel} Telegram link`}
               </LocaleAnchor>
-            ) : (
-              <span className="bg-white/10 border border-white/25 font-bold text-sm px-5 py-3 rounded-xl">📢 {te ? "ఈ గ్రూప్ లింక్ ఇంకా నమోదు కాలేదు" : "This group's link is not recorded yet"}</span>
-            )}
+            ) : null}
             <Link href="/requests" className="bg-white/10 border border-white/25 font-bold text-sm px-5 py-3 rounded-xl">
               {te ? "💌 రిక్వెస్ట్‌ల డ్యాష్‌బోర్డ్" : "💌 Requests dashboard"}
             </Link>
@@ -121,15 +128,57 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
               {te ? <>ఇప్పుడు ఇక్కడ ఏమి ఉంది?</> : <>What is here right now</>}
             </h2>
             <p className="mt-1 text-[13px] text-gray-700 telugu">
+              {/* Four states, each with somewhere to go. "Counts not published" is a
+                  different fact from "nobody is here", and the old copy folded them into
+                  one apology: a community with an approved member read as a broken page,
+                  and the zero state asked the visitor to come back later without telling
+                  them how. */}
               {snapshot
                 ? snapshot.total > 0
                   ? (te ? <><b>{snapshot.total}</b> ఆమోదించిన ప్రొఫైళ్లు ఈ సమాజంలో నమోదు ఉన్నాయి{district ? ` (${district.name})` : ""}.</>
                           : <><b>{snapshot.total}</b> approved profiles are recorded in this community{district ? ` (${district.name})` : ""}.</>)
-                  : (te ? "ఈ సమాజంలో ఇప్పుడు ఆమోదించిన ప్రొఫైల్ నమోదు లేదు. కొత్త ప్రొఫైల్ ఆమోదం అయినప్పుడు ఇక్కడ కనిపిస్తుంది."
-                          : "No approved profile is recorded in this community right now. New profiles appear here once approved.")
+                  : snapshot.countsClosed
+                    ? (te ? "ఈ సమాజంలో సభ్యులు ఉన్నారు. లెక్క, ప్రివ్యూ ఇంకా ప్రచురించడం లేదు. ఉచితంగా నమోదు చేసుకుని పూర్తి ప్రొఫైళ్లు చూడండి."
+                          : "This community has members. Counts and previews are not published for it yet. Register free to see full profiles.")
+                    : (te ? "ఈ సమాజంలో ఇప్పుడు ఆమోదించిన ప్రొఫైల్ లేదు. మొదటి ప్రొఫైల్ మీరే అవ్వండి — ఉచితంగా నమోదు చేయండి, స్టాఫ్ రివ్యూ తర్వాత ఇక్కడ కనిపిస్తుంది."
+                          : "No approved profile in this community yet. Be the first: register free, and your profile appears here once our staff review approves it.")
                 : (te ? "ప్రస్తుత లెక్క ఇప్పుడు అందుబాటులో లేదు — కింది దశలు అలాగే ఉన్నాయి."
                        : "The current count is not available right now — the steps below still apply.")}
             </p>
+            <p className="mt-1 text-[11px] text-gray-500 telugu">
+              {te
+                ? "ఇవి పేరు, ఫోటో, సంప్రదింపు వివరాలు లేని సారాంశాలు. పూర్తి ప్రొఫైల్ చూడాలంటే ఉచితంగా రిజిస్టర్ చేసుకోండి. బ్యాడ్జ్ అంటే ఒక తనిఖీ నమోదైంది అని మాత్రమే; అది హామీ కాదు — వివరాలు మీరే నిర్ధారించుకోండి."
+                : "These summaries carry no name, photo or contact detail. Register free to see a full profile. A badge means one check was recorded, never a guarantee — confirm details yourself."}
+            </p>
+            {memberNames.length > 1 ? (
+              <p className="mt-2 text-[12px] text-gray-600">
+                {te ? <>ఈ పేజీలో ఈ పేర్లు కూడా ఉన్నాయి: <span className="font-semibold text-ink">{memberNames.join(", ")}</span>.</>
+                    : <>This page also covers <span className="font-semibold text-ink">{memberNames.join(", ")}</span>.</>}
+              </p>
+            ) : null}
+            {snapshot && snapshot.total === 0 ? (
+              <Link href="/register" className="mt-2 inline-block maroon-gradient text-white font-bold text-[12px] px-3 py-2 rounded-lg">
+                {te ? "ఉచితంగా నమోదు చేయండి →" : "Register free →"}
+              </Link>
+            ) : null}
+            {/* The community's geographic shape belongs with its count, not four cards
+                down in the sidebar: on a phone the sidebar is below everything. */}
+            <div className="mt-4">
+              <div className="text-[12px] font-bold text-maroon">{te ? "జిల్లాల వారీగా" : "By district"}</div>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {DISTRICTS.map((d) => (
+                  <Link key={d.slug} href={`/castes/${buildSlug(caste.key, role, d.slug)}`}
+                    aria-current={d.slug === district?.slug ? "page" : undefined}
+                    className={`text-[11px] rounded-full px-2.5 py-1 border ${
+                      d.slug === district?.slug
+                        ? "bg-maroon text-white border-maroon"
+                        : "bg-cream border-gold/25 hover:border-gold/60"
+                    }`}>
+                    {d.name}
+                  </Link>
+                ))}
+              </div>
+            </div>
             {snapshot && snapshot.preview.length > 0 ? (
               <ul className="mt-3 space-y-2">
                 {snapshot.preview.map((row, index) => (
@@ -149,11 +198,6 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
                 ))}
               </ul>
             ) : null}
-            <p className="mt-3 text-[11px] text-gray-500 telugu">
-              {te
-                ? "ఇవి పేరు, ఫోటో, సంప్రదింపు వివరాలు లేని సారాంశాలు. పూర్తి ప్రొఫైల్ చూడాలంటే ఉచితంగా రిజిస్టర్ చేసుకోండి. బ్యాడ్జ్ అంటే ఒక తనిఖీ నమోదైంది అని మాత్రమే; అది హామీ కాదు — వివరాలు మీరే నిర్ధారించుకోండి."
-                : "These summaries carry no name, photo or contact detail. Register free to see a full profile. A badge means one check was recorded, never a guarantee — confirm details yourself."}
-            </p>
           </section>
 
           <section className="bg-white rounded-2xl p-5 card-shadow border border-gold/20">
@@ -234,12 +278,11 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
                 row just as tight, and the badge is a status a visitor has to be able to read. */}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="font-bold leading-tight min-w-0 break-words">{myChanLabel}</div>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap max-w-full bg-white/10 text-white/80">
-                {telegramListed ? (te ? "లింక్ నమోదైంది" : "LINK RECORDED") : (te ? "లింక్ నమోదు కాలేదు" : "NO LINK RECORDED")}
-              </span>
-            </div>
-            <div className="text-[11px] opacity-70 mt-0.5">
-              {te ? "ఛానల్ లింక్ అందుబాటు ఆటోమేటిక్‌గా చెక్ చేయం" : "Channel link availability is not checked automatically"}
+              {anyLinkListed ? (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap max-w-full bg-white/10 text-white/80">
+                  {te ? "లింక్ నమోదైంది" : "LINK RECORDED"}
+                </span>
+              ) : null}
             </div>
             <div className="mt-3 space-y-2">
               {telegramListed ? (
@@ -248,11 +291,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
                   <TelegramIcon className="w-4 h-4" mono />
                   {te ? "నమోదైన Telegram లింక్ తెరవండి" : "Open the recorded Telegram link"}
                 </LocaleAnchor>
-              ) : (
-                <div className="rounded-xl border border-white/20 px-3 py-2 text-center text-[11px] text-white/75">
-                  {te ? "Telegram లింక్ ఇంకా నమోదు కాలేదు" : "No Telegram link recorded yet"}
-                </div>
-              )}
+              ) : null}
               {whatsappListed ? (
                 <LocaleAnchor href={currentLinks.whatsapp} target="_blank" rel="noopener noreferrer"
                   className="flex items-center justify-center gap-2 w-full bg-gradient-to-r from-[#128C4A] to-[#20bd5a] text-white font-bold text-[13px] py-2.5 rounded-xl shadow-soft hover:brightness-105 active:scale-[0.97] transition"
@@ -262,17 +301,18 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
                     ? (te ? "లిస్టు చేసిన WhatsApp ఛానల్ తెరవండి" : "Open listed WhatsApp channel")
                     : (te ? "WhatsApp support తెరవండి" : "Open WhatsApp support")}
                 </LocaleAnchor>
-              ) : (
-                <div className="rounded-xl border border-white/20 px-3 py-2 text-center text-[11px] text-white/75">
-                  {te ? "WhatsApp లింక్ లిస్టులో లేదు" : "No WhatsApp destination listed"}
-                </div>
-              )}
+              ) : null}
               {otherLinks.telegram ? (
                 <LocaleAnchor href={otherLinks.telegram} target="_blank" rel="noopener noreferrer"
                   className="flex items-center justify-center gap-2 w-full border border-white/25 text-white font-bold text-[12px] py-2 rounded-xl hover:bg-white/10 transition">
                   <TelegramIcon className="w-3.5 h-3.5" mono />
                   {te ? `${otherChanLabel} — నమోదైన Telegram లింక్` : `${otherChanLabel} — listed Telegram link`}
                 </LocaleAnchor>
+              ) : null}
+              {!anyLinkListed ? (
+                <p className="text-[12px] leading-relaxed text-white/75">
+                  {te ? "ఈ సమాజానికి ఛానల్ లింక్ ఇంకా నమోదు కాలేదు." : "This community's channel link is not recorded yet."}
+                </p>
               ) : null}
             </div>
             <p className="mt-2 text-[10px] leading-relaxed opacity-70">{te ? "లింకులు డైరెక్టరీలో ఉన్నవి మాత్రమే; బయటి అందుబాటు చెక్ చేయం." : "Links are directory listings; external availability is not checked."}</p>
@@ -282,8 +322,6 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
           </div>
 
           <RelatedCastes te={te} casteKey={caste.key} role={role} districtSlug={district?.slug} />
-
-          <DistrictLinks te={te} casteKey={caste.key} role={role} activeSlug={district?.slug} />
 
           <div className="bg-white rounded-2xl p-5 card-shadow border border-gold/20">
             <div className="font-bold text-maroon text-[14px]">
@@ -325,39 +363,6 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
   );
 }
 
-/**
- * Every community page links into its district pages. Those pages existed but
- * nothing pointed at them, so a crawler never reached "Reddy brides Warangal".
- */
-function DistrictLinks({ te, casteKey, role, activeSlug }: {
-  te: boolean; casteKey: string; role: "bride" | "groom"; activeSlug?: string;
-}) {
-  return (
-    <div className="bg-white rounded-2xl p-5 card-shadow border border-gold/20">
-      <div className="font-bold text-maroon text-[14px]">
-        {te ? "జిల్లాల వారీగా వెతకండి" : "Browse by district"}
-      </div>
-      <div className="mt-2 flex flex-wrap gap-1.5">
-        {DISTRICTS.map((d) => (
-          <Link key={d.slug} href={`/castes/${buildSlug(casteKey, role, d.slug)}`}
-            aria-current={d.slug === activeSlug ? "page" : undefined}
-            className={`text-[11px] rounded-full px-2.5 py-1 border ${
-              d.slug === activeSlug
-                ? "bg-maroon text-white border-maroon"
-                : "bg-cream border-gold/25 hover:border-gold/60"
-            }`}>
-            {d.name}
-          </Link>
-        ))}
-      </div>
-      <p className="mt-3 text-[11px] leading-relaxed text-gray-500">
-        {te
-          ? "జిల్లాలో ఎన్ని ప్రొఫైళ్లు ఉన్నాయో మారుతూ ఉంటుంది; వెతుకుడులో ప్రస్తుత లభ్యత కనిపిస్తుంది."
-          : "How many profiles a district has changes daily; search shows what is currently available."}
-      </p>
-    </div>
-  );
-}
 
 function RelatedCastes({ te, casteKey, role, districtSlug }: {
   te: boolean; casteKey: string; role: "bride" | "groom"; districtSlug?: string;

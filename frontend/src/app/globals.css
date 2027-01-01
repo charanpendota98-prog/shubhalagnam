@@ -17,7 +17,10 @@
   --navy: #0f1f3c;
   --peacock: #0f766e;
   --peacock-dark: #075e54;
-  --header-h: 64px;
+  /* The header box, not the header rule: 64px of header plus its 1px bottom
+     border. SiteHeader.tsx publishes the measured height into this variable, so a
+     default that is a pixel short moves the first screen on every load. */
+  --header-h: 65px;
 }
 
 *, *::before, *::after {
@@ -98,6 +101,15 @@ body {
   padding-bottom: env(safe-area-inset-bottom);
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  /* No word on any page may be wider than the box that holds it. This is set once, on the
+     element every page shares, because naming the containers cannot deliver it: the rule was
+     scoped to .mv-community-workspace, so every page outside that workspace - the home page,
+     /verify, the legal pages - had nothing at all, and 19 leaf elements there drew text
+     outside their box at the browser's 200% text setting. overflow-wrap inherits, so this
+     reaches every descendant whatever its tag. break-word, not anywhere: anywhere also
+     shrinks an element's min-content size, which changes how flex and grid items lay out at
+     every text size. A component that needs different behaviour sets its own value. */
+  overflow-wrap: break-word;
 }
 
 main, section, header, footer { min-width: 0; }
@@ -328,7 +340,6 @@ button:not(:disabled), a[href] { touch-action: manipulation; }
 .wedding-story__sticky { position: sticky; top: 0; min-height: 100svh; overflow: hidden; isolation: isolate; }
 .wedding-story__scene { position: absolute; inset: 0; transform-origin: center; transition: transform .08s linear; touch-action: pan-y; cursor: grab; background: #120713; }
 .wedding-story__scene:active { cursor: grabbing; }
-.wedding-story__image { position: absolute; inset: 0; background: url('/promo/hero-wedding.jpg') center/cover; filter: saturate(.82) contrast(1.06); }
 .wedding-story__film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; background: #120713; filter: saturate(.92) contrast(1.05); user-select: none; -webkit-user-drag: none; pointer-events: none; }
 .wedding-story__shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(19,5,17,.9) 0%, rgba(39,9,28,.55) 45%, rgba(15,5,15,.18) 100%), linear-gradient(0deg, rgba(16,3,13,.8), transparent 60%); }
 .wedding-story__glow { position: absolute; border-radius: 999px; filter: blur(30px); background: #f4c969; opacity: .24; animation: weddingGlow 5s ease-in-out infinite; }
@@ -831,8 +842,18 @@ button:not(:disabled):active { transform: scale(0.97); }
      inset). The fallback keeps pre-hydration paint sane. */
   body:has(.mobile-bottom-nav) { padding-bottom: var(--bottom-nav-h, calc(65px + env(safe-area-inset-bottom))); }
 }
+
+/* The install bar is fixed as well, so the page reserves the strip it paints
+   over by the same rule the tab bar uses: the bar publishes --pwa-bar-reserve
+   (the distance from the viewport bottom to its own top edge) and the page
+   reserves whichever of the two is taller. Released with the bar itself -
+   dismissal unmounts it, the :has() stops matching and the variable is removed
+   - so no page keeps a strip of empty space for a bar nobody can see. */
+body:has([data-testid="pwa-install-bar"]) {
+  padding-bottom: max(var(--bottom-nav-h, 0px), var(--pwa-bar-reserve, 0px));
+}
 @media (min-width: 1024px) {
-  :root { --header-h: 56px; }
+  :root { --header-h: 57px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -3672,28 +3693,46 @@ textarea.ds-control { min-height: 6rem; }
 .wedding-editorial-theme .route-frame [class*="shadow-lg"]{box-shadow:0 12px 40px #442c220a;}
 .wedding-eyebrow{font-size:11px;letter-spacing:.15em;font-weight:750;text-transform:uppercase;line-height:1.7;color:#79583d;}
 .wedding-editorial{display:grid;grid-template-columns:1.05fr 1fr;max-width:1320px;margin:auto;gap:32px;padding:50px 40px 36px;}
+
+/* The hero section is content-sized, so on a cold load it grows as its children parse and
+   moves everything below it: measured at 1280 the section sat at 655 and settled at 1190,
+   a 535px growth scored as CLS. Pinning the settled height from 1280 up removes the hero
+   from every layout-shift entry: over 8 cold runs at 1.6 Mbps / 4x CPU the median fell
+   from 0.0733 to 0.0479 and IMG.hero-bd__media and DIV.hero-bd__glow disappeared from all
+   eight. It does not reach zero, and nobody should promise that: the remaining entries are
+   the separate 288-wide box, which is a passenger of the same height.
+   Over-reserve is the fail-safe direction - a few px of extra space under a section is
+   invisible, under-reserving puts the shift back. Telugu settles at 1190 and English at
+   1197 at 1280, and 1195 at 1440, so 1200 clears all three by 3 to 10px. Below 1280 it is
+   deliberately not applied: at 1024 the section settles at 1138, so a global number would
+   leave a 62px gap. */
+@media (min-width: 1280px) {
+  .wedding-editorial {
+    min-height: 1200px;
+  }
+}
 .wedding-editorial__intro{align-self:center;padding:12px 0 24px;}
 .wedding-editorial h1{font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:clamp(42px,4.3vw,68px);line-height:1.1;letter-spacing:-.045em;margin:22px 0;color:#572137;}
 .wedding-editorial h1 span{font-style:normal;color:#87522d;}
 html[data-lang="te"] .wedding-editorial h1{font-family:inherit;font-size:clamp(31px,3.8vw,49px);line-height:1.5;font-weight:750;letter-spacing:-.035em;}
-.wedding-editorial__lead{max-width:445px;font-size:16px;line-height:1.8;color:#665957;}
+.wedding-editorial__lead{max-width:445px;font-size:1rem;line-height:1.8;color:#665957;}
 .wedding-editorial__actions{display:flex;gap:24px;align-items:center;flex-wrap:wrap;margin:28px 0 16px;}
 .wedding-primary{display:inline-flex;justify-content:center;gap:25px;align-items:center;min-height:50px;background:#651c32;color:white;border-radius:8px;padding:14px 22px;font-size:14px;font-weight:700;}
 .wedding-primary:hover{background:#491124;}
 .wedding-text-link{display:inline-flex;min-height:44px;align-items:center;gap:12px;font-size:14px;font-weight:700;color:#651c32;text-underline-offset:5px;}
 .wedding-text-link:hover{text-decoration:underline;}
-.wedding-editorial__terms{font-size:12px;color:#72615a;line-height:1.7;}
-.wedding-editorial__principles{display:flex;gap:10px 22px;flex-wrap:wrap;margin-top:26px;padding-top:18px;border-top:1px solid #e4d7c6;font-size:11px;color:#69523f;}
+.wedding-editorial__terms{font-size:0.75rem;color:#72615a;line-height:1.7;}
+.wedding-editorial__principles{display:flex;gap:10px 22px;flex-wrap:wrap;margin-top:26px;padding-top:18px;border-top:1px solid #e4d7c6;font-size:0.6875rem;color:#69523f;}
 .wedding-editorial__principles span:before{content:'✓';margin-right:7px;color:#3c7063;}
 .wedding-editorial__photo{position:relative;padding-bottom:45px;margin:0;align-self:stretch;}
 .wedding-editorial__photo>img{height:100%;min-height:490px;max-height:600px;width:100%;object-fit:cover;object-position:51% 40%;border-radius:140px 12px 12px 12px;}
 .wedding-editorial__photo-label{position:absolute;bottom:66px;left:22px;right:22px;color:white;text-shadow:0 1px 7px #000;pointer-events:none;padding:30px 15px 14px;background:linear-gradient(transparent,#24171a90);border-radius:0 0 8px 8px;}
-.wedding-editorial__photo-label span{font-size:9px;font-weight:700;letter-spacing:.2em;}
-.wedding-editorial__photo-label p{font-family:Georgia,serif;font-size:30px;font-style:italic;margin-top:3px;}
-.wedding-editorial figcaption,.wedding-note figcaption{font-size:10px;line-height:1.7;color:#756252;margin-top:9px;}
+.wedding-editorial__photo-label span{font-size:0.5625rem;font-weight:700;letter-spacing:.2em;}
+.wedding-editorial__photo-label p{font-family:Georgia,serif;font-size:1.875rem;font-style:italic;margin-top:3px;}
+.wedding-editorial figcaption,.wedding-note figcaption{font-size:0.625rem;line-height:1.7;color:#756252;margin-top:9px;}
 .wedding-editorial figcaption a,.wedding-note figcaption a{text-decoration:underline;text-underline-offset:2px;}
 .wedding-editorial__search{grid-column:1/-1;display:grid;grid-template-columns:220px 1fr;gap:20px;align-items:center;border:1px solid #ddc9ac;background:#fffdf8;border-radius:16px;padding:22px 24px;box-shadow:0 14px 35px #6f452410;}
-.wedding-editorial__search>div>p{color:#572137;font-family:Georgia,serif;font-size:21px;margin-top:6px;}
+.wedding-editorial__search>div>p{color:#572137;font-family:Georgia,serif;font-size:1.3125rem;margin-top:6px;}
 .wedding-note{max-width:1160px;margin:50px auto;display:grid;grid-template-columns:1fr 1fr;gap:65px;align-items:center;padding:0 32px;}
 .wedding-note figure{margin:0;}
 .wedding-note img{width:100%;aspect-ratio:1.2;object-fit:cover;border-radius:12px 100px 12px 12px;}
@@ -3710,31 +3749,31 @@ html[data-lang="te"] .wedding-note h2{font-family:inherit;line-height:1.55;font-
 /* Original wedding imagery: cinematic review direction, not a live release. */
 .wedding-editorial{position:relative;isolation:isolate;max-width:1440px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;padding:0 40px 36px;background:linear-gradient(180deg,#24171d 0%,#24171d 79%,#fbf8f2 79%);}
 .wedding-editorial__intro{position:relative;z-index:2;align-self:stretch;padding:36px 30px 56px 20px;display:flex;flex-direction:column;justify-content:center;min-height:670px;}
-.wedding-editorial__edition{display:flex;gap:18px;align-items:center;color:#d9c3a1;font-size:10px;letter-spacing:.22em;margin-bottom:42px;}
+.wedding-editorial__edition{display:flex;gap:18px;align-items:center;color:#d9c3a1;font-size:0.625rem;letter-spacing:.22em;margin-bottom:42px;}
 .wedding-editorial__edition span:first-child{color:#bfa585;}
-.wedding-editorial .wedding-eyebrow{color:#e2c49a;font-size:10px;letter-spacing:.18em;}
+.wedding-editorial .wedding-eyebrow{color:#e2c49a;font-size:0.625rem;letter-spacing:.18em;}
 .wedding-editorial__brand-eyebrow{display:none;}
 .wedding-editorial h1{font-size:clamp(44px,4.8vw,72px);color:#fff8ee;margin:22px 0 25px;line-height:1.08;letter-spacing:-.055em;}
 .wedding-editorial h1 span{color:#e1bd82;}
-.wedding-editorial__lead{color:#e2d6d6;font-size:14px;max-width:385px;line-height:1.9;}
+.wedding-editorial__lead{color:#e2d6d6;font-size:0.875rem;max-width:385px;line-height:1.9;}
 .wedding-editorial__actions{gap:24px;margin:27px 0 15px;}
 .wedding-editorial .wedding-primary{background:#eed3a3;color:#341b26;border-radius:3px;min-height:52px;box-shadow:0 4px 25px #0002;}
 .wedding-editorial .wedding-primary:hover{background:#ffe9c3;}
 .wedding-editorial .wedding-text-link{color:#f1dcc0;}
-.wedding-editorial__terms{color:#d6c1c4;font-size:11px;}
-.wedding-editorial__principles{border-color:#645055;color:#e2cfc3;font-size:10px;gap:12px 20px;margin-top:28px;padding-top:20px;}
+.wedding-editorial__terms{color:#d6c1c4;font-size:0.6875rem;}
+.wedding-editorial__principles{border-color:#645055;color:#e2cfc3;font-size:0.625rem;gap:12px 20px;margin-top:28px;padding-top:20px;}
 .wedding-editorial__principles span:before{color:#e1bd82;}
 .wedding-editorial__photo{align-self:stretch;margin:0 -40px 0 -65px;padding:0;min-width:0;position:relative;overflow:hidden;}
 .wedding-editorial__photo>img{width:100%;height:100%;min-height:670px;max-height:none;object-position:58% 50%;object-fit:cover;border-radius:0;}
 .wedding-editorial__photo:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#24171d 0%,#24171d10 25%,transparent 60%),linear-gradient(0deg,#24171ded,transparent 40%);}
 .wedding-editorial__photo-label{z-index:1;left:auto;right:42px;bottom:69px;padding:0;background:none;text-align:right;}
-.wedding-editorial__photo-label p{font-size:40px;line-height:1.2;color:#fff3df;margin-top:10px;}
-.wedding-editorial__photo-label span{color:#f7e8d0;font-size:9px;}
-.wedding-editorial__photo figcaption{position:absolute;z-index:1;bottom:28px;right:42px;left:22px;text-align:right;color:#e7d9cf;font-size:9px;}
+.wedding-editorial__photo-label p{font-size:2.5rem;line-height:1.2;color:#fff3df;margin-top:10px;}
+.wedding-editorial__photo-label span{color:#f7e8d0;font-size:0.5625rem;}
+.wedding-editorial__photo figcaption{position:absolute;z-index:1;bottom:28px;right:42px;left:22px;text-align:right;color:#e7d9cf;font-size:0.5625rem;}
 .wedding-editorial__search{position:relative;z-index:3;grid-column:1/-1;margin:0 0 0;padding:27px 32px 25px 78px;border:1px solid #deceb2;border-radius:4px;background:#fffdf8;box-shadow:0 20px 45px #36211a18;}
-.wedding-editorial__search-number{position:absolute;left:25px;top:26px;font-family:Georgia,serif;font-style:italic;font-size:24px;color:#8c683e;}
+.wedding-editorial__search-number{position:absolute;left:25px;top:26px;font-family:Georgia,serif;font-style:italic;font-size:1.5rem;color:#8c683e;}
 .wedding-editorial__search .wedding-eyebrow{color:#78582f;}
-.wedding-editorial__search>div>p{color:#422432;font-size:24px;}
+.wedding-editorial__search>div>p{color:#422432;font-size:1.5rem;}
 .wedding-editorial__search form{margin-top:16px;}
 .wedding-note{margin:76px auto 68px;gap:75px;}
 .wedding-note figure{position:relative;padding:18px 0 0 18px;}
@@ -3748,24 +3787,24 @@ html[data-lang="te"] .wedding-note h2{font-family:inherit;line-height:1.55;font-
 @media(max-width:767px){
 .wedding-editorial{grid-template-columns:minmax(0,1fr);padding:0 18px 26px;background:linear-gradient(#24171d 0%,#24171d 76%,#fbf8f2 76%);}
 .wedding-editorial__intro{min-height:0;padding:26px 2px 25px;}
-.wedding-editorial__edition{font-size:9px;margin-bottom:25px;}
+.wedding-editorial__edition{font-size:0.5625rem;margin-bottom:25px;}
 .wedding-editorial h1{font-size:clamp(39px,10.7vw,66px);line-height:1.12;margin:18px 0 19px;}
-.wedding-editorial .wedding-eyebrow{font-size:9px;letter-spacing:.13em;}
-.wedding-editorial__lead{font-size:13px;line-height:1.85;max-width:430px;}
+.wedding-editorial .wedding-eyebrow{font-size:0.5625rem;letter-spacing:.13em;}
+.wedding-editorial__lead{font-size:0.8125rem;line-height:1.85;max-width:430px;}
 .wedding-editorial__actions{gap:9px 20px;margin:23px 0 12px;}
-.wedding-editorial .wedding-primary{font-size:13px;padding:13px 17px;min-height:48px;}
-.wedding-editorial .wedding-text-link{font-size:13px;}
-.wedding-editorial__terms{font-size:10px;}
-.wedding-editorial__principles{font-size:10px;margin-top:20px;padding-top:16px;gap:9px 15px;}
+.wedding-editorial .wedding-primary{font-size:0.8125rem;padding:13px 17px;min-height:48px;}
+.wedding-editorial .wedding-text-link{font-size:0.8125rem;}
+.wedding-editorial__terms{font-size:0.625rem;}
+.wedding-editorial__principles{font-size:0.625rem;margin-top:20px;padding-top:16px;gap:9px 15px;}
 .wedding-editorial__photo{margin:0 -18px;min-height:0;height:355px;}
 .wedding-editorial__photo>img{min-height:0;height:100%;object-position:54% 41%;border-radius:0;}
 .wedding-editorial__photo:after{background:linear-gradient(180deg,#24171d 0%,transparent 16%,transparent 49%,#24171d 100%);}
 .wedding-editorial__photo-label{left:20px;right:20px;bottom:58px;text-align:left;}
-.wedding-editorial__photo-label p{font-size:32px;}
-.wedding-editorial__photo figcaption{text-align:left;left:20px;right:20px;bottom:23px;font-size:8px;}
+.wedding-editorial__photo-label p{font-size:2rem;}
+.wedding-editorial__photo figcaption{text-align:left;left:20px;right:20px;bottom:23px;font-size:0.5rem;}
 .wedding-editorial__search{padding:23px 17px;margin-top:0;gap:9px;}
-.wedding-editorial__search-number{position:static;font-size:18px;line-height:1;}
-.wedding-editorial__search>div>p{font-size:22px;line-height:1.3;margin-top:5px;}
+.wedding-editorial__search-number{position:static;font-size:1.125rem;line-height:1;}
+.wedding-editorial__search>div>p{font-size:1.375rem;line-height:1.3;margin-top:5px;}
 .wedding-editorial__search form{margin-top:13px;}
 .wedding-note{margin:45px auto;gap:30px;padding:0 22px;}
 .wedding-note figure{padding:12px 0 0 12px;}
@@ -3791,7 +3830,7 @@ html[data-lang="te"] .wedding-note h2{font-size:27px;}
 .wedding-editorial-theme .brand-header{background:#fffdf8;border-bottom:1px solid #ddcbb0;box-shadow:0 3px 18px #3d192608;}
 .wedding-editorial-theme .route-context{background:#281b22;border:0;border-bottom:1px solid #a1814d40;color:#efdfc4;min-height:75px;}
 .wedding-editorial-theme .route-context__inner{padding-block:20px;gap:14px;}
-.wedding-editorial-theme .route-context__zone{color:#d3b783;font-size:10px;letter-spacing:.13em;}
+.wedding-editorial-theme .route-context__zone{color:#d3b783;font-size:0.625rem;letter-spacing:.13em;}
 .wedding-editorial-theme .route-context__icon{color:#e4cda4;border:1px solid #ac8a554d;background:#ffffff08;border-radius:50%;width:34px;height:34px;}
 .wedding-editorial-theme .route-context__label{color:#fff5e5;font-weight:600;letter-spacing:.01em;}
 .wedding-editorial-theme .route-context__note{color:#cfbbc1;}
@@ -3800,8 +3839,8 @@ html[data-lang="te"] .wedding-note h2{font-size:27px;}
 .wedding-editorial-theme .mv-intro{background:radial-gradient(ellipse at 95% 0%,#704c3625,transparent 50%),linear-gradient(120deg,#281b22,#3b202d);border-bottom:1px solid #d2b17c;color:#fff4e4;}
 .wedding-editorial-theme .mv-intro h1{color:#fff4e4;font-family:Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:-.035em;line-height:1.15;}
 html[data-lang="te"] .wedding-editorial-theme .mv-intro h1{font-family:inherit;font-weight:700;line-height:1.6;letter-spacing:-.025em;}
-.wedding-editorial-theme .mv-intro__eyebrow{color:#d5b681;letter-spacing:.18em;font-size:10px;}
-.wedding-editorial-theme .mv-intro__lead{color:#e2d0d5;max-width:650px;line-height:1.9;font-size:14px;}
+.wedding-editorial-theme .mv-intro__eyebrow{color:#d5b681;letter-spacing:.18em;font-size:0.625rem;}
+.wedding-editorial-theme .mv-intro__lead{color:#e2d0d5;max-width:650px;line-height:1.9;font-size:0.875rem;}
 .wedding-editorial-theme .mv-intro__glyph{color:#d5b68110;font-family:Georgia,serif;}
 .wedding-editorial-theme .mv-intro__glow{background:radial-gradient(closest-side,#b9864730,transparent);}
 .wedding-editorial-theme .mv-intro__rule{background:linear-gradient(90deg,#bd965e,transparent);opacity:.7;}
@@ -3825,10 +3864,10 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
 @media(max-width:767px){
 .wedding-editorial-theme .route-context{min-height:66px;}
 .wedding-editorial-theme .route-context__inner{padding-block:16px;gap:9px;}
-.wedding-editorial-theme .route-context__label{font-size:12px;}
-.wedding-editorial-theme .route-context__zone{font-size:8px;letter-spacing:.08em;}
+.wedding-editorial-theme .route-context__label{font-size:0.75rem;}
+.wedding-editorial-theme .route-context__zone{font-size:0.5rem;letter-spacing:.08em;}
 .wedding-editorial-theme .route-context__note{display:none;}
-.wedding-editorial-theme .mv-intro__lead{font-size:12px;line-height:1.9;}
+.wedding-editorial-theme .mv-intro__lead{font-size:0.75rem;line-height:1.9;}
 .wedding-editorial-theme .route-frame[data-route="channels"] .maroon-gradient.rounded-\[1\.5rem\]{padding:22px 18px;}
 .wedding-editorial-theme .wedding-editorial__photo-label{bottom:30px;}
 }
@@ -3838,15 +3877,15 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
  .wedding-editorial{padding:0 16px 24px;background:#24171d;}
  .wedding-editorial__intro{order:1;padding:24px 0 18px;}
  .wedding-editorial__edition,.wedding-editorial__intro>.wedding-eyebrow,.wedding-editorial__lead,.wedding-editorial__principles,.wedding-editorial__terms{display:none;}
- .wedding-editorial__brand-eyebrow{display:block;margin:0 0 10px;color:#e2c49a;font-size:10px;font-weight:750;letter-spacing:.18em;line-height:1.7;text-transform:uppercase;}
- .wedding-editorial h1{font-size:34px;line-height:1.15;margin:0 0 14px;}
+ .wedding-editorial__brand-eyebrow{display:block;margin:0 0 10px;color:#e2c49a;font-size:0.625rem;font-weight:750;letter-spacing:.18em;line-height:1.7;text-transform:uppercase;}
+ .wedding-editorial h1{font-size:2.125rem;line-height:1.15;margin:0 0 14px;}
  html[data-lang="te"] .wedding-editorial h1{font-size:27px;line-height:1.5;margin:0 0 12px;}
  .wedding-editorial__actions{margin:0;gap:12px;}
  .wedding-editorial__actions>.wedding-text-link{display:none;}
- .wedding-editorial .wedding-primary{min-height:44px;padding:10px 14px;font-size:12px;}
+ .wedding-editorial .wedding-primary{min-height:44px;padding:10px 14px;font-size:0.75rem;}
  .wedding-editorial__search{order:2;width:100%;padding:18px 15px;margin:0;gap:5px;}
  .wedding-editorial__search-number{display:none;}
- .wedding-editorial__search>div>p{font-size:20px;line-height:1.4;margin-top:2px;}
+ .wedding-editorial__search>div>p{font-size:1.25rem;line-height:1.4;margin-top:2px;}
  .wedding-editorial__search form{margin-top:9px;gap:11px;}
  .wedding-editorial__search form>div{margin:0;}
  .wedding-editorial__photo{order:3;height:260px;margin:20px -16px -24px;}
@@ -3884,6 +3923,25 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
 @media (min-width:1322px){
 .home-search-card{min-height:417px;}
 }
+/* The outer reserve above holds the card's BOX. It does not hold what is inside it: the form is a
+   four-column grid with align-items:end, so every cell's top is the row's bottom minus that cell's
+   own height. When the card's markup arrives in more than one chunk the age fieldset (the tallest
+   cell, 108: legend 23.1 + 9 + label 76) can land a frame after the cells beside it, and the row
+   grows from 82 to 108 with them already painted. Bottom-aligned, that moves who and caste DOWN 26
+   and the age fieldset UP into place in the same frame - the opposite-direction pair measured at
+   1280 (age 843->816, who 816->842, caste 822->848). Reserving the two form rows at their natural
+   height at every desktop width makes the row the right shape from the first frame, so a cell that
+   arrives late cannot move the ones beside it. minmax keeps them growing if a label ever needs it.
+   Measured natural first row: 108 at 1024/1280/1366/1440/1920, Telugu and English; second row 76. */
+@media (min-width:1024px){
+.wedding-editorial__search .home-search-card form{grid-template-rows:minmax(108px,auto) minmax(76px,auto);}
+/* The row reserve holds the cells' POSITIONS. It does not hold a range fieldset's own box: a fieldset
+   that paints before its legend and labels have parsed is a few pixels tall, and inside a bottom-
+   aligned row it then grows upward. Measured once in twelve cold runs on the reserved tree: the height
+   fieldset went [949,892,260,8] to [948,816,261,84] - same bottom, 76 taller. Reserving the fieldsets'
+   own height at the same natural 108 makes that box the right shape from its first frame too. */
+.home-search-card form>.home-search-card__range{min-height:108px;}
+}
 .wedding-editorial__search>.home-search-card>div:first-child{display:flex;}
 .home-search-card__heading{display:flex;gap:12px;align-items:center;}
 .home-search-card__heading>span{display:grid;place-items:center;width:42px;height:42px;border:1px solid #d8c39f;border-radius:14px;background:#f5ecd9;color:#6d1631;flex-shrink:0;}
@@ -3913,7 +3971,7 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
 .home-search-card__options button[aria-selected=true]{background:#6d1631;color:#fff;}
 .home-search-card__hint{font-size:11px;font-weight:500;opacity:.75;}
 .home-search-card__empty{margin:0;padding:10px;text-align:center;font-size:12px;color:#7a6a6f;}
-.wedding-editorial__search form>.home-search-card__submit{grid-column:3/5;display:flex;gap:10px;align-items:center;justify-content:center;min-height:48px;margin:0;border-radius:12px;background:#6d1631;color:#fff;font-size:14px;font-weight:700;box-shadow:0 5px 15px #6d16311c;}
+.wedding-editorial__search form>.home-search-card__submit{grid-column:3/5;display:flex;gap:10px;align-items:center;justify-content:center;min-height:48px;margin:0;border-radius:12px;background:#6d1631;color:#fff;font-size:0.875rem;font-weight:700;box-shadow:0 5px 15px #6d16311c;}
 .home-search-card__submit:hover{background:#58102a;}
 .home-search-card__adjusted{grid-column:1/-1;margin:0;font-size:11px;color:#854018;line-height:1.5;}
 .home-search-card__free{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:7px;margin:0;font-size:11px;font-weight:650;color:#417563;}
@@ -3933,6 +3991,12 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
  .home-search-card__range legend{display:none;}
  .home-search-card select,.home-search-card__picker{min-height:44px;font-size:16px;padding:0 8px;margin-top:5px;}
  .home-search-card__who>div{margin-top:5px;}.home-search-card__who button{min-height:44px;}
+ /* The picker's value is a nowrap span with an ellipsis (line 3953). At 200% text
+    the community and district boxes are 96px wide and the label loses up to 82px of
+    itself, so the reader cannot see what the field is set to. Let it wrap here, in the
+    single-column layout, where the box can grow: same mechanism as the bottom nav's
+    labels, truncate-and-hide becoming wrap-and-grow. Desktop keeps the ellipsis. */
+ .home-search-card__picker>span{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;}
  .wedding-editorial__search form>.home-search-card__submit{grid-column:1/-1;min-height:48px;}
  .home-search-card__safety{margin-top:11px;font-size:10px;line-height:1.6;}
 }
@@ -4011,8 +4075,10 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
   .brand-header .brand-name-telugu { display: none; }
   /* With the wordmark gone the logo is the whole brand, so the link must keep
      the logo's width: the actions group does not shrink, and without this the
-     flex row squeezes the brand link to zero and the logo stops being tappable. */
-  .brand-header .header-home { flex: 0 0 auto; min-width: 40px; }
+     flex row squeezes the brand link to zero and the logo stops being tappable.
+     44px, not 40: at 40x44 the brand was the only tappable in the header under
+     44 in both dimensions, and it is the way home from every page. */
+  .brand-header .header-home { flex: 0 0 auto; min-width: 44px; }
 }
 /* At 320-519 one row cannot hold the brand, the compact language toggle, the
    login and register pills and the menu button: measured in Telugu the actions
@@ -4163,7 +4229,7 @@ html[data-lang="te"] .wedding-motion__caption p{font-family:inherit;font-size:18
 .wedding-editorial__intro>h1,.wedding-editorial__lead,.wedding-editorial__actions{animation:none;opacity:1;transform:none;}
 @media(min-width:768px){.wedding-editorial__intro{padding-top:30px;padding-bottom:32px;min-height:610px;}.wedding-editorial__edition{margin-bottom:26px;}.wedding-editorial h1{margin-bottom:15px;}.wedding-editorial__actions{margin-top:18px;}}
 @media(min-width:768px) and (max-width:1023px){.wedding-motion__scene--1{width:85%;right:0;top:17%;}.wedding-motion__scene--2{width:59%;bottom:22%;}.wedding-motion__caption{bottom:35px;}.wedding-motion__toggle{bottom:137px;}}
-@media(max-width:767px){.wedding-editorial>.wedding-editorial__intro{order:0;}.wedding-editorial>.wedding-motion{order:1;}.wedding-editorial>.wedding-editorial__search{order:2;}.wedding-motion{min-height:0;height:320px;margin:0 -1px 20px;}.wedding-motion__scene--1{width:85%;right:0;top:0;border-radius:75px 75px 4px 4px;}.wedding-motion__scene--2{width:37%;left:1%;bottom:21%;}.wedding-motion__caption{left:4%;right:4%;bottom:0;}.wedding-motion__caption p{font-size:15px;max-width:none;margin-top:4px;}.wedding-motion__caption>span{font-size:8px;}.wedding-motion__toggle{right:3%;bottom:53px;padding:9px 12px;}html[data-lang="te"] .wedding-motion__caption p{font-size:14px;}}
+@media(max-width:767px){.wedding-editorial>.wedding-editorial__intro,.wedding-editorial>.wedding-first-screen>.wedding-editorial__intro{order:0;}.wedding-editorial>.wedding-motion{order:1;}.wedding-editorial>.wedding-editorial__search{order:2;}.wedding-motion{min-height:0;height:320px;margin:0 -1px 20px;}.wedding-motion__scene--1{width:85%;right:0;top:0;border-radius:75px 75px 4px 4px;}.wedding-motion__scene--2{width:37%;left:1%;bottom:21%;}.wedding-motion__caption{left:4%;right:4%;bottom:0;}.wedding-motion__caption p{font-size:15px;max-width:none;margin-top:4px;}.wedding-motion__caption>span{font-size:8px;}.wedding-motion__toggle{right:3%;bottom:53px;padding:9px 12px;}html[data-lang="te"] .wedding-motion__caption p{font-size:14px;}}
 @media(prefers-reduced-motion:reduce){.wedding-motion video{display:none;}}
 
 /* Proposal modal controls stay readable at narrow phone widths. */
@@ -4198,7 +4264,13 @@ html[data-lang="te"] .wedding-motion__caption p{font-family:inherit;font-size:18
 .cs-faith:focus-visible { outline: 2px solid #fff6dc; outline-offset: 2px; }
 
 .cs-stage { position: relative; display: grid; grid-template-columns: 1fr; gap: 1rem; margin-top: 1.6rem; }
-@media (min-width: 1024px) { .cs-stage { grid-template-columns: 7.5rem minmax(0, 1fr); gap: 1.5rem; } }
+/* The rail column was 7.5rem, which leaves the label 54px once the rail's own padding, the
+   number and the gap are taken out - and the labels need more than that: measured at 1280,
+   "Families talk" is 82.4px on one line, "Engagement" 81.7px and "Wedding" 57px, so all three
+   wrapped to two lines beside a rail that had room to spare. 9.5rem leaves the label about
+   88px, enough for the longest of them on one line. Only the 1024px-and-up rule changes, so
+   the rail at 390 is untouched. */
+@media (min-width: 1024px) { .cs-stage { grid-template-columns: 9.5rem minmax(0, 1fr); gap: 1.5rem; } }
 
 .cs-rail { position: sticky; top: calc(var(--header-h, 64px) + 0.6rem); z-index: 5; display: flex; justify-content: space-between; gap: .3rem; padding: .5rem .6rem; border-radius: 1rem; background: rgba(26,4,12,.82); border: 1px solid rgba(212,175,55,.35); backdrop-filter: blur(10px); }
 @media (min-width: 1024px) { .cs-rail { top: calc(var(--header-h, 56px) + 1rem); flex-direction: column; align-self: start; justify-content: flex-start; gap: 1.2rem; padding: 1.1rem .8rem; } }
@@ -4300,6 +4372,13 @@ html[data-lang="te"] .wedding-motion__caption p{font-family:inherit;font-size:18
 .hero-bd { overflow: hidden; }
 .hero-bd picture { display: contents; }
 .hero-bd__media { position: absolute; inset: -4% -30px; width: calc(100% + 60px); max-width: none; height: 108%; object-fit: cover; transform: translate3d(var(--mx, 0px), calc(var(--hy, 0px) + var(--my, 0px)), 0) scale(var(--hs, 1)); will-change: transform; }
+/* The neutral default hero breathes instead of playing a clip: the same slow scale the home hero
+   already uses, on the poster alone. A page whose visitor has not told us their community gets
+   motion for zero extra bytes and no second request, and reduced motion gets nothing because the
+   whole block sits inside no-preference. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-bd[data-scene="neutral-hero"] .hero-bd__media { animation: heroBreathe 26s ease-in-out infinite alternate; }
+}
 /* Layered depth (staging): two drifting gold light layers under the veil, parallaxed against the pointer.
    Rendered only when motion is allowed (HeroBackdrop omits them for reduced-motion, Save-Data, slow networks). */
 .hero-bd__bokeh { position: absolute; left: 0; right: 0; top: 0; bottom: -340px; pointer-events: none; mix-blend-mode: screen; will-change: transform; }
@@ -4742,7 +4821,7 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
 
 /* One column: the copy sits over the scene, and the band and search follow it. */
 .wedding-editorial--cinema { grid-template-columns: minmax(0, 1fr); }
-.wedding-editorial--cinema > .wedding-editorial__intro {
+.wedding-editorial--cinema > .wedding-editorial__intro, .wedding-editorial--cinema > .wedding-first-screen > .wedding-editorial__intro {
   max-width: 690px;
   min-height: 560px;
   padding: 56px 0 64px;
@@ -4763,9 +4842,9 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
 @media (min-width: 1024px) {
   .wedding-editorial--cinema { position: relative; }
   .wedding-editorial__caption { display: block; position: absolute; right: 5%; bottom: 560px; max-width: 300px; text-align: right; color: #f9e6c9; text-shadow: 0 2px 18px rgba(0,0,0,.85); pointer-events: none; }
-  .wedding-editorial__caption > span { display: block; font-size: 9px; letter-spacing: .2em; color: #e6cda4; }
-  .wedding-editorial__caption em { display: block; font-family: Georgia, serif; font-style: italic; font-size: 20px; line-height: 1.4; margin-top: 9px; }
-  html[data-lang="te"] .wedding-editorial__caption em { font-family: inherit; font-style: normal; font-size: 16px; line-height: 1.7; }
+  .wedding-editorial__caption > span { display: block; font-size: 0.5625rem; letter-spacing: .2em; color: #e6cda4; }
+  .wedding-editorial__caption em { display: block; font-family: Georgia, serif; font-style: italic; font-size: 1.25rem; line-height: 1.4; margin-top: 9px; }
+  html[data-lang="te"] .wedding-editorial__caption em { font-family: inherit; font-style: normal; font-size: 1rem; line-height: 1.7; }
 }
 
 /* The right half of the hero reads dim next to the near-black copy column: the same scene, with
@@ -4805,7 +4884,7 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
   }
 }
 @media (min-width: 1280px) {
-  .wedding-editorial--cinema > .wedding-editorial__intro { max-width: 560px; }
+  .wedding-editorial--cinema > .wedding-editorial__intro, .wedding-editorial--cinema > .wedding-first-screen > .wedding-editorial__intro { max-width: 560px; }
   /* The h1 is inside the element that carries both classes, so the selector is
      .wedding-editorial--cinema h1, not a descendant .wedding-editorial h1. */
   .wedding-editorial--cinema h1 { font-size: clamp(52px, 5.4vw, 84px); }
@@ -4823,8 +4902,13 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
 
 @media (max-width: 1023px) and (min-width: 768px) {
   .faith-band--desktop { padding-inline: 28px; }
-  .wedding-editorial--cinema > .wedding-editorial__intro { padding-left: 0; }
+  .wedding-editorial--cinema > .wedding-editorial__intro, .wedding-editorial--cinema > .wedding-first-screen > .wedding-editorial__intro { padding-left: 0; }
 }
+
+/* The first-screen box only exists on phones. Everywhere else it is not a box at all:
+   the intro, the caption and the band stay direct children of the hero grid, exactly as
+   they were before, because display:contents removes the element from the layout. */
+.wedding-first-screen { display: contents; }
 
 @media (max-width: 767px) {
   /* Phones: the three communities come before the search, so the first screen says all
@@ -4832,22 +4916,57 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
      third, because three thumbnails across 390px stop reading as three worlds. */
   .wedding-editorial--cinema { padding-bottom: 26px; }
   .wedding-editorial--cinema > .hero-bd { inset: 0 0 232px 0; }
-  .wedding-editorial--cinema > .wedding-editorial__intro { min-height: 0; padding: 26px 2px 24px; }
+  .wedding-editorial--cinema > .wedding-editorial__intro, .wedding-editorial--cinema > .wedding-first-screen > .wedding-editorial__intro { min-height: 0; padding: 26px 2px 24px; }
+
+  /* The first phone screen ends at the tab bar: the hero fills the viewport above it, so no control in the first screen sits under the bar. */
+
+  /* The first phone screen ends at the tab bar, and it is laid out rather than
+     subtracted. The box below is the viewport minus the two chrome heights; the intro
+     takes the free row and the faith band keeps its own height. Nothing here reads
+     --hero-photo-h any more: that variable is the band's rendered height, published by
+     FaithBand.tsx from a ResizeObserver, and a measured number cannot be known at first
+     paint - which is what moved the intro by the band's height on every load. The band
+     keeps its 16px breathing room below the screen by moving that margin onto the box. */
+  .home-page .wedding-first-screen {
+    height: calc(100svh - var(--header-h, 65px) - var(--bottom-nav-h, calc(65px + env(safe-area-inset-bottom))));
+    display: grid;
+    grid-template-rows: 1fr auto;
+    min-height: 0;
+    margin-bottom: 16px;
+  }
+  .home-page .wedding-first-screen > .wedding-editorial__intro { min-height: 0; }
+  .home-page .wedding-first-screen > .faith-band--phones { margin-bottom: 0; }
   .wedding-editorial--cinema > .wedding-editorial__search { margin-top: 18px; }
   .faith-band--desktop { display: none; }
   /* All three at once, upright crops: a sideways scroller would put the third community
      behind a swipe, and a scrolling region is another thing keyboard users cannot reach. */
-  .wedding-editorial--cinema > .faith-band--phones {
+  .wedding-editorial--cinema > .faith-band--phones, .wedding-editorial--cinema > .wedding-first-screen > .faith-band--phones {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    /* Three across while a column can hold the longest word, one across when it cannot.
+       minmax is in em, so the track floor follows the reader's text size instead of the
+       viewport: at 100% it is 96px and both the 375px and 390px bands fit three columns, which
+       is what repeat(3, minmax(0, 1fr)) gave - nothing moves. The floor was 7em first, and at
+       375 that made two columns and pushed the band 192px past the tab bar; the phone first
+       screen ends at the bar, and a caption fix must not spend that budget. At the browser's
+       200% setting the same floor is 224px, so the band stacks to one card per row and the
+       caption gets the full width instead of a 99px column. Measured before this: at 200% in
+       a 99.3px column the painted words were WEDDING 106.3px and CHRISTIAN 119.7px, so the
+       caption broke mid-word - HINDU / WEDDIN / G - and capping the tracking alone only got
+       CHRISTIAN to 101.4px, still over. Stacking keeps the reader's text size, which capping
+       the font-size would not, and keeps the three communities equal: one each, same size. */
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 6em), 1fr));
     gap: 8px;
     margin: 0 0 16px;
     padding: 0;
     position: relative;
     z-index: 3;
   }
-  .wedding-editorial--cinema > .faith-band--phones .faith-band__card img { aspect-ratio: 3 / 4; border-radius: 8px; }
-  .wedding-editorial--cinema > .faith-band--phones .faith-band__card figcaption { color: #f6e6c9; font-size: 9px; letter-spacing: .12em; padding-top: 7px; }
+  .wedding-editorial--cinema > .faith-band--phones .faith-band__card img, .wedding-editorial--cinema > .wedding-first-screen > .faith-band--phones .faith-band__card img { aspect-ratio: 3 / 4; border-radius: 8px; }
+  /* overflow-wrap: normal so a caption that still cannot fit overflows visibly in one piece rather
+     than being cut mid-word: the global break-word is what allowed HINDU / WEDDIN / G at 200% text.
+     Scoped to this caption. The band itself now stacks at 200% text, so this is the second line of
+     defence rather than the fix. */
+  .wedding-editorial--cinema > .faith-band--phones .faith-band__card figcaption, .wedding-editorial--cinema > .wedding-first-screen > .faith-band--phones .faith-band__card figcaption { color: #f6e6c9; font-size: 0.5625rem; letter-spacing: .12em; overflow-wrap: normal; padding-top: 7px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4871,4 +4990,163 @@ html[data-lang="en"] .brand-name-telugu {
   font-family: 'Manavivaha Telugu Brand', 'Noto Serif Telugu', 'Noto Sans Telugu', 'Manavivaha Native Apple', 'Manavivaha Native Segoe', 'Manavivaha Native Noto', 'Manavivaha Emoji', serif;
 }
 
+}
+
+/* ── Bottom nav at the reader's text size ──────────────────────────────────────
+   The labels are set in rem, so they grow with the reader's text size while the
+   bar stays as wide as the phone. At 200% text the five full labels are 488px
+   against 366px of room at 390: they wrap, and the wrap breaks words —
+   "Matc/hes", "Paym/ents" — which reads as broken to exactly the older members
+   who enlarge their text. Legible, and still a credibility cost on the first
+   page a member lands on.
+
+   The question is not "is the text 200%" but "do the full labels still fit", and
+   that is a ratio of the bar's width to its own font size: a container query in
+   em answers it with no JavaScript breakpoint, no flash of the wrapped frame,
+   and no hardcoded number that would be wrong at one of the two widths this bar
+   ships on. The arithmetic, from the measured widths (see
+   tests/bottom-nav-200-percent-text.spec.ts): the widest full label, "Payments",
+   is 5.708em at the label's own 0.625rem size — 3.8175em of bar font including
+   its 0.25rem of side padding. Five of them need 19.0875em of the row's content
+   box, and the query measures exactly that box. Below 19.09em the compact set
+   from src/lib/bottom-nav.ts is painted and each item is sized by its own label,
+   so the five fit by their sum instead of being forced to the widest one's
+   share. (In border-box terms the same crossing is 19.84em; the row's 0.75rem of
+   padding is the difference between the two, and 19.09 is what the query sees.)
+
+   Nothing above the threshold moves: the default bar is the bar it was. Above
+   it, the pill keeps its rem size — the halo is decoration around a 19px icon,
+   and at 200% it doubled to 72x56 and took the room the label needed.
+
+   The accessible name contains the painted word at every size, which is the
+   rule the labels are chosen against: a truncation keeps the full label as the
+   name (visually hidden, still in the tree), a rename makes the painted word
+   the name (the full label leaves the tree), and a name shorter than what is on
+   screen is the failure the spec guards. See the per-item rules at the bottom
+   of this block.
+
+   Both locales use this: the English set is renames because short English words
+   exist, the Telugu set is trims the naming lane chose from the site's own usage
+   (see bottom-nav.ts). The two are not symmetric and are not meant to be. */
+.mobile-bottom-nav { container-type: inline-size; }
+.mv-bnav-item { flex: 1 1 0%; }
+.mv-bnav-pill { width: 2.25rem; height: 1.75rem; }
+.mv-bnav-label { padding-inline: 0.125rem; }
+.mv-bnav-label__short { display: none; }
+
+@container (max-width: 19.84em) {
+  /* Wrap allowed: at 160px of layout (a 320 phone at 200% zoom) five items and
+     their halos are wider than the row, and wrapping is the only alternative to
+     pushing the last item past the bar. It does not fire at 390 or 320 at 200%
+     text, where the items fit on one row - the spec asserts both. */
+  .mobile-bottom-nav__row { flex-wrap: wrap; }
+  .mobile-bottom-nav__row .mv-bnav-item {
+    flex: 0 1 auto;
+    /* 44px, the size of a thumb, at EVERY size above 100% rather than only in the
+       200% band: a floor that holds in one band is not a floor. Measured, that is
+       what lifts the two items that were under it - English "Pay" (38.5) and "You"
+       (39.1) at 200%, and Telugu హోమ్ and ఖాతా (36 each) at 125%. Five items at
+       44px is 220px of a 148px row at 160px of layout (a 320 phone at 200% zoom),
+       where the row wraps rather than overflowing - the zoom spec asserts every
+       label stays inside the bar. The word-break guard is the spec's nowrap-clone
+       assertion, which fails if any item is ever squeezed below the word it holds;
+       in this band the widest content set (English at 200%, 267.2px) still fits
+       the narrowest row the band applies to. The touch target at the default size
+       is untouched at 75.6px, because 24.4em is outside this block. */
+    min-width: 44px;
+  }
+  /* min-width: 0 so the halo cannot set a floor above the label: at 200% zoom a
+     36px halo in a 148px row is five floors of 36 that do not fit, and it was the
+     halo, not the word, pushing the last item past the bar. */
+  .mobile-bottom-nav__row .mv-bnav-pill { width: 36px; height: 28px; min-width: 0; }
+  .mobile-bottom-nav__row .mv-bnav-label { padding-inline: 0; }
+  .mobile-bottom-nav__row .mv-bnav-label__short { display: inline; }
+  /* The name follows the paint, and the rule is that it contains the painted
+     word. A short word that is a prefix of the full label ("Match" of
+     "Matches", "Pay" of "Payments") keeps the full label as the name: it
+     contains what is on screen and says more. A short word that replaces the
+     label ("Inbox" for "Requests", "You" for "Account") is the name itself,
+     because the full label does not contain it - so the full label leaves the
+     accessibility tree entirely rather than sitting there contradicting the
+     screen. data-rename on the item is which case it is, decided in the
+     component from the two strings. */
+  .mobile-bottom-nav__row .mv-bnav-item[data-rename="false"] .mv-bnav-label__full {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  .mobile-bottom-nav__row .mv-bnav-item[data-rename="true"] .mv-bnav-label__full { display: none; }
+}
+
+/* Telugu at 200% on a 320 phone cannot hold five whole words on one row: the
+   painted words are 290.60px against 296px of room, which fits by 5.4px and puts
+   the words against each other, and జోడీలు is one word, so "wrap at a word
+   boundary" has nowhere to go - it either breaks inside the word (the defect) or
+   overflows (the #822 overlap). The bar takes a second row instead: three items
+   above, two below, every word whole, and the bar taller. That is honest - the
+   reader asked for bigger text and the bar made room - where a broken word reads
+   as a site that could not cope.
+
+   English never takes this path: its five painted words are 277.58px and fit the
+   296px a 320 phone has, so the English bar does not move for a Telugu problem.
+
+   The threshold is 11em of bar width, and it sits between the two widths that
+   matter rather than on a guess: a 320 phone at 200% gives 10em, where the words
+   do not fit, and a 390 phone gives 12.19em, where they do (290.60px in 366px).
+   Both sides of the line are asserted in the spec - 390 one row, 320 two.
+
+   Blast radius, all checked: 320 Telugu two rows (10em), 390 Telugu one row
+   (12.19em), 390 at 125% one row (19.5em, and the words are 210px in 375 so they
+   fit), English never (its row is marked data-nav-rows="one"). min-width:
+   min-content and overflow-wrap: normal at that size are the assertion made in
+   CSS - an item can never be narrower than the word it holds, so a word cannot
+   break mid-glyph. */
+@container (max-width: 11em) {
+  .mobile-bottom-nav__row[data-nav-rows="wrap"] {
+    flex-wrap: wrap;
+    padding-inline: 0.125rem;
+    /* Room for the second row's descenders: with two rows the labels sit on the
+       bar's bottom edge, and Telugu's క/ఖ/గ hooks reach below the baseline. */
+    row-gap: 0.125rem;
+    padding-block-end: 0.375rem;
+  }
+  .mobile-bottom-nav__row[data-nav-rows="wrap"] .mv-bnav-item {
+    flex: 1 1 calc(100% / 3);
+    min-width: min-content;
+  }
+  .mobile-bottom-nav__row[data-nav-rows="wrap"] .mv-bnav-label { overflow-wrap: normal; }
+}
+
+/* The same descender room on ONE row. The Telugu bar keeps one row at 390 at
+   200% text, and there the label sits on the bar's bottom edge just as it does
+   when the bar splits: చెల్లింపు and ఖాతా hang their hooks below the baseline and
+   the bar's bottom border is where they land. Scoped to the Telugu row
+   (data-nav-rows="wrap") and to the large-text band, so the 65px bar a normal
+   reader sees, and the English bar at any size, do not move. */
+@container (max-width: 13em) {
+  .mobile-bottom-nav__row[data-nav-rows="wrap"] { padding-block-end: 0.25rem; }
+}
+
+/*
+ * The community directory search placeholder.
+ *
+ * One English string served every width, and at 390 CSS px "Search hubs, options, or
+ * sub-communities" measured 322.8px of rendered text in a 324px content box - it fitted by
+ * 1.2px on paper and was clipped mid-word by the field's own icon and padding, with
+ * text-overflow computing to clip so the tail simply vanished. No automated check can see
+ * that: the DOM is right, the field works, nothing overflows the page.
+ *
+ * The English string is shortened as well. Both, not either: the shorter string fixes today,
+ * and the ellipsis means the next long placeholder degrades visibly instead of disappearing
+ * mid-word.
+ */
+#community-directory-search,
+#community-directory-search::placeholder {
+  text-overflow: ellipsis;
 }

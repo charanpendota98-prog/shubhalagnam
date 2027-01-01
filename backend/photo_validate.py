@@ -42,7 +42,11 @@ REASONS = {
     # The English line said only "Image resolution too low" while the Telugu one
     # named the minimum; a member reading English was told the photo was wrong
     # without being told what would be right.
-    "LOW_RES": ("Photo resolution is too low. Choose a higher-quality original photo, at least 350 pixels on the shorter side.", "ఫోటో స్పష్టత చాలా తక్కువ — చిన్న వైపు కనీసం 350 పిక్సెల్‌లు ఉన్న అసలు ఫోటోను ఎంచుకోండి"),
+    # {min} is filled from the limit the check actually applied: the selfie route accepts
+    # 300 where the gallery route wants 350, and a shared 350 told a member whose 320px
+    # selfie was refused to find an original that may not exist.
+    "LOW_RES": ("Photo resolution is too low. Choose a higher-quality original photo, at least {min} pixels on the shorter side.",
+                "ఫోటో స్పష్టత చాలా తక్కువ — చిన్న వైపు కనీసం {min} పిక్సెల్‌లు ఉన్న అసలు ఫోటోను ఎంచుకోండి"),
     "IMAGE_DIMENSIONS": ("Image dimensions are too large", "ఫోటో చాలా పెద్ద పరిమాణంలో ఉంది — అదే ఫోటోను చిన్న పరిమాణంలో పంపండి"),
     "ANIMATED": ("Animated images are not supported", "కదిలే చిత్రం (GIF) వద్దు — ఒకే ఫ్రేమ్ ఉన్న అసలు ఫోటో పంపండి"),
     "TOO_DARK": ("Photo is too dark", "ఫోటో చాలా చీకటిగా ఉంది — వెలుతురులో తీసిన ఫోటో పంపండి"),
@@ -56,8 +60,16 @@ REASONS = {
 }
 
 
-def _fail(reason, checks):
+def _fail(reason, checks, minimum=None):
     en, te = REASONS[reason]
+    if minimum is not None:
+        # The copy is generated from the rule, not written beside it, so the number the
+        # member reads cannot drift from the number the check enforced.
+        en = en.replace("{min}", str(minimum))
+        te = te.replace("{min}", str(minimum))
+    elif "{min}" in en:
+        en = en.replace("{min}", str(MIN_SIDE))
+        te = te.replace("{min}", str(MIN_SIDE))
     return {"ok": False, "reason": reason, "en": en, "te": te, "checks": checks}
 
 
@@ -129,8 +141,9 @@ def validate_photo(data: bytes, filename: str = "", *, selfie: bool = False) -> 
         img.load()
     except Exception:
         return _fail("BAD_FORMAT", checks)
-    if min(w, h) < (300 if selfie else MIN_SIDE):
-        return _fail("LOW_RES", checks)
+    min_side = 300 if selfie else MIN_SIDE
+    if min(w, h) < min_side:
+        return _fail("LOW_RES", checks, minimum=min_side)
     gray = img.convert("L") if img.mode != "L" else img
     stat = ImageStat.Stat(gray)
     mean, std = stat.mean[0], stat.stddev[0]

@@ -7,7 +7,8 @@ Spec under test (POST /api/auth/add-email, then the unchanged /api/auth/verify-e
 2. Only an account with NO email can add one; an account that already has one gets 409 and keeps it.
 3. A malformed email is 400; an email already VERIFIED on another account is 409 (same rule as register).
 4. Success stores the email UNVERIFIED, sends one code, and the unverified email gives no email
-   login or recovery (_email_user needs email_verified).
+   login (_email_user needs email_verified). Recovery no longer requires verification (26 Dec):
+   /api/auth/forgot-email accepts any address on record, so this is a login rule only.
 5. verify-email with the emailed code marks it verified.
 6. Delivery failure rolls the email back (fail closed) so the member can retry.
 7. Gate interplay (REQUIRE_VERIFIED_EMAIL on, EMAIL_MODE mock): a phone-only member is never gated;
@@ -131,7 +132,7 @@ r = add(alice, "  Alice.New@Example.com ")
 check("4a. add-email -> 200 sent", r.status_code == 200 and r.json().get("sent") is True, r.text)
 check("4b. one code emailed to the normalized address", len(SENT) == 1 and SENT[0]["to"] == "alice.new@example.com", SENT)
 check("4c. email stored UNVERIFIED", alice.get("email") == "alice.new@example.com" and alice.get("email_verified") is False, (alice.get("email"), alice.get("email_verified")))
-check("4d. unverified email gives no recovery/login lookup", main._email_user("alice.new@example.com") is None)
+check("4d. unverified email gives no _email_user lookup (email-login rule only)", main._email_user("alice.new@example.com") is None)
 
 # Already has an email -> 409, unchanged.
 r = add(alice, "someone.else@example.com")

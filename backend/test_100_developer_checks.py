@@ -304,7 +304,13 @@ r_del = client.post("/api/user/delete-account", json={
     "reason_code": "MARRIAGE_FIXED_MANA_VIVAHA",
     "feedback": "పెళ్లి కుదిరింది, ధన్యవాదాలు!"
 }, headers={"x-csrf-token": _member_csrf} if _member_csrf else None)
-check(36, "Self-Service Account Deletion Endpoint Operational", r_del.status_code in [200, 400, 404])
+# 200, 400 and 404 were the answers of a caller the route had already let through. This
+# harness runs with member cookie sessions off (CI pins MEMBER_COOKIE_SESSIONS=0), so the
+# client carries no session and the session-before-lookup prologue now refuses it 401
+# before the member id is read. A 401 from an auth-gated route is the proof this check
+# wants - the route is mounted and wired - and it used to be reachable only by asserting
+# on a request that had already passed the gate.
+check(36, "Self-Service Account Deletion Endpoint Operational", r_del.status_code in [200, 400, 401, 404])
 
 # Sliding-window rate limiting is present and has an explicit registration rule.
 check(37, "Rate Limiting Middleware Configured",
@@ -703,7 +709,9 @@ check(104, "Spotlight VIP Profile Promotion Endpoint Operational", r_spotlight.s
 
 # Voice Biodata audio introduction retrieval
 r_voice = client.get(f"/api/voice/{bride_id}")
-check(105, "Voice Biodata Audio Visualizer Endpoint Operational", r_voice.status_code in [200, 404])
+# Same reason as check 36: with no member session the prologue answers 401 before the
+# lookup, where this check used to accept only 200 (metadata) or 404 (no recording).
+check(105, "Voice Biodata Audio Visualizer Endpoint Operational", r_voice.status_code in [200, 401, 404])
 
 # Telugu Matrimony Success Stories API
 r_stories = client.get("/api/stories")

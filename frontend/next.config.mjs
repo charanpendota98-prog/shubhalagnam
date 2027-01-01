@@ -31,6 +31,26 @@ const ACCOUNT_ROUTES = new Set(["/me", "/requests", "/en/me", "/en/requests"]);
 const publicPageRoutes = pageRoutes(appDir).filter((route) => !ACCOUNT_ROUTES.has(route));
 
 /**
+ * The page routes that cannot answer a 404, and so may keep the public cache.
+ *
+ * A route with a dynamic segment (`/vendors/:id`, `/blog/:slug`, `/search/:id`) renders
+ * the not-found panel for an id it cannot resolve, and `headers()` matches request paths
+ * rather than responses: a public rule on such a route also caches its misses, so a
+ * shared cache may keep answering "this vendor does not exist" for ten minutes after the
+ * listing goes live. Next's own default for a dynamic page is stricter than this config
+ * was - `private, no-cache, no-store, max-age=0, must-revalidate` for a revalidate of 0,
+ * set on the dynamic and not-found paths (server/lib/cache-control.js:13-19,
+ * server/base-server.js:1516, :1565, :1972) - so leaving these routes without a public
+ * rule restores the framework's answer instead of overriding it. They fall through to
+ * the `/:missing+` no-store rule below, which is correct for both the hit and the miss.
+ *
+ * Measured before this change on the live site: `/pricing` 200 and
+ * `/vendors/this-does-not-exist-zz9` 404 both carried the same public header. The static
+ * routes below still carry it, because a prerendered page has no id to fail to resolve.
+ */
+const cacheablePageRoutes = publicPageRoutes.filter((route) => !route.includes("/:"));
+
+/**
  * Every page route the app really has, read from src/app at config load.
  *
  * headers() in next.config matches request paths, not responses, so a blanket rule
@@ -100,6 +120,37 @@ const nextConfig = {
   // Emit a minimal standalone server for the OCI Free Tier runtime image;
   // build dependencies and the full source tree stay out of production.
   output: "standalone",
+
+  // BOUND ON THE IN-PROCESS CACHE, so the front's resident size has a ceiling that does
+  // not depend on how much of the site has been walked since the last restart.
+  //
+  // Next keeps a FileSystemCache for App Router pages and revalidated fetches, and its
+  // memory store is a process-wide LRU (file-system-cache.js:31-36 -> memory-cache.
+  // external.js). A prerendered page enters that store when it is READ from disk, not
+  // only when it is written (file-system-cache.js:262-266), so every distinct route a
+  // visitor or a crawler touches becomes a tenant of it and stays one until the cap
+  // forces it out. The cap defaults to 50 MB of ACCOUNTED size (config-shared.js:
+  // `cacheMaxMemorySize: 50 * 1024 * 1024`), and the accounting is not bytes: the
+  // largest term for an APP_PAGE entry is `html.length`, UTF-16 code units, while V8
+  // stores a Telugu string at two bytes per unit. On this app's Telugu pages the 50 MB
+  // cap therefore holds something like 75-100 MB of real heap, and that tail is what
+  // made the box's deploy window erode hour by hour: measured 2026-12-27 on the live
+  // front, anonymous memory 81 MB three minutes after a restart and 113-128 MB at the
+  // top of the band twelve minutes later, with file-backed pages flat at 54 MB
+  // throughout, so the whole movement was heap.
+  //
+  // 8 MB of accounted size is chosen for the ceiling it produces, not for cache
+  // efficiency: roughly 12-16 MB of real heap for these character-heavy entries, which
+  // holds the front's anonymous ceiling near 95 MB and its total near 150 MB instead of
+  // walking toward 182 MB. The cost is one disk read per cold route, measured at 0.08 ms
+  // of CPU on a fast core (0.18 ms against 0.10 ms for a cache hit over 400 runs, page
+  // files re-read and re-parsed), so about 1 ms on the 1/8-OCPU VM against a page p95
+  // measured in hundreds of ms. The build artifact is fully resident, so those reads are
+  // served from page cache rather than off the disk.
+  //
+  // Do not raise this without re-deriving the two-colour window in deploy/host/mv-flip.sh;
+  // the bound is what makes that window a fixed number instead of a function of uptime.
+  cacheMaxMemorySize: 8 * 1024 * 1024,
 
   // Two builds of the same commit must produce the same tree, because BUILD_ID is
   // embedded in output paths: static/<BUILD_ID>/_buildManifest.js differs between
@@ -277,7 +328,7 @@ const nextConfig = {
       // config load, so a new page gets its rule without anyone remembering this file.
       // These come after the not-found rule above so a real page keeps the public cache
       // even though the catch-all pattern would also match its path.
-      ...publicPageRoutes.map((route) => ({
+      ...cacheablePageRoutes.map((route) => ({
         source: route,
         headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=600, stale-while-revalidate=600' }],
       })),

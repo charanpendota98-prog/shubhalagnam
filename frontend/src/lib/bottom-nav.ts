@@ -15,15 +15,54 @@ export type BottomNavItem = {
   /** Telugu label, exactly as the tab bar renders it. */
   te: string;
   en: string;
+  /**
+   * The English label the bar paints when the reader's text size would push the
+   * full set past the bar, measured rather than guessed: at 200% text the five
+   * full labels are 488px against 366px of room at 390, and no amount of
+   * letter-spacing closes a 122px gap.
+   *
+   * These are whole words, not abbreviations: "Req" and "Acct" cost an older
+   * reader a decode step in the one bar that exists for them. "Inbox" is the
+   * name this site already gives that tab in Telugu (ఇన్‌బాక్స్), so the English
+   * side is following the site rather than renaming it.
+   *
+   * The rule for what a screen reader is given at the short size is one
+   * sentence: the accessible name must contain the word that is painted.
+   *   - where the short word is a prefix of the full label (Home, Match, Pay)
+   *     the full label stays the name, so it contains what is painted and says
+   *     more;
+   *   - where the short word replaces the label (Inbox for Requests, You for
+   *     Account) the painted word is the name, because "Requests" does not
+   *     contain "Inbox" and a name a voice-control user cannot see on screen is
+   *     the same defect as a truncated one, from the other side.
+   * A name shorter than the painted word is the failure to guard against; the
+   * spec asserts containment and then the exact expected name per item.
+   *
+   * The Telugu matches tab carries ONE word at every text size (జోడీలు), and the
+   * desktop header pill, the menu and the matches page's own eyebrow carry the
+   * same word: one destination, one Telugu name. It is a navigation label, not a
+   * rewrite of the site's Telugu - సంబంధాలు stays wherever it means alliances in
+   * prose ("పెళ్లి సంబంధాలు", the hero line).
+   */
+  enCompact: string;
+  /**
+   * Telugu at the reader's text size. These are TRIMS the naming lane chose from
+   * the site's own usage, not coinages and not abbreviations: చెల్లింపు is the
+   * singular the site already uses 69 times against 5 of the plural, and ఖాతా is
+   * the everyday word (75 uses against 13 of నా ఖాతా). The matches tab's two
+   * strings are deliberately equal: its word does not change with the reader's
+   * text size.
+   */
+  teCompact: string;
 };
 
 export const BOTTOM_NAV: BottomNavItem[] = [
-  { href: "/", icon: "home", te: "హోమ్", en: "Home" },
-  { href: "/matches", icon: "matches", te: "సంబంధాలు", en: "Matches" },
+  { href: "/", icon: "home", te: "హోమ్", en: "Home", enCompact: "Home", teCompact: "హోమ్" },
+  { href: "/matches", icon: "matches", te: "జోడీలు", en: "Matches", enCompact: "Match", teCompact: "జోడీలు" },
   // The interests inbox earns the third slot: it is the daily member action.
   // Referral moved inside Account (it is a growth errand, not a daily one);
   // every route is still reachable from the Account page and the menu.
-  { href: "/requests", icon: "requests", te: "ఇన్‌బాక్స్", en: "Requests" },
-  { href: "/pricing", icon: "payments", te: "చెల్లింపులు", en: "Payments" },
-  { href: "/me", icon: "account", te: "నా ఖాతా", en: "Account" },
+  { href: "/requests", icon: "requests", te: "ఇన్‌బాక్స్", en: "Requests", enCompact: "Inbox", teCompact: "ఇన్‌బాక్స్" },
+  { href: "/pricing", icon: "payments", te: "చెల్లింపులు", en: "Payments", enCompact: "Pay", teCompact: "చెల్లింపు" },
+  { href: "/me", icon: "account", te: "నా ఖాతా", en: "Account", enCompact: "You", teCompact: "ఖాతా" },
 ];

@@ -28,8 +28,12 @@ export type ChannelRef = {
   wave?: number;
 };
 
+/** The tradition a directory record belongs to. One directory, keyed by religion. */
+export type Religion = "Hindu" | "Muslim" | "Christian";
+
 export type CasteInfo = {
   key: string;         // "reddy" (caste key — channel key kaadu)
+  religion: Religion;  // which tradition this record belongs to
   name: string;        // "Reddy"
   full: string;        // "Reddy Matrimony"
   split: boolean;      // True = bride + groom channels separate (caste prakaram)
@@ -89,6 +93,13 @@ function casteDisplayName(key: string, channelName: string): string {
   return key.replace(/_/g, " ").replace(/\b\w/g, (m) => m.toUpperCase());
 }
 
+/* Every record below comes from the L3_CASTE tier of the channel registry, and every
+   channel in that tier is Hindu. So the religion is set HERE, once, rather than on 38
+   records: the day the list stops being Hindu-only, this is the one line that changes,
+   and the records that are not Hindu cannot be introduced by forgetting a field on each
+   one. Nothing else about the record set moves with it. */
+const HUB_RELIGION: Religion = "Hindu";
+
 export const CASTES: CasteInfo[] = casteKeysInOrder().map((key) => {
   const bride = channelForCaste(key, "bride");
   const groom = channelForCaste(key, "groom");
@@ -97,6 +108,7 @@ export const CASTES: CasteInfo[] = casteKeysInOrder().map((key) => {
   const name = casteDisplayName(key, base.name);
   return {
     key,
+    religion: HUB_RELIGION,
     name,
     full: `${name} Matrimony`,
     split: channelSplit(key),

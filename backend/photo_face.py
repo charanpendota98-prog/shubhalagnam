@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 import threading
+import time
 
 import photo_gate
 import sandbox_gates
@@ -14,6 +15,22 @@ import sandbox_gates
 _MODEL = Path(__file__).parent / 'models/face_detection_yunet/face_detection_yunet_2023mar.onnx'
 _MODEL_SHA = '8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4'
 _GATE = threading.Lock()
+# A second caller used to fail the moment the lock was held: acquire(blocking=False) returned
+# False and the member was told our photo check had failed, which was true and useless - the
+# upload was refused for a lock, not for a photo. Two members uploading in the same second meant
+# the second one lost, every time (measured: two processes, 15 calls each, one 15/15 eligible,
+# the other 15/15 FACE_CHECK_UNAVAILABLE).
+#
+# The wait is bounded by what the critical section can actually take, not picked for feel:
+#   * the child has a hard 5.0 s timeout (subprocess.run below), so a holder cannot exceed it;
+#   * the rest of the section is a 232 KB model hash, the fd gate and the release - measured
+#     well under 0.1 s, and the whole check on a normal photo is ~0.25 s (12 corpus images:
+#     median 0.26 s, and the slow ones are the 5.0 s timeouts themselves).
+# So 5.5 s covers every holder including one that times out, and the worst case a waiter adds to
+# its own request is 5.5 s before its own child runs - against nginx's proxy_read_timeout of 120 s
+# and a client fetch with no timeout of its own. A wait longer than that would only be waiting for
+# a lock that cannot be released in time; a much shorter one leaves the 5.0 s holders losing.
+_GATE_WAIT_S = 5.5
 _MESSAGES = {
  'NO_FACE': ('No clear face was detected. Choose a recent, front-facing portrait with your face unobstructed. This automatic check can miss a valid photo; try another clear portrait.', 'స్పష్టమైన ముఖం కనిపించలేదు. ముఖం పూర్తిగా కనిపించేలా, ముందు నుంచి ఇటీవల తీసిన ఫోటోను ఎంచుకోండి. ఈ స్వయంచాలక తనిఖీ సరైన ఫోటోను కూడా గుర్తించకపోవచ్చు; మరో స్పష్టమైన ఫోటోతో ప్రయత్నించండి.'),
  'MULTIPLE_FACES': ('More than one face was detected. Choose a portrait showing only the person represented by this profile. Detection can be wrong; try another clear portrait.', 'ఒకటి కంటే ఎక్కువ ముఖాలు కనిపించాయి. ఈ ప్రొఫైల్‌లోని వ్యక్తి మాత్రమే ఉన్న ఫోటోను ఎంచుకోండి. తనిఖీలో పొరపాటు ఉండవచ్చు; మరో స్పష్టమైన ఫోటోతో ప్రయత్నించండి.'),
@@ -63,9 +80,13 @@ def check_photo_face(data: bytes) -> dict:
  if _bypass:
   print("[photo_face] SANDBOX FACE BYPASS ACTIVE (%s): face check skipped, not a production path" % _why, flush=True)
   return {'ok':True,'reason':'FACE_ELIGIBLE','en':'Sandbox bypass: the face check was skipped in a non-production environment.','te':'సాండ్‌బాక్స్ బైపాస్: ప్రొడక్షన్ కాని వాతావరణంలో ముఖ తనిఖీ దాటవేయబడింది.','checks':{'face_eligibility':'sandbox_bypass','sandbox_bypass':_why}}
- if not data or len(data)>5*1024*1024 or not _GATE.acquire(blocking=False):
+ if not data or len(data)>5*1024*1024:
   return _failure('FACE_CHECK_UNAVAILABLE')
- _fd=photo_gate.acquire_photo_gate()
+ # One budget for both gates, so a caller cannot wait 5.5 s twice.
+ _deadline=time.monotonic()+_GATE_WAIT_S
+ if not _GATE.acquire(timeout=_GATE_WAIT_S):
+  return _failure('FACE_CHECK_UNAVAILABLE')
+ _fd=photo_gate.acquire_photo_gate(wait_s=max(0.0,_deadline-time.monotonic()))
  if _fd is None:
   _GATE.release()
   return _failure('FACE_CHECK_UNAVAILABLE')

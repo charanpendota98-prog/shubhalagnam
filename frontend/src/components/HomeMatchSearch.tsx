@@ -183,7 +183,24 @@ export default function HomeMatchSearch() {
 
   return <section className="home-search-card" aria-label={te ? "ప్రొఫైల్ వెతుకుడు" : "Profile search"}>
     <div className="home-search-card__heading"><span><SlidersHorizontal size={18} aria-hidden="true"/></span><div><p>{te ? "మీ ఎంపికతో మొదలు పెట్టండి" : "A good place to start"}</p><h2>{te ? "మీకు నచ్చే సంబంధాన్ని వెతకండి" : "Find your kind of person"}</h2></div></div>
-    <form onSubmit={submit} role="search" aria-label={te ? "ప్రొఫైల్ వెతుకుడు" : "Profile search"}>
+    {/* THE FORM SUBMITS NATIVELY BEFORE HYDRATION.
+        Without an action and a method, a tap on the submit button before the
+        client tree takes over submits the form to its own address with an empty
+        query - the browser reloads /, the app redirects, and the search never
+        happens. That is the first-tap defect, measured on live f1a84cf7 with the
+        script set held 1500 ms: /?cb=... then /? then /, while a click on the h1
+        leaves the URL alone.
+        The locale twin is resolved here, at render time, because the locale is
+        already known when this renders: the served Telugu page carries action
+        "/matches" and the served English page "/en/matches". No inline script is
+        owed, because a static attribute is enough when the page knows its own
+        language. The hydrated path still calls preventDefault and pushes the
+        query itself, so this only decides what a pre-hydration tap does. */}
+    <form onSubmit={submit} action={te ? "/matches" : "/en/matches"} method="get" role="search" aria-label={te ? "ప్రొఫైల్ వెతుకుడు" : "Profile search"}>
+      {/* The bride/groom choice is a pair of buttons, so it has no field of its
+          own; a native submit would drop it. This carries the rendered default
+          so a pre-hydration tap searches for what the card is showing. */}
+      <input type="hidden" name="gender" value={gender} />
 
       <div className="home-search-card__who" role="group" aria-label={te ? "వధువు లేదా వరుడు" : "Bride or Groom"}>
         <span className="home-search-card__label">{te ? "మీరు వెతికేది" : "Looking for"}</span>
@@ -229,19 +246,19 @@ export default function HomeMatchSearch() {
       </div>
 
       <fieldset className="home-search-card__range home-search-card__range--age"><legend>{te ? "వయస్సు" : "Age"}</legend><div>
-        <label>{te ? "కనిష్ఠ వయస్సు" : "Min Age"}<select aria-label={te ? "కనిష్ఠ వయస్సు" : "Min Age"} value={minAge} onChange={(event) => age("min", +event.target.value)}>{ages.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
-        <label>{te ? "గరిష్ఠ వయస్సు" : "Max Age"}<select aria-label={te ? "గరిష్ఠ వయస్సు" : "Max Age"} value={maxAge} onChange={(event) => age("max", +event.target.value)}>{ages.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+        <label>{te ? "కనిష్ఠ వయస్సు" : "Min Age"}<select name="age_min" aria-label={te ? "కనిష్ఠ వయస్సు" : "Min Age"} value={minAge} onChange={(event) => age("min", +event.target.value)}>{ages.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+        <label>{te ? "గరిష్ఠ వయస్సు" : "Max Age"}<select name="age_max" aria-label={te ? "గరిష్ఠ వయస్సు" : "Max Age"} value={maxAge} onChange={(event) => age("max", +event.target.value)}>{ages.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
       </div></fieldset>
 
       <fieldset className="home-search-card__range home-search-card__range--height"><legend>{te ? "ఎత్తు" : "Height"} <span>{te ? "ఐచ్ఛికం" : "Optional"}</span></legend><div>
-        <label>{te ? "కనిష్ఠ ఎత్తు" : "Min Height"}<select aria-label={te ? "కనిష్ఠ ఎత్తు" : "Min Height"} value={minHeight} onChange={(event) => height("min", event.target.value)}><option value="">{anyOption}</option>{HEIGHTS.map((value) => <option key={value} value={value}>{heightLabel(value)}</option>)}</select></label>
-        <label>{te ? "గరిష్ఠ ఎత్తు" : "Max Height"}<select aria-label={te ? "గరిష్ఠ ఎత్తు" : "Max Height"} value={maxHeight} onChange={(event) => height("max", event.target.value)}><option value="">{anyOption}</option>{HEIGHTS.map((value) => <option key={value} value={value}>{heightLabel(value)}</option>)}</select></label>
+        <label>{te ? "కనిష్ఠ ఎత్తు" : "Min Height"}<select name="height_min" aria-label={te ? "కనిష్ఠ ఎత్తు" : "Min Height"} value={minHeight} onChange={(event) => height("min", event.target.value)}><option value="">{anyOption}</option>{HEIGHTS.map((value) => <option key={value} value={value}>{heightLabel(value, te)}</option>)}</select></label>
+        <label>{te ? "గరిష్ఠ ఎత్తు" : "Max Height"}<select name="height_max" aria-label={te ? "గరిష్ఠ ఎత్తు" : "Max Height"} value={maxHeight} onChange={(event) => height("max", event.target.value)}><option value="">{anyOption}</option>{HEIGHTS.map((value) => <option key={value} value={value}>{heightLabel(value, te)}</option>)}</select></label>
       </div></fieldset>
 
       <div className="home-search-card__place">
         <span className="home-search-card__label"><MapPin size={14} aria-hidden="true" />{te ? "ప్రదేశం" : "Place"}</span>
-        <select aria-label={te ? "ప్రదేశం" : "Place"} value={region} onChange={(event) => chooseRegion(event.target.value as Region)}>
-          <option value="ALL">{te ? "అన్ని ప్రదేశాలు" : "Any place"}</option>
+        <select name="state" aria-label={te ? "ప్రదేశం" : "Place"} value={region === "ALL" ? "" : region} onChange={(event) => chooseRegion((event.target.value || "ALL") as Region)}>
+          <option value="">{te ? "అన్ని ప్రదేశాలు" : "Any place"}</option>
           <option value="TS">{te ? "తెలంగాణ" : "Telangana"}</option>
           <option value="AP">{te ? "ఆంధ్రప్రదేశ్" : "Andhra Pradesh"}</option>
           <option value="NRI">NRI</option>

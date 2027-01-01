@@ -79,7 +79,15 @@ test("a script that hangs is named as timed out and the run continues", () => {
     env: { ...process.env, PYTHON: "python3", PER_FILE_TIMEOUT: "1" },
   });
   assert.notEqual(code, 0);
-  assert.match(out, /test_f_hangs\.py: timed out after 1s/, "the hang must be named, not just slow");
+  // The wording changed with the fix this batch carries: a timeout is its own outcome, not a
+  // failure, so the script names it in its own block with the elapsed time and the cap and
+  // says the run is INCOMPLETE. This assertion pinned the old sentence ("timed out after 1s")
+  // and went red on a change that was deliberate, so it now holds the property rather than
+  // the phrasing: the file is named as a timeout, the run says it is incomplete, and the file
+  // is not counted among the failures.
+  assert.match(out, /test_f_hangs\.py: TIMEOUT after \d+s \(cap 1s\)/, "the hang must be named as a timeout, not as a failure");
+  assert.match(out, /TIMED OUT .*INCOMPLETE/, "the run must say it is incomplete rather than failed");
+  assert.doesNotMatch(out, /=== \d+ FAILED[\s\S]*test_f_hangs\.py/, "a timeout must not be counted among the failures");
   // The point of the timeout: the files behind it still run. Without this the fix
   // would stop the run one way instead of another.
   assert.match(out, /test_c_passes\.py/, "a script after the hang must still run");

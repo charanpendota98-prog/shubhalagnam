@@ -50,6 +50,11 @@ def member(tsap_id, gender="Groom", **extra):
         "status": "active", "approved": True, "is_approved": True,
         "photo_status": "approved", "photo_url": "", "created_at": "2026-01-01T00:00:00",
         "mother_tongue": "Telugu", "family_type": "Nuclear", "gothram": "Kashyapa",
+        # The fixture predates public_preview_consent. A signed-out search now returns only
+        # members who consented to being seen signed-out, which is the promise
+        # /public-preview makes; this member consents so the signed-out assertion below has
+        # a row to check. No assertion in this file changes.
+        "public_preview_consent": True,
     }
     base.update(extra)
     return base
