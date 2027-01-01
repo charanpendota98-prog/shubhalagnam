@@ -50,6 +50,15 @@ PM2_HOME="${PM2_HOME:-/home/manavivaha/.pm2}"; export PM2_HOME
 # inputs that have no permissive default, memory/swap gates, a store proof carrying both doc_hash
 # and sha256, and an outcome record for every ending.
 #
+# ── WHAT THE FIRST LIVE RUN FOUND (2027-01-01) ───────────────────────────────────────────────
+# This script had never run on this box until the 5adbc934 cutover. Its 31 tests stub pm2, so they
+# never take the real pm2 path, and the first live run found a double privilege drop in it: it
+# called mv-pm2.sh under `sudo -u manavivaha`, while mv-pm2.sh already drops privilege itself, so
+# the inner sudo failed as manavivaha and both stops returned 1 with their stderr discarded. The
+# ports stayed bound, the port check refused, and the flip rolled back having stopped nothing - the
+# right failure, from a defect 31 green tests could not see. Fixed here, and the stops now print
+# what pm2 said instead of only an rc.
+#
 # ── usage ─────────────────────────────────────────────────────────────────────────────────────
 #   mv-flip-sameport.sh <sha> <new_front_eco> <new_back_eco> <rb_front_eco> <rb_back_eco> \
 #                       <front_port> <back_port> <expected_build> <previous_build>
@@ -276,6 +285,12 @@ if [ "${MV_SAMEPORT_SELFTEST:-0}" = "1" ]; then
   assert_order "$bad" >/dev/null; expect 1 $? "a step out of order fails the assertion"
   : > "$R/order-empty.log"
   assert_order "$R/order-empty.log" >/dev/null; expect 1 $? "an empty dry-run log fails the assertion"
+  # A REQUIRED STEP SIMPLY MISSING, which is not the same failure as one out of order: the step is
+  # absent from the log entirely. Found on 2027-01-01 by breaking this branch deliberately and
+  # watching the suite stay green - a case the first 21 never exercised.
+  missing="$R/order-missing.log"
+  printf 'forecast before the stop\nstart the public poller\nstop the old front\npost-stop store snapshot\nreadiness reads before the front\nstart the new front\npublic identity\n' > "$missing"
+  assert_order "$missing" >/dev/null; expect 1 $? "a required step missing fails the assertion"
 
   [ "$fail" = 0 ] && { echo "SELFTEST PASSED"; exit 0; } || { echo "SELFTEST FAILED ($fail)"; exit 1; }
 fi
@@ -314,16 +329,29 @@ fi
 
 mkdir -p "$(dirname "$LOG")" 2>/dev/null || true
 
+# THE WRAPPER IS THE PRIVILEGE DROP, so the caller must be root and the inner sudo must not run a
+# second time. mv-pm2.sh ends `exec sudo -u manavivaha env PM2_HOME=... pm2 "$@"`; calling it under
+# `sudo -u manavivaha` made it run sudo AS manavivaha, which answered "manavivaha is not in the
+# sudoers file" and exited 1. On 2027-01-01 that cost a window: both stops failed, the ports stayed
+# bound, the port check refused and the flip rolled back with nothing stopped. The 31 tests did not
+# catch it because they stub pm2 and never take the real path.
 PM2="/home/ubuntu/bin/mv-pm2.sh"
-[ -x "$PM2" ] || PM2="pm2"
-pm2do(){ sudo -u manavivaha env PM2_HOME="$PM2_HOME" "$PM2" "$@"; }
+if [ -x "$PM2" ]; then
+  pm2do(){ sudo -n "$PM2" "$@"; }
+else
+  PM2="pm2"
+  pm2do(){ sudo -n -u manavivaha env PM2_HOME="$PM2_HOME" pm2 "$@"; }
+fi
 app_name(){ eco_field "$1" apps.0.name; }
 app_cwd(){ eco_field "$1" apps.0.cwd; }
 
 mem_available_mb(){ awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo; }
 swapfree_kb(){ awk '/SwapFree/{print $2}' /proc/meminfo; }
 pswpout(){ awk '/^pswpout/{print $2}' /proc/vmstat; }
-oom_count(){ sudo -n dmesg 2>/dev/null | grep -c "Out of memory" || echo 0; }
+# grep -c prints a count even when it matches nothing, and its exit status is 1 in that case, so the
+# old form ran BOTH and returned "0\n0". That made the swap gate print "[: 0 0: integer expression
+# expected" on every run and pass anyway. One number, always.
+oom_count(){ local n; n=$(sudo -n dmesg 2>/dev/null | grep -c "Out of memory" 2>/dev/null); printf '%s' "${n:-0}"; }
 port_pid(){ sudo -n ss -lptnH "sport = :$1" 2>/dev/null | grep -oE 'pid=[0-9]+' | head -1 | cut -d= -f2; }
 rss_mb(){ local p="${1:-}"; [ -n "$p" ] && awk '/VmRSS/{printf "%d", $2/1024}' "/proc/$p/status" 2>/dev/null || echo 0; }
 pub_bid(){ curl -s -m 8 "${MV_PUBLIC_URL}/healthz?cb=$(date +%s%N)" 2>/dev/null | grep -o '"buildId":"[^"]*"' | cut -d'"' -f4; }
@@ -533,9 +561,13 @@ say "poller lines after 3s: $(wc -l < "$DTLOG" 2>/dev/null || echo 0) last=$(tai
 # ── THE STOP ─────────────────────────────────────────────────────────────────────────────────
 write_marker "stopping"
 say "stop the old front ($OLD_F_APP, pid $OLD_F_PID)"
-pm2do stop "$OLD_F_APP" >/dev/null 2>&1; say "stop front rc=$?"
+stop_out=$(pm2do stop "$OLD_F_APP" 2>&1); stop_rc=$?
+[ -n "${stop_out:-}" ] && say "pm2 said: $stop_out"
+say "stop front rc=$stop_rc"
 say "stop the old backend ($OLD_B_APP, pid $OLD_B_PID)"
-pm2do stop "$OLD_B_APP" >/dev/null 2>&1; say "stop backend rc=$?"
+stop_out=$(pm2do stop "$OLD_B_APP" 2>&1); stop_rc=$?
+[ -n "${stop_out:-}" ] && say "pm2 said: $stop_out"
+say "stop backend rc=$stop_rc"
 
 # (4) THE POST-STOP STORE SNAPSHOT, in the only window it exists in this variant: the old colour is
 # dead and the new one has not started. Root-only, never /tmp - a full copy of the member store in
@@ -633,7 +665,11 @@ write_marker "verifying"
 pub=""; api=""
 for i in $(seq 1 "$MV_PUBLIC_TIMEOUT_S"); do
   pub=$(pub_bid)
-  api=$(curl -s -m 8 "${MV_PUBLIC_URL}/api/health?cb=$(date +%s%N)" 2>/dev/null | grep -o '"release":"[^"]*"' | cut -d'"' -f4)
+  # The API answers with a space after the colon ("release": "..."), so a pattern without one can
+  # never match. On 2027-01-01 that made this loop blind: the build was correct and serving, the
+  # loop could not see it, and it would have rolled back a healthy release at its timeout. Match
+  # the key and let the space be optional.
+  api=$(curl -s -m 8 "${MV_PUBLIC_URL}/api/health?cb=$(date +%s%N)" 2>/dev/null | grep -oE '"release"[[:space:]]*:[[:space:]]*"[^"]*"' | sed 's/.*"\([^"]*\)"$/\1/')
   if [ "$pub" = "$EXPECT" ] && [ "$api" = "$SHA" ]; then say "public identity after ${i}s: healthz=$pub api=$api"; break; fi
   sleep 1
 done
