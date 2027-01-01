@@ -45,6 +45,7 @@ deploy/host/mv-capture-routes.sh|mv-capture-routes.sh
 deploy/host/mv-pm2.sh|mv-pm2.sh
 deploy/host/mv-postflip-checks.sh|mv-postflip-checks.sh
 deploy/host/mv-postflip-pages.py|mv-postflip-pages.py
+deploy/host/mv-postflip-pages-baseline.json|mv-postflip-pages-baseline.json
 deploy/host/mv-release-drift.sh|mv-release-drift.sh
 deploy/host/mv-store-count.py|mv-store-count.py
 deploy/host/mv-verify-tree.sh|mv-verify-tree.sh
