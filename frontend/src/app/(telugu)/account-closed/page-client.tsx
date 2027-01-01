@@ -43,8 +43,8 @@ function closedId(): string {
   }
 }
 
-export default function AccountClosedPage() {
-  const te = true;
+export default function AccountClosedPage({ lang = "te" }: { lang?: "te" | "en" } = {}) {
+  const te = lang !== "en";
   const router = useRouter();
   const [state, setState] = useState<ClosedState | null>(null);
   const [loading, setLoading] = useState(true);

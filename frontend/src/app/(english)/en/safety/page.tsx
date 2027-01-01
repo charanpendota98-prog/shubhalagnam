@@ -1,6 +1,6 @@
 import Safety from "@/app/(telugu)/safety/page-client";
 import { localeMetadata } from "@/lib/locale-metadata";
-import { serverRead } from "@/lib/server-read.mjs";
+import { loadSafetyContent } from "@/lib/safety-content.mjs";
 
 /**
  * The English twin of /safety, and it must stay the twin.
@@ -36,28 +36,13 @@ export const dynamic = "force-dynamic";
 
 export const metadata = localeMetadata("/safety", "en");
 
-const BACKEND = process.env.BACKEND_URL || "http://localhost:8000";
 
 /* One read serves both, and it now also carries the report categories: on live ba9a4b5e the
    served bytes contained the category select with zero options, so a visitor with JavaScript
-   off saw an empty chooser. Seven categories on the payload as measured today. */
-async function loadSafetyContent() {
-  try {
-    const response = await serverRead(`${BACKEND}/api/safety/tips`, {
-      headers: { accept: "application/json" },
-    });
-    if (!response.ok) return { tips: [], categories: [] };
-    const payload = await response.json();
-    return {
-      tips: Array.isArray(payload?.tips) ? payload.tips : [],
-      categories: Array.isArray(payload?.report_categories) ? payload.report_categories : [],
-    };
-  } catch {
-    return { tips: [], categories: [] };
-  }
-}
-
+   off saw an empty chooser. Seven categories on the payload as measured today. A failed read is
+   now labelled as one (lib/safety-content.mjs), the same as the Telugu route: the page says it
+   could not load the tips and the chooser instead of rendering an empty list as the answer. */
 export default async function SafetyPage() {
-  const { tips, categories } = await loadSafetyContent();
-  return <Safety initialTips={tips} initialCategories={categories} />;
+  const { tips, categories, readState } = await loadSafetyContent();
+  return <Safety initialTips={tips} initialCategories={categories} initialReadState={readState} />;
 }

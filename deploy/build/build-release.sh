@@ -38,6 +38,7 @@ set -u
 # shellcheck source=/dev/null
 . "$(dirname "$0")/env-permission-guard.sh"
 . "$(dirname "$0")/release-port-guard.sh"
+. "$(dirname "$0")/release-identity-guard.sh"
 # The front tree's runtime directories. Same shape as the two above and for the same reason: one
 # implementation, called by this script and by deploy/build/test-front-tree-writable.sh.
 # shellcheck source=/dev/null
@@ -363,6 +364,15 @@ if ! PREV_BACK=$(resolve_prev_back); then
   exit 1
 fi
 [ -f "$PREV_BACK/run-api.env" ] || die "the release $PREV_BACK has no run-api.env to carry over"
+# WHICH DIRECTORY, AND HOW IT WAS CHOSEN, IS PART OF THE RECORD. A release built against the wrong
+# previous environment is invisible from outside: it builds, it starts, it serves, and it serves the
+# wrong configuration. Nothing in a green build or a healthy process would say so, so the one place
+# it can be made visible is here, in the line that names the directory and the rule that named it.
+if [ -n "${PREV_BACK_DIR:-}" ]; then
+  say "previous release: $PREV_BACK (named explicitly by PREV_BACK_DIR)"
+else
+  say "previous release: $PREV_BACK (read from pm2's online backend app, not from a directory sort)"
+fi
 # 6b-1. THE BACKEND PORT IS A PROPERTY OF THE ECO, NOT OF THIS SCRIPT.
 # This line used to read `BACK_PORT=${BACK_PORT:-8027}`. The backends here run on 8036 and 8038,
 # so an unset variable wrote a launcher for 8027: the backend booted, logged "Application startup
@@ -387,6 +397,16 @@ sed -e "s|manavivaha-back-$PREV_S8|manavivaha-back-$S8|g" \
     -e "s|^export name=.*|export name=manavivaha-backend-$S8|" \
     -e "s|^export PORT=[0-9]*|export PORT=$BACK_PORT|" \
     "$PREV_BACK/run-api.env" > "$BACK_DIR.new/run-api.env" || die "could not write run-api.env"
+# 6b-2. THE APP PM2 STARTS IS THE APP THIS RELEASE WRITES.
+# Two files name the new backend and two steps write them: this one writes `name=` into run-api.env,
+# and mv-flip.sh:539 reads the name pm2 will start out of the eco. If they disagree, pm2 runs an app
+# the flip is not managing - healthy, serving, and invisible to every check the flip makes, because
+# the health probe goes to a port and the buildId comes from the release. Same class as the port
+# default; same fix: read the eco, compare, refuse rather than override.
+if ! resolve_app_name "$BACK_DIR.new/run-api.env" "$MV_ECO_BACK" "manavivaha-backend-$S8"; then
+  die "app name: $name_reason Nothing was moved into place."
+fi
+say "app name $resolved_name ($name_note)"
 write_launcher "$BACK_DIR" "$VENV_PY" "$BACK_PORT" > "$BACK_DIR.new/run-api.sh"
 chmod 755 "$BACK_DIR.new/run-api.sh"
 chmod 600 "$BACK_DIR.new/run-api.env"
@@ -419,7 +439,7 @@ if ! assert_app_user_can_read "$BACK_DIR.new" "$PM2_USER"; then
   die "$guard_reason Nothing was moved into place."
 fi
 say "app-user guard: $PM2_USER can read run-api.env (owner $(stat -c '%U:%G' "$BACK_DIR.new/run-api.env"), mode $(stat -c '%a' "$BACK_DIR.new/run-api.env")) and execute run-api.sh"
-say "launcher written for $S8 on port $BACK_PORT (port and env carried over from $(basename "$PREV_BACK"))"
+say "launcher written for $S8 on port $BACK_PORT (port and env carried over from $PREV_BACK)"
 
 # 6d. THE FRONT TREE'S RUNTIME DIRECTORIES, WHICH THIS BUILD USED TO LEAVE UNWRITABLE.
 # WHY THIS EXISTS. The backend above is given to the app user and the build refuses if that user

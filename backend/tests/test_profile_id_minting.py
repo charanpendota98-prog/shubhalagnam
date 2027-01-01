@@ -75,7 +75,7 @@ def test_a_collision_is_retried_against_the_member_table(monkeypatch):
 def test_legacy_ids_still_resolve_and_block_collisions(monkeypatch):
     legacy = ["MV1001", "TSAP-1042", "RED1234"]
     for tid in legacy:
-        main.DB_USERS.append({"tsap_id": tid, "full_name": "Legacy " + tid, "status": "approved"})
+        main.DB_USERS.append({"tsap_id": tid, "full_name": "Legacy " + tid, "status": "approved", "public_preview_consent": True})
     for tid in legacy:
         assert main._find_user(tid) is not None, tid
     monkeypatch.setattr(main, "generate_profile_id", lambda caste, seq: "MV1001")

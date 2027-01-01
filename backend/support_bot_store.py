@@ -491,6 +491,23 @@ def get_ticket(ticket_id: str) -> Optional[Dict[str, Any]]:
     return None
 
 
+def _member_view(t: Dict[str, Any]) -> Dict[str, Any]:
+    """The field set a member may see for one ticket: their question and the answer to it.
+
+    Used by the session read (tickets_for) and by the token read (ticket_by_token), so the two
+    surfaces cannot drift apart - one definition of what a member is allowed to see.
+    """
+    return {
+        "id": str(t.get("id") or ""),
+        "at": str(t.get("at") or ""),
+        "topic": str(t.get("topic") or ""),
+        "status": str(t.get("status") or ""),
+        "note": str(t.get("note") or ""),
+        "replies": [{"at": str(r.get("at") or ""), "text": str(r.get("text") or "")}
+                    for r in (t.get("replies") or [])],
+    }
+
+
 def tickets_for(tsap_id: str) -> List[Dict[str, Any]]:
     """Every ticket this member raised, newest first, in the shape a member may see.
 
@@ -506,18 +523,66 @@ def tickets_for(tsap_id: str) -> List[Dict[str, Any]]:
     with _LOCK:
         st = _load()
         rows = [t for t in st["tickets"] if str(t.get("tsap_id") or "").strip().upper() == tid]
-    out: List[Dict[str, Any]] = []
-    for t in sorted(rows, key=lambda x: str(x.get("at", "")), reverse=True):
-        out.append({
-            "id": str(t.get("id") or ""),
-            "at": str(t.get("at") or ""),
-            "topic": str(t.get("topic") or ""),
-            "status": str(t.get("status") or ""),
-            "note": str(t.get("note") or ""),
-            "replies": [{"at": str(r.get("at") or ""), "text": str(r.get("text") or "")}
-                        for r in (t.get("replies") or [])],
-        })
-    return out
+    return [_member_view(t) for t in sorted(rows, key=lambda x: str(x.get("at", "")), reverse=True)]
+
+
+def _token_hash(token: str) -> str:
+    """What the store keeps for a ticket token: a hash, never the token itself.
+
+    Same rule as a password: a store read or a backup restore must not hand someone every live
+    ticket. The prefix keeps this hash out of any other digest in the file.
+    """
+    return hashlib.sha256(("support-ticket-token:" + str(token or "")).encode("utf-8")).hexdigest()
+
+
+def create_public_ticket(note: str, topic: str = "other", contact: str = "",
+                         now_ts: Optional[float] = None) -> Tuple[bool, Dict[str, Any], str, str]:
+    """A ticket from someone with no session at all. Returns (ok, ticket, token, error).
+
+    The person who needs this is the one who cannot sign in: locked out, harassed and logged out,
+    or erased and trying to reach a human. So there is no tsap_id, no session and no chat turn -
+    only what they typed and, if they gave one, an address to answer on. The token is the only way
+    back to the ticket, handed out once and stored as a hash.
+    """
+    text = str(note or "").strip()
+    if len(text) < TICKET_MIN_CHARS or _wordish(text) < TICKET_MIN_WORDS:
+        return False, {}, "", "too_short"
+    body = text            # the router redacts before calling: same redactor the chat route uses
+    token = secrets.token_urlsafe(32)
+    now = _iso(_now())
+    with _LOCK:
+        st = _load()
+        t = {"id": "SB-%s-%s" % (_now().strftime("%y%m%d"), secrets.token_hex(4).upper()),
+             "at": now, "sid": "", "topic": str(topic or "other")[:20], "note": body,
+             "status": "open", "turns": [], "staff_visible": True,
+             "tsap_id": "", "reachable": False, "contact": str(contact or "")[:120],
+             "source": "public", "token_hash": _token_hash(token), "token_at": now,
+             "email_accepted": False, "email_to": "", "email_detail": ""}
+        st["tickets"].append(t)
+        _purge(st)
+        _bump(st, escalations=1)
+        if not _save(st):
+            st["tickets"].remove(t)
+            return False, {}, "", "save_failed"
+        return True, dict(t), token, ""
+
+
+def ticket_by_token(token: str) -> Optional[Dict[str, Any]]:
+    """The one ticket this token opens, or None. A wrong token learns nothing.
+
+    Compared in constant time against the stored hash, and the record is returned through the
+    same member view the session read uses, so the token page cannot show more than /me does.
+    """
+    raw = str(token or "").strip()
+    if len(raw) < 20:
+        return None
+    want = _token_hash(raw)
+    with _LOCK:
+        for t in _load()["tickets"]:
+            stored = str(t.get("token_hash") or "")
+            if stored and hmac.compare_digest(stored, want):
+                return _member_view(t)
+    return None
 
 
 def mark_called(ticket_id: str, by: str = "") -> bool:

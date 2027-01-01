@@ -1320,7 +1320,7 @@ export default function MatchesPage() {
         <SceneStage
           scene="detail-shortlist"
           step="01"
-          eyebrow={te ? "మన వివాహ · సంబంధాలు" : "MANA VIVAHA · MATCHES"}
+          eyebrow={te ? "మన వివాహ · జోడీలు" : "MANA VIVAHA · MATCHES"}
           title={te ? "మీకు నచ్చే పరిచయం." : "A thoughtful introduction."}
           lead={te ? "వివరాలు చూడండి. మీకు ముఖ్యమైన వాటితో వెతకండి." : "Explore profiles. Filter by what matters to you."}
         />
