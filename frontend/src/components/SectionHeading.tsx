@@ -41,7 +41,7 @@ export default function SectionHeading({
           href={action.href}
           className="inline-flex items-center gap-1.5 self-start px-4 py-2 rounded-full border border-maroon/30 text-maroon text-xs font-bold hover:bg-maroon-soft transition whitespace-nowrap"
         >
-          {action.label} <span aria-hidden>→</span>
+          {action.label} <span aria-hidden className="shrink-0">→</span>
         </Link>
       )}
     </div>

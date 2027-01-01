@@ -121,7 +121,7 @@ export default function ProfilesOfTheDay() {
           />
           <Link href="/spotlight" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-[#B8860B]/40 gold-gradient px-5 py-2.5 text-center text-xs font-black text-[#5c0821] shadow-gold transition hover:brightness-105 active:scale-[.98] sm:w-auto sm:shrink-0 sm:text-sm">
             <span>{te ? "మీ ప్రొఫైల్ ప్రమోట్ చేయండి" : "Promote your profile"}</span>
-            <span aria-hidden="true">→</span>
+            <span aria-hidden="true" className="shrink-0">→</span>
           </Link>
         </div>
       </Reveal>

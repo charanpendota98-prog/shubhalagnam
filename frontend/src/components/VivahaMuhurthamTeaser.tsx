@@ -42,7 +42,7 @@ export default function VivahaMuhurthamTeaser() {
         <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/20 pb-5">
           <div>
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-[11px] font-black uppercase bg-gold/20 text-[#f6d98a] border border-gold/40 backdrop-blur-md">
-              <span>🪔</span>
+              <span className="shrink-0">🪔</span>
               <span>{te ? "వివాహ ముహూర్తాల సూచిక క్యాలెండర్ 2026-2027" : "VIVAHA MUHURTHAM REFERENCE · 2026-2027"}</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-black text-white mt-2 telugu">
@@ -59,7 +59,7 @@ export default function VivahaMuhurthamTeaser() {
             href="/muhurtham"
             className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl gold-gradient text-maroon text-xs sm:text-sm font-black shadow-gold hover:brightness-110 active:scale-95 transition whitespace-nowrap self-start md:self-auto"
           >
-            <span>🗓️</span>
+            <span className="shrink-0">🗓️</span>
             <span className="telugu">{te ? "అన్ని ముహూర్తాల క్యాలెండర్ →" : "View Full Calendar →"}</span>
           </Link>
         </div>
@@ -108,7 +108,7 @@ export default function VivahaMuhurthamTeaser() {
                   className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] flex items-center gap-1 shadow-sm transition active:scale-95 cursor-pointer"
                   title={te ? "ముహూర్తాన్ని WhatsApp లో షేర్ చేయండి" : "Share Muhurtham on WhatsApp"}
                 >
-                  <span>💬</span>
+                  <span className="shrink-0">💬</span>
                   <span>{te ? "షేర్" : "Share"}</span>
                 </button>
               </div>

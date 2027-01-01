@@ -3592,6 +3592,11 @@ textarea.ds-control { min-height: 6rem; }
   font-weight: 800;
   letter-spacing: .035em;
   white-space: nowrap;
+  /* The zone holds the wordmark ("Mana Vivaha" / "మన వివాహ"). It is brand,
+     not body copy: at 200% text the container gives way rather than the
+     string wrapping or clipping, so pin the item to its own content width. */
+  flex: 0 0 auto;
+  min-inline-size: max-content;
 }
 .route-context__slash { color: var(--ds-border-strong); }
 .route-context__label { color: var(--ds-text); font-weight: 750; }

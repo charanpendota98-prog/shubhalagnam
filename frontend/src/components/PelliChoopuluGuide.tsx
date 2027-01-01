@@ -195,7 +195,7 @@ export default function PelliChoopuluGuide() {
         {activeTab === "customs" && (
           <section id="pelli-panel-customs" role="tabpanel" aria-labelledby="pelli-tab-customs" tabIndex={0} className="space-y-5 rounded-3xl border border-gold/30 bg-white p-5 shadow-xl sm:p-8">
             <h2 className={`flex items-center gap-2 text-xl font-extrabold text-maroon ${te ? "telugu" : ""}`}>
-              <span aria-hidden="true">🪔</span>{te ? "కుటుంబ సంప్రదాయాలు మరియు ఆతిథ్యం" : "Family customs and hospitality"}
+              <span aria-hidden="true" className="shrink-0">🪔</span>{te ? "కుటుంబ సంప్రదాయాలు మరియు ఆతిథ్యం" : "Family customs and hospitality"}
             </h2>
             <p className={`rounded-2xl bg-amber-50 p-4 text-xs leading-6 text-amber-950 ${te ? "telugu" : ""}`}>
               {te ? "ఇవి కొన్ని కుటుంబాల్లో కనిపించే ఉదాహరణలు మాత్రమే; అందరికీ ఒకే సంప్రదాయం అప్లై అవ్వదు. ఇద్దరి కుటుంబాలు అంగీకరించిన ఆచారాలనే అనుసరించండి." : "These are examples from some families, not rules for everyone. Follow only the customs that both families are comfortable with."}
