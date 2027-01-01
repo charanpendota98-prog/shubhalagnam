@@ -325,6 +325,15 @@ jobs:
       # FAIL-CLOSED ON PURPOSE. If the open branches cannot be listed, this step fails
       # rather than passing: a check that cannot run must not read as a check that passed.
       # The message says which half could not run so the reader is not sent to the script.
+      # The merge gate is a script with exit codes, and a script nobody runs is a print.
+      # This step proves the refusal itself: clean passes, a behind head is refused, a head
+      # that deletes files main has is refused, both together is refused, and an override
+      # without a written reason is refused. Pure git, no network, no box.
+      - name: The merge gate refuses a behind or deleting branch
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        working-directory: .
+        run: deploy/host/mv-merge-check-selftest.sh
+
       - name: A path two branches create is refused
         # Needs the repo, git and gh, and NOT node_modules: it runs a plain .mjs.
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
