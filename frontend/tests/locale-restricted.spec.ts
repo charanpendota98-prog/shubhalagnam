@@ -111,7 +111,9 @@ for(const [route,lang] of POSITIVE_CONTROLS)test(`a route that exists renders it
   * members (tests/fixtures/control-verifier.mjs), which is why the count sentence is
   * expected rather than the zero sentence.
   */
- if (route.includes('/castes/')) {
+ // A hub is one segment below /castes/. /castes/p/2 is the directory's second page and
+ // prints no count, so a substring test would demand one from a page that has none.
+ if (/^\/(en\/)?castes\/[^/]+$/.test(route)) {
   expect(text,`${route} rendered the count-unavailable fallback instead of a count`)
    .not.toContain(lang==='te'?'ప్రస్తుత లెక్క ఇప్పుడు అందుబాటులో లేదు':'The current count is not available right now');
   expect(text,`${route} did not print the count its snapshot read returned`)
