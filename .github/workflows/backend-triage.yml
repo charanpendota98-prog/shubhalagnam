@@ -11,10 +11,25 @@ name: backend-triage
 # It always exits 0 and is deliberately not a required status check. A green
 # backend-triage means nothing about the branch; only the gate decides that.
 
+# WHY IT NO LONGER RUNS ON EVERY PUSH.
+#
+# It used to fire on the same pull_request events as the gate, running the same backend
+# matrix, so one push cost two machines for one answer. On 2027-01-01 that was measured:
+# eight pushes produced sixteen runs, seven triage runs sat in_progress against eight
+# gates queued, and the first queued gate waited sixteen minutes forty without a machine
+# while the duplicate was what held them.
+#
+# The value this workflow adds is the COMPLETE failing list when something is red - the
+# gate stops at the first failing script on purpose. A green gate needs no second run at
+# all. So it is triggered by the gate's own failure instead of by the push: a red gate
+# starts exactly one triage on the same head, and a green one costs nothing.
+#
+# workflow_dispatch stays, for the case where someone wants the list before the gate has
+# finished.
 on:
-  pull_request:
-    branches: [main]
-    types: [opened, synchronize, reopened]
+  workflow_run:
+    workflows: ["quality-gates"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -27,10 +42,16 @@ concurrency:
 jobs:
   triage:
     name: Backend triage (report-only, not a gate)
+    # Only after a red gate, or when asked. A green gate has nothing to triage.
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'failure' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # workflow_run runs from the default branch's copy of this file, so the ref has
+          # to be the head the gate failed on, not the ref that triggered the workflow.
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.11"
