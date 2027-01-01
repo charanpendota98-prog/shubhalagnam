@@ -53,15 +53,16 @@ const posix = path.posix;
 const SELF_DIR_TOKEN = "\u0000selfdir\u0000";
 /** The directory a `VAR="$(cd "$(dirname "$0")...)" && pwd)"` line names, relative to the file. */
 function directoryValue(line) {
-  const assign = line.match(ASSIGN_RE);
-  if (!assign) return ".";
-  let value = assign[2].trim();
-  value = value.replace(/^\$?\("?/, "").replace(/"$/, "");
-  value = value.replace(/^cd\s+/, "").replace(/\s*&&\s*pwd\s*\)?$/, "");
-  value = value.replace(/\$\(\s*dirname\s+("[^"]*"|'[^']*'|\S+)\s*\)/g, "");
-  value = stripQuotes(value);
-  if (!value) return ".";
-  return posix.normalize(value);
+  // Strip the wrapper, not the quotes one at a time: the value nests quotes
+  // ("$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"), so a quote-by-quote read mangles it.
+  const text = line
+    .replace(/\$\(\s*dirname\s+"[^"]*"\s*\)/g, "")
+    .replace(/\$\(\s*dirname\s+'[^']*'\s*\)/g, "")
+    .replace(/\$\(\s*dirname\s+[^\s)]+\s*\)/g, "")
+    .replace(/\$\(\s*cd\s*/g, "")
+    .replace(/&&\s*pwd\s*\)/g, "");
+  const tail = text.slice(text.indexOf("=") + 1).replace(/["']/g, "").trim();
+  return tail ? posix.normalize(tail) : ".";
 }
 
 const stripQuotes = (text) => text.replace(/["']/g, "");
