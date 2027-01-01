@@ -118,6 +118,8 @@ jobs:
         # Independent: reads the release scripts and a temp tree; no earlier output.
         if: always()
         run: bash deploy/build/test-release-port-guard.sh
+      - name: The build names the release that is running, or refuses
+        run: bash deploy/build/test-build-release-prev.sh
       - name: The app pm2 starts is the app the release wrote
         # Independent: reads the release scripts and a temp tree; no earlier output.
         if: always()
