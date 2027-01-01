@@ -6,7 +6,9 @@
 # blue/green flip. Install it with deploy/host/mv-caddy-install.sh, which refuses
 # a candidate whose ports are not live, and diff it against the live file before
 # you trust it. As of 2027-01-01 the live file proxies 8038 and 3048 and has
-# handles for /docs, /openapi.json and /metrics that this copy does not.
+# handles for /docs and /openapi.json that this copy does not; its /metrics handle
+# resolves to a refusal (static_response), not a proxy, whatever its own comment says -
+# check `caddy adapt` rather than the prose.
 #
 # Copy to /etc/caddy/Caddyfile and `sudo caddy validate --config /etc/caddy/Caddyfile`
 # before `sudo systemctl reload caddy`.

@@ -68,6 +68,25 @@ fi
 sudo caddy validate --config "$CAND" >/tmp/caddy-validate.out 2>&1 || { cat /tmp/caddy-validate.out; die "caddy validate failed"; }
 tail -1 /tmp/caddy-validate.out | sed "s/^/validate: /"
 
+# WHAT WILL ACTUALLY RUN, not what the file says. The Caddyfile's own prose has already
+# disagreed with the adapted config once (a comment says /metrics is reverse_proxied to
+# the backend; caddy adapt says it resolves to a static_response). So the dependency is
+# asserted against the adapted document: a reverse_proxy serving /api, no trusted_proxies
+# anywhere, and no handler deleting or overwriting X-Forwarded-For.
+ADAPTED=$(mktemp)
+if sudo caddy adapt --config "$CAND" >"$ADAPTED" 2>/tmp/caddy-adapt.err; then
+  if ! python3 deploy/ci/assert-adapted-edge.py "$ADAPTED"; then
+    rm -f "$ADAPTED"
+    die "the adapted config does not forward the visitor address or does not terminate /api (see above)"
+  fi
+  say "adapted config: /api terminated, no trusted_proxies, X-Forwarded-For untouched"
+else
+  cat /tmp/caddy-adapt.err >&2
+  rm -f "$ADAPTED"
+  die "caddy adapt failed - refusing to install a config that cannot be adapted"
+fi
+rm -f "$ADAPTED"
+
 say "diff of candidate against the LIVE /etc/caddy/Caddyfile:"
 diff /etc/caddy/Caddyfile "$CAND" | sed "s/^/  /" || true
 
