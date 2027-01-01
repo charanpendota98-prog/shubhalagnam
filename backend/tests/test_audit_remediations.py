@@ -37,6 +37,17 @@ os.environ.update(
 from fastapi.testclient import TestClient  # noqa: E402
 
 import hardening as H  # noqa: E402
+
+# hardening reads STAFF_KEY once, at import, into a module constant - and whichever test
+# module imports hardening FIRST fixes it for the whole process. Collected before this one,
+# test_phase3_to_12_enterprise.py imports it with no STAFF_KEY in the environment, so the
+# constant is "" and every request this module makes would carry an empty staff key: the
+# admin route answers 403 and this file goes red for a reason that has nothing to do with
+# it. The environment update above cannot fix a constant that was already read, so bind it
+# to the value this module declares. The route compares against this same constant, so the
+# two agree regardless of what ran before us.
+H.STAFF_KEY = os.environ["STAFF_KEY"]
+
 import main as M  # noqa: E402
 import smart12 as S12  # noqa: E402
 
