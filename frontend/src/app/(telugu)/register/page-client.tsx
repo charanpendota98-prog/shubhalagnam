@@ -2782,8 +2782,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
         noValidate
         aria-labelledby="register-heading"
         onSubmit={onFormSubmit}
-        className="max-w-6xl mx-auto px-4 py-4 sm:py-6 space-y-4"
-        id="register-form">
+        className="max-w-6xl mx-auto px-4 py-4 sm:py-6 space-y-4">
         <p id="register-early-notice" hidden role="status" aria-live="polite" className="rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-bold text-amber-950">
           {te
             ? "ఒక్క క్షణం: ఫారమ్ ఇంకా సిద్ధమవుతోంది. మీరు నింపిన వివరాలు ఇక్కడే ఉన్నాయి; ఏమీ పంపలేదు. ఒక సెకను తర్వాత మళ్లీ ప్రయత్నించండి."
