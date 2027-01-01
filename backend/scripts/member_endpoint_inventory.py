@@ -41,6 +41,16 @@ GUARD_TOKENS = {
     # and it refuses them without revealing whether the id exists.
     "_require_session_before_lookup(": "require_session_before_lookup",
     "require_admin(": "require_admin",
+    # The money-act guard: admits the owner (or an operator key) and a control session
+    # holding a finance role (CSRF required unless the session is an api_key_session), and
+    # refuses everyone else with 403 plan_grant_is_a_money_act. Recognising it is the audit
+    # learning a real guard, not exempting a route from one.
+    #
+    # The audit's own limit: it classifies by substring search for a guard token in the
+    # route's source. It answers "does this source name a guard", not "is this route
+    # guarded" - a match does not prove the guard runs before the work or that its result
+    # is used.
+    "_plan_grant_role(": "plan_grant_role",
     "staff_ok=True": "staff_ok",
     "CONTROL_AUTH": "control_session",
     "require_staff": "require_staff",
