@@ -19,8 +19,10 @@ import type {Page} from '@playwright/test';
  * The census exists to prove every register line reaches its element, so it must not be able to
  * pass by accident.
  */
-export async function waitForRegisterReady(page: Page): Promise<void> {
+export async function waitForRegisterReady(page: Page, timeoutMs?: number): Promise<void> {
   await page.waitForFunction(
     () => (window as unknown as {__mvRegisterFormReady?: boolean}).__mvRegisterFormReady === true,
+    undefined,
+    timeoutMs ? {timeout: timeoutMs} : undefined,
   );
 }
