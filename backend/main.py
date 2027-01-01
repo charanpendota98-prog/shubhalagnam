@@ -12708,7 +12708,7 @@ def admin_photos_review(payload: dict, request: Request):
         # stale id cannot act either.
         if is_departed_member(u):
             raise HTTPException(409, {
-                "reason": "PHOTO_REVIEW_CLOSED",
+                "reason": "PROFILE_CLOSED",
                 "member_state": member_state(u),
                 "message_en": "This member has left, so their photo is not reviewed. Nothing has been changed.",
                 "message_te": "ఈ సభ్యుడు వెళ్ళిపోయారు — వారి ఫోటో సమీక్షించబడదు. ఏమీ మారలేదు.",

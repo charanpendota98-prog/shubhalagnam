@@ -104,7 +104,7 @@ def test_the_review_endpoint_refuses_a_departed_member(store, ident):
                     headers=ADMIN)
     print("review", ident, "->", r.status_code, r.text[:160])
     assert r.status_code == 409, "a departed member's photo was reviewed"
-    assert r.json()["detail"]["reason"] == "PHOTO_REVIEW_CLOSED"
+    assert r.json()["detail"]["reason"] == "PROFILE_CLOSED"
     assert record["photo_status"] == "pending", "the record was written despite the refusal"
 
 
