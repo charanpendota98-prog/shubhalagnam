@@ -18816,7 +18816,13 @@ def api_admin_pay_refund(order_id: str, payload: dict, request: Request):
     if not res.get("duplicate"):
         MAUD.audit("pay_refunded", "admin", {"order_id": order_id, "refund_id": res.get("refund_id", ""),
                                              "via": res.get("via", ""), "reversed": res.get("reversed", [])})
-        _persist_core_state()
+        # The money has already left at the provider by the time we get here, so a failed save is
+        # not a failed refund: it is a refund whose record did not land, and the store would keep
+        # reading "paid" while the member's money is gone. Answering 200 for that is how a refund
+        # becomes unreconcilable, so it is refused loudly and named, and the operator reconciles
+        # this one order rather than retrying it (a retry would refund twice).
+        if not _persist_core_state():
+            raise HTTPException(500, "The refund moved the money at the provider, but the record could not be saved. Reconcile this order by hand before doing anything else.")
     res["confirmation_email"] = _refund_confirmation_status(order_id, res)
     return res
 
