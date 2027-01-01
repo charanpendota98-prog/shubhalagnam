@@ -56,22 +56,44 @@ export const test = base.extend<{ apiStubGuard: GuardState }>({
     async ({ page }, use) => {
       const state: GuardState = { claimed: false, missed: [] };
 
-      await page.route(API_CATCH_ALL, (route) => {
-        const request = route.request();
-        const url = new URL(request.url());
-        if (state.claimed) state.missed.push(`${request.method()} ${url.pathname}${url.search}`);
-        // Answer the way a missing backend does, so a spec that never looks at this
-        // call sees exactly what CI shows it today.
-        return route.abort("failed");
-      });
+      /**
+       * Arm the guard, and do it lazily - only when a spec makes the claim.
+       *
+       * DO NOT REGISTER THIS UP FRONT. Registering any route makes Playwright intercept
+       * the page's requests, which disables the HTTP cache and blocks requests a service
+       * worker originates; a spec that asserts a font came from cache (transferSize 0) or
+       * that a worker's fetch succeeded then fails for a reason that has nothing to do
+       * with API stubs. On 2027-01-01 that was tests/telugu-font.spec.ts (40324 bytes
+       * instead of 0) and tests/service-worker-private-cache.spec.ts ("Failed to fetch"),
+       * neither of which claims isolation and neither of which should be touched by this
+       * fixture at all.
+       *
+       * So: intercept only the specs that claim, and intercept nothing else. It must never
+       * become a general net again - if a future spec needs a non-API refusal, it registers
+       * for it explicitly.
+       */
+      const arm = () =>
+        page.route(API_CATCH_ALL, (route) => {
+          const request = route.request();
+          const url = new URL(request.url());
+          if (state.claimed) state.missed.push(`${request.method()} ${url.pathname}${url.search}`);
+          // Answer the way a missing backend does, so a spec that never looks at this
+          // call sees exactly what CI shows it today.
+          return route.abort("failed");
+        });
 
       // Watch for the claim. `page.route` is the only way a spec makes it, and the
       // wrapper keeps the call itself untouched: same arguments, same promise.
       const register = page.route.bind(page) as (...args: unknown[]) => unknown;
       const patched = page as unknown as { route: Page["route"] };
       patched.route = ((pattern: unknown, handler: unknown, options?: unknown) => {
-        if (claimsFullIsolation(pattern)) state.claimed = true;
-        return register(pattern, handler, options);
+        if (!claimsFullIsolation(pattern)) return register(pattern, handler, options);
+        if (state.claimed) return register(pattern, handler, options);
+        state.claimed = true;
+        // Ours first, theirs second: Playwright runs the most recently registered handler
+        // first, so registering ours first is what makes it run LAST and see only the
+        // requests nothing else answered.
+        return arm().then(() => register(pattern, handler, options));
       }) as unknown as Page["route"];
 
       await use(state);
