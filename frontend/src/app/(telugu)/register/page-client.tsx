@@ -504,6 +504,15 @@ function SearchSelect({
   // selects. Without it the list is a pile of buttons only a mouse can operate.
   const [active, setActive] = useState(0);
 
+  // Declared above the effects that read it: the active index is clamped against the list's
+  // length, so the list has to exist first. It is a plain filter rather than a useMemo because
+  // the React Compiler refused to preserve the memoization ("Existing memoization could not be
+  // preserved"), and a filter over at most a few hundred caste names does not need one.
+  const listNeedle = q.trim().toLowerCase();
+  const list = listNeedle
+    ? options.filter((o) => o.toLowerCase().includes(listNeedle) || (teMap && teMap[o]?.toLowerCase().includes(listNeedle)))
+    : options;
+
   useEffect(() => {
     const onDoc = (e: PointerEvent) => {
       if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false);
@@ -528,12 +537,6 @@ function SearchSelect({
     setQ("");
     triggerRef.current?.focus();
   };
-
-  const list = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    if (!needle) return options;
-    return options.filter((o) => o.toLowerCase().includes(needle) || (teMap && teMap[o]?.toLowerCase().includes(needle)));
-  }, [options, q, teMap]);
 
   return (
     <div className="space-y-1.5 relative" ref={boxRef}>
