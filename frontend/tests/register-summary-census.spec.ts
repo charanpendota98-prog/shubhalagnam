@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {SUMMARY_FIELD_IDS} from '../src/lib/summary-field-ids.mjs';
+import {waitForRegisterReady} from './helpers/register-ready';
 
 /**
  * The summary and the page must agree in BOTH directions, in every step of both modes.
@@ -106,6 +107,7 @@ test.describe('quick mode', () => {
     test(`${path}: every line reaches its element, and every invalid control has a line`, async ({page}) => {
       await page.route('**/api/**', (route) => route.fulfill({json: {success: true, items: [], plans: [], banners: [], offers: []}}));
       await page.goto(path, {waitUntil: 'load'});
+      await waitForRegisterReady(page);
       await page.getByRole('button', {name: /నా ప్రొఫైల్ సృష్టించండి|Create my profile/}).first().click();
       await expect(summaryLines(page).first()).toBeVisible();
       const {fields} = await censusStep(page, `quick ${path}`);
@@ -117,6 +119,7 @@ test.describe('quick mode', () => {
 test('wizard step 1: the conditional fields are reachable too', async ({page}) => {
   await page.route('**/api/**', (route) => route.fulfill({json: {success: true, items: [], plans: [], banners: [], offers: []}}));
   await page.goto('/register', {waitUntil: 'load'});
+  await waitForRegisterReady(page);
   await page.getByRole('button', {name: /5-దశల పూర్తి నమోదు|5-step detailed/}).first().click();
   await page.getByRole('button', {name: 'నా కోసం', exact: true}).click();
   await page.getByRole('button', {name: 'వరుడు', exact: true}).click();
@@ -144,6 +147,7 @@ test('wizard step 1: the conditional fields are reachable too', async ({page}) =
 test('wizard steps 2 to 5: each step is one line per invalid control', async ({page}) => {
   await page.route('**/api/**', (route) => route.fulfill({json: {success: true, items: [], plans: [], banners: [], offers: []}}));
   await page.goto('/register', {waitUntil: 'load'});
+  await waitForRegisterReady(page);
   await page.getByRole('button', {name: /5-దశల పూర్తి నమోదు|5-step detailed/}).first().click();
   const next = () => page.getByRole('button', {name: /ముందుకు|Next/}).first();
 
