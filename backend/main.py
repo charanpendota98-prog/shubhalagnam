@@ -18125,6 +18125,11 @@ def _operational_health_payload() -> dict:
         # A lifecycle row that failed to write must be a number an operator can see,
         # not a line on a box nobody reads. Fail open, never fail quietly.
         "member_audit": MEMBER_AUDIT.health(),
+        # The dependency, with the reason and the resolved path. Public /api/health carries
+        # the state alone; this is where a person debugging should look, and where "missing"
+        # has to name the file it looked at - db_store's fallback lives inside the release
+        # tree, so otherwise the next person debugs the store instead of the configuration.
+        "store": _store_probe(),
         "message_telugu": "✅ Server బాగానే ఉంది",
     }
 
@@ -18217,27 +18222,29 @@ def _store_probe_once() -> dict:
     try:
         size = os.path.getsize(path)
     except FileNotFoundError:
-        return {"store": "missing", "detail": "the store file is not there"}
+        # The path belongs on the operator view, where "which file did it look at" is the
+        # first question; it never reaches the public answer.
+        return {"store": "missing", "detail": f"no store file at {path}", "path": path}
     except OSError as exc:
-        return {"store": "unreadable", "detail": str(exc)[:80]}
+        return {"store": "unreadable", "detail": str(exc)[:80], "path": path}
     try:
         with open(path, "rb") as handle:
             head = handle.read(_STORE_PROBE_BYTES)
     except OSError as exc:
-        return {"store": "unreadable", "detail": str(exc)[:80]}
+        return {"store": "unreadable", "detail": str(exc)[:80], "path": path}
     if not head.strip():
-        return {"store": "corrupt", "detail": "the store file is empty"}
+        return {"store": "corrupt", "detail": "the store file is empty", "path": path}
     if size <= _STORE_PROBE_BYTES:
         try:
             parsed = json.loads(head.decode("utf-8"))
         except Exception as exc:
-            return {"store": "corrupt", "detail": str(exc)[:80]}
+            return {"store": "corrupt", "detail": str(exc)[:80], "path": path}
         if not isinstance(parsed, dict):
-            return {"store": "corrupt", "detail": "the store is not a JSON object"}
-        return {"store": "ok", "detail": "", "bytes": size}
+            return {"store": "corrupt", "detail": "the store is not a JSON object", "path": path}
+        return {"store": "ok", "detail": "", "bytes": size, "path": path}
     if not head.lstrip().startswith(b"{"):
-        return {"store": "corrupt", "detail": "the store does not start with a JSON object"}
-    return {"store": "ok", "detail": "", "bytes": size, "parsed": "head"}
+        return {"store": "corrupt", "detail": "the store does not start with a JSON object", "path": path}
+    return {"store": "ok", "detail": "", "bytes": size, "parsed": "head", "path": path}
 
 
 def _store_probe() -> dict:
@@ -18280,7 +18287,10 @@ def api_health(request: Request, response: Response):
         "success": True,
         "service": "manavivaha-api",
         "version": "2.2-hardened",
-        "dependencies": {"store": store.get("store"), "detail": store.get("detail", "")},
+        # THE STATE ONLY. The detail string can carry an OSError's absolute path, and an
+        # anonymous caller has no business learning where the system of record lives. The
+        # path and the reason go on the operator view, which is where debugging happens.
+        "dependencies": {"store": store.get("store")},
         # Which release answered. Without it /api/health cannot settle which release is live,
         # and two agents cited it as provenance on 2026-12-20 when it carried no such fact.
         "release": _release_identity(),

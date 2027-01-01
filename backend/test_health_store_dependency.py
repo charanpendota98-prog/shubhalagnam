@@ -65,6 +65,23 @@ check("healthy: names the store dependency", "dependencies" in body, list(body))
 check("healthy: store reads ok", (body.get("dependencies") or {}).get("store") == "ok",
       body.get("dependencies"))
 check("healthy: status stays ok", body.get("status") == "ok", body.get("status"))
+# THE PUBLIC ANSWER MUST NOT VOLUNTEER THE STORE'S PATH. An OSError's message carries it,
+# and an anonymous caller has no business learning the box's layout.
+check("public: no detail string", "detail" not in (body.get("dependencies") or {}),
+      body.get("dependencies"))
+check("public: no path in the body", healthy not in r.text, "the store path is in the public body")
+check("public: no path key", "path" not in (body.get("dependencies") or {}), body.get("dependencies"))
+
+# The operator view is where the reason and the resolved path belong.
+_real_dev_mode = M.dev_mode
+try:
+    M.dev_mode = lambda: True
+    ops = client.get("/api/health").json()
+finally:
+    M.dev_mode = _real_dev_mode
+ops_store = ops.get("store") or {}
+check("operator: names the store state", ops_store.get("store") == "ok", ops_store)
+check("operator: names the resolved path", ops_store.get("path") == healthy, ops_store.get("path"))
 
 # 2. A store this process cannot read: the answer must not say ok.
 broken = os.path.join(workdir, "broken.json")
@@ -87,6 +104,18 @@ body3 = client.get("/api/health").json()
 check("missing: names a state that is not ok",
       (body3.get("dependencies") or {}).get("store") not in (None, "ok"),
       body3.get("dependencies"))
+check("missing: the public answer still carries no path", missing not in client.get("/api/health").text,
+      "the store path is in the public body")
+_real_dev_mode = M.dev_mode
+try:
+    M.dev_mode = lambda: True
+    ops3 = client.get("/api/health").json()
+finally:
+    M.dev_mode = _real_dev_mode
+ops3_store = ops3.get("store") or {}
+check("missing: the operator answer says which file it looked at",
+      ops3_store.get("path") == missing and missing in str(ops3_store.get("detail")),
+      ops3_store)
 
 print()
 if failures:
