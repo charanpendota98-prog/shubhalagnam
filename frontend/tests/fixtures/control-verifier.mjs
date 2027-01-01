@@ -211,7 +211,10 @@ const server = http.createServer((req, res) => {
   // contract stops being exercised by any test. It answers one word and never a status:
   // a miss is {"state":"missing"}, not a 404, because a 404 here would be indistinguishable
   // from the route not existing at all.
-  const internalEntity = /^\/internal\/entity-exists\/profile\/(PRESENT|MISSING|BOOM|HANG|REFUSE)-[A-Za-z0-9]+$/.exec(path);
+  // The id may contain hyphens: profile-not-found-status.spec.ts asks for MISSING-PROFILE-404,
+  // and a [A-Za-z0-9]+ id would send it past this block to the generic 404 below, which the proxy
+  // reads as "unknown" and renders 200. The shape decides, the id is anything a real id can be.
+  const internalEntity = /^\/internal\/entity-exists\/profile\/(PRESENT|MISSING|BOOM|HANG|REFUSE)-[A-Za-z0-9-]+$/.exec(path);
   if (internalEntity) {
     // When this fixture is started with INTERNAL_SNAPSHOT_TOKEN set it demands the header,
     // exactly as backend/main.py does. That is what makes the token run meaningful: a
