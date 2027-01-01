@@ -69,7 +69,12 @@ for (const route of ROUTES) {
       await expect(religionSelect, 'the religion control must be a select or a pill; without it the caste picker stays disabled').toBeVisible();
       await religionSelect.selectOption('Hindu');
     }
-    const trigger = page.getByRole('button', {name: new RegExp(route.caste)});
+    /* BY ID, not by label, and the reason is the label: once a religion is chosen the caste
+       trigger reads కులం and the SUB-CASTE trigger reads ఉప కులం, so a name regex for కులం
+       matches two buttons and a strict-mode violation replaces the assertion. The id is
+       unambiguous, and the roles this test is actually about are asserted below on it. */
+    const trigger = page.locator('#reg-field-caste');
+    await expect(trigger).toHaveAttribute('aria-haspopup', 'listbox');
     await expect(trigger).toBeEnabled();
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
     await trigger.click();
