@@ -104,6 +104,16 @@ grep -q "head: del2" deploy/host/merge-overrides.log \
 rc=$(run clean --reason 'behind because the base moved after the last gate, tree identical')
 check "an override also covers a behind head" 0 "$rc"
 
+echo "== the run check: a head nothing has tested is not clean =="
+# The temp repositories here have no GitHub remote, so the run check cannot be made. It must
+# FAIL CLOSED with its own code rather than falling through to "verdict clean" - a check that
+# cannot run must never read as a check that passed.
+rc=$(run main --no-fetch --require-runs); check "an unverifiable run check refuses" 8 "$rc"
+grep -q "verdict clean" "$T/out.txt" && check "an unverifiable run check never says clean" 0 1 || check "an unverifiable run check never says clean" 0 0
+grep -q "cannot verify that a gate ran" "$T/out.txt" && check "the refusal says what could not be checked" 0 0 || check "the refusal says what could not be checked" 0 1
+rc=$(run main --no-fetch); check "without the flag the clean verdict still passes, and says the runs were not checked" 0 "$rc"
+grep -q "gate runs NOT CHECKED" "$T/out.txt" && check "the omission is printed rather than silent" 0 0 || check "the omission is printed rather than silent" 0 1
+
 echo
 echo "$PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ] || exit 1

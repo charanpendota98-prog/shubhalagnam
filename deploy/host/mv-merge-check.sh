@@ -12,17 +12,26 @@
 # a written reason, appended to a ledger a later reader can find, so an override is a
 # decision on the record instead of a decision nobody can see.
 #
+# With --require-runs it also asks GitHub whether a gate actually ran for the head, because
+# "behind 0, deletes 0" on a pull request that NOTHING has ever tested is the one case where
+# clean is the most dangerous answer: the checks box is empty, which reads like a clean one.
+# A missing run and a red run are different refusals, because a person has to do different
+# things about them.
+#
 # Usage:
 #   deploy/host/mv-merge-check.sh <head-ref> [--base origin/main] [--reason "why"]
-#                                  [--ledger PATH] [--no-fetch] [--repo PATH]
+#                                  [--ledger PATH] [--no-fetch] [--repo PATH] [--require-runs]
 #
 # Exit codes:
-#   0  clean: behind 0 and nothing deleted - or an override that was written down
+#   0  clean: behind 0, nothing deleted, and (with --require-runs) a gate that passed
 #   1  the head is behind the base
 #   2  the head deletes files the base has
 #   3  both
 #   4  override misuse: no reason, a reason too short to be one, or an unwritable ledger
 #   5  usage, or a ref that does not resolve
+#   6  no gate run exists for the head at all - nothing has tested it
+#   7  a gate run exists but has not concluded success
+#   8  the run check could not be made (no slug, no token, or the API did not answer)
 #
 # The numbers are printed in every case, including the clean one. The gate is the exit
 # code; the print is the evidence for the report.
@@ -32,6 +41,7 @@ BASE="origin/main"
 REASON=""
 LEDGER=""
 FETCH=1
+REQUIRE_RUNS=0
 HEAD_REF=""
 
 usage() { sed -n '2,30p' "$0"; }
@@ -43,6 +53,7 @@ while [ $# -gt 0 ]; do
     --ledger) LEDGER="${2:-}"; [ -n "$LEDGER" ] || { echo "mv-merge-check: --ledger needs a path" >&2; exit 5; }; shift 2 ;;
     --repo) cd "${2:-}" || exit 5; shift 2 ;;
     --no-fetch) FETCH=0; shift ;;
+    --require-runs) REQUIRE_RUNS=1; shift ;;
     -h|--help) usage; exit 0 ;;
     -*) echo "mv-merge-check: unknown option $1" >&2; exit 5 ;;
     *) if [ -n "$HEAD_REF" ]; then echo "mv-merge-check: one head ref only" >&2; exit 5; fi; HEAD_REF="$1"; shift ;;
@@ -77,7 +88,52 @@ RC=0
 [ "$BEHIND" -gt 0 ] && RC=$((RC + 1))
 [ "$DEL_COUNT" -gt 0 ] && RC=$((RC + 2))
 
+# THE RUN CHECK. Everything above this line is about the tree; this is about whether anything
+# ever looked at it. A pull request with zero check runs is not a red and not a pending - it is
+# silence, and silence in a checks box reads exactly like a pass to anyone skimming it.
+if [ "$RC" -eq 0 ] && [ "$REQUIRE_RUNS" = 1 ]; then
+  SLUG=$(git remote get-url origin 2>/dev/null | sed -nE 's#.*github\.com[:/]+([^/]+/[^/.]+)(\.git)?$#\1#p')
+  TOKEN=$(git remote get-url origin 2>/dev/null | sed -nE 's#https://x-access-token:([^@]+)@.*#\1#p')
+  [ -n "$TOKEN" ] || TOKEN="${GITHUB_TOKEN:-}"
+  if [ -z "$SLUG" ] || [ -z "$TOKEN" ]; then
+    echo "verdict REFUSED: cannot verify that a gate ran for $HEAD_SHA (no repository slug or no token available)"
+    exit 8
+  fi
+  RUNS_JSON=$(curl -sf -H "Authorization: token $TOKEN" -H "Accept: application/vnd.github+json" \
+      "https://api.github.com/repos/$SLUG/actions/runs?head_sha=$HEAD_SHA&per_page=50") || {
+    echo "verdict REFUSED: the GitHub API did not answer, so whether a gate ran for $HEAD_SHA is unknown"
+    exit 8
+  }
+  VERDICT=$(printf '%s' "$RUNS_JSON" | python3 -c '
+import json,sys
+try:
+    runs=json.load(sys.stdin).get("workflow_runs",[])
+except Exception:
+    print("unreadable unreadable"); raise SystemExit
+gates=[r for r in runs if r.get("name")=="quality-gates"]
+if not gates:
+    print("none none"); raise SystemExit
+latest=sorted(gates,key=lambda r:r.get("created_at") or "")[-1]
+print(str(latest.get("status")), str(latest.get("conclusion")), str(latest.get("id")))
+')
+  R_STATUS=$(printf '%s' "$VERDICT" | cut -d" " -f1)
+  R_CONCL=$(printf '%s' "$VERDICT" | cut -d" " -f2)
+  R_ID=$(printf '%s' "$VERDICT" | cut -d" " -f3)
+  if [ "$R_STATUS" = "none" ]; then
+    echo "verdict REFUSED: no quality-gates run exists for $HEAD_SHA - nothing has tested this head, and an empty checks box is not a pass"
+    exit 6
+  fi
+  if [ "$R_STATUS" != "completed" ] || [ "$R_CONCL" != "success" ]; then
+    echo "verdict REFUSED: quality-gates run $R_ID for $HEAD_SHA is $R_STATUS/${R_CONCL} - a merge needs a gate that passed on this head"
+    exit 7
+  fi
+  echo "gate    run $R_ID completed/success for $HEAD_SHA"
+fi
+
 if [ "$RC" -eq 0 ]; then
+  if [ "$REQUIRE_RUNS" != 1 ]; then
+    echo "note    gate runs NOT CHECKED (pass --require-runs to refuse a head nothing has tested)"
+  fi
   echo "verdict clean: nothing to refuse"
   exit 0
 fi
