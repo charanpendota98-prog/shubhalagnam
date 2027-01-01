@@ -6,36 +6,36 @@
  * controls inside it, so a keyboard user who landed on the alert had no way forward
  * except tabbing the whole form.
  *
- * The control is found through wiring the form already has: every field with an error
- * points aria-describedby at its own error element, and that element carries the same
- * string the summary shows. So the line and the field cannot drift apart, and no second
- * wording is introduced.
+ * The control is named by the entry itself: the summary is built from the same map that
+ * decides what each field's element id is, so a line cannot point at a field by guessing at
+ * a naming convention.
  *
  * Kept as a plain function over a document-like object so it can be tested without a
  * browser, and so the React component holds no DOM logic of its own.
  */
 export function focusFieldFromSummary(doc, entry, fallback) {
   if (!doc || !entry) return null;
-  const wanted = String(entry.message || "").trim();
-  // BOTH CONVENTIONS, because the page and this helper disagreed and nothing noticed: the
-  // register page renders id="reg-error-<field>" and this query asked for ids ENDING in
-  // "-error", so it returned nothing, the text match never ran, and focus never moved - for
-  // every entry. Only the consent error, whose id does end in -error, ever matched.
-  const ERROR_IDS = '[id$="-error"],[id^="reg-error-"]';
-  const all = typeof doc.querySelectorAll === "function" ? Array.from(doc.querySelectorAll(ERROR_IDS)) : [];
-  const errorEl = all.find((el) => String(el.textContent || "").trim() === wanted) || null;
+  /* THE ENTRY NAMES ITS TARGET. It used to be inferred: this function queried
+     [id$="-error"],[id^="reg-error-"] - a naming convention two fields happened to follow -
+     matched the error element by its text, and followed its aria-describedby. A field whose
+     id followed neither convention could not be reached at all, and nothing failed, because
+     the fallback looks the same as a field that is simply not there. Now the summary entry
+     carries the id of the element it must focus, built from the same map the summary links
+     with, and this function looks that id up and nothing else. */
+  const targetId = String(entry.targetId || "").trim();
   let target = null;
-  if (errorEl && errorEl.id && typeof doc.querySelector === "function") {
-    target = doc.querySelector(`[aria-describedby~="${errorEl.id}"]`);
+  if (targetId) {
+    if (typeof doc.getElementById === "function") target = doc.getElementById(targetId);
+    if (!target && typeof doc.querySelector === "function") target = doc.querySelector(`[id="${targetId}"]`);
   }
-  target = target || errorEl;
   if (!target) {
     if (typeof fallback === "function") fallback();
     return null;
   }
-  // The element that carries aria-describedby is not always focusable: the Bride/Groom pair
-  // puts it on the div that wraps the two buttons, and calling focus() on a div does nothing.
-  // So focus the first focusable thing inside it, or make the wrapper itself focusable.
+  // The element the entry names is not always focusable: a field rendered by a component
+  // that draws its own control puts the id on a wrapper, and calling focus() on a div does
+  // nothing. So focus the first focusable thing inside it, or make the wrapper itself
+  // focusable.
   const FOCUSABLE = 'a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])';
   let focusTarget = target;
   const focusable = typeof target.matches === "function" && target.matches(FOCUSABLE);
@@ -44,7 +44,9 @@ export function focusFieldFromSummary(doc, entry, fallback) {
     if (inner) focusTarget = inner;
     else if (typeof target.setAttribute === "function") target.setAttribute("tabindex", "-1");
   }
-  if (!focusTarget.id) focusTarget.id = `reg-field-${entry.field}`;
+  // The id is the entry's, never a name invented from the field key: an id derived here
+  // would be the naming convention coming back in through the other door.
+  if (!focusTarget.id && targetId) focusTarget.id = targetId;
   if (typeof focusTarget.scrollIntoView === "function") focusTarget.scrollIntoView({ behavior: "smooth", block: "center" });
   if (typeof focusTarget.focus === "function") focusTarget.focus({ preventScroll: true });
   return focusTarget;
