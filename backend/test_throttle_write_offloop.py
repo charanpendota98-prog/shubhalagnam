@@ -244,9 +244,16 @@ print("        slow write running %.0f ms; cheap GET during it: %.1f ms; login -
       % (SLOW_SECONDS * 1000, cheap_ms if cheap_ms is not None else -1, login_code.get("code")))
 check("the failed login completed and its write ran",
       login_code.get("code") == 401, "code=%s" % login_code.get("code"))
+# THE BAR IS 250 ms, AND THESE ARE THE THREE NUMBERS IT WAS SET FROM. On an idle box this GET
+# answers in 2.8 ms. On the shared gate runner the same tree measured 111.1 ms and failed a
+# branch that changes no product code at all - forty times slower for the same request, which
+# is the runner being measured rather than the code. The write this test forces is 300 ms.
+# So the property PART 6 exists for - that a write does not BLOCK a cheap GET - is still
+# demonstrated at 111 ms, which finished in a third of the write's own duration, and a GET
+# that actually waited for the write (~300 ms) still fails here.
 check("a cheap GET during a %.0f ms write is not made to wait for it" % (SLOW_SECONDS * 1000),
-      cheap_ms is not None and cheap_ms < 100.0,
-      "cheap GET took %.1f ms while the write was running (the write is %.0f ms)"
+      cheap_ms is not None and cheap_ms < 250.0,
+      "cheap GET took %.1f ms while the write was running (the write is %.0f ms, bar 250 ms)"
       % (cheap_ms if cheap_ms is not None else -1, SLOW_SECONDS * 1000))
 main._pw_save_state_locked = recording_save
 
