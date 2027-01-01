@@ -3,6 +3,7 @@
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
 import { useSupportBot } from "@/components/SupportBotProvider";
+import { SUPPORT_TICKET_ROUTE } from "@/lib/policy-facts";
 
 /**
  * /help — one place that points at the answers the site already has.
@@ -58,26 +59,29 @@ export default function HelpPageClient() {
         <h2 id="help-unanswered" className="text-lg font-bold text-[#7A0C2E]">
           {te ? "జవాబు దొరకలేదా?" : "Still stuck?"}
         </h2>
-        {/* The sentence promised "a ticket ... right here" and a reply within 24 hours. Nothing on
-            the ticket path honours a 24-hour commitment, and the promise was appended after the
-            wording was approved; it comes off rather than staying. What is left is the part that
-            was approved: the chat opens here and answers from approved help information. */}
+        {/* Every sentence in this box now names something that exists. The ticket form is a
+            real page at /support/new that works signed out and shows the reference on screen,
+            so it is an anchor in the served HTML rather than a sentence pointing at a label
+            ("Support -> Talk to a person") that no page carries. The chat is offered beside it,
+            never instead of it, and the label says what it opens in both locales.
+            The phone line came off with it: /contact prints a phone only when the deployment
+            configures one, and today it configures none. */}
         <p className="mt-2">
-          {te
-            ? "ఇక్కడ హెల్ప్ chat తెరవండి. ఇది అఫీషియల్ help సమాచారం నుంచి మాత్రమే సమాధానం ఇస్తుంది."
-            : "Open the help chat here. It answers from approved help information."}{" "}
-          {support?.available ? (
-            <button type="button" onClick={() => support.setOpen(true)} className="font-bold text-emerald-700 underline">
-              {te ? "సహాయ చాట్ తెరవండి" : "Open support"}
-            </button>
-          ) : (
-            <Link href="/support/new" className="font-bold text-emerald-700 underline">
-              {te ? "ticket ఫారం" : "the ticket form"}
-            </Link>
-          )}
+          <Link href={SUPPORT_TICKET_ROUTE} className="font-bold text-emerald-700 underline">
+            {te ? "ticket ఫారంలో మా team కి రాయండి." : "Write to our team in the ticket form."}
+          </Link>{" "}
+          {te ? "మీరు రాసినది మా team చదుస్తుంది." : "Our team reads every message."}
         </p>
+        {support?.available ? (
+          <p className="mt-2">
+            {te ? "అఫీషియల్ help సమాచారం నుంచి సమాధానం ఇచ్చే హెల్ప్ chat ఇక్కడే ఉంది. " : "The help chat answers from approved help information on this page. "}
+            <button type="button" onClick={() => support.setOpen(true)} className="font-bold text-emerald-700 underline">
+              {te ? "సహాయ చాట్ తెరవండి" : "Open the help chat"}
+            </button>
+          </p>
+        ) : null}
         <p className="mt-2">
-          {te ? "ఫోన్ సహాయం కోసం సంప్రదింపు పేజీ చూడండి." : "For phone support see the contact page."}{" "}
+          {te ? "మమ్మల్ని సంప్రదించే మార్గాలన్నీ సంప్రదింపు పేజీలో ఉన్నాయి." : "The contact page lists every way to reach us."}{" "}
           <Link href="/contact" className="font-bold underline">
             {te ? "సంప్రదింపు" : "Contact"}
           </Link>
