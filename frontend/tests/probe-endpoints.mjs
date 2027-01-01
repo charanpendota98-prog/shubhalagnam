@@ -15,3 +15,19 @@ export const PROBE_APP_PORT = 3210;
 export const PROBE_BACKEND_PORT = 8210;
 export const PROBE_BASE_URL = `http://127.0.0.1:${PROBE_APP_PORT}`;
 export const PROBE_BACKEND_URL = `http://127.0.0.1:${PROBE_BACKEND_PORT}`;
+
+/**
+ * The second read-count-style instance: the same app and the same fixture, with
+ * INTERNAL_SNAPSHOT_TOKEN configured on both ends.
+ *
+ * Why a second set of ports rather than an env var on the first: the point of the run is
+ * that the token is SET, and a value that can be absent is a value that can be absent in
+ * CI while the spec still passes. Two instances, two ports, one always tokenless and one
+ * always token-protected, so neither can quietly become the other.
+ */
+export const TOKEN_APP_PORT = 3220;
+export const TOKEN_BACKEND_PORT = 8220;
+export const TOKEN_BASE_URL = `http://127.0.0.1:${TOKEN_APP_PORT}`;
+export const TOKEN_BACKEND_URL = `http://127.0.0.1:${TOKEN_BACKEND_PORT}`;
+/** A synthetic, non-secret fixture token. It guards a loopback fixture, nothing else. */
+export const INTERNAL_PROBE_TOKEN = "fixture-internal-snapshot-token";
