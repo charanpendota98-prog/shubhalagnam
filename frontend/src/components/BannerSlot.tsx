@@ -34,7 +34,7 @@ export default function BannerSlot({ page, initialBanners }: { page: string; ini
         );
         const cls = "block rounded-xl bg-gradient-to-r from-amber-100 to-rose-100 border border-amber-200 text-amber-900 px-4 py-2.5";
         return b.link ? (
-          <LocaleAnchor key={b.id} href={b.link} className={`${cls} hover:shadow`}>{body} <span className="underline">→</span></LocaleAnchor>
+          <LocaleAnchor key={b.id} href={b.link} className={`${cls} hover:shadow`}>{body} <span className="underline shrink-0">→</span></LocaleAnchor>
         ) : (
           <div key={b.id} className={cls}>{body}</div>
         );

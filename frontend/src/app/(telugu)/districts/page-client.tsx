@@ -242,7 +242,7 @@ export default function DistrictsPage({ page = 1 }: { page?: number }) {
                     className="w-full text-center py-2.5 rounded-xl maroon-gradient text-white font-bold text-xs shadow-xs hover:brightness-110 transition flex items-center justify-center gap-1.5"
                   >
                     <span>{te ? "ఈ ప్రాంత సంబంధాలు చూడండి" : "View matches in this region"}</span>
-                    <span>→</span>
+                    <span className="shrink-0">→</span>
                   </Link>
                 </div>
               ))}

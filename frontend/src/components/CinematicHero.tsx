@@ -215,7 +215,7 @@ export default function CinematicHero() {
           {/* ---------- copy column ---------- */}
           <div className="min-w-0">
             <p className="mv-hero__kicker anim-hero">
-              <span aria-hidden="true">🪔</span>
+              <span aria-hidden="true" className="shrink-0">🪔</span>
               <span>{L.kicker}</span>
             </p>
 

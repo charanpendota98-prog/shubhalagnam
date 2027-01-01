@@ -63,7 +63,7 @@ export default function WeddingPhotoHero() {
               </svg>
             </Link>
             <Link className="wedding-text-link" href="/matches">
-              {te ? "సంబంధాలు చూడండి" : "Explore profiles"} <span aria-hidden="true">→</span>
+              {te ? "సంబంధాలు చూడండి" : "Explore profiles"} <span aria-hidden="true" className="shrink-0">→</span>
             </Link>
           </div>
           <p className="wedding-editorial__terms">

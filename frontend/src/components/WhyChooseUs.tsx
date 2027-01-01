@@ -106,7 +106,7 @@ export default function WhyChooseUs() {
               href="/register"
               className="mt-6 inline-flex items-center gap-2 rounded-full maroon-gradient px-7 py-3.5 text-sm font-bold text-white shadow-brand transition hover:shadow-brandLg"
             >
-              {L.cta} <span aria-hidden>→</span>
+              {L.cta} <span aria-hidden className="shrink-0">→</span>
             </Link>
           </Reveal>
         </div>

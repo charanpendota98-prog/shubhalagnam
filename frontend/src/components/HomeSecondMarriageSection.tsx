@@ -46,7 +46,7 @@ export default function HomeSecondMarriageSection() {
             >
               <Gem className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{te ? "రీమ్యారేజ్ సంబంధాలు చూడండి" : "Browse Remarriage Listings"}</span>
-              <span aria-hidden="true">→</span>
+              <span aria-hidden="true" className="shrink-0">→</span>
             </Link>
             <Link
               href="/biodata?remarriage=true"
