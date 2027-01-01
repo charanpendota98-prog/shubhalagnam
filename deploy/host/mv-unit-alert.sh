@@ -1,13 +1,19 @@
 #!/usr/bin/env bash
-# Record a failed systemd unit somewhere that survives journal rotation, and push it if a channel
-# is configured. Invoked by mv-unit-alert@.service through OnFailure=, or by hand:
+# Record a failed systemd unit somewhere that survives journal rotation. Invoked by
+# mv-unit-alert@.service through OnFailure=, or by hand:
 #
 #   mv-unit-alert.sh mv-plaintext-sweep.service
 #
 # Why this exists: on 20 December mv-plaintext-sweep.service sat failed for eight hours and the
 # reason was already gone from the journal, because journald rotated past it. A failure whose only
 # record is the journal has a shelf life measured in hours. This writes a file that does not
-# rotate, keeps an index, and gives a hook point for a channel that reaches a person.
+# rotate and keeps an index.
+#
+# There is deliberately no delivery branch here. Nothing on this box can reach a person: it has no
+# mail, no webhook and no uploader, and a hook that nobody ever set was a seam with nothing on the
+# far side - it read as coverage that did not exist. Delivery happens outside the box, where the
+# queue is read every hour and an unacknowledged report is escalated. The record this writes is
+# what that reader depends on, so keep the file and the index shape stable.
 set -Eeuo pipefail
 
 UNIT="${1:?usage: mv-unit-alert.sh <unit-name>}"
@@ -40,18 +46,6 @@ set -e
 chmod 600 "$report"
 
 printf '%s %s %s\n' "$STAMP" "$UNIT" "$report" >> "$STATE/index.log"
-
-# ALERT_HOOK is the delivery point. It is a command that receives the report path as $1. Left
-# unset, this script records and prints and nothing else: a record nobody reads is still better
-# than a record that no longer exists, and the hook is where a channel gets attached once someone
-# decides which channel and whose account it speaks from.
-if [ -n "${ALERT_HOOK:-}" ]; then
-  if [ -x "$ALERT_HOOK" ]; then
-    "$ALERT_HOOK" "$report" || echo "WARNING: alert hook failed: $ALERT_HOOK" >&2
-  else
-    echo "WARNING: ALERT_HOOK is set but not executable: $ALERT_HOOK" >&2
-  fi
-fi
 
 echo "unit failure recorded: $report"
 echo "alerts recorded in total: $(grep -c . "$STATE/index.log" 2>/dev/null || echo 0)"
