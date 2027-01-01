@@ -100,8 +100,18 @@ def _preference_comparisons(user: Dict[str, Any], candidate: Dict[str, Any]) -> 
             "note_te": f"అభ్యర్థి వయస్సు {age} సేవ్ చేసిన పరిధి ({bound}) {'లోపల' if met else 'వెలుపల'} ఉంది.",
         })
 
-    requested_caste = _text(prefs.get("caste", user.get("exp_caste")))
-    norm_caste = _key(requested_caste)
+    # SAVED PREFERENCES CARRY `castes`, PLURAL, AS A LIST. Reading the singular key made
+    # this sheet compare against the legacy free-text registration field, which is empty
+    # for anyone who saved choices - so a member who chose two communities was told the
+    # candidate's community DIFFERS for a candidate the gate had admitted on one of her
+    # own choices. The comparison is the gate's own rule, imported rather than copied.
+    _saved_castes = prefs.get("castes")
+    requested_castes = [c for c in _saved_castes if _text(c)] if isinstance(_saved_castes, (list, tuple)) else []
+    if not requested_castes:
+        single = _text(prefs.get("caste", user.get("exp_caste")))
+        requested_castes = [single] if single else []
+    norm_castes = {_key(c) for c in requested_castes}
+    norm_caste = "same" if norm_castes & {"same", "same caste", "same community"} else ""
     candidate_caste = _key(candidate.get("caste"))
     own_caste = _key(user.get("caste"))
     if norm_caste in {"same", "same caste", "same community"}:
@@ -114,8 +124,8 @@ def _preference_comparisons(user: Dict[str, Any], candidate: Dict[str, Any]) -> 
                 "note_te": "అభ్యర్థి కులం సేవ్ చేసిన అదే-కులం ప్రాధాన్యతకు సరిపోతుంది." if met
                         else "అభ్యర్థి కులం సేవ్ చేసిన అదే-కులం ప్రాధాన్యత నుండి భిన్నంగా ఉంది.",
             })
-    elif norm_caste and norm_caste not in {"any", "no bar", "no preference"} and candidate_caste:
-        met = candidate_caste == norm_caste
+    elif requested_castes and not norm_castes <= {"any", "no bar", "no preference"} and candidate_caste:
+        met = MATCH_FIT.community_overlap(candidate.get("caste"), requested_castes)
         rows.append({
             "key": "caste", "label": "Community preference", "status": "met" if met else "not_met",
             "note": "Candidate community matches the saved preference." if met

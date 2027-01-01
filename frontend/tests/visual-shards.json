@@ -16,6 +16,15 @@
   "login-credential-fields.spec.ts",
   "register-prehydration-values.spec.ts",
   "register-summary-links.spec.ts",
+  "castes-hub-card-reflow.spec.ts",
+  "text-wrap-everywhere.spec.ts",
+  "home-hero-text-scale.spec.ts",
+  "privacy-erasure-copy.spec.ts",
+  "biodata-name-age-privacy.spec.ts",
+  "photo-upload-unchanged-note.spec.ts",
+  "help-page-controls.spec.ts",
+  "legal-first-clause-clearance.spec.ts",
+  "register-summary-census.spec.ts",
   "register-picker-listbox.spec.ts"
  ],
  "file_seconds": {
@@ -40,6 +49,7 @@
   "biodata-export-origin.spec.ts": 3.4,
   "biodata-first-paint.spec.ts": 3.1,
   "biodata-long-name.spec.ts": 8.0,
+  "biodata-name-age-privacy.spec.ts": 15.0,
   "biodata-religion-contract.spec.ts": 14.1,
   "biodata-religion-output.spec.ts": 53.9,
   "block-checkpoint-feedback.spec.ts": 14.1,
@@ -78,6 +88,7 @@
   "grants-page-states.spec.ts": 11.6,
   "growth-error-state.spec.ts": 6.6,
   "header-fit.spec.ts": 61.8,
+  "help-page-controls.spec.ts": 45.0,
   "hero-artwork.spec.ts": 17.8,
   "hero-video-requests.spec.ts": 17.4,
   "hero-wedding-motion.spec.ts": 16.8,
@@ -90,6 +101,7 @@
   "lang-pill-first-tap.spec.ts": 4.4,
   "language-url-agreement.spec.ts": 9.0,
   "legal-index-ssr.spec.ts": 1.1,
+  "legal-first-clause-clearance.spec.ts": 40.0,
   "list-status-live-region.spec.ts": 5.6,
   "live-region-overlay-guard.spec.ts": 20.3,
   "locale-not-found.spec.ts": 1.2,
@@ -242,16 +254,22 @@
   "login-credential-fields.spec.ts": 9.7,
   "register-prehydration-values.spec.ts": 1.0,
   "register-summary-links.spec.ts": 45.0,
+  "register-summary-census.spec.ts": 90.0,
+  "castes-hub-card-reflow.spec.ts": 12.0,
+  "text-wrap-everywhere.spec.ts": 10.0,
+  "home-hero-text-scale.spec.ts": 8.0,
+  "privacy-erasure-copy.spec.ts": 1.0,
+  "photo-upload-unchanged-note.spec.ts": 3.0,
   "register-picker-listbox.spec.ts": 20.0
  },
  "declared_seconds": {
-  "1": 521.5,
+  "1": 524.5,
   "2": 607.4,
-  "3": 521.4,
-  "4": 521.4,
-  "5": 521.4,
-  "6": 521.3,
-  "7": 521.3,
+  "3": 652.4,
+  "4": 536.4,
+  "5": 531.4,
+  "6": 578.3,
+  "7": 529.3,
   "8": 540.7
  },
  "buckets": {
@@ -272,6 +290,7 @@
    "mobile-drawer-closed-hit-target.spec.ts",
    "owner-command-center.spec.ts",
    "photo-quality-rejections.spec.ts",
+   "photo-upload-unchanged-note.spec.ts",
    "profile-guidance-portability.spec.ts",
    "profile-not-found-status.spec.ts",
    "profile-unavailable-heading.spec.ts",
@@ -303,6 +322,9 @@
    "register-accessible-names.spec.ts",
    "register-enter-to-submit.spec.ts",
    "register-first-tap.spec.ts",
+   "register-picker-listbox.spec.ts",
+   "register-prehydration-values.spec.ts",
+   "register-summary-links.spec.ts",
    "registration-referral-confirmation.spec.ts",
    "religion-scope.spec.ts",
    "requests-read-integrity.spec.ts",
@@ -312,10 +334,7 @@
    "scenes-status.spec.ts",
    "shared-landmarks.spec.ts",
    "shortlist-read-integrity.spec.ts",
-   "workspace-heading-ownership.spec.ts",
-   "register-prehydration-values.spec.ts",
-   "register-summary-links.spec.ts",
-   "register-picker-listbox.spec.ts"
+   "workspace-heading-ownership.spec.ts"
   ],
   "3": [
    "account-email-panel.spec.ts",
@@ -345,13 +364,17 @@
    "service-worker-private-cache.spec.ts",
    "shortlist-write-integrity.spec.ts",
    "support-bot-launcher-arrival.spec.ts",
-   "visual.spec.ts"
+   "visual.spec.ts",
+   "privacy-erasure-copy.spec.ts",
+   "legal-first-clause-clearance.spec.ts",
+   "register-summary-census.spec.ts"
   ],
   "4": [
    "a11y.spec.ts",
    "announce-loaded-compare.spec.ts",
    "announce-loaded-safety.spec.ts",
    "announce-loaded-spotlight.spec.ts",
+   "biodata-name-age-privacy.spec.ts",
    "campaign-request-recovery.spec.ts",
    "campaign-telugu-clarity.spec.ts",
    "caste-channel-states.spec.ts",
@@ -400,6 +423,7 @@
    "saved-search-layer.spec.ts",
    "saved-search-write-integrity.spec.ts",
    "telugu-font.spec.ts",
+   "text-wrap-everywhere.spec.ts",
    "vendor-cta-price.spec.ts",
    "vendor-empty-cta-contrast.spec.ts",
    "verification-session-owner.spec.ts"
@@ -409,6 +433,7 @@
    "block-checkpoint-feedback.spec.ts",
    "briefing-portable-copy.spec.ts",
    "caste-hub-chip-claims.spec.ts",
+   "castes-hub-card-reflow.spec.ts",
    "control-session-gate.spec.ts",
    "current-wedding-hero.spec.ts",
    "header-fit.spec.ts",
@@ -432,7 +457,8 @@
    "request-contact-labels.spec.ts",
    "shortlist-intent.spec.ts",
    "te-vocabulary-surfaces.spec.ts",
-   "verification-parity-fallback.spec.ts"
+   "verification-parity-fallback.spec.ts",
+   "help-page-controls.spec.ts"
   ],
   "7": [
    "assist-feedback.spec.ts",
@@ -442,6 +468,7 @@
    "fixed-overlay-clearance.spec.ts",
    "footer-legal-block.spec.ts",
    "growth-error-state.spec.ts",
+   "home-hero-text-scale.spec.ts",
    "home-search-telugu.spec.ts",
    "locale-routing.spec.ts",
    "login-confirmation-integrity.spec.ts",
@@ -496,5 +523,5 @@
    "whatsapp-claims.spec.ts"
   ]
  },
- "total_seconds": 4276.4
+ "total_seconds": 4500.4
 }

@@ -7,4 +7,7 @@
 // build otherwise.
 export const POLICY_SUPPORT_EMAIL = "";
 export const SUPPORT_ROUTE = "/help";
+// The public ticket form: the page that raises a ticket with no session, and shows the
+// reference on screen. Every surface that names a way to reach a person points here.
+export const SUPPORT_TICKET_ROUTE = "/support/new";
 export const VERIFIED_SUPPORT_ADDRESSES: string[] = [];

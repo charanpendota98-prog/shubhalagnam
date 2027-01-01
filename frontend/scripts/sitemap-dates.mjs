@@ -64,7 +64,12 @@ function copyDates() {
     if (!/^\d{4}-\d{2}-\d{2}T/.test(date)) continue;
     let current = null;
     for (const line of rest) {
-      const key = line.match(/^\s*"(\/[^"]*)":\s*\{/);
+      // A route entry this commit adds or removes carries the diff prefix, so the
+      // key line is matched with it allowed. Without that, a newly added block's
+      // te:/en: lines were credited to whichever route key appeared above it in the
+      // same hunk: the /account-closed and /support/new copy added on 27 Dec dated
+      // "/" to 2026-12-27, a day the homepage itself did not change.
+      const key = line.match(/^[+-]?\s*"(\/[^"]*)":\s*\{/);
       if (key) { current = key[1]; continue; }
       if (/^[+-]\s*(te|en):\s*\{/.test(line) && current) {
         const seen = dates.get(current);

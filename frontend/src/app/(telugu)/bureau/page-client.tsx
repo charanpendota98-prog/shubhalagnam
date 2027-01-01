@@ -85,9 +85,9 @@ export default function BureauPage() {
                   <div className="text-xs text-gray-500">{p.badge}</div>
                 </div>
               </div>
-              <div className="mt-3">
+              <div className="mt-3 flex flex-wrap items-baseline gap-x-2">
                 <span className="text-3xl font-bold text-[#7A0C2E]">₹{p.price}</span>
-                <span className="text-sm text-gray-500">{T.perMonth}</span>
+                <span className="whitespace-nowrap text-sm text-gray-500">{T.perMonth}</span>
               </div>
               <div className="mt-1 text-[13px] font-bold">{p.profiles} {T.profiles} • {p.validity_days} {T.days}</div>
               <ul className="mt-4 text-[13px] space-y-2 text-gray-700">

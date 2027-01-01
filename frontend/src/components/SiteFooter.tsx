@@ -7,7 +7,7 @@ import { useLang } from "@/lib/lang";
 import { useSession } from "@/lib/auth";
 import { CHANNEL_STATS } from "@/lib/channels";
 import { SITE_CONFIG } from "@/lib/site-config";
-import { POLICY_SUPPORT_EMAIL, SUPPORT_ROUTE } from "@/lib/policy-facts";
+import { POLICY_SUPPORT_EMAIL, SUPPORT_ROUTE, SUPPORT_TICKET_ROUTE } from "@/lib/policy-facts";
 import { footerSupportAddress } from "@/lib/footer-support";
 import { legalFooterLines } from "@/lib/footer-legal";
 import {
@@ -27,7 +27,7 @@ import {
    ("Vendor promo kits"); only the mutable number travels with the client. A
    failed read therefore leaves the label, which is the honest state, and no
    prerendered byte depends on backend availability. */
-export default function SiteFooter() {
+export default function SiteFooter({ buildYear }: { buildYear: number }) {
   // The configured address if one exists. The constant is empty until the owner
   // supplies a verified one, so this is null in today's build and the Help centre
   // stands alone; the moment an address is configured the mailbox renders beside it.
@@ -56,7 +56,21 @@ export default function SiteFooter() {
   // points at the account page instead of "Register (FREE)".
   const { tsapId, ready } = useSession();
   const signedIn = ready && !!tsapId;
-  const year = new Date().getFullYear();
+  /* THE YEAR IS NOT READ DURING RENDER. Reading the clock here made the client render
+     a different value from the server-rendered HTML after 31 December, so on 1 January
+     every page threw React error #418 and the served bytes carried the previous year
+     for the rest of the year. The server passes the year it was built in
+     (lib/build-year.ts), so the first client render matches the HTML exactly, and the
+     effect below corrects it when the client's year has moved past the build.
+     The residual, stated rather than hidden: the SERVED BYTES carry the build year, so
+     a crawler or a no-JavaScript reader sees the previous year until the next deploy.
+     suppressHydrationWarning is not a substitute: it silences the error and leaves the
+     wrong year on the page. */
+  const [year, setYear] = useState(buildYear);
+  useEffect(() => {
+    const current = new Date().getFullYear();
+    if (current !== buildYear) setYear(current);
+  }, [buildYear]);
   /* The support address is the same one the legal pages publish, so the footer
      always carries a human route: a deployment with no support env still shows
      the grievance/support inbox rather than nothing. */
@@ -194,7 +208,14 @@ export default function SiteFooter() {
           ))}
           <div>
             {te ? "ఫిర్యాదులు, సహాయం" : "Complaints and support"}:{" "}
-            {te ? "ఏ పేజీలోనైనా Support నొక్కి ticket పెట్టండి" : "tap Support on any page to raise a ticket"}
+            {/* This line said "tap Support on any page to raise a ticket", and nothing on any
+                page was labelled Support: the control is an icon button whose accessible name is
+                "Open help chat". A sentence that sends a visitor looking for a control that does
+                not exist is the same defect wherever it sits, so the sentence now names the form
+                it links and the link sits inside the sentence. */}
+            <LocaleAnchor href={SUPPORT_TICKET_ROUTE} className="underline underline-offset-2">
+              {te ? "ticket ఫారంలో మా team కి రాయండి." : "Write to our team in the ticket form."}
+            </LocaleAnchor>
             {" · "}
             {/* Two routes, kept together on purpose. The mailbox is the written complaints
                 route a reviewer looks for in a footer; the Help centre is a real door that

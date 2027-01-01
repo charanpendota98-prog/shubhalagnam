@@ -49,7 +49,7 @@ def _seed(M, n=3):
             "tsap_id": tid, "full_name": "Synthetic Anon %d" % i, "gender": "Bride" if i % 2 == 0 else "Groom",
             "age": 26 + i, "dob": "1998-01-15", "caste": "Reddy" if i == 0 else "Kapu",
             "district": "Hyderabad" if i < 2 else "Warangal", "state": "TS",
-            "status": "approved", "is_approved": True, "is_active": True,
+            "status": "approved", "public_preview_consent": True, "is_approved": True, "is_active": True,
             "photo_status": "approved", "photo_url": "", "photo_urls": [],
             "marital_status": "Never Married", "education": "B.Tech", "job": "Engineer",
             "created_at": "2026-12-01T00:00:00",
