@@ -857,7 +857,7 @@ export default function ReferralPage() {
                       : (SHOP_TEMPLATES[shopTemplate]?.pointsEn || ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"])
                     ).map((pt, i) => (
                       <div key={i} className="flex items-center gap-2">
-                        <span className="text-emerald-600 font-bold">✓</span>
+                        <span className="text-emerald-600 font-bold shrink-0">✓</span>
                         <span className="font-bold">{pt}</span>
                       </div>
                     ))}
