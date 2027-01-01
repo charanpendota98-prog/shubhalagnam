@@ -798,22 +798,59 @@ else
   [ "$shipped_env" = yes ] || echo "WARNING: no running backend release had a run-api.env under $LIVE_ROOT; the archive will carry no runtime secrets"
 fi
 
-# Ecosystem files: only for a release that is actually running.
-if compgen -G "$LIVE_ROOT/ecosystem-*.json" > /dev/null; then
-  for f in "$LIVE_ROOT"/ecosystem-*.json; do
-    base=$(basename "$f")
-    id=${base%.json}; id=${id##*-}
-    if [ -z "$live_ids" ]; then
-      echo "skipped ecosystem file: $base (no running release could be determined, so no ecosystem file is trusted)"
-    elif printf '%s\n' $live_ids | grep -qx -- "$id"; then
-      cp -a "$f" "$WORK/env/" || fail "could not copy $f"
-    else
-      echo "skipped stale ecosystem file: $base (release $id is not running)"
-    fi
-  done
-else
-  echo "note: no ecosystem-*.json on this host"
+# Ecosystem files: BOTH naming conventions, the same live-release rule applied to each.
+#
+# WHY BOTH, AND WHY THIS WAS A HOLE RATHER THAN A PREFERENCE. mv-eco.py writes
+# eco-<role>-<sha8>.json, and mv-flip.sh takes four of those paths as positional arguments and reads
+# apps[0].cwd out of two of them. This block used to glob ecosystem-*.json only, and to ship a file
+# only when the token after its last dash was a running release id. The two rules never met: every
+# eco-<role>-<sha8>.json was invisible to the glob, and every ecosystem-*.json on the box belongs to
+# an older colour and was skipped as stale. So the archive recorded env.ecosystem_files=0 and a
+# restore produced a database and an app that could not be started - the flip refuses without an eco.
+# Both patterns ship now, the trailing-token rule is applied identically to both, and every skip says
+# WHY, because the old line read the same whether a file was stale or nothing matched at all.
+# ---- ecosystem selection begin (test-ecosystem-shipped.sh runs this exact text) ----
+eco_index="$WORK/.ecosystem-index"
+: > "$eco_index"
+export MV_ECO_PATTERNS="eco-*.json,ecosystem-*.json"
+eco_found=0; eco_shipped=0; eco_skipped=0
+shopt -s nullglob
+for f in "$LIVE_ROOT"/eco-*.json "$LIVE_ROOT"/ecosystem-*.json; do
+  base=$(basename "$f")
+  eco_found=$((eco_found+1))
+  # role and sha are parsed here, from the name, and recorded in the manifest, so the restore path
+  # never re-derives a role from a filename it might read differently.
+  case "$base" in
+    eco-*-*.json)      rest=${base#eco-}; rest=${rest%.json}; eco_role=${rest%-*}; eco_sha=${rest##*-} ;;
+    ecosystem-*.json)  rest=${base#ecosystem-}; rest=${rest%.json}
+                       case "$rest" in
+                         *-*) eco_role=${rest%-*}; eco_sha=${rest##*-} ;;
+                         *)   eco_role=ecosystem; eco_sha=$rest ;;
+                       esac ;;
+    *) eco_role=unknown; eco_sha="" ;;
+  esac
+  if [ -z "$live_ids" ]; then
+    eco_skipped=$((eco_skipped+1))
+    echo "skipped ecosystem file: $base (reason: no running release could be determined, so no ecosystem file is trusted)"
+  elif [ -n "$eco_sha" ] && printf '%s\n' $live_ids | grep -qx -- "$eco_sha"; then
+    cp -a "$f" "$WORK/env/" || fail "could not copy $f"
+    eco_shipped=$((eco_shipped+1))
+    printf '%s\t%s\t%s\n' "$base" "$eco_role" "$eco_sha" >> "$eco_index"
+    echo "shipped ecosystem file: $base (role=$eco_role sha=$eco_sha, release is running)"
+  else
+    eco_skipped=$((eco_skipped+1))
+    echo "skipped stale ecosystem file: $base (reason: release ${eco_sha:-<unparsed>} is not running; running are: ${live_ids:-none})"
+  fi
+done
+shopt -u nullglob
+export MV_ECO_FOUND="$eco_found" MV_ECO_SHIPPED="$eco_shipped" MV_ECO_SKIPPED="$eco_skipped"
+echo "env: ecosystem candidates=$eco_found shipped=$eco_shipped skipped=$eco_skipped patterns=$MV_ECO_PATTERNS"
+if [ "$eco_found" -eq 0 ]; then
+  echo "WARNING: nothing matched either ecosystem pattern ($MV_ECO_PATTERNS) under $LIVE_ROOT; a restore of this archive would have no ecosystem, and mv-flip.sh cannot start a colour without one"
+elif [ "$eco_shipped" -eq 0 ]; then
+  echo "WARNING: ecosystem candidates were found but none belongs to a running release ($live_ids); a restore of this archive would have no ecosystem for the colour that is actually serving"
 fi
+# ---- ecosystem selection end ----
 [ -f /etc/caddy/Caddyfile ] && cp -a /etc/caddy/Caddyfile "$WORK/env/Caddyfile"
 
 # The pm2 daemon that runs the site is NOT necessarily the one in the live root's home.
@@ -887,7 +924,24 @@ try:
 except Exception:
     env_names = []
 lines.append("env.run_api_env=" + ("present" if "run-api.env" in env_names else "missing"))
-lines.append("env.ecosystem_files=" + str(sum(1 for x in env_names if x.startswith("ecosystem-"))))
+# Ecosystem: the count AND the patterns searched, so a zero says which glob returned nothing instead
+# of reading as a finding. Role and sha come from the index the shell wrote, parsed once, in one place.
+_eco_index = os.path.join(work, ".ecosystem-index")
+_eco_rows = []
+try:
+    with open(_eco_index) as _fh:
+        for _line in _fh:
+            _p = _line.rstrip("\n").split("\t")
+            if len(_p) == 3 and _p[0]:
+                _eco_rows.append(_p)
+except Exception:
+    _eco_rows = []
+lines.append("env.ecosystem_files=" + str(len(_eco_rows)))
+lines.append("env.ecosystem_patterns=" + os.environ.get("MV_ECO_PATTERNS", "unknown"))
+lines.append("env.ecosystem_found=" + os.environ.get("MV_ECO_FOUND", "unknown"))
+lines.append("env.ecosystem_skipped=" + os.environ.get("MV_ECO_SKIPPED", "unknown"))
+for _base, _role, _sha in _eco_rows:
+    lines.append("env.eco=" + _role + ":" + _sha + ":" + _base)
 lines.append("env.files=" + ",".join(env_names))
 lines.append("env.launcher=" + ("present" if "run-api.sh" in env_names else "missing"))
 lines.append("env.pm2_dump=" + ("present" if "dump.pm2" in env_names else "missing"))
@@ -924,6 +978,11 @@ except Exception:
     pass
 with open(os.path.join(work, "MANIFEST.txt"), "w") as fh:
     fh.write("\n".join(lines) + "\n")
+# The index is an input to the manifest, not a thing to ship or to checksum.
+try:
+    os.remove(_eco_index)
+except Exception:
+    pass
 sums = []
 for root, _d, files in os.walk(work):
     for f in sorted(files):
