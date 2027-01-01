@@ -649,6 +649,18 @@ BLOCK_TEACHER = ("teacher", "lecturer", "professor", "principal", "anganwadi", "
 # ---------------------------------------------------------------------------
 # HELPERS
 # ---------------------------------------------------------------------------
+def community_channel_opted_in(profile: dict | None) -> bool:
+    """The member's own opt-in for a caste/community channel listing.
+
+    One reader for one flag. route_profile refuses the L3_CASTE destination without
+    it, and the account-page control (/api/me/<id>/community-channel-opt-in) writes
+    and reports the same flag, so the switch a member sees and the routing decision
+    cannot disagree. Absent reads as not opted in: a record that never answered is
+    not a yes.
+    """
+    return is_explicit_true((profile or {}).get("community_channel_opt_in"))
+
+
 def get_channel(key: str) -> dict:
     return CHANNELS.get(key, {})
 
@@ -960,7 +972,7 @@ def route_profile(profile: dict, max_posts: int = MAX_POSTS) -> dict:
         ordered.append(("nri_global", "member_provided_overseas_location"))
 
     # Caste destinations need the member's own explicit opt-in, every time.
-    caste_opt_in = is_explicit_true(profile.get("community_channel_opt_in"))
+    caste_opt_in = community_channel_opted_in(profile)
 
     seen, keys, reasons = set(), [], []
     for key, why in ordered:
