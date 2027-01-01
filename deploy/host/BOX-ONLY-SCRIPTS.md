@@ -32,7 +32,10 @@ someone picks a tier.
 Cost: copy the file, add a `--selftest` where it has none, and wire it into a gate that can run
 without a box. `mv-release-drift.sh` and `mv-verify-tree.sh` are the two that pay for themselves
 first, because both answer "is this tree what we think it is" and that is the question a rebuild
-asks. `mv-postflip-pages.py` needs a served build, so it is the most expensive of the ten.
+asks. `mv-postflip-pages.py` needs a served build, so it is the most expensive of the ten, and it
+needs `mv-postflip-pages-baseline.json` installed beside it in the same directory: the script
+resolves the baseline from its own path, and a missing baseline fails the pass rather than
+passing it.
 
 ## Tier 2 - monitoring. Box paths, but nothing on the box changes when they run
 

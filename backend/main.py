@@ -126,7 +126,7 @@ from hardening import (
     ADMIN_KEY as TSAP_ADMIN_KEY, NAME_RE, PHONE_RE, dev_mode,
     TOKEN_VERSIONS_PATH, TOKEN_TTL_SECONDS, MEMBER_COOKIE_SESSIONS, MEMBER_SESSION_COOKIE, PRODUCTION,
     MEMBER_CSRF_COOKIE, member_cookie_is_used, member_csrf_valid, CLOSED_SCOPE,
-    SEARCH_READ_LIMITS, network_limit_messages,
+    SEARCH_READ_LIMITS, network_limit_messages, server_side_request,
 )
 import production_gates as PRODUCTION_GATES
 import auth_policy as AUTH_POLICY
@@ -6826,9 +6826,18 @@ def _search_rate_limit(request: Optional[Request], signed_in: bool) -> Optional[
         pass
     import time as _time
     global _SEARCH_RL_CALLS
-    cap, window = SEARCH_READ_LIMITS["member" if signed_in else "anonymous"]
-    window = float(window)
     ip = client_ip(request)
+    # WHOSE BUDGET IS THIS? A read issued by our own Next server has no visitor to
+    # bucket: it arrives on loopback with no X-Forwarded-For, so client_ip() is this
+    # box's own address and one shared key covered the whole site. Ten profile page
+    # views in a minute emptied the anonymous allowance for every visitor, and the
+    # pages after that rendered without their metadata. The visitor allowances are
+    # unchanged; a server-side read is charged to its own and counted, so a render loop
+    # is visible instead of quietly spending a visitor's budget.
+    _server_side = server_side_request(request)
+    _class = "server" if _server_side else ("member" if signed_in else "anonymous")
+    cap, window = SEARCH_READ_LIMITS[_class]
+    window = float(window)
     now = _time.time()
     with _SEARCH_RL_LOCK:
         bucket = [t for t in _SEARCH_RL.get(ip, []) if now - t < window]
@@ -6838,6 +6847,10 @@ def _search_rate_limit(request: Optional[Request], signed_in: bool) -> Optional[
                 _SEARCH_RL[ip] = bucket
             else:
                 _SEARCH_RL.pop(ip, None)
+            if _server_side:
+                abuse_count("server_side_search_tripped")
+                abuse_log("server_side_search_limit", "/api/search (server-side caller)",
+                          {"limit": cap, "window_seconds": int(window), "retry_after": retry})
             return {
                 "limit": cap,
                 "window_seconds": int(window),
@@ -14963,6 +14976,54 @@ def internal_community_snapshot(caste: str = "", gender: str = "", district: str
             "counts_published": _public_member_counts_allowed()}
 
 
+INTERNAL_ENTITY_PATH = "/internal/entity-exists"
+
+
+@app.get(INTERNAL_ENTITY_PATH + "/{kind}/{entity_id}")
+def internal_entity_exists(kind: str, entity_id: str, request: Request = None):
+    """Present or missing for one profile, for our own edge probe.
+
+    src/proxy.ts asks this before it renders a /search/<id> page, so it can answer a
+    real 404 for an id that does not exist. It used to ask the public /api/search/<id>,
+    which carries a per-IP budget - and because the probe is issued by the Next server,
+    every visitor's page view spent from ONE bucket. That budget exists to stop a
+    browser enumerating members and it stays exactly as it is; what changes is that our
+    own probe no longer travels over the public surface, and no longer builds a whole
+    profile payload to learn one word.
+
+    This path is outside every prefix next.config.mjs rewrites (/api, /docs,
+    /openapi.json, /cards, /photos, /voice, /metrics), so the edge never forwards it:
+    Caddy sends those prefixes to FastAPI and everything else to the Next server, which
+    answers 404 for a route it does not have. The backend listener is loopback-only as
+    well. Two independent layers; either one alone would do.
+
+    INTERNAL_SNAPSHOT_TOKEN is optional and off by default, exactly as on
+    /internal/community-snapshot: when the owner sets it, the caller must present it in
+    X-Internal-Snapshot, so a mistake in one layer is not a hole on its own.
+
+    The answer is one word about an id the caller already holds - never a profile, never
+    a count, never a list. It mirrors /api/search/<id> exactly: an id that route would
+    refuse with 404 is "missing" here and everything else is "present", so the edge can
+    never 404 a profile the public route would serve. A kind this route does not know
+    is "unknown", which the edge treats as "keep rendering".
+    """
+    expected = os.environ.get("INTERNAL_SNAPSHOT_TOKEN", "").strip()
+    if expected:
+        presented = ""
+        try:
+            presented = (request.headers.get("x-internal-snapshot") or "") if request is not None else ""
+        except Exception:
+            presented = ""
+        if not presented or not secrets.compare_digest(presented, expected):
+            raise HTTPException(403, "internal entity probe: credential required")
+    if str(kind or "").strip().lower() != "profile":
+        return {"state": "unknown"}
+    user = _find_user(str(entity_id or "").strip())
+    if not user or _is_synthetic_profile(user) or not _is_approved_profile(user):
+        return {"state": "missing"}
+    return {"state": "present"}
+
+
 @app.get("/api/recently-viewed/{viewer_id}")
 def recently_viewed_profiles(viewer_id: str, request: Request, limit: int = 12):
     """Profiles this member viewed recently — private, deduplicated, safe fields only."""
@@ -18120,6 +18181,14 @@ def _operational_health_payload() -> dict:
         # per-viewer photos. An operator has to be able to see that without opening a
         # member's grants page, so it sits here with the rest of the health view.
         "profile_grants": PROFILE_GRANTS.audit_health(),
+        # Our own server talking to the search surface has its own allowance
+        # (SEARCH_READ_LIMITS["server"]). If this trips, a render is looping or a page
+        # has gone back onto a visitor's budget; the count is the thing to look at.
+        "server_side_search": {
+            "limit": SEARCH_READ_LIMITS["server"][0],
+            "window_seconds": SEARCH_READ_LIMITS["server"][1],
+            "trips": int(abuse_snapshot().get("server_side_search_tripped", 0)),
+        },
         # A lifecycle row that failed to write must be a number an operator can see,
         # not a line on a box nobody reads. Fail open, never fail quietly.
         "member_audit": MEMBER_AUDIT.health(),
