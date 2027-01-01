@@ -26,6 +26,9 @@ os.environ["TSAP_AUTH_MODE"] = "enforce"
 os.environ["WHATSAPP_MODE"] = "off"
 os.environ["EMAIL_MODE"] = "off"
 os.environ["APP_ENV"] = "test"
+# This suite exercises the destructive branch on purpose; the branch is gated
+# off for the product, so the suite opens it the way a release would.
+os.environ["MANA_VIVAHA_ACCOUNT_ERASURE"] = "1"
 from test_storage import isolate_test_stores  # noqa: E402
 
 isolate_test_stores("delete-revokes-contacts")

@@ -110,7 +110,7 @@ test("pwa install bar appears: it must not land on the tab bar", async ({ page }
   for (const { w, h } of WIDTHS) {
     await page.setViewportSize({ width: w, height: h });
     await page.route("**/api/**", (route: any) => route.fulfill({ json: { success: true, rows: [], profiles: [], total: 0 } }));
-    await page.goto(localeHref("/about", "en"), { waitUntil: "networkidle" });
+    await page.goto(localeHref("/", "en"), { waitUntil: "networkidle" });
     await page.waitForTimeout(2500);
     await page.evaluate(() => window.dispatchEvent(new Event("tsap:install-show")));
     await page.waitForTimeout(900);

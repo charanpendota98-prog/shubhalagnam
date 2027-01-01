@@ -67,6 +67,21 @@ test.describe("PWA install bar placement", () => {
     await expect(page.getByTestId("pwa-install-bar")).toBeVisible();
   });
 
+  test("a non-home route never shows the install bar", async ({ page }) => {
+    const response = await page.goto("/channels", { waitUntil: "domcontentloaded" });
+    expect(response, "/channels must respond").not.toBeNull();
+    await page.waitForTimeout(800);
+    // Same arms a visitor gives it: the browser's prompt event, a scroll past the
+    // hero, and the explicit control's event. Home only means all three stay quiet.
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("beforeinstallprompt"));
+      window.dispatchEvent(new Event("tsap:install-show"));
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+    await page.waitForTimeout(2_000);
+    await expect(page.getByTestId("pwa-install-bar")).toHaveCount(0);
+  });
+
   test("a visible bar hides when navigating to login", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
     await page.waitForTimeout(1200);

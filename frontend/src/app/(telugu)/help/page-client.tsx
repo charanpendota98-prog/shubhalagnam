@@ -2,7 +2,8 @@
 
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
-import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
+import { useSupportBot } from "@/components/SupportBotProvider";
+import { SUPPORT_TICKET_ROUTE } from "@/lib/policy-facts";
 
 /**
  * /help — one place that points at the answers the site already has.
@@ -19,12 +20,13 @@ const TOPICS: { href: string; te: string; en: string; teNote: string; enNote: st
   { href: "/privacy", te: "గోప్యతా విధానం", en: "Privacy policy", teNote: "మీ వివరాలు ఎలా వాడుతాం, ఏం పబ్లిక్‌గా కనిపిస్తుంది.", enNote: "How your details are used and what stays public." },
   { href: "/channels", te: "ఛానల్ డైరెక్టరీ", en: "Channel directory", teNote: "ప్రొఫైల్ ఏ ఛానల్‌లలో పోస్ట్ అవుతుంది.", enNote: "Which channels a profile can be posted in." },
   { href: "/status", te: "సైట్ స్టేటస్", en: "Site status", teNote: "ఇప్పుడు ఏమి పని చేస్తోంది అనే లైవ్ చెక్.", enNote: "A live check of what is working right now." },
-  { href: "/contact", te: "సంప్రదింపు", en: "Contact", teNote: "ఇమెయిల్, ఫిర్యాదు మార్గం.", enNote: "Email and the complaints route." },
+  { href: "/contact", te: "సంప్రదింపు", en: "Contact", teNote: "ఫిర్యాదు మార్గం.", enNote: "The complaints route." },
 ];
 
 export default function HelpPageClient() {
   const { lang } = useLang();
   const te = lang === "te";
+  const support = useSupportBot();
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 space-y-6">
@@ -57,16 +59,29 @@ export default function HelpPageClient() {
         <h2 id="help-unanswered" className="text-lg font-bold text-[#7A0C2E]">
           {te ? "జవాబు దొరకలేదా?" : "Still stuck?"}
         </h2>
+        {/* Every sentence in this box now names something that exists. The ticket form is a
+            real page at /support/new that works signed out and shows the reference on screen,
+            so it is an anchor in the served HTML rather than a sentence pointing at a label
+            ("Support -> Talk to a person") that no page carries. The chat is offered beside it,
+            never instead of it, and the label says what it opens in both locales.
+            The phone line came off with it: /contact prints a phone only when the deployment
+            configures one, and today it configures none. */}
         <p className="mt-2">
-          {te
-            ? "మీ ప్రొఫైల్ ID తో ఇమెయిల్ చెయ్యండి. ఇమెయిల్ అందిన 24 గంటల్లో స్పందిస్తాం."
-            : "Email us with your profile ID. We reply within 24 hours of your email."}{" "}
-          <Link href={`mailto:${POLICY_SUPPORT_EMAIL}`} className="break-all font-bold text-emerald-700 underline">
-            {POLICY_SUPPORT_EMAIL}
-          </Link>
+          <Link href={SUPPORT_TICKET_ROUTE} className="font-bold text-emerald-700 underline">
+            {te ? "ticket ఫారంలో మా team కి రాయండి." : "Write to our team in the ticket form."}
+          </Link>{" "}
+          {te ? "మీరు రాసినది మా team చదుస్తుంది." : "Our team reads every message."}
         </p>
+        {support?.available ? (
+          <p className="mt-2">
+            {te ? "అఫీషియల్ help సమాచారం నుంచి సమాధానం ఇచ్చే హెల్ప్ chat ఇక్కడే ఉంది. " : "The help chat answers from approved help information on this page. "}
+            <button type="button" onClick={() => support.setOpen(true)} className="font-bold text-emerald-700 underline">
+              {te ? "సహాయ చాట్ తెరవండి" : "Open the help chat"}
+            </button>
+          </p>
+        ) : null}
         <p className="mt-2">
-          {te ? "ఫోన్ సహాయం కోసం సంప్రదింపు పేజీ చూడండి." : "For phone support see the contact page."}{" "}
+          {te ? "మమ్మల్ని సంప్రదించే మార్గాలన్నీ సంప్రదింపు పేజీలో ఉన్నాయి." : "The contact page lists every way to reach us."}{" "}
           <Link href="/contact" className="font-bold underline">
             {te ? "సంప్రదింపు" : "Contact"}
           </Link>

@@ -21,6 +21,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 import quality
+import profile_grants as GRANTS
 import safety
 import topmatch
 
@@ -98,6 +99,24 @@ PROFILE_SECTIONS: List[Dict[str, Any]] = [
 
 def _filled(value: Any) -> bool:
     return bool(str(value or "").strip())
+
+
+def _birth_visible_to(owner_id: str, viewer_id: str, field: str) -> bool:
+    """May this viewer be told that the other member HAS this birth field at all?
+
+    A grant question is not answered by a field table. A member who restricted her
+    birth details still has them in her record, so reading the record tells this
+    viewer "she has one" while every payload withholds the value - the exact
+    distinction the profile serializer works to erase. Withheld therefore reads as
+    never filled here, and the two members produce identical rows.
+    """
+    if field not in GRANTS.BIRTH_DETAIL_KEYS:
+        return True
+    try:
+        return bool(GRANTS.birth_public_visible(owner_id, viewer_id))
+    except Exception:
+        # A grant store that cannot answer is not permission to report the field.
+        return False
 
 
 def verification_progress(user: Optional[Dict]) -> Dict[str, Any]:
@@ -182,8 +201,14 @@ def profile_insights(viewer: Optional[Dict], profile: Optional[Dict],
         if status in ("missing", "unknown", "not_provided"):
             unknown.append(row)
     blank_keys = []
+    viewer_id = str(a.get("tsap_id") or "")
+    other_id = str(b.get("tsap_id") or "")
     for key, label, te_label in getattr(topmatch, "PROFILE_FIELDS", []):
-        if not _filled(a.get(key)) or not _filled(b.get(key)):
+        # The other member's side is read through the grant for a birth key: a value
+        # this viewer may not see is reported the way a value she never filled in is,
+        # so the row cannot answer a question the payload refuses to.
+        if not _filled(a.get(key)) or not (
+                _filled(b.get(key)) and _birth_visible_to(other_id, viewer_id, key)):
             blank_keys.append({"key": key, "label": label, "telugu": te_label,
                                "state": "not_provided_by_one_side"})
 
@@ -195,7 +220,7 @@ def profile_insights(viewer: Optional[Dict], profile: Optional[Dict],
         if not filters:
             continue
         try:
-            matches = bool(quality.matches_filters(b, filters))
+            matches = bool(quality.matches_filters(b, filters, str(a.get("tsap_id") or "")))
         except Exception:
             matches = False
         searches.append({
@@ -204,10 +229,10 @@ def profile_insights(viewer: Optional[Dict], profile: Optional[Dict],
             "matches": matches,
             "filters": {k: v for k, v in filters.items() if str(v or "").strip() not in ("", "0", "None")},
             # Which single filter this profile satisfies — the honest "why".
-            "filter_detail": _filter_breakdown(b, filters),
+            "filter_detail": _filter_breakdown(b, filters, str(a.get("tsap_id") or "")),
         })
 
-    provided, total, missing = _profile_detail_counts(b)
+    provided, total, missing = _profile_detail_counts(b, viewer_id=str(a.get("tsap_id") or ""))
 
     return {
         "viewer_id": str(a.get("tsap_id") or ""),
@@ -234,7 +259,7 @@ def profile_insights(viewer: Optional[Dict], profile: Optional[Dict],
     }
 
 
-def _filter_breakdown(profile: Dict, filters: Dict) -> List[Dict[str, Any]]:
+def _filter_breakdown(profile: Dict, filters: Dict, viewer_id: str = "") -> List[Dict[str, Any]]:
     """Evaluate each saved-search filter on its own so the member sees which one fit.
 
     Every check reuses ``quality.matches_filters`` — the same semantics as search —
@@ -245,21 +270,22 @@ def _filter_breakdown(profile: Dict, filters: Dict) -> List[Dict[str, Any]]:
         if str(value or "").strip().lower() in ("", "0", "none", "false"):
             continue
         try:
-            matched = bool(quality.matches_filters(profile, {key: value}))
+            matched = bool(quality.matches_filters(profile, {key: value}, viewer_id))
         except Exception:
             matched = False
         detail.append({"key": str(key), "value": str(value), "matched": matched})
     return detail
 
 
-def _profile_detail_counts(user: Dict) -> (int, int, List[str]):
+def _profile_detail_counts(user: Dict, viewer_id: str = "") -> (int, int, List[str]):
+    owner_id = str(user.get("tsap_id") or "")
     provided = 0
     total = 0
     missing: List[str] = []
     for section in PROFILE_SECTIONS:
         for field in section["fields"]:
             total += 1
-            if _filled(user.get(field)):
+            if _birth_visible_to(owner_id, viewer_id, field) and _filled(user.get(field)):
                 provided += 1
             else:
                 missing.append(field)

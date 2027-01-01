@@ -4,7 +4,7 @@ import "@/components/trust-workspace.css";
 import { useCallback, useEffect, useState } from "react";
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
-import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
+import { SUPPORT_ROUTE } from "@/lib/policy-facts";
 
 /**
  * Public status page.
@@ -173,7 +173,7 @@ export default function StatusPageClient() {
           </div>
           <p className="text-xs text-stone-600 mt-2">
             {te ? "డేటా సమన్వయ చెక్:" : "Data consistency check:"}{" "}
-            <strong>{stateLabel(data?.components?.transactional_sql_plane, te)}</strong>
+            <strong>{loading && !data ? "…" : stateLabel(data?.components?.transactional_sql_plane, te)}</strong>
           </p>
         </div>
 
@@ -193,7 +193,9 @@ export default function StatusPageClient() {
                   : unavailable}
           </div>
           <p className="text-xs text-stone-600 mt-2">
-            {measuredAvailability
+            {loading && !data
+              ? "…"
+              : measuredAvailability
               ? te
                 ? `ఈ సర్వర్ చూసిన చివరి ${slo.sample_size} రిక్వెస్ట్లలో • p95 ${typeof slo.p95_latency_ms === "number" ? `${slo.p95_latency_ms} ms` : "—"}`
                 : `Across the last ${slo.sample_size} requests this server has handled • p95 ${typeof slo.p95_latency_ms === "number" ? `${slo.p95_latency_ms} ms` : "—"}`
@@ -271,9 +273,9 @@ export default function StatusPageClient() {
           <Link href="/privacy" className="text-[#7a162e] font-semibold underline">
             {te ? "గోప్యతా విధానం" : "Privacy Policy"}
           </Link>
-          <a href={`mailto:${POLICY_SUPPORT_EMAIL}`} className="text-[#7a162e] font-semibold underline break-all">
-            {te ? "సహాయ ఇమెయిల్" : "Support email"}: {POLICY_SUPPORT_EMAIL}
-          </a>
+          <Link href={SUPPORT_ROUTE} className="text-[#7a162e] font-semibold underline">
+            {te ? "సహాయ కేంద్రం" : "Support: Help centre"}
+          </Link>
         </div>
       </section>
     </div>

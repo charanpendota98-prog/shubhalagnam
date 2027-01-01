@@ -250,7 +250,11 @@ check("D6 unknown profile ID is rejected",
       client.get("/api/welcome-pack/W10-LOCAL-MISSING").status_code == 404)
 
 with patch.object(main, "enqueue_whatsapp", side_effect=AssertionError("WhatsApp must remain off")):
-    resent = client.post(f"/api/welcome-pack/{reg_id}/resend")
+    # A member write over a cookie session needs the double-submit token, the same way
+    # every other member mutation does: with MEMBER_COOKIE_SESSIONS on this route
+    # answers 403 csrf_required without it.
+    resent = client.post(f"/api/welcome-pack/{reg_id}/resend",
+                         headers={"X-CSRF-Token": client.cookies.get("mv_member_csrf", "")})
 resent_body = resent.json()
 check("D7 resend stays an offline preview and never queues/sends",
       resent.status_code == 200 and resent_body.get("queued") is False

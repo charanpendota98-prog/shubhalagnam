@@ -1,9 +1,11 @@
-import { apiDisplayMessage, readApiJson } from "@/lib/api";
+import { apiDisplayMessage } from "@/lib/api";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { CHANNEL_STATS } from "@/lib/channels";
 import { serializeJsonLd } from "@/lib/safe-json-ld";
 import { serverReadNoStore } from "@/lib/server-read.mjs";
+import { profileOutcome } from "./profile-outcome.mjs";
+import { createProfileReader } from "./profile-read-cache.mjs";
 import ProfileView from "./ProfileView";
 
 /**
@@ -33,19 +35,44 @@ async function siteBase(): Promise<string> {
   return SITE;
 }
 
-async function fetchProfile(id: string) {
+type ProfileOutcome = { state: "found" | "missing" | "unknown"; profile: Record<string, any> | null };
+
+async function readProfileOnce(id: string): Promise<ProfileOutcome> {
   try {
     /* No cache on purpose: a profile can be deleted or withdrawn between renders, and this
        is what its share link's title, description and OG image are built from. The read
        carries the render deadline (lib/server-read.mjs), so a backend that accepts the
        connection and never answers costs this page its profile metadata, not its render. */
     const r = await serverReadNoStore(`${BACKEND}/api/search/${encodeURIComponent(id)}`);
-    if (!r.ok) return null;
-    const d = await readApiJson(r);
-    return (d && (d.profile || d)) as Record<string, any> | null;
+    // The body is read exactly once, here: the shared cache below stores the parsed
+    // outcome, never the Response, because a body cannot be read twice.
+    const text = await r.text();
+    return profileOutcome(r.status, text);
   } catch {
-    return null;
+    return { state: "unknown", profile: null };
   }
+}
+
+/* ONE read of /api/search/{id} per request, shared by every server-side caller.
+   This page used to read the profile three times for one view: the telugu layout's
+   generateMetadata and render each called profileState(), and the page's own
+   generateMetadata called fetchProfile(), each issuing its own request. The read is
+   no-store, and a no-store fetch is also opted out of React's request memoization, so
+   nothing collapsed them. React 18 has no cache(), so the scope is explicit: one
+   Headers instance per request from next/headers, held in a WeakMap. */
+const readProfile = createProfileReader({
+  scope: async () => {
+    try {
+      return await headers();
+    } catch {
+      return null;
+    }
+  },
+  read: readProfileOnce,
+});
+
+async function fetchProfile(id: string) {
+  return (await readProfile(id)).profile;
 }
 
 /**
@@ -58,24 +85,8 @@ async function fetchProfile(id: string) {
  * serve, an outage page) is "unknown" and the page keeps rendering as before —
  * a misconfigured API must never turn every profile into a 404.
  */
-const PROFILE_NOT_FOUND = /profile[^.]*not found/i;
-
 export async function profileState(id: string): Promise<"found" | "missing" | "unknown"> {
-  try {
-    const r = await serverReadNoStore(`${BACKEND}/api/search/${encodeURIComponent(id)}`);
-    if (r.status === 404) {
-      const body = await r.text();
-      let detail = "";
-      try {
-        const parsed = JSON.parse(body) as { detail?: unknown };
-        detail = typeof parsed?.detail === "string" ? parsed.detail : "";
-      } catch { /* not JSON: not a profile answer */ }
-      return PROFILE_NOT_FOUND.test(detail) ? "missing" : "unknown";
-    }
-    return r.ok ? "found" : "unknown";
-  } catch {
-    return "unknown";
-  }
+  return (await readProfile(id)).state;
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {

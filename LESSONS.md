@@ -263,3 +263,11 @@ the page settles") and the dropped claim (shard 1 failing on the retrying
 **Symptom.** A download filename test expected `.000` milliseconds but observed `.085` after the click.
 **Cause.** `page.clock.install({ time })` sets the clock's starting point but still lets time advance during the test.
 **Rule.** Use `setFixedTime` for exact timestamp assertions, or assert only the date/time precision the test needs.
+
+### 23. A commit message that names a route nobody built
+
+**Status: Convention (not CI-enforced).**
+
+**Symptom.** `e0a70dd0` ("Stop publishing a support address that does not exist") says the five surfaces that carried the bounced address "now point at `/complaint`, which stores a ticket in the staff queue and shows the visitor a reference number". There is no `/complaint` route in the tree, and on live both `/complaint` and `/en/complaint` return 404. What those surfaces actually point at is `SUPPORT_ROUTE = /help`, where the ticket form lives inside the support panel. Nothing links to `/complaint`, so it is not a live defect - it is a false record.
+**Cause.** The message was written from the intent of the change rather than from its diff, and the route was renamed or never built. A commit message cannot be corrected after it lands, so the wrong description survives every later reader.
+**Rule.** Name routes and files in a commit message from the diff, not from the plan - `git show --stat` and the changed lines are the evidence. When a message is already wrong, do not rewrite history to fix it: add the correction where a person will read it, as this entry does. This is the same failure as a stale header comment: `frontend/src/app/(telugu)/data-rights/page-client.tsx` said every line pointed at a route that exists and named the support email as one of them, long after the address was removed - the comment was the residue of a true premise, and it would have written the same page again.

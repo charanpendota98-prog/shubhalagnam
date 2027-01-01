@@ -1,0 +1,28 @@
+version: 2
+
+# Every action in .github/workflows is pinned to a full 40-character commit SHA
+# with the tag it came from in a trailing comment. A tag is mutable: whoever
+# controls an action's repository can move v7 to another commit, and the next
+# run executes that commit with our token. The pin removes that, and this file
+# is what keeps the pin from freezing us on old code - Dependabot rewrites the
+# SHA and the version comment together.
+#
+# The github-actions ecosystem is free on GitHub's plan, so this adds no cost.
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:00"
+      timezone: "Asia/Kolkata"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "ci"
+    # One grouped PR rather than five separate ones, so the gate runs once for a
+    # week of action bumps. If the group ever goes red, the individual bumps can
+    # still be requested one at a time.
+    groups:
+      github-actions:
+        patterns:
+          - "*"

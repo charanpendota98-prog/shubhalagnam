@@ -55,7 +55,7 @@ export const SITE_CONFIG = {
   supportWhatsapp: SUPPORT_WHATSAPP,
   supportPhone: SUPPORT_PHONE,
   supportHours: SUPPORT_HOURS,
-  supportEmail: SUPPORT_EMAIL,
+  supportEmail: "",
   supportConfigured: Boolean(SUPPORT_WHATSAPP || SUPPORT_PHONE || SUPPORT_EMAIL),
   get supportPhoneDisplay() { return this.supportPhone; },
   get supportLink() { return this.supportWhatsapp ? `https://wa.me/${this.supportWhatsapp}` : ""; },

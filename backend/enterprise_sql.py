@@ -16,7 +16,7 @@ import os
 import secrets
 import threading
 from datetime import datetime, timedelta, timezone
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from PIL import Image
 
@@ -291,8 +291,18 @@ def list_media_quarantine(status: str = "all", limit: int = 50) -> List[Dict[str
 # ============================================================================
 # PHASE 4 — INTERESTS, BLOCKS, CONTACT GRANTS & NOTIFICATION OUTBOX
 # ============================================================================
-def sync_interests_and_blocks(interests: List[Dict[str, Any]], blocks: Dict[str, Any]) -> Dict[str, int]:
+def sync_interests_and_blocks(interests: List[Dict[str, Any]], blocks: Dict[str, Any],
+                              erased_ids: Optional[Set[str]] = None) -> Dict[str, int]:
+    """Mirror interests, blocks and the contact grants they imply.
+
+    `erased_ids` are accounts whose erasure has completed. Their interest rows stay - the
+    counterparty's record of what happened is theirs - but no contact grant is created for a
+    pair that includes one of them. A grant is an access token, and this sync runs on every
+    core save: without the guard the erase deleted the grants and the next save rebuilt them
+    from the interest rows it deliberately keeps, which is a store the erase undoes itself in.
+    """
     ensure_enterprise_schema()
+    erased = {str(x or "").strip().upper() for x in (erased_ids or set())}
     now_iso = _utc_iso()
     int_count = blk_count = grant_count = 0
     with _LOCK:
@@ -344,6 +354,8 @@ def sync_interests_and_blocks(interests: List[Dict[str, Any]], blocks: Dict[str,
                     (rid, fid, tid, st, cat, now_iso),
                 )
                 int_count += 1
+                if fid in erased or tid in erased:
+                    continue
                 is_accepted = 1 if st == "accepted" else 0
                 for owner_id, viewer_id in ((tid, fid), (fid, tid)):
                     gid = f"CG-{rid}-{owner_id}-{viewer_id}"
@@ -729,6 +741,27 @@ def rebuild_search_projection(
     return len(rows_to_insert)
 
 
+def projection_has_member(tsap_id: str) -> bool:
+    """Is this account id still in the projection that search reads?
+
+    The projection is rebuilt inside _persist_core_state under a bare except, so that save
+    can report success while the rebuild did not run. This is how a caller checks the one
+    consequence it can see for itself instead of trusting the save's answer.
+    """
+    tid = str(tsap_id or "").strip().upper()
+    if not tid:
+        return False
+    with _LOCK:
+        conn = IDENTITY_REPO._connect()
+        try:
+            row = conn.execute(
+                "SELECT COUNT(*) AS cnt FROM search_projection WHERE tsap_id = ?", (tid,)
+            ).fetchone()
+            return bool(row and int(row["cnt"]))
+        finally:
+            conn.close()
+
+
 def count_search_projection() -> int:
     """How many profiles the projection holds right now. Read only: one COUNT, no write.
 
@@ -845,3 +878,53 @@ def query_indexed_search_v2(
         "has_more": has_more,
         "etag": etag,
     }
+
+
+def erase_member_artifacts(tsap_id: str, raw_phone: str = "") -> Dict[str, int]:
+    """Remove this member's identity-bearing rows from the enterprise SQLite slice.
+
+    Deleted: the registration retry payload (it carries the registration draft
+    and the phone hash), the media quarantine ledger (uploaded file names and
+    hashes), notification outbox rows addressed to them, and contact grants in
+    either direction. Kept on purpose: payment orders and refund cases, which are
+    the financial record, joined to the account only by the opaque id.
+    """
+    tid = str(tsap_id or "").strip().upper()
+    if not tid:
+        return {}
+    norm = IDENTITY_REPO.normalize_phone(raw_phone)
+    phone_hash = hashlib.sha256(norm.encode("utf-8")).hexdigest() if norm else ""
+    ensure_enterprise_schema()
+    counts: Dict[str, int] = {}
+    with _LOCK:
+        conn = IDENTITY_REPO._connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE;")
+            if phone_hash:
+                cur = conn.execute(
+                    "DELETE FROM registration_idempotency WHERE tsap_id = ? OR phone_hash = ?",
+                    (tid, phone_hash),
+                )
+            else:
+                cur = conn.execute(
+                    "DELETE FROM registration_idempotency WHERE tsap_id = ?", (tid,)
+                )
+            counts["registration_idempotency"] = int(cur.rowcount or 0)
+            cur = conn.execute("DELETE FROM media_quarantine WHERE tsap_id = ?", (tid,))
+            counts["media_quarantine"] = int(cur.rowcount or 0)
+            cur = conn.execute("DELETE FROM notification_outbox WHERE recipient_id = ?", (tid,))
+            counts["notification_outbox"] = int(cur.rowcount or 0)
+            cur = conn.execute(
+                "DELETE FROM sql_contact_grants WHERE owner_id = ? OR viewer_id = ?", (tid, tid)
+            )
+            counts["sql_contact_grants"] = int(cur.rowcount or 0)
+            conn.execute("COMMIT;")
+        except Exception:
+            try:
+                conn.execute("ROLLBACK;")
+            except Exception:
+                pass
+            raise
+        finally:
+            conn.close()
+    return counts

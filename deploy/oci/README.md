@@ -2,7 +2,24 @@
 
 > This provisions a Docker Compose host on an encrypted block volume. The live box is not
 > that shape: it is pm2 with a shared venv under `/home/ubuntu`. For rebuilding the machine
-> that actually runs, see [`../host/REBUILD-A-DEAD-BOX.md`](../host/REBUILD-A-DEAD-BOX.md).
+> that actually runs, see [`../host/REBUILD-ORDERED.md`](../host/REBUILD-ORDERED.md).
+
+## Which backup pair is real, and which one nothing runs
+
+This folder holds two backups for two different deployment shapes, and until 2026-12-26 a reader could
+not tell them apart. They are not variants of one thing; only one of them has ever run on this site.
+
+| file | runs on the live box? | what it is |
+| --- | --- | --- |
+| `mv-backup.service`, `mv-backup.timer`, `mv-backup.service.d/*` | **YES** | the live backup: root, hourly at :15 UTC, `ExecStart=/home/ubuntu/bin/mv-backup.sh`, openssl-encrypted archive of the state dir, sqlite snapshots, media, host machinery and runtime env, retained 24 hourly + 4 weekly with the drop-in override in place |
+| `mv-backup.sh` | **YES**, installed to `/home/ubuntu/bin/mv-backup.sh` | the script the unit runs, byte-identical to the box's copy |
+| `mv-unit-alert@.service` (+ `../host/mv-unit-alert.sh`) | **YES**, as the OnFailure target | records a failed unit where it survives journal rotation |
+| `mana-vivaha-backup.service`, `mana-vivaha-backup.timer`, `../../scripts/backup-volume.sh` | **NO** | the Docker Compose pilot's backup: a Docker volume named `appdata`, age encryption, OCI Object Storage, every 15 minutes. Nothing on the live box has docker, age, an OCI CLI or a volume to back up, and /opt/mana-vivaha does not exist there |
+
+The live units were added here on 2026-12-26, verbatim from the box's own archive, because before that
+the repo carried the backup SCRIPT and the units for the other shape: a rebuild would have installed a
+unit pointing at `/opt/mana-vivaha/scripts/backup-volume.sh` and nothing would have run at all. See
+`mv-backup.service.d/README.md` for the one setting in there that is a decision rather than a copy.
 
 This folder is a reviewable deployment artifact, not an unattended provisioner. OCI quotas, shape availability, regional capacity, domain ownership, secrets, and provider accounts must be confirmed by the owner.
 

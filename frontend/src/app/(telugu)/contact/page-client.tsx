@@ -2,20 +2,21 @@
 
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
-import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
 import { SITE_CONFIG } from "@/lib/site-config";
 
 /**
  * /contact — how to reach a person.
  *
- * Only channels that actually exist are printed: the support email always, phone
- * and WhatsApp only when the deployment supplies them. Nothing here promises a
- * channel the site cannot answer on.
+ * Only channels that actually exist are printed: the support email only when the
+ * deployment supplies one, phone and WhatsApp only when it supplies them, and the
+ * Help centre ticket route always, because that is the one that exists on every
+ * deployment. Nothing here promises a channel the site cannot answer on - the page
+ * used to tell visitors email was how to reach us while carrying no address at all.
  */
 export default function ContactPageClient() {
   const { lang } = useLang();
   const te = lang === "te";
-  const email = SITE_CONFIG.supportEmail || POLICY_SUPPORT_EMAIL;
+  const email = SITE_CONFIG.supportEmail;
   const phone = SITE_CONFIG.supportPhoneDisplay;
   const whatsapp = SITE_CONFIG.supportLink;
 
@@ -28,22 +29,27 @@ export default function ContactPageClient() {
         <h1 className="telugu mt-1 text-2xl font-bold md:text-3xl">
           {te ? "మమ్మల్ని సంప్రదించండి" : "Contact us"}
         </h1>
-        <p className="telugu mt-2 max-w-2xl text-sm text-amber-100/90">
-          {te
-            ? "సహాయం, ఫిర్యాదు, రీఫండ్ లేదా ఖాతా విషయంలో ఇమెయిల్ ద్వారానే మమ్మల్ని చేరుకోవచ్చు."
-            : "For help, a complaint, a refund or an account question, email is how you reach us."}
-        </p>
       </header>
 
       <section aria-labelledby="contact-email-heading" className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
         <h2 id="contact-email-heading" className="text-lg font-bold text-[#7A0C2E]">
-          {te ? "ఇమెయిల్" : "Email"}
+          {te ? "సంప్రదింపు" : "Contact"}
         </h2>
-        <p className="mt-3 text-sm text-stone-700">
-          <Link href={`mailto:${email}`} className="break-all font-bold text-emerald-700 underline">
-            {email}
-          </Link>
-        </p>
+        {/* No mailbox is published: the old address bounced. An empty mailto is the
+            failure mode of removing one, so this renders a route, never a link with
+            no address behind it. */}
+        {email ? (
+          <p className="mt-3 text-sm text-stone-700">
+            <Link href={`mailto:${email}`} className="break-all font-bold text-emerald-700 underline">
+              {email}
+            </Link>
+          </p>
+        ) : (
+          <p className="mt-3 text-sm text-stone-700">
+            {te ? "సహాయ కేంద్రంలో ticket పెట్టండి: " : "Raise a ticket in the Help centre: "}
+            <Link href="/help" className="font-bold text-emerald-700 underline">{te ? "సహాయ కేంద్రం" : "Help centre"}</Link>
+          </p>
+        )}
         <ul className="mt-3 space-y-1.5 text-sm text-stone-700">
           <li>
             {te
@@ -52,8 +58,8 @@ export default function ContactPageClient() {
           </li>
           <li>
             {te
-              ? "ఇమెయిల్ అందిన 24 గంటల్లో స్పందిస్తాం; ఫిర్యాదు అయితే ఆ స్పందనతోనే అందినట్టు తెలుస్తుంది. ఫిర్యాదును 7 రోజుల్లో పరిష్కరిస్తాం."
-              : "We reply within 24 hours of your email, and that reply acknowledges a complaint. A complaint is resolved within 7 days."}
+              ? "ఫిర్యాదు: అందినట్టు 24 గంటల్లో తెలియజేస్తాం, 7 రోజుల్లో పరిష్కరిస్తాం"
+              : "Complaint: acknowledged within 24h, resolved within 7 days"}
           </li>
         </ul>
       </section>
@@ -98,9 +104,8 @@ export default function ContactPageClient() {
         </h2>
         <ul className="mt-3 space-y-1.5">
           <li>
-            {te
-              ? "అన్ని ఫిర్యాదులు ఈ ఇమెయిల్ ద్వారానే వస్తాయి."
-              : "All complaints come through this email."}
+            {te ? "సహాయ కేంద్రంలో ticket పెట్టండి: " : "Raise a ticket in the Help centre: "}
+            <Link href="/help" className="font-bold underline">{te ? "సహాయ కేంద్రం" : "Help centre"}</Link>
           </li>
           <li>
             {te

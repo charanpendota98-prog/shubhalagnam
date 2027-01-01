@@ -32,12 +32,16 @@ function TipIcon({ icon }: { icon: string }) {
 type Tip = { icon: string; title: string; title_en?: string; telugu: string; en?: string };
 type Cat = { key: string; en: string; te: string; severity: string; desc: string };
 
-export default function SafetyPage({ initialTips = [], initialCategories = [] }: { initialTips?: Tip[]; initialCategories?: Cat[] } = {}) {
+export default function SafetyPage({ initialTips = [], initialCategories = [], initialReadState = "ok" }: { initialTips?: Tip[]; initialCategories?: Cat[]; initialReadState?: "ok" | "degraded" } = {}) {
   const { lang } = useLang();
   const te = lang === "te";
   // Server-rendered tips arrive with the first HTML; the fetch below only fills them in
   // when the page was served without them (backend unreachable at render time).
   const [tips, setTips] = useState<Tip[]>(initialTips);
+  /* Whether the safety content could be read at all. The server's answer arrives as a prop;
+     the client fetch below moves it either way. It exists so an empty list is never the whole
+     story: "degraded" renders a sentence, "ok" with an empty list is a real answer. */
+  const [readState, setReadState] = useState<"ok" | "degraded">(initialReadState === "degraded" ? "degraded" : "ok");
   const [needsLogin, setNeedsLogin] = useState(false);
   // Server-rendered when the read succeeded, so the chooser is populated in the bytes; the
   // client fetch still replaces it when the backend answers later.
@@ -67,9 +71,21 @@ export default function SafetyPage({ initialTips = [], initialCategories = [] }:
 
   const load = useCallback(async () => {
     try {
-      const s = await fetch("/api/safety/tips").then((r) => r.json());
-      if (Array.isArray(s.tips) && s.tips.length) setTips(s.tips); setCats(s.report_categories || []); setLevels(s.verify_levels || []);
-    } catch { /* ignore */ }
+      const response = await fetch("/api/safety/tips", { cache: "no-store" });
+      if (!response.ok) throw new Error("safety tips unavailable");
+      const s = await response.json();
+      /* The same shape rule the server read uses (lib/safety-content.mjs): a payload without
+         both arrays is a read we could not understand, not an answer that there are none. */
+      if (!Array.isArray(s?.tips) || !Array.isArray(s?.report_categories)) throw new Error("unreadable safety payload");
+      if (s.tips.length) setTips(s.tips);
+      setCats(s.report_categories);
+      setLevels(s.verify_levels || []);
+      setReadState("ok");
+    } catch {
+      /* A failed read is a state, not a silence: without this the tips box said "Loading…"
+         forever and the chooser stayed empty with nothing saying why. */
+      setReadState("degraded");
+    }
   }, []);
 
   useEffect(() => {
@@ -288,7 +304,18 @@ export default function SafetyPage({ initialTips = [], initialCategories = [] }:
                 <div className={`text-[12px] text-gray-700 mt-1${te ? " telugu" : ""}`}>{te ? t.telugu : (t.en || "")}</div>
               </div>
             ))}
-            {!tips.length && <div className="text-[12px] text-gray-500">{te ? "Load అవుతుంది…" : "Loading…"}</div>}
+            {!tips.length && (readState === "degraded" ? (
+              /* The served bytes say the read failed. data-read-state is the same marker the
+                 other degraded surfaces use, so a check can tell this page from a real empty
+                 answer without reading the copy. */
+              <div role="status" data-read-state="degraded" data-read-surface="safety-tips"
+                className="md:col-span-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[12px] text-rose-900">
+                {te ? "భద్రతా సూచనలు ఇప్పుడు లోడ్ కాలేదు. కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి. కింది రిపోర్ట్ ఫారం అలాగే పనిచేస్తుంది."
+                    : "The safety tips could not be loaded just now. Please try again in a moment. The report form below still works."}
+              </div>
+            ) : (
+              <div className="text-[12px] text-gray-500">{te ? "Load అవుతుంది…" : "Loading…"}</div>
+            ))}
           </div>
         </div>
 
@@ -300,7 +327,7 @@ export default function SafetyPage({ initialTips = [], initialCategories = [] }:
           <div className="text-[12px] text-gray-600 mt-1">
             {te ? "నకిలీ ప్రొఫైల్ / ముందుగా డబ్బు / వేధింపు / ఫోటో దుర్వినియోగం — మీ ఖాతా‌లో లాగిన్ అయి report చేయండి. రివ్యూ కోసం report మీ ఖాతా Profile ID తో రికార్డ్ అవుతుంది; ఇది అనామక సమర్పణ కాదు." : "Fake profile / advance money / harassment / photo misuse — sign in to report. Your account Profile ID is recorded with the report for moderation review; this is not an anonymous submission."}
           </div>
-          <div className="mt-4 grid md:grid-cols-3 gap-3">
+          <div className="mt-4 grid gap-3 md:grid-cols-[repeat(auto-fit,minmax(320px,1fr))]">
             <div className="md:col-span-1">
               <label htmlFor="safety-target-id" className="text-[12px] font-bold">{te ? "ఎవరిని రిపోర్ట్ చేయాలి? (ప్రొఫైల్ ID)" : "Whom to report? (Profile ID)"}</label>
               <input id="safety-target-id" value={report.target_id} onChange={(e) => setReport({ ...report, target_id: e.target.value.toUpperCase() })}
@@ -313,13 +340,23 @@ export default function SafetyPage({ initialTips = [], initialCategories = [] }:
             </div>
             <div className="md:col-span-1">
               <label htmlFor="safety-category" className="text-[12px] font-bold">Category</label>
-              <select id="safety-category" value={report.category} onChange={(e) => setReport({ ...report, category: e.target.value })} className="input-mobile" aria-label={te ? "విభాగం" : "Category"}>
+              <select id="safety-category" value={cats.length ? report.category : ""} onChange={(e) => setReport({ ...report, category: e.target.value })} className="input-mobile" aria-label={te ? "విభాగం" : "Category"}
+                {...(cats.length === 0 && readState === "degraded" ? { "data-read-state": "degraded", "data-read-surface": "safety-categories" } : {})}>
                 {/* The Telugu option carries the whole description. It used to be cut at forty characters
                     (c.desc.slice(0, 40)), which ended mid-word and lost the rest of the sentence
                     everywhere: the option list, the selected value, and any assistive readout.
                     A native option does not need a shortened label - the list shows the full text
                     and the closed control shows its beginning. */}
                 {cats.map((c) => <option key={c.key} value={c.key}>{te ? `${c.te} — ${c.desc}` : c.en}</option>)}
+                {/* An empty chooser has to say why it is empty. A real empty answer and a failed
+                    read are worded differently; only the failed one carries the marker above. */}
+                {cats.length === 0 && (
+                  <option value="" disabled>
+                    {readState === "degraded"
+                      ? (te ? "విభాగాలు లోడ్ కాలేదు — కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి" : "Categories could not be loaded — try again in a moment")
+                      : (te ? "ఇప్పుడు విభాగాలు ఏమీ లేవు" : "No categories available")}
+                  </option>
+                )}
               </select>
             </div>
           </div>
@@ -538,8 +575,8 @@ export default function SafetyPage({ initialTips = [], initialCategories = [] }:
         </div>
 
         <div className="text-[11px] text-gray-500 text-center">
-{te ? <>అత్యవసరం లేదా పోలీస్ కేసు అయితే వెంటనే 100 కి కాల్ చేయండి • మా సహాయం: మా WhatsApp (profile లో) •
-          <Ban className="inline-block h-3 w-3 align-text-bottom mr-1" aria-hidden="true" focusable="false" />మా సైట్ మీ సంభాషణల్లో జోక్యం చేసుకోదు — అంగీకారం తర్వాత మీరే నేరుగా మాట్లాడుకుంటారు.</> : <>In an emergency or police case call 100 immediately • Our support: our WhatsApp (in profile) •
+{te ? <>అత్యవసరం లేదా పోలీస్ కేసు అయితే వెంటనే 100 కి కాల్ చేయండి • సహాయ కేంద్రంలో ticket పెట్టండి •
+          <Ban className="inline-block h-3 w-3 align-text-bottom mr-1" aria-hidden="true" focusable="false" />మా సైట్ మీ సంభాషణల్లో జోక్యం చేసుకోదు — అంగీకారం తర్వాత మీరే నేరుగా మాట్లాడుకుంటారు.</> : <>In an emergency or police case call 100 immediately • Raise a ticket in the Help centre •
           <Ban className="inline-block h-3 w-3 align-text-bottom mr-1" aria-hidden="true" focusable="false" />We stay out of your conversations: after consent you talk directly.</>}
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { buildCasteMetadata } from "@/lib/caste-metadata";
+import { communityPageIsEmpty } from "@/lib/caste-indexability";
 /**
  * SEO landing page — /castes/reddy-bride-hyderabad
  * =================================================
@@ -38,7 +39,9 @@ async function loadCommunitySnapshot(casteName: string, role: "bride" | "groom",
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
-  return buildCasteMetadata(slug, "te");
+  // The same loader the body renders from, so the robots directive and the sentence a
+  // visitor reads can never disagree. Cached per community, so this is not a second call.
+  return buildCasteMetadata(slug, "te", await communityPageIsEmpty(slug));
 }
 
 export default async function CasteLandingPage({ params }: Params) {

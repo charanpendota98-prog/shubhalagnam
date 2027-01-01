@@ -13,7 +13,7 @@ for(const path of paths)test(`restricted auth parity ${path}`,async({browser,req
   const c=await browser.newContext();await c.addInitScript(()=>{localStorage.setItem('tsap_id','PRIVATE-LOCALE-MEMBER');localStorage.setItem('tsap_name','PRIVATE-LOCALE-MEMBER');localStorage.setItem('tsap_lang','en');});
   const p=await c.newPage();const seen:string[]=[];
   await p.route('**/api/**',r=>{const url=new URL(r.request().url());seen.push(r.request().method()+' '+url.pathname);return r.fulfill({status:401,json:{detail:'Unauthorized'}})});
-  await p.goto(target);await p.waitForLoadState('networkidle');await p.waitForResponse(r=>new URL(r.url()).pathname==='/api/support-bot/config',{timeout:4000}).catch(()=>{});await p.waitForLoadState('networkidle');// SupportBot fetches /api/support-bot/config 1500ms after mount; wait for that call itself instead of a fixed sleep, so the two locales' call sets are compared when both are completeit past it so both locale visits record the same calls
+  await p.goto(target);await p.waitForLoadState('networkidle');await p.waitForResponse(r=>new URL(r.url()).pathname==='/api/support-bot/config',{timeout:4000}).catch(()=>{});await p.waitForLoadState('networkidle');// SupportBot fetches /api/support-bot/config once it is live; wait for that call itself instead of a fixed sleep, so the two locales' call sets are compared when both are complete rather than partway through
   expect(await p.locator('main').innerText()).not.toContain('fictional-locale@example.invalid');
   expect(seen.every(s=>s.startsWith('GET '))).toBeTruthy();
   if(['/admin','/control','/control/workspace'].includes(path))await expect(p).toHaveURL(new RegExp(localeHref('/control/login',lang)+'$'));
@@ -101,6 +101,24 @@ for(const [route,lang] of POSITIVE_CONTROLS)test(`a route that exists renders it
  expect(text).not.toContain('ఈ పేజీ దొరకలేదు');
  expect(text).not.toContain('This page was not found');
  expect(text.trim().length,`${route} rendered an empty main`).toBeGreaterThan(0);
+ /* A HUB MUST SHOW THE COUNT ITS SERVER-SIDE READ RETURNED, NOT THE FALLBACK.
+  * This assertion is the reason this test is worth its slot. On run 53020971376 it
+  * passed on /castes/reddy-bride while the hub's snapshot read had been refused: main
+  * was non-empty and the 404 sentence was absent, so "renders its own page" was true of
+  * a page with no count, no preview and no members. The sentence below is the one the
+  * page prints when the read fails, so asserting it is ABSENT is what separates a hub
+  * that rendered from a hub that answered with an error. The verifier supplies three
+  * members (tests/fixtures/control-verifier.mjs), which is why the count sentence is
+  * expected rather than the zero sentence.
+  */
+ // A hub is one segment below /castes/. /castes/p/2 is the directory's second page and
+ // prints no count, so a substring test would demand one from a page that has none.
+ if (/^\/(en\/)?castes\/[^/]+$/.test(route)) {
+  expect(text,`${route} rendered the count-unavailable fallback instead of a count`)
+   .not.toContain(lang==='te'?'ప్రస్తుత లెక్క ఇప్పుడు అందుబాటులో లేదు':'The current count is not available right now');
+  expect(text,`${route} did not print the count its snapshot read returned`)
+   .toContain(lang==='te'?'ఆమోదించిన ప్రొఫైళ్లు ఈ సమాజంలో నమోదు ఉన్నాయి':'approved profiles are recorded in this community');
+ }
 });
 
 /**

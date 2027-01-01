@@ -1,0 +1,236 @@
+{
+  "note": "The /castes directory exactly as it renders today. Every later step in the per-religion series runs against this file: if a change moves one key, one name, one slug or the page count, this fixture is what fails.",
+  "communities": [
+    {
+      "key": "reddy",
+      "name": "Reddy"
+    },
+    {
+      "key": "kamma",
+      "name": "Kamma"
+    },
+    {
+      "key": "kapu",
+      "name": "Kapu Balija Telaga"
+    },
+    {
+      "key": "velama",
+      "name": "Velama"
+    },
+    {
+      "key": "brahmin",
+      "name": "Brahmin"
+    },
+    {
+      "key": "vysya",
+      "name": "Arya Vysya Komati"
+    },
+    {
+      "key": "yadava_goud",
+      "name": "Yadava Golla"
+    },
+    {
+      "key": "mala",
+      "name": "Mala"
+    },
+    {
+      "key": "madiga",
+      "name": "Madiga"
+    },
+    {
+      "key": "viswabrahmana",
+      "name": "Viswabrahmana (Viswakarma)"
+    },
+    {
+      "key": "munnuru_kapu",
+      "name": "Munnuru Kapu"
+    },
+    {
+      "key": "raju_kshatriya",
+      "name": "Raju Kshatriya"
+    },
+    {
+      "key": "padmashali_weavers",
+      "name": "Padmashali Devanga (Weavers)"
+    },
+    {
+      "key": "mudiraj",
+      "name": "Mudiraj Tenugollu"
+    },
+    {
+      "key": "goud",
+      "name": "Goud"
+    },
+    {
+      "key": "kuruma",
+      "name": "Kuruma"
+    },
+    {
+      "key": "rajaka",
+      "name": "Rajaka"
+    },
+    {
+      "key": "kummari",
+      "name": "Kummari"
+    },
+    {
+      "key": "perika",
+      "name": "Perika"
+    },
+    {
+      "key": "lambada_banjara",
+      "name": "Lambada Banjara (ST)"
+    },
+    {
+      "key": "others_bc",
+      "name": "Other BC Communities"
+    },
+    {
+      "key": "others_sc",
+      "name": "Other SC Communities"
+    },
+    {
+      "key": "others_st",
+      "name": "Other ST Communities"
+    },
+    {
+      "key": "boya_valmiki",
+      "name": "Boya Valmiki"
+    },
+    {
+      "key": "vaddera",
+      "name": "Vaddera Odde"
+    },
+    {
+      "key": "nayee_brahmin",
+      "name": "Nayee Brahmin Mangali"
+    },
+    {
+      "key": "gandla_telikula",
+      "name": "Gandla Telikula"
+    },
+    {
+      "key": "uppara_sagara",
+      "name": "Uppara Sagara"
+    },
+    {
+      "key": "bestha_gangaputra",
+      "name": "Bestha Gangaputra"
+    },
+    {
+      "key": "gavara",
+      "name": "Gavara"
+    },
+    {
+      "key": "jangam_lingayat",
+      "name": "Jangam Lingayat"
+    },
+    {
+      "key": "medari",
+      "name": "Medari Medara"
+    },
+    {
+      "key": "dasari",
+      "name": "Dasari"
+    },
+    {
+      "key": "koya_gond",
+      "name": "Koya Gond"
+    },
+    {
+      "key": "adi_andhra",
+      "name": "Adi Andhra"
+    },
+    {
+      "key": "north_indian",
+      "name": "Marwari Gujarati Punjabi"
+    },
+    {
+      "key": "other_states",
+      "name": "Marathi Odia Bengali"
+    },
+    {
+      "key": "neighbour_south",
+      "name": "Vokkaliga Nair Nadar"
+    }
+  ],
+  "slugs": [
+    "reddy-bride",
+    "reddy-groom",
+    "kamma-bride",
+    "kamma-groom",
+    "kapu-bride",
+    "kapu-groom",
+    "velama-bride",
+    "velama-groom",
+    "brahmin-bride",
+    "brahmin-groom",
+    "vysya-bride",
+    "vysya-groom",
+    "yadava_golla-bride",
+    "yadava_golla-groom",
+    "mala-bride",
+    "mala-groom",
+    "madiga-bride",
+    "madiga-groom",
+    "viswabrahmana-bride",
+    "viswabrahmana-groom",
+    "munnuru_kapu-bride",
+    "munnuru_kapu-groom",
+    "raju_kshatriya-bride",
+    "raju_kshatriya-groom",
+    "padmashali_weavers-bride",
+    "padmashali_weavers-groom",
+    "mudiraj-bride",
+    "mudiraj-groom",
+    "goud-bride",
+    "goud-groom",
+    "kuruma-bride",
+    "kuruma-groom",
+    "rajaka-bride",
+    "rajaka-groom",
+    "kummari-bride",
+    "kummari-groom",
+    "perika-bride",
+    "perika-groom",
+    "lambada_banjara-bride",
+    "lambada_banjara-groom",
+    "others_bc-bride",
+    "others_bc-groom",
+    "others_sc-bride",
+    "others_sc-groom",
+    "others_st-bride",
+    "others_st-groom",
+    "boya_valmiki-bride",
+    "boya_valmiki-groom",
+    "vaddera-bride",
+    "vaddera-groom",
+    "nayee_brahmin-bride",
+    "nayee_brahmin-groom",
+    "gandla_telikula-bride",
+    "gandla_telikula-groom",
+    "uppara_sagara-bride",
+    "uppara_sagara-groom",
+    "bestha_gangaputra-bride",
+    "bestha_gangaputra-groom",
+    "gavara-bride",
+    "gavara-groom",
+    "jangam_lingayat-bride",
+    "jangam_lingayat-groom",
+    "medari-bride",
+    "medari-groom",
+    "dasari-bride",
+    "dasari-groom",
+    "koya_gond-bride",
+    "koya_gond-groom",
+    "adi_andhra-bride",
+    "adi_andhra-groom",
+    "north_indian-bride",
+    "north_indian-groom",
+    "other_states-bride",
+    "other_states-groom",
+    "neighbour_south-bride",
+    "neighbour_south-groom"
+  ],
+  "directoryPages": 4
+}

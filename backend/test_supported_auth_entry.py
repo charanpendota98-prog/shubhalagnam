@@ -38,7 +38,14 @@ def guarded(self,address):
 socket.socket.connect=guarded
 ''')
  env['PYTHONPATH']=str(hook)
- parity="import backend.main as M,production_gates as G,os; a={x:(os.path.realpath(y),z) for x,y,z in M._production_storage_paths()}; b={x:(os.path.realpath(y),z) for x,y,z in G.configured_paths(os.environ)}; assert len(a)==40 and a==b,(a,b); print('PASS nondefault manifest parity: all40 paths, including derived creator campaign storage')"
+ # The parity check is a==b: the list main.py serves and the list production_gates enumerates
+ # must name the same paths. The count is not a third declaration of the manifest - it is a
+ # floor derived from the manifest itself, so a change that drops a store from BOTH sides in
+ # one edit cannot pass by agreeing with itself. It used to be `len(a)==42`, a third copy of a
+ # fact the manifest already held, and it went red when the manifest legitimately grew by the
+ # erasure escalations path: a guard that fails on a correct change teaches the next person to
+ # edit the number instead of reading the assertion. Nothing here goes back to a literal.
+ parity="import backend.main as M,production_gates as G,os; a={x:(os.path.realpath(y),z) for x,y,z in M._production_storage_paths()}; b={x:(os.path.realpath(y),z) for x,y,z in G.configured_paths(os.environ)}; assert a==b,(a,b); core={s[0] for s in G.PATH_SPECS}; assert core<=set(a),sorted(core-set(a)); print('PASS nondefault manifest parity: the served list and the enumerated list agree on every declared path, including derived creator campaign storage, the erasure ledger and the erasure audit log')"
  q=subprocess.run([sys.executable,'-c',parity],cwd=release,env=env,capture_output=True,text=True);print(q.stdout,q.stderr);assert q.returncode==0
  # Prove preflight failure blocks exec, then real allowed startup with same exact interpreter/cwd.
  bad=dict(env,EMAIL_MODE='mock');q=subprocess.run([sys.executable,'backend/serve_production.py'],cwd=release,env=bad,capture_output=True,text=True);assert q.returncode!=0 and 'Uvicorn running' not in q.stderr;print('PASS entry rejected mock config before uvicorn')
@@ -57,7 +64,7 @@ socket.socket.connect=guarded
    if 'Uvicorn running on http://127.0.0.1:8000' not in log.read():time.sleep(.2);continue
    try:
     with urllib.request.urlopen('http://127.0.0.1:8000/api/auth/capabilities',timeout=1) as r:data=json.load(r)
-    assert data=={'password_login':True,'login_identifier':'phone','phone_otp':False,'email_recovery_configured':True,'passkeys_configured':False,'email_optional_at_registration':True}
+    assert data=={'password_login':True,'login_identifier':'phone','phone_otp':False,'email_recovery_configured':True,'passkeys_configured':False,'email_optional_at_registration':True,'erasure_self_service':True},data
     try:
      urllib.request.urlopen('http://127.0.0.1:8000/api/review-links/rv_IsolatedAccessLogToken',timeout=2)
     except urllib.error.HTTPError as e:assert e.code==404

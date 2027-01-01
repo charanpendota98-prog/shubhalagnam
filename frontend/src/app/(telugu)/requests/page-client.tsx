@@ -29,6 +29,7 @@ import { Duo, duo } from "@/lib/duo";
 import { useLang } from "@/lib/lang";
 import { useSession } from "@/lib/auth";
 import { stateFullName } from "@/lib/telugu-data";
+import { SUPPORT_ROUTE } from "@/lib/policy-facts";
 
 type Plan = { code: string; price: number; profiles: number; label: string; telugu: string; badge: string; perks?: string[] };
 type Addon = { code: string; price: number; label: string; label_en?: string; telugu: string; description_en?: string; kind: string };
@@ -37,7 +38,16 @@ type Req = {
   request_id: string; from_id: string; to_id: string; status: string;
   note?: string; note_en?: string; observations?: string[]; created_at?: string; credit_refunded?: boolean;
   requester?: any; profile?: any; requester_phone?: string; contact?: string; actions?: string[];
+  from_name?: string; to_name?: string;
+  counterpart_unavailable?: boolean;
 };
+
+// The other member hid their profile and this request never became a conversation.
+// The row keeps its record, its request id and the credit audit; the person in it
+// is not shown. Deliberately neutral about why: hiding is reversible, and a restore
+// puts the name back, so the label must not read as "deleted" or "removed".
+const unavailableLabel = (te: boolean) =>
+  te ? "ప్రొఫైల్ ఇప్పుడు అందుబాటులో లేదు" : "Profile no longer available";
 
 type RequestRead = "loading" | "ready" | "error";
 const record = (v: unknown): v is Record<string, any> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -530,11 +540,20 @@ export default function RequestsPage({ initialSession }: { initialSession?: Init
                   </div>
                   <div className="mt-2 grid md:grid-cols-2 gap-3">
                     <div>
-                      <div className="font-bold text-[15px] text-maroon">{it.requester?.full_name || (te ? "ప్రొఫైల్ పేరు ఇవ్వలేదు" : "Profile name not supplied")}{it.requester?.age ? ` (${it.requester.age}y)` : ""}</div>
+                      {/* On an accepted row the profile object is blanked because the contact is
+                        withdrawn, but the row's own name field still holds the person the
+                        member is connected to. Show that, not a fallback: a connection whose
+                        heading says "Profile name not supplied" reads as a second kind of
+                        unavailable next to a masked row. The fallback stays for the case where
+                        the name genuinely is not there. */}
+                    <div className="font-bold text-[15px] text-maroon">{it.counterpart_unavailable ? unavailableLabel(te) : <>{it.requester?.full_name || it.from_name || (te ? "ప్రొఫైల్ పేరు ఇవ్వలేదు" : "Profile name not supplied")}{it.requester?.age ? ` (${it.requester.age}y)` : ""}</>}</div>
                       <p className="mt-1 font-mono text-[11px] text-slate-600">{it.from_id}</p>
-                      <RequestProfileFacts profile={it.requester} te={te} />
+                      {it.counterpart_unavailable ? null : (
+                        <RequestProfileFacts profile={it.requester} te={te}
+                          withheld={!it.requester || Object.keys(it.requester).length === 0} />
+                      )}
                       <SafetyActions targetId={it.from_id} compact />
-                      {(te ? it.note : apiDisplayMessage({ message_en: it.note_en, message: it.note }, false, "")) ? <div className="mt-2 text-[12px] bg-cream border border-gold/30 rounded-xl p-2"> &ldquo;{te ? it.note : apiDisplayMessage({ message_en: it.note_en, message: it.note }, false, "")}&rdquo;</div> : null}
+                      {!it.counterpart_unavailable && (te ? it.note : apiDisplayMessage({ message_en: it.note_en, message: it.note }, false, "")) ? <div className="mt-2 text-[12px] bg-cream border border-gold/30 rounded-xl p-2"> &ldquo;{te ? it.note : apiDisplayMessage({ message_en: it.note_en, message: it.note }, false, "")}&rdquo;</div> : null}
                     </div>
                     <div>
                       {it.observations?.length ? (
@@ -572,9 +591,11 @@ export default function RequestsPage({ initialSession }: { initialSession?: Init
                             {it.status === "declined" ? (it.credit_refunded ? (te ? "ఆసక్తి రిక్వెస్ట్ డిక్లైన్ అయింది. 1 క్రెడిట్ తిరిగి వచ్చింది" : "Interest declined • 1 credit returned") : (te ? "ఆసక్తి రిక్వెస్ట్ డిక్లైన్ అయింది" : "Interest declined")) : it.status === "expired" ? (it.credit_refunded ? (te ? "ఎక్స్‌పైరీ అయింది. 1 క్రెడిట్ తిరిగి వచ్చింది" : "Expired • 1 credit returned") : (te ? "ఎక్స్‌పైరీ అయింది" : "Expired")) : te ? `ఈ రిక్వెస్ట్: ${it.status}` : `This request: ${it.status}`}
                           </div>
                         )}
-                        <Link href={`/search/${it.from_id}`} className="text-[13px] font-bold text-maroon hover:underline px-2 py-2 flex items-center">
-                          {te ? "పూర్తి ప్రొఫైల్ చూడండి →" : "View Full Profile →"}
-                        </Link>
+                        {it.counterpart_unavailable ? null : (
+                          <Link href={`/search/${it.from_id}`} className="text-[13px] font-bold text-maroon hover:underline px-2 py-2 flex items-center">
+                            {te ? "పూర్తి ప్రొఫైల్ చూడండి →" : "View Full Profile →"}
+                          </Link>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -597,13 +618,15 @@ export default function RequestsPage({ initialSession }: { initialSession?: Init
                   <div className="min-w-0 w-full sm:w-auto sm:flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       {chip(it.status)}
-                      <span className="font-bold text-[14px] text-maroon">{it.profile?.full_name || (te ? "ప్రొఫైల్ పేరు ఇవ్వలేదు" : "Profile name not supplied")}{it.profile?.age ? ` (${it.profile.age}y)` : ""}</span>
+                      <span className="font-bold text-[14px] text-maroon">{it.counterpart_unavailable ? unavailableLabel(te) : <>{it.profile?.full_name || it.to_name || (te ? "ప్రొఫైల్ పేరు ఇవ్వలేదు" : "Profile name not supplied")}{it.profile?.age ? ` (${it.profile.age}y)` : ""}</>}</span>
                       <span className="text-[11px] text-gray-500 font-mono">{it.to_id}</span>
                       {it.credit_refunded && <span className="text-[10px] font-bold text-emerald-700">↩ {te ? "1 క్రెడిట్ తిరిగి" : "1 credit returned"}</span>}
                     </div>
-                    <div className="text-[12px] text-gray-600 mt-1">
-                      {[profileField(it.profile?.education), profileField(it.profile?.job), profileField(it.profile?.district) ? ` ${profileField(it.profile?.district)}` : "", it.profile?.state ? stateFullName(it.profile.state, te) : "", profileField(it.profile?.caste) ? ` ${profileField(it.profile?.caste)}` : ""].filter(Boolean).join(" • ")}
-                    </div>
+                    {it.counterpart_unavailable ? null : (
+                      <div className="text-[12px] text-gray-600 mt-1">
+                        {[profileField(it.profile?.education), profileField(it.profile?.job), profileField(it.profile?.district) ? ` ${profileField(it.profile?.district)}` : "", it.profile?.state ? stateFullName(it.profile.state, te) : "", profileField(it.profile?.caste) ? ` ${profileField(it.profile?.caste)}` : ""].filter(Boolean).join(" • ")}
+                      </div>
+                    )}
                   </div>
                   <div className="min-w-0 text-left sm:text-right">
                     <div className="text-[10px] font-bold uppercase tracking-wide text-gray-500">
@@ -614,9 +637,11 @@ export default function RequestsPage({ initialSession }: { initialSession?: Init
                     </div>
                   </div>
                   <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-                    <Link href={`/search/${it.to_id}`} className="mv-btn mv-btn--secondary min-h-11">
-                      {te ? "ప్రొఫైల్ →" : "Profile →"}
-                    </Link>
+                    {it.counterpart_unavailable ? null : (
+                      <Link href={`/search/${it.to_id}`} className="mv-btn mv-btn--secondary min-h-11">
+                        {te ? "ప్రొఫైల్ →" : "Profile →"}
+                      </Link>
+                    )}
                     {it.status === "pending" && (
                       <button
                         type="button"
@@ -936,8 +961,37 @@ export default function RequestsPage({ initialSession }: { initialSession?: Init
  * member they are logged out when they may not be, and a signed-in shell would name an
  * account nobody confirmed. So this says what it is doing, and nothing about who is
  * looking. No ID field, no login link, no member id.
+ *
+ * It also gives the member a way forward rather than leaving them in front of an
+ * empty card: a retry that re-runs the same check, the help centre beside it, and
+ * copy that names the login control the header is already offering. The header
+ * cannot know the session either, so hiding its controls would not help; the card
+ * says what happened and points at the route instead of denying the header.
+ *
+ * The card carries ONE sentence, and it is the only Telugu on the page that no source
+ * has settled: docs/telugu-vocabulary.json lists it under proposed_copy. A second
+ * sentence pointing at the header's login control was written and dropped, because the
+ * retry already lands on the real signed-out shell and a composed hint was a larger
+ * claim than the card needed to make.
  */
 function SessionCheckShell({ te }: { te: boolean }) {
+  const [checking, setChecking] = useState(false);
+  // Re-runs the same check the page ran on load. A definitive answer - a verified
+  // session, or a credential the backend rejected - reloads the page, because the
+  // server has to read the cookie again before it can render either real shell. No
+  // answer at all leaves this card exactly as it is, because that is still the truth.
+  const retry = async () => {
+    if (checking) return;
+    setChecking(true);
+    try {
+      const res = await apiGet<{ valid?: boolean }>("/api/auth/verify");
+      if (res.ok || res.status === 401) {
+        window.location.reload();
+        return;
+      }
+    } catch { /* no answer is still no answer: keep the card */ }
+    setChecking(false);
+  };
   return (
     <div className="mv-requests-workspace min-h-dvh pb-36" data-session-state="unknown">
       <div className="mx-auto max-w-6xl px-4 pt-5">
@@ -948,17 +1002,23 @@ function SessionCheckShell({ te }: { te: boolean }) {
           title={te ? "మీ ఆసక్తి రిక్వెస్ట్‌లు." : "Your interest requests."}
           lead={te ? "ఇక్కడ చాట్ సదుపాయం లేదు. ప్రొఫైల్ యజమాని అప్రూవ్ చేసిన తర్వాతే సంప్రదింపు వివరాలు కనిపిస్తాయి." : "No in-app chat. Contact details follow the profile owner's acceptance."}
         />
-        <div className="mv-surface mv-surface__body mt-4" role="status" aria-live="polite" aria-busy="true">
-          <p className="text-sm font-bold text-maroon">{te ? "మీ సెషన్‌ను చెక్ చేస్తున్నాం…" : "Checking your session…"}</p>
-          <p className={`mt-1 text-[13px] leading-relaxed text-slate-600 ${te ? "telugu" : ""}`}>
-            {te
-              ? "మీ లాగిన్ నిర్ధారణ అయ్యే వరకు ఇక్కడ ఏమీ చూపించము. ఇది మీరు లాగిన్ అవ్వలేదని అర్థం కాదు."
-              : "Nothing is shown here until your sign-in is confirmed. This does not mean you are signed out."}
+        <div className="mv-surface mv-surface__body mt-4" role="status" aria-live="polite" aria-busy={checking ? true : undefined}>
+          <p className="text-sm font-bold text-maroon">
+            {te ? "మీ లాగిన్ ఇప్పుడు నిర్ధారించలేకపోయాం." : "We could not confirm your sign-in just now."}
           </p>
-          <div className="mt-3 space-y-2" aria-hidden="true">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="h-14 animate-pulse rounded-xl border border-slate-200 bg-slate-50" />
-            ))}
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => void retry()}
+              disabled={checking}
+              aria-busy={checking ? true : undefined}
+              className="mv-btn mv-btn--primary min-h-11"
+            >
+              {checking ? (te ? "మళ్లీ ప్రయత్నిస్తోంది…" : "Trying again…") : (te ? "మళ్లీ ప్రయత్నించండి" : "Try again")}
+            </button>
+            <Link href={SUPPORT_ROUTE} className="mv-btn mv-btn--secondary min-h-11">
+              {te ? "సహాయ కేంద్రం" : "Help centre"}
+            </Link>
           </div>
         </div>
       </div>
@@ -1019,7 +1079,7 @@ function RequestReadState({ state, te, retry }: { state: RequestRead; te: boolea
   </div>;
 }
 
-function RequestProfileFacts({ profile, te }: { profile: Record<string, any> | null; te: boolean }) {
+function RequestProfileFacts({ profile, te, withheld = false }: { profile: Record<string, any> | null; te: boolean; withheld?: boolean }) {
   const field = (v: unknown) => {
     const raw = typeof v === "string" || typeof v === "number" ? String(v).trim() : "";
     if (!raw || raw === "—" || raw === "-" || raw.toLowerCase() === "not stated") return "";
@@ -1033,7 +1093,15 @@ function RequestProfileFacts({ profile, te }: { profile: Record<string, any> | n
     [p.star, field(p.rasi) ? `${te ? "రాశి" : "Moon sign"}: ${field(p.rasi)}` : ""],
   ].map(values => values.map(field).filter(Boolean).join(" · ")).filter(Boolean);
   const verification = ({ phone: te ? "ఫోన్ OTP: ఈ నంబర్ యూజ్‌ను మాత్రమే కన్ఫర్మ్ చేస్తుంది." : "Phone OTP: confirms access to this number only.", photo: te ? "పంపిన ఫోటో చెక్ మాత్రమే. ఐడీ వెరిఫికేషన్ కాదు." : "Submitted photo review only. Not an identity check.", id: te ? "గవర్నమెంట్ ID చెక్ స్టేటస్ మాత్రమే. ఇతర వివరాలు వెరిఫై చేయము." : "Government ID review status only. Other details are not verified." } as Record<string, string>)[p.verification_level];
-  return <div className="mt-1 text-[12px] leading-relaxed text-gray-600">{verification && <p className="text-[11px] text-emerald-800">{verification}</p>}{groups.length ? groups.map((line, i) => <p key={i}>{line}</p>) : <p>{te ? "ఈ ప్రొఫైల్‌లో ఇతర వివరాలు ఇవ్వలేదు." : "No other profile details were supplied."}</p>}</div>;
+  return <div className="mt-1 text-[12px] leading-relaxed text-gray-600">{verification && <p className="text-[11px] text-emerald-800">{verification}</p>}{groups.length ? groups.map((line, i) => <p key={i}>{line}</p>) : (
+    // A blank profile here is the site's own withholding: the member is connected,
+    // so the profile object is not serialized until the row is opened. Saying "no
+    // details were supplied" would blame the other person for a display choice and
+    // describe a real member as someone who filled in nothing.
+    <p>{withheld
+      ? (te ? "మిగిలిన వివరాలు వారి ప్రొఫైల్‌లో ఉన్నాయి." : "The rest of their details are on their profile.")
+      : (te ? "ఈ ప్రొఫైల్‌లో ఇతర వివరాలు ఇవ్వలేదు." : "No other profile details were supplied.")}</p>
+  )}</div>;
 }
 
 function SecondaryReadState({ state, te, label, retry }: { state: RequestRead; te: boolean; label: string; retry: () => void }) {

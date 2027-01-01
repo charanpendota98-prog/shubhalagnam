@@ -93,10 +93,18 @@ def names_present_in(tree):
 def routes_executed_by(tree, routes):
     """Routes this file actually pulls out of main.py and execs.
 
-    These tests find the route by name (`n.name == 'save_partner_preferences'`) or
-    hand its source straight to exec/compile. A route name that merely appears as a
-    dict key or an attribute - a stubbed helper, say - is not exec'd here, and
-    demanding that helper's own internals would be a false positive.
+    These tests find the route by name (`n.name == 'save_partner_preferences'`), by
+    set membership (`n.name in NEEDED`, where NEEDED is a set literal), or hand its
+    source straight to exec/compile. A route name that merely appears as a dict key
+    or an attribute - a stubbed helper, say - is not exec'd here, and demanding that
+    helper's own internals would be a false positive.
+
+    Set membership is why collection literals are scanned. A file that picks its
+    routes with `n.name in NEEDED` names them nowhere an == comparison or an exec
+    argument would show, so this guard used to pass it while its scope was missing
+    the prologue the route now calls - the NameError surfaced in pytest instead, one
+    round after the previous one. The widened rule finds that file and, measured over
+    the whole backend, only that file.
     """
     mentioned = set()
     for node in ast.walk(tree):
@@ -104,6 +112,10 @@ def routes_executed_by(tree, routes):
             for side in [node.left] + list(node.comparators):
                 if isinstance(side, ast.Constant) and isinstance(side.value, str):
                     mentioned.add(side.value)
+        elif isinstance(node, (ast.Set, ast.List, ast.Tuple)):
+            for elt in node.elts:
+                if isinstance(elt, ast.Constant) and isinstance(elt.value, str):
+                    mentioned.add(elt.value)
         elif isinstance(node, ast.Call):
             fn = node.func
             name = fn.id if isinstance(fn, ast.Name) else getattr(fn, "attr", "")
@@ -136,7 +148,10 @@ def scan(main_source, test_files):
 
 
 def test_every_exec_scope_supplies_the_names_its_route_uses():
-    files = [(p.name, p.read_text()) for p in sorted(TESTS.glob("test_*.py"))]
+    # This file's own fixture text names routes it never execs, so it is not a
+    # subject of its own rule.
+    files = [(p.name, p.read_text()) for p in sorted(TESTS.glob("test_*.py"))
+             if p.name != Path(__file__).name]
     gaps = scan(MAIN.read_text(), files)
     assert not gaps, "test files exec a route without stubbing names it uses:\n" + "\n".join(
         f"  {name} execs {route}() but never mentions: {', '.join(missing)}"

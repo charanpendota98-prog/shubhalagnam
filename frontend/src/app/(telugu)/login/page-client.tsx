@@ -17,6 +17,16 @@ export default function LoginPage() {
   const router = useLocaleRouter();
   const { lang } = useLang();
   const te = lang === "te";
+  /**
+   * The server HTML carries a guard that cancels submit until this runs (page.tsx), so a
+   * tap before the handlers are attached cannot reload the page over the member's phone
+   * number and password. This effect is what makes the form live, so it must not move
+   * behind a condition, a timer or a transition.
+   */
+  useEffect(() => {
+    (window as any).__mvLoginFormReady = true;
+    return () => { (window as any).__mvLoginFormReady = false; };
+  }, []);
 
   const [capabilities, setCapabilities] = useState<AuthCapabilities | null>(null);
   const [capabilitiesError, setCapabilitiesError] = useState(false);
@@ -33,6 +43,32 @@ export default function LoginPage() {
   const [tab, setTab] = useState<"password" | "otp">("password");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  /**
+   * The two credential fields are UNCONTROLLED, and that is load-bearing.
+   *
+   * They were controlled by `phone` and `password`, which are empty on the server and only
+   * learn what the member typed through React's onChange - which does not exist until the
+   * page hydrates. Anything typed before that never reaches the state, and the next render
+   * writes the empty state back over the field. Measured on a production build of
+   * 37571b60 at /login 390 and 1280 and /en/login 390 and 1280: phone 9876543210 and
+   * password Secret123! present before hydration, present at the hydration commit, EMPTY
+   * about 100ms later.
+   *
+   * The first render after hydration here is the auth-capabilities fetch resolving
+   * (fetchAuthCapabilities, above). Holding that response for 6 seconds held the value for
+   * 6 seconds and the field was still intact at 6.9s, so the wipe is not hydration and not
+   * a fixed moment: it is whichever render comes next, whenever that is. On a slow phone
+   * that can be seconds after someone has typed their number and started their password.
+   *
+   * Uncontrolled fields fix the whole class rather than one moment: React never writes
+   * their value, so no render at any time can overwrite them. The cost is that clearing
+   * has to be explicit (see the forgot-password path) and that the submitted value is read
+   * from the DOM at submit time, which is where the real value has always lived.
+   */
+  const phoneRef = useRef<HTMLInputElement | null>(null);
+  const pwRef = useRef<HTMLInputElement | null>(null);
+  const livePhone = () => phoneRef.current?.value ?? phone;
+  const livePassword = () => pwRef.current?.value ?? password;
   const [showPw, setShowPw] = useState(false);
   const [code, setCode] = useState("");
   const [stage, setStage] = useState<"phone" | "otp">("phone");
@@ -91,7 +127,7 @@ export default function LoginPage() {
     setBusy(false);
     return true;
   };
-  const digits = () => phone.replace(/\D/g, "");
+  const digits = () => livePhone().replace(/\D/g, "");
 
   const showFeedback = (text: string, type: "err" | "ok" | "info" = "info") => {
     setMsg(text);
@@ -113,14 +149,14 @@ export default function LoginPage() {
       showFeedback(te ? "10 అంకెల ఫోన్ నంబర్ ఇవ్వండి" : "Please enter a valid 10-digit mobile number", "err");
       return;
     }
-    if (!password) {
+    if (!livePassword()) {
       showFeedback(te ? "ప్లీజ్ మీ పాస్‌వర్డ్ ఎంటర్ చేయండి" : "Please enter your password", "err");
       return;
     }
     const requestId = begin();
     if (requestId === null) return;
-    const { ok, data, error, status } = await apiPost<{ auth_token?: string; tsap_id?: string; message_telugu?: string; message_en?: string; message?: string }>(
-      "/api/auth/login-password", { phone: p, password }
+    const { ok, data, error, status } = await apiPost<{ auth_token?: string; tsap_id?: string; message_telugu?: string; message_en?: string; message?: string; account_closed?: { due_at?: string }; closed_only?: boolean }>(
+      "/api/auth/login-password", { phone: p, password: livePassword() }
     );
     if (!finish(requestId)) return;
     if (!ok) {
@@ -129,6 +165,23 @@ export default function LoginPage() {
     }
     if (status !== 200 || !confirmedAuthSession(data)) {
       showFeedback(te ? "సర్వర్ నిర్ధారణ రాలేదు. మళ్లీ ట్రై చేసే ముందు వివరాలు సరిచూసుకోండి." : "The server did not confirm this action. Review your details before trying again.", "err");
+      return;
+    }
+    // A closed account signs in and reaches the closed screen, not the app. The
+    // credential is scoped to that screen alone, so it is kept under its own keys
+    // rather than stored as this member's session.
+    if (data?.account_closed) {
+      try {
+        if (data.auth_token) localStorage.setItem("tsap_closed_token", String(data.auth_token));
+        localStorage.setItem("tsap_closed_id", String(data?.tsap_id || ""));
+      } catch {
+        /* storage unavailable: the cookie session still carries the credential */
+      }
+      showFeedback(
+        apiDisplayMessage(data, te, te ? "మీ ఖాతా మూసివేయబడింది." : "Your account is closed."),
+        "ok"
+      );
+      router.push("/account-closed");
       return;
     }
     showFeedback(apiDisplayMessage(data, te, te ? "లాగిన్ అయింది! మీ ఖాతా‌లోకి వెళ్తున్నారు..." : "Login successful. Redirecting…"), "ok");
@@ -195,7 +248,7 @@ export default function LoginPage() {
       showFeedback(te ? "ముందే వెరిఫై చేసిన ఈమెయిల్ ఉంటే దానితో రికవరీ చేయండి." : "Use previously verified email recovery when available. Phone OTP is unavailable.", "err");
       return;
     }
-    const p = isEmail ? phone.trim().toLowerCase() : digits();
+    const p = isEmail ? livePhone().trim().toLowerCase() : digits();
     if (!isEmail && p.length !== 10) {
       showFeedback(te ? "సరైన ఫోన్ నంబర్ లేదా ఈమెయిల్ ఇవ్వండి" : "Enter a valid mobile number or email", "err");
       return;
@@ -239,7 +292,7 @@ export default function LoginPage() {
     const requestId = begin();
     if (requestId === null) return;
     const isEmail = phone.includes("@");
-    const p = isEmail ? phone.trim().toLowerCase() : digits();
+    const p = isEmail ? livePhone().trim().toLowerCase() : digits();
     const endpoint = isEmail ? "/api/auth/reset-email" : "/api/auth/reset";
     const payload = isEmail 
       ? { email: p, code: code.trim(), new_password: newPw }
@@ -356,7 +409,8 @@ export default function LoginPage() {
                     id="f-phone"
                     inputMode={forgot ? "text" : "numeric"}
                     autoComplete={!capabilities?.phone_otp || phone.includes("@") ? "email" : "tel"}
-                    value={phone}
+                    ref={phoneRef}
+                    defaultValue={phone}
                     maxLength={forgot ? 100 : 10}
                     disabled={fStage === "reset"}
                     onChange={(e) => setPhone(forgot ? e.target.value : e.target.value.replace(/\D/g, "").slice(0, 10))}
@@ -501,7 +555,8 @@ export default function LoginPage() {
                     id="login-phone"
                     inputMode={forgot ? "text" : "numeric"}
                     autoComplete="tel"
-                    value={phone}
+                    ref={phoneRef}
+                    defaultValue={phone}
                     maxLength={forgot ? 100 : 10}
                     disabled={tab === "otp" && stage === "otp"}
                     onChange={(e) => setPhone(forgot ? e.target.value : e.target.value.replace(/\D/g, "").slice(0, 10))}
@@ -523,7 +578,7 @@ export default function LoginPage() {
                       onClick={() => {
                         abandon();
                         setForgot(true);
-                        if (!capabilities?.phone_otp) setPhone("");
+                        if (!capabilities?.phone_otp) { setPhone(""); if (phoneRef.current) phoneRef.current.value = ""; }
                         setFStage("phone");
                         setCode("");
                         showFeedback("");
@@ -537,7 +592,8 @@ export default function LoginPage() {
                     <input
                       id="login-pw"
                       type={showPw ? "text" : "password"}
-                      value={password}
+                      ref={pwRef}
+                      defaultValue={password}
                       autoComplete="current-password"
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder={te ? "మీ పాస్‌వర్డ్" : "Your password"}
@@ -620,6 +676,15 @@ export default function LoginPage() {
                   {msg}
                 </div>
               )}
+
+              {/* The answer to a tap the pre-hydration guard had to cancel. Plain markup in
+                  the first response, revealed by that guard's script, so it works when the
+                  client chunks are slow or never arrive at all. */}
+              <p id="mv-login-not-ready" role="status" hidden className="text-center text-[11px] font-medium text-slate-500 leading-snug">
+                {te
+                  ? "మీరు నొక్కినది నమోదు కాలేదు. ఫారమ్ ఇంకా సిద్ధం కాలేదు — కొద్దిసేపు ఆగి మళ్లీ నొక్కండి."
+                  : "That tap did not count. The form is not ready yet. Wait a moment, then tap again."}
+              </p>
 
               {/* Submit Action */}
               <div>
