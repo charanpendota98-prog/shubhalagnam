@@ -42,6 +42,10 @@ MEMBER = {
     "is_approved": True,
     "status": "active",
     "is_banned": False,
+    # Consent first: a signed-out visitor only sees members who set this true, so the
+    # fixture has to consent for the teaser-row assertions below to have a subject.
+    # Added with the anonymous consent gate; every assertion in this file is unchanged.
+    "public_preview_consent": True,
 }
 
 # The exact field set _public_teaser() returns for a signed-out visitor, read from

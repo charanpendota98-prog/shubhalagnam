@@ -121,6 +121,37 @@ const nextConfig = {
   // build dependencies and the full source tree stay out of production.
   output: "standalone",
 
+  // BOUND ON THE IN-PROCESS CACHE, so the front's resident size has a ceiling that does
+  // not depend on how much of the site has been walked since the last restart.
+  //
+  // Next keeps a FileSystemCache for App Router pages and revalidated fetches, and its
+  // memory store is a process-wide LRU (file-system-cache.js:31-36 -> memory-cache.
+  // external.js). A prerendered page enters that store when it is READ from disk, not
+  // only when it is written (file-system-cache.js:262-266), so every distinct route a
+  // visitor or a crawler touches becomes a tenant of it and stays one until the cap
+  // forces it out. The cap defaults to 50 MB of ACCOUNTED size (config-shared.js:
+  // `cacheMaxMemorySize: 50 * 1024 * 1024`), and the accounting is not bytes: the
+  // largest term for an APP_PAGE entry is `html.length`, UTF-16 code units, while V8
+  // stores a Telugu string at two bytes per unit. On this app's Telugu pages the 50 MB
+  // cap therefore holds something like 75-100 MB of real heap, and that tail is what
+  // made the box's deploy window erode hour by hour: measured 2026-12-27 on the live
+  // front, anonymous memory 81 MB three minutes after a restart and 113-128 MB at the
+  // top of the band twelve minutes later, with file-backed pages flat at 54 MB
+  // throughout, so the whole movement was heap.
+  //
+  // 8 MB of accounted size is chosen for the ceiling it produces, not for cache
+  // efficiency: roughly 12-16 MB of real heap for these character-heavy entries, which
+  // holds the front's anonymous ceiling near 95 MB and its total near 150 MB instead of
+  // walking toward 182 MB. The cost is one disk read per cold route, measured at 0.08 ms
+  // of CPU on a fast core (0.18 ms against 0.10 ms for a cache hit over 400 runs, page
+  // files re-read and re-parsed), so about 1 ms on the 1/8-OCPU VM against a page p95
+  // measured in hundreds of ms. The build artifact is fully resident, so those reads are
+  // served from page cache rather than off the disk.
+  //
+  // Do not raise this without re-deriving the two-colour window in deploy/host/mv-flip.sh;
+  // the bound is what makes that window a fixed number instead of a function of uptime.
+  cacheMaxMemorySize: 8 * 1024 * 1024,
+
   // Two builds of the same commit must produce the same tree, because BUILD_ID is
   // embedded in output paths: static/<BUILD_ID>/_buildManifest.js differs between
   // any two builds that let Next choose the id, so a byte-for-byte comparison of two

@@ -56,3 +56,10 @@ test("admin writes carry CSRF and each status select names its ticket", () => {
   assert.match(admin, /\{tr\("Status", "Status"\)\} \{t\.id\}/);
   assert.match(admin, /role="alert"/);
 });
+
+test("the staff reply carries the CSRF header its write route requires", () => {
+  // The reply route is a mutating control route: without the header the server answers 403
+  // "CSRF validation failed" and the member never receives the answer.
+  assert.match(admin, /\/reply`,[\s\S]{0,200}X-Control-CSRF": csrf/);
+  assert.match(admin, /<ReplyBox[\s\S]{0,120}csrf=\{me\.csrf\}/);
+});

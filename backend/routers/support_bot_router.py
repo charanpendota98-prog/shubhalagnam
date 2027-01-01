@@ -29,6 +29,7 @@ SUPPORT_REPLY_TO_ENV = "SUPPORT_REPLY_TO"  # no default: no monitored member mai
 CHAT_PER_MIN = 12
 CHAT_GLOBAL_PER_MIN = 600   # floor under the per-IP buckets: thousands of distinct IPs cannot flush them for free
 ESCALATE_PER_HOUR_PER_IP = 2
+PUBLIC_TICKET_PER_HOUR_PER_IP = 3
 MAX_TRACKED = 5000
 _RL: "OrderedDict[str, deque]" = OrderedDict()        # per-IP buckets
 _RL_SID: "OrderedDict[str, deque]" = OrderedDict()    # per-session buckets: churning session ids can only evict these
@@ -132,7 +133,9 @@ def _ticket_reply(tid: str, signed_in: bool, reachable: bool, contact: str,
 
 _NOSTORE_PREFIXES = ("/api/control/support-bot", "/api/admin/support-bot",
                      # a member's own tickets are per-session content, never a cacheable page
-                     "/api/support-bot/my-tickets")
+                     "/api/support-bot/my-tickets",
+                     # a token in the path must never be cached or indexed
+                     "/api/support-bot/public-ticket")
 
 
 def _nostore_dep(request: Request, response: Response) -> None:
@@ -410,6 +413,76 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
                                 headers={"Cache-Control": "no-store"})
         rows = STORE.tickets_for(tid)
         return {"success": True, "count": len(rows), "tickets": rows}
+
+    # ------------------------------------------------------------------ no session at all
+    def _public_copy(tid: str, status_path: str) -> Dict[str, str]:
+        """What the person is told after filing, in both locales.
+
+        The link is the point: it is the only way back to the ticket for someone who cannot sign
+        in, so the sentence has to say that plainly and tell them to keep it to themselves.
+        Telugu reuses only words already in the product; the keep-it-private half is English for
+        now and belongs in the native copy pass with the rest.
+        """
+        site = os.getenv("SITE_URL", "https://manavivaha.in").rstrip("/")
+        link = site + status_path
+        return {
+            "en": ("Ticket %s raised. Our team can read it, and our answer will appear here: %s "
+                   "Keep this link to yourself - anyone who has it can read this ticket." % (tid, link)),
+            "te": ("Ticket %s తయారైంది. మా team చూడగలరు. మా answer ఇక్కడ కనిపిస్తుంది: %s" % (tid, link)),
+            "status_path": status_path,
+            "status_url": link,
+        }
+
+    @router.post("/api/support-bot/public-ticket")
+    def api_public_ticket(payload: dict, request: Request = None):
+        """Raise a ticket with no session at all.
+
+        This is the route for the person the product had no way to serve: locked out, logged out
+        and harassed, or erased and trying to reach a human. No token, no profile id, no chat turn
+        - just what they typed and, if they gave one, an address to answer on.
+
+        Abuse is bounded by what already exists rather than a new service: the per-IP sliding
+        window, the honeypot field that stores nothing, and the store's own retention. An
+        unauthenticated ticket can never trigger an account action - it creates a request a human
+        reads, and the human verifies identity before doing anything.
+        """
+        d = payload or {}
+        ip = client_ip(request) if request is not None else "-"
+        if str(d.get("website") or ""):        # honeypot: real people never fill this
+            fake = "SB-%s-%s" % (time.strftime("%y%m%d", time.gmtime()), secrets.token_hex(4).upper())
+            return {"success": True, "ticket_id": fake, "token": secrets.token_urlsafe(32),
+                    "message": _public_copy(fake, "/support/ticket/" + "0" * 24)}
+        if _hit("pub:" + ip, PUBLIC_TICKET_PER_HOUR_PER_IP, 3600):
+            raise HTTPException(429, "Too many requests, please try later")
+        note, _ = BOT.redact(str(d.get("note") or "")[:1000])
+        contact = _clean_contact(d.get("contact"))
+        topic = str(d.get("topic") or "other").lower()
+        topic = topic if topic in TOPICS else "other"
+        ok, ticket, token, err = STORE.create_public_ticket(note, topic=topic, contact=contact)
+        if not ok:
+            if err == "too_short":
+                raise HTTPException(400, "Please write a little more so we can act on it")
+            raise HTTPException(503, "Could not create the ticket. Please try again.")
+        return {"success": True, "ticket_id": ticket["id"], "token": token,
+                "message": _public_copy(ticket["id"], "/support/ticket/" + token)}
+
+    @router.get("/api/support-bot/public-ticket/{token}")
+    def api_public_ticket_read(token: str, response: Response):
+        """The one ticket this token opens. Nothing else, ever.
+
+        A wrong token gets 404 rather than 403, so a guess learns nothing about whether a ticket
+        exists. The token is the only credential, so the response is not cacheable, not indexable
+        and sends no referrer.
+        """
+        t = STORE.ticket_by_token(str(token or "")[:120])
+        if not t:
+            raise HTTPException(404, "Not found", headers={"Cache-Control": "no-store",
+                                                            "X-Robots-Tag": "noindex, nofollow",
+                                                            "Referrer-Policy": "no-referrer"})
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Robots-Tag"] = "noindex, nofollow"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        return {"success": True, "ticket": t}
 
     # ------------------------------------------------------------------ admin
     @router.get("/api/admin/support-bot/overview")
