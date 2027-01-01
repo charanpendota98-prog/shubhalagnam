@@ -424,7 +424,9 @@ while (grew) {
   // stop being true. The out-of-scope count is printed for the same reason: a bucket that grows
   // without anyone seeing the number is how a fourth outcome becomes a hole.
   for (const site of allowed) {
-    console.log(`gate parity: allowed by rule "${site.rule.statement}" - ${site.file}:${site.line} ${site.interpreter} ${site.target}: ${site.why}`);
+    // One line per allowed call: the rule in its own words, the site, and the evidence that the
+    // rule's conditions hold there. A paragraph per site is how a reader learns to skip the output.
+    console.log(`gate parity: allowed by "${site.rule.name}" - ${site.file}:${site.line} ${site.interpreter} ${site.target} - ${site.why}`);
   }
   if (outOfScope.length) {
     const byReason = new Map();

@@ -246,6 +246,7 @@ function resolveVariable(name, ctx, line, depth) {
 export const RULES = [
   {
     id: "env-script-proved-and-hashed",
+    name: "a script read from the environment runs only after the file proves it executable and hashes it",
     statement:
       "A script path read from the environment may be run when the file proves it executable and hashes it before the call: the run is then of bytes the file identified, not of whatever the variable happened to hold.",
     check({ resolution, ctx, line }) {
@@ -276,6 +277,7 @@ export const RULES = [
   },
   {
     id: "helper-script-parameter",
+    name: "a helper runs the script its caller names, and a call to the helper fixes which file that is",
     statement:
       "A helper may run the script it is given as a parameter when that parameter is positional and a call to the helper passes a path this scan resolves to a file in the repository: the script under test is the helper's input, and its identity is fixed at the call.",
     check({ resolution, ctx }) {
