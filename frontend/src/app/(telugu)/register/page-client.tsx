@@ -42,6 +42,10 @@ import PhotoFlow from "@/components/PhotoFlow";
 import ProtectedImage from "@/components/ProtectedImage";
 import { TelegramIcon, WhatsAppIcon } from "@/components/BrandIcons";
 import { focusFieldFromSummary as focusSummaryLine } from "@/lib/summary-focus.mjs";
+import { SUMMARY_FIELD_IDS } from "@/lib/summary-field-ids.mjs";
+
+/* Typed view of the shared map, so a lookup by field key stays a string. */
+const FIELD_ID: Record<string, string> = SUMMARY_FIELD_IDS;
 import {
   BLOOD_GROUPS,
   BODY_TYPES,
@@ -460,6 +464,7 @@ function ConsentNotice({ checked, onChange, error }: { checked: boolean; onChang
 }
 
 function SearchSelect({
+  id,
   label,
   options,
   value,
@@ -471,6 +476,7 @@ function SearchSelect({
   disabled,
   error,
 }: {
+  id?: string;
   label: React.ReactNode;
   options: string[];
   value: string;
@@ -486,7 +492,8 @@ function SearchSelect({
   const registrationCopy = (value: React.ReactNode, fallback = "") => translatedRegistrationCopy(lang, value, fallback);
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
-  const fieldId = useId();
+  const generatedId = useId();
+  const fieldId = id || generatedId;
   const optionsId = `${fieldId}-options`;
   const errorId = `${fieldId}-error`;
   const boxRef = useRef<HTMLDivElement>(null);
@@ -631,6 +638,7 @@ function PillGroup({
 }
 
 function SelectField({
+  id,
   label,
   name,
   value,
@@ -640,6 +648,7 @@ function SelectField({
   required,
   error,
 }: {
+  id?: string;
   label: React.ReactNode;
   name?: string;
   value: string;
@@ -651,7 +660,8 @@ function SelectField({
 }) {
   const { lang } = useLang();
   const registrationCopy = (value: React.ReactNode, fallback = "") => translatedRegistrationCopy(lang, value, fallback);
-  const fieldId = useId();
+  const generatedId = useId();
+  const fieldId = id || generatedId;
   const errorId = `${fieldId}-error`;
   // Every control carries a name so autofill and password managers can fill it.
   // The visible label is unchanged; this is the machine-readable name of the field.
@@ -690,6 +700,7 @@ function SelectField({
 }
 
 function TextField({
+  id,
   label,
   name,
   value,
@@ -704,6 +715,7 @@ function TextField({
   error,
   inputMode,
 }: {
+  id?: string;
   label: React.ReactNode;
   name?: string;
   value: any;
@@ -721,7 +733,8 @@ function TextField({
 }) {
   const { lang } = useLang();
   const registrationCopy = (value: React.ReactNode, fallback = "") => translatedRegistrationCopy(lang, value, fallback);
-  const fieldId = useId();
+  const generatedId = useId();
+  const fieldId = id || generatedId;
   const errorId = `${fieldId}-error`;
   // Every control carries a name so autofill and password managers can fill it.
   // The visible label is unchanged; this is the machine-readable name of the field.
@@ -769,10 +782,11 @@ const ENGLISH_MONTHS = ["January", "February", "March", "April", "May", "June", 
  * 1975, and the chosen date is echoed back as text with the age it produces.
  * The value stays one ISO string (YYYY-MM-DD) in the form state.
  */
-function DobFields({ value, onChange, minAge, error }: { value: string; onChange: (v: string) => void; minAge: number; error?: string }) {
+function DobFields({ id, value, onChange, minAge, error }: { id?: string; value: string; onChange: (v: string) => void; minAge: number; error?: string }) {
   const { lang } = useLang();
   const te = lang === "te";
-  const fieldId = useId();
+  const generatedId = useId();
+  const fieldId = id || generatedId;
   const parsed = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ""));
   const [day, setDay] = useState(parsed ? String(Number(parsed[3])) : "");
   const [month, setMonth] = useState(parsed ? String(Number(parsed[2])) : "");
@@ -813,7 +827,7 @@ function DobFields({ value, onChange, minAge, error }: { value: string; onChange
   const selectClass = "w-full bg-white border border-slate-200 rounded-xl px-2.5 py-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-maroon/20 focus:border-maroon";
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-1.5" id={fieldId}>
       <div className="text-[13px] font-bold text-slate-800" id={`${fieldId}-label`}>
         {te ? "పుట్టిన తేదీ (Date of Birth)" : "Date of birth"} <span className="text-rose-600 font-black" aria-hidden="true">*</span>
         <span className="sr-only">{te ? " తప్పనిసరి" : " Required"}</span>
@@ -858,18 +872,25 @@ function DobFields({ value, onChange, minAge, error }: { value: string; onChange
  * those through the field's own aria-describedby error element and uses the control's
  * existing id when it has one.
  */
-const SUMMARY_FIELD_IDS: Record<string, string> = {
-  religion: "quick-religion",
-  height: "quick-height",
-  marital_status: "quick-marital",
-  family_type: "quick-family-type",
-  state: "state-quick",
-  about_myself: "quick-about",
-  expectations: "quick-expectations",
-  password: "new-password",
-  photo_consent: "registration-consent",
-  photo: "profile-photo-card",
-};
+/* The map itself lives in src/lib/summary-field-ids.mjs so the census spec in
+   tests/ walks the same list this page renders from. */
+
+/**
+ * One summary entry, with the id of the element it must focus.
+ *
+ * The id is carried, not derived: the resolver used to find a control by querying a naming
+ * convention and matching the error text, which meant a field whose id followed neither
+ * convention could not be reached at all. An entry now names its own target, and the map
+ * above is the single place that decides what that target is.
+ */
+type SummaryEntry = { field: string; message: string; targetId: string };
+
+const summaryEntry = (field: string, message: string): SummaryEntry => ({
+  field,
+  message,
+  targetId: FIELD_ID[field],
+});
+
 
 const PHOTO_REJECTION_REASONS = new Set([
   "PHOTO_REQUIRED", "PHOTO_CONSENT_REQUIRED", "PHOTO_REUSED",
@@ -939,7 +960,8 @@ function RequiredProfilePhoto({
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const privacyId = useId();
-  const consentId = useId();
+  /* Stable, because the summary line for the photo-permission question points at it. */
+  const consentId = "reg-field-photo-consent";
 
   return (
     <section id="profile-photo-card" aria-labelledby={`${privacyId}-title`} className="overflow-hidden rounded-3xl border border-[#D4AF37]/50 bg-gradient-to-br from-white via-amber-50/70 to-rose-50/60 shadow-sm">
@@ -989,6 +1011,7 @@ function RequiredProfilePhoto({
               description go on the button that opens it, which is what the summary's photo
               line resolves to and what a screen reader can actually read. */}
           <button
+            id="reg-field-photo"
             type="button"
             onClick={() => cameraRef.current?.click()}
             disabled={preparing || submitting}
@@ -1164,7 +1187,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
   const [step, setStep] = useState(1);
   const [f, setF] = useState<Record<string, any>>(DEFAULT_FORM);
   const [mtOther, setMtOther] = useState(false);
-  const [errs, setErrs] = useState<{ field: string; message: string }[]>([]);
+  const [errs, setErrs] = useState<SummaryEntry[]>([]);
   const errSummaryRef = useRef<HTMLDivElement | null>(null);
   const errListRef = useRef<HTMLDivElement | null>(null);
   const [errListScrolls, setErrListScrolls] = useState(false);
@@ -1182,7 +1205,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
    * the same string the summary shows. So the line and the field cannot drift apart, and
    * no second wording is introduced.
    */
-  const focusFieldFromSummary = (entry: { field: string; message: string }) => {
+  const focusFieldFromSummary = (entry: SummaryEntry) => {
     focusSummaryLine(document, entry, scrollTop);
   };
   const errFor = (field: string) => errs.find((entry) => entry.field === field)?.message;
@@ -1852,85 +1875,85 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
 
   const scrollTop = () => topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
 
-  const validateQuick = (): { field: string; message: string }[] => {
-    const e: { field: string; message: string }[] = [];
-    if (!f.gender) e.push({field:"gender", message: T("వధువు / వరుడు ఎంచుకోండి", "Select Bride / Groom")});
+  const validateQuick = (): SummaryEntry[] => {
+    const e: SummaryEntry[] = [];
+    if (!f.gender) e.push(summaryEntry("gender", T("వధువు / వరుడు ఎంచుకోండి", "Select Bride / Groom")));
     const nameError = registrationNameError(f.full_name, te);
-    if (nameError) e.push({field:"full_name", message: nameError});
-    if (!f.dob) e.push({field:"dob", message: T("పుట్టిన తేదీ ఎంచుకోండి", "Select date of birth")});
-    else if ((ageFromDob(f.dob) ?? 0) < (f.gender === "Groom" ? 21 : 18)) e.push({field:"dob", message: T("చట్టబద్ధమైన కనీస వయస్సు నెరవేరే సరైన పుట్టిన తేదీ ఇవ్వండి", "Enter a DOB meeting the minimum legal age (21 for Groom, 18 for Bride)")});
-    if (!f.religion) e.push({field:"religion", message: T("మతం ఎంచుకోండి", "Select religion")});
-    if (!f.caste) e.push({field:"caste", message: T(`${community.noun} ఎంచుకోండి`, "Select caste / community")});
-    if (f.caste === "Other / self-described" && !String(f.caste_custom || "").trim()) e.push({field:"caste_custom", message: T(`మీ ${community.noun} పేరు నమోదు చేయండి`, "Enter your community name")});
-    if (f.sub_caste === "Other / self-described" && !String(f.sub_caste_custom || "").trim()) e.push({field:"sub_caste_custom", message: T("మీ ఉపకులం / ఉపసమాజం పేరు నమోదు చేయండి", "Enter your subgroup name")});
+    if (nameError) e.push(summaryEntry("full_name", nameError));
+    if (!f.dob) e.push(summaryEntry("dob", T("పుట్టిన తేదీ ఎంచుకోండి", "Select date of birth")));
+    else if ((ageFromDob(f.dob) ?? 0) < (f.gender === "Groom" ? 21 : 18)) e.push(summaryEntry("dob", T("చట్టబద్ధమైన కనీస వయస్సు నెరవేరే సరైన పుట్టిన తేదీ ఇవ్వండి", "Enter a DOB meeting the minimum legal age (21 for Groom, 18 for Bride)")));
+    if (!f.religion) e.push(summaryEntry("religion", T("మతం ఎంచుకోండి", "Select religion")));
+    if (!f.caste) e.push(summaryEntry("caste", T(`${community.noun} ఎంచుకోండి`, "Select caste / community")));
+    if (f.caste === "Other / self-described" && !String(f.caste_custom || "").trim()) e.push(summaryEntry("caste_custom", T(`మీ ${community.noun} పేరు నమోదు చేయండి`, "Enter your community name")));
+    if (f.sub_caste === "Other / self-described" && !String(f.sub_caste_custom || "").trim()) e.push(summaryEntry("sub_caste_custom", T("మీ ఉపకులం / ఉపసమాజం పేరు నమోదు చేయండి", "Enter your subgroup name")));
     // The review gate requires these five, so the quick form asks for them here rather
     // than letting the member discover the wall after the account exists.
-    if (!f.height) e.push({field:"height", message: T("ఎత్తు ఎంచుకోండి", "Select your height")});
-    if (!f.marital_status) e.push({field:"marital_status", message: T("వైవాహిక స్థితి ఎంచుకోండి", "Select marital status")});
-    if (!String(f.family_type || "").trim()) e.push({field:"family_type", message: T("కుటుంబ రకం ఎంచుకోండి", "Select family type")});
-    if (!String(f.about_myself || "").trim()) e.push({field:"about_myself", message: T("మీ గురించి 2-3 వాక్యాలు రాయండి", "Write two or three lines about you")});
-    if (!String(f.expectations || "").trim()) e.push({field:"expectations", message: T("మీరు ఏం కోరుకుంటున్నారో రాయండి", "Say what you are looking for")});
-    if (!f.state) e.push({field:"state", message: T("రాష్ట్రం / ప్రాంతం ఎంచుకోండి", "Select state / region")});
-    if (!f.district) e.push({field:"district", message: T("జిల్లా / నగరం ఎంచుకోండి", "Select district / city")});
-    if (!/^\d{10}$/.test(String(f.phone))) e.push({field:"phone", message: T("10 అంకెల ఫోన్ నంబర్ ఇవ్వండి", "Enter a 10-digit mobile number")});
-    if (String(f.password || "").length < 8) e.push({field:"password", message: T("పాస్‌వర్డ్ కనీసం 8 అక్షరాలు ఉండాలి", "Password must contain at least 8 characters")});
-    if (!photoFile) e.push({field:"photo", message: T("కొనసాగించే ముందు స్పష్టమైన ప్రొఫైల్ ఫోటోను జోడించండి", "Add a clear profile photo before continuing")});
+    if (!f.height) e.push(summaryEntry("height", T("ఎత్తు ఎంచుకోండి", "Select your height")));
+    if (!f.marital_status) e.push(summaryEntry("marital_status", T("వైవాహిక స్థితి ఎంచుకోండి", "Select marital status")));
+    if (!String(f.family_type || "").trim()) e.push(summaryEntry("family_type", T("కుటుంబ రకం ఎంచుకోండి", "Select family type")));
+    if (!String(f.about_myself || "").trim()) e.push(summaryEntry("about_myself", T("మీ గురించి 2-3 వాక్యాలు రాయండి", "Write two or three lines about you")));
+    if (!String(f.expectations || "").trim()) e.push(summaryEntry("expectations", T("మీరు ఏం కోరుకుంటున్నారో రాయండి", "Say what you are looking for")));
+    if (!f.state) e.push(summaryEntry("state", T("రాష్ట్రం / ప్రాంతం ఎంచుకోండి", "Select state / region")));
+    if (!f.district) e.push(summaryEntry("district", T("జిల్లా / నగరం ఎంచుకోండి", "Select district / city")));
+    if (!/^\d{10}$/.test(String(f.phone))) e.push(summaryEntry("phone", T("10 అంకెల ఫోన్ నంబర్ ఇవ్వండి", "Enter a 10-digit mobile number")));
+    if (String(f.password || "").length < 8) e.push(summaryEntry("password", T("పాస్‌వర్డ్ కనీసం 8 అక్షరాలు ఉండాలి", "Password must contain at least 8 characters")));
+    if (!photoFile) e.push(summaryEntry("photo", T("కొనసాగించే ముందు స్పష్టమైన ప్రొఫైల్ ఫోటోను జోడించండి", "Add a clear profile photo before continuing")));
     // Permission is needed for a photo that exists. Asking a member who has not attached
     // one yet to confirm permission to upload it is a question about nothing, and it is a
     // second error stacked on the one that matters (no photo).
-    if (photoFile && !f.photo_consent_confirmed) e.push({field:"photo_consent", message: T("ఈ ఫోటోను అప్‌లోడ్ చేయడానికి అనుమతి ఉన్నట్లు నిర్ధారించండి", "Confirm you have permission to upload this photo")});
-    if (photoPreparing) e.push({field:"photo", message: T("ఫోటో సిద్ధమవుతోంది — పూర్తయ్యే వరకు వేచి ఉండండి", "Your photo is still being prepared; please wait")});
+    if (photoFile && !f.photo_consent_confirmed) e.push(summaryEntry("photo_consent", T("ఈ ఫోటోను అప్‌లోడ్ చేయడానికి అనుమతి ఉన్నట్లు నిర్ధారించండి", "Confirm you have permission to upload this photo")));
+    if (photoPreparing) e.push(summaryEntry("photo", T("ఫోటో సిద్ధమవుతోంది — పూర్తయ్యే వరకు వేచి ఉండండి", "Your photo is still being prepared; please wait")));
     return e;
   };
 
-  const validateStep = (s: number): { field: string; message: string }[] => {
-    const e: { field: string; message: string }[] = [];
+  const validateStep = (s: number): SummaryEntry[] => {
+    const e: SummaryEntry[] = [];
     if (s === 1) {
-      if (!f.gender) e.push({field:"gender", message: T("వధువు / వరుడు ఎంచుకోండి", "Select Bride / Groom")});
+      if (!f.gender) e.push(summaryEntry("gender", T("వధువు / వరుడు ఎంచుకోండి", "Select Bride / Groom")));
       const nameError = registrationNameError(f.full_name, te);
-    if (nameError) e.push({field:"full_name", message: nameError});
-      if (!f.dob) e.push({field:"dob", message: T("పుట్టిన తేదీ ఎంచుకోండి", "Select date of birth")});
-      else if ((ageFromDob(f.dob) ?? 0) < (f.gender === "Groom" ? 21 : 18)) e.push({field:"dob", message: T("చట్టబద్ధమైన కనీస వయస్సు నెరవేరే సరైన పుట్టిన తేదీ ఇవ్వండి", "Enter a DOB meeting the minimum legal age (21 for Groom, 18 for Bride)")});
-      if (!f.height) e.push({field:"height", message: T("ఎత్తు ఎంచుకోండి", "Select your height")});
-      if (!f.marital_status) e.push({field:"marital_status", message: T("వైవాహిక స్టేటస్ ఎంచుకోండి", "Select marital status")});
-      if (!f.religion) e.push({field:"religion", message: T("మతం ఎంచుకోండి", "Select religion")});
+    if (nameError) e.push(summaryEntry("full_name", nameError));
+      if (!f.dob) e.push(summaryEntry("dob", T("పుట్టిన తేదీ ఎంచుకోండి", "Select date of birth")));
+      else if ((ageFromDob(f.dob) ?? 0) < (f.gender === "Groom" ? 21 : 18)) e.push(summaryEntry("dob", T("చట్టబద్ధమైన కనీస వయస్సు నెరవేరే సరైన పుట్టిన తేదీ ఇవ్వండి", "Enter a DOB meeting the minimum legal age (21 for Groom, 18 for Bride)")));
+      if (!f.height) e.push(summaryEntry("height", T("ఎత్తు ఎంచుకోండి", "Select your height")));
+      if (!f.marital_status) e.push(summaryEntry("marital_status", T("వైవాహిక స్టేటస్ ఎంచుకోండి", "Select marital status")));
+      if (!f.religion) e.push(summaryEntry("religion", T("మతం ఎంచుకోండి", "Select religion")));
       if (f.marital_status && !isNeverMarriedStatus(f.marital_status) && !f.children) {
-        e.push({field:"children", message: T("పిల్లల సంఖ్య ఎంచుకోండి", "Select the number of children")});
+        e.push(summaryEntry("children", T("పిల్లల సంఖ్య ఎంచుకోండి", "Select the number of children")));
       }
     }
     if (s === 2) {
-      if (!f.religion) e.push({field:"religion", message: T("మతం ఎంచుకోండి", "Select religion")});
-      if (!f.caste) e.push({field:"caste", message: T(`${community.noun} ఎంచుకోండి`, "Select caste / community")});
-      if (f.caste === "Other / self-described" && !String(f.caste_custom || "").trim()) e.push({field:"caste_custom", message: T(`మీ ${community.noun} పేరు నమోదు చేయండి`, "Enter your community name")});
-      if (f.sub_caste === "Other / self-described" && !String(f.sub_caste_custom || "").trim()) e.push({field:"sub_caste_custom", message: T("మీ ఉపకులం / ఉపసమాజం పేరు నమోదు చేయండి", "Enter your subgroup name")});
+      if (!f.religion) e.push(summaryEntry("religion", T("మతం ఎంచుకోండి", "Select religion")));
+      if (!f.caste) e.push(summaryEntry("caste", T(`${community.noun} ఎంచుకోండి`, "Select caste / community")));
+      if (f.caste === "Other / self-described" && !String(f.caste_custom || "").trim()) e.push(summaryEntry("caste_custom", T(`మీ ${community.noun} పేరు నమోదు చేయండి`, "Enter your community name")));
+      if (f.sub_caste === "Other / self-described" && !String(f.sub_caste_custom || "").trim()) e.push(summaryEntry("sub_caste_custom", T("మీ ఉపకులం / ఉపసమాజం పేరు నమోదు చేయండి", "Enter your subgroup name")));
     }
     if (s === 3) {
-      if (!f.work_type) e.push({field:"work_type", message: T("వృత్తి / ఉద్యోగ రంగం ఎంచుకోండి", "Select Work Sector")});
-      if (!f.education) e.push({field:"education", message: T("విద్యార్హత ఎంచుకోండి", "Select education")});
-      if (!f.job) e.push({field:"job", message: T("ఉద్యోగం / హోదా ఎంచుకోండి", "Select occupation")});
-      if (!f.salary) e.push({field:"salary", message: T("వార్షిక వేతనం ఎంచుకోండి", "Select annual salary range")});
+      if (!f.work_type) e.push(summaryEntry("work_type", T("వృత్తి / ఉద్యోగ రంగం ఎంచుకోండి", "Select Work Sector")));
+      if (!f.education) e.push(summaryEntry("education", T("విద్యార్హత ఎంచుకోండి", "Select education")));
+      if (!f.job) e.push(summaryEntry("job", T("ఉద్యోగం / హోదా ఎంచుకోండి", "Select occupation")));
+      if (!f.salary) e.push(summaryEntry("salary", T("వార్షిక వేతనం ఎంచుకోండి", "Select annual salary range")));
       // "Housewife / గృహిణి" describes a woman's work — never valid on a Groom.
       if (isGroomGender(f.gender) && (isHomemakerOccupation(f.job) || isHomemakerOccupation(f.work_type))) {
-        e.push({field:"job", message: T(`వరుడి ప్రొఫైల్‌కు ‘${HOMEMAKER_LABEL.te}’ ఎంపిక వర్తించదు; ఈ వ్యక్తికి సరిపోయే ఉద్యోగం ఎంచుకోండి.`, `‘${HOMEMAKER_LABEL.en}’ does not apply to a Groom profile — choose the work that describes this person.`)});
+        e.push(summaryEntry("job", T(`వరుడి ప్రొఫైల్‌కు ‘${HOMEMAKER_LABEL.te}’ ఎంపిక వర్తించదు; ఈ వ్యక్తికి సరిపోయే ఉద్యోగం ఎంచుకోండి.`, `‘${HOMEMAKER_LABEL.en}’ does not apply to a Groom profile — choose the work that describes this person.`)));
       }
     }
     if (s === 4) {
-      if (!f.state) e.push({field:"state", message: T("రాష్ట్రం / ప్రాంతం ఎంచుకోండి", "Select state")});
-      if (!f.district) e.push({field:"district", message: T("జిల్లా / దేశం ఎంచుకోండి", "Select district / location")});
-      if (!/^\d{10}$/.test(String(f.phone))) e.push({field:"phone", message: T("10 అంకెల ఫోన్ నంబర్ ఇవ్వండి", "Enter a 10-digit mobile number")});
-      if (String(f.password || "").length < 8) e.push({field:"password", message: T("పాస్‌వర్డ్ కనీసం 8 అక్షరాలు ఉండాలి", "Password must contain at least 8 characters")});
+      if (!f.state) e.push(summaryEntry("state", T("రాష్ట్రం / ప్రాంతం ఎంచుకోండి", "Select state")));
+      if (!f.district) e.push(summaryEntry("district", T("జిల్లా / దేశం ఎంచుకోండి", "Select district / location")));
+      if (!/^\d{10}$/.test(String(f.phone))) e.push(summaryEntry("phone", T("10 అంకెల ఫోన్ నంబర్ ఇవ్వండి", "Enter a 10-digit mobile number")));
+      if (String(f.password || "").length < 8) e.push(summaryEntry("password", T("పాస్‌వర్డ్ కనీసం 8 అక్షరాలు ఉండాలి", "Password must contain at least 8 characters")));
     }
     if (s === 5) {
-      if (!photoFile) e.push({field:"photo", message: T("నమోదుకు ముందు తప్పనిసరిగా స్పష్టమైన ప్రొఫైల్ ఫోటోను జోడించండి", "A clear profile photo is required before registration")});
+      if (!photoFile) e.push(summaryEntry("photo", T("నమోదుకు ముందు తప్పనిసరిగా స్పష్టమైన ప్రొఫైల్ ఫోటోను జోడించండి", "A clear profile photo is required before registration")));
       // Permission is needed for a photo that exists. Asking a member who has not attached
     // one yet to confirm permission to upload it is a question about nothing, and it is a
     // second error stacked on the one that matters (no photo).
-    if (photoFile && !f.photo_consent_confirmed) e.push({field:"photo_consent", message: T("ఈ ఫోటోను అప్‌లోడ్ చేయడానికి అనుమతి ఉన్నట్లు నిర్ధారించండి", "Confirm you have permission to upload this photo")});
-      if (photoPreparing) e.push({field:"photo", message: T("ఫోటో సిద్ధమవుతోంది — పూర్తయ్యే వరకు వేచి ఉండండి", "Your photo is still being prepared; please wait")});
+    if (photoFile && !f.photo_consent_confirmed) e.push(summaryEntry("photo_consent", T("ఈ ఫోటోను అప్‌లోడ్ చేయడానికి అనుమతి ఉన్నట్లు నిర్ధారించండి", "Confirm you have permission to upload this photo")));
+      if (photoPreparing) e.push(summaryEntry("photo", T("ఫోటో సిద్ధమవుతోంది — పూర్తయ్యే వరకు వేచి ఉండండి", "Your photo is still being prepared; please wait")));
       const about = String(f.about_myself || "").trim();
-      if (about && about.length < 50) e.push({field:"about_myself", message: T("నా గురించి కనీసం 50 అక్షరాలు రాయండి", "If you add an About section, enter at least 50 characters")});
+      if (about && about.length < 50) e.push(summaryEntry("about_myself", T("నా గురించి కనీసం 50 అక్షరాలు రాయండి", "If you add an About section, enter at least 50 characters")));
       if (about && (/(?:\+?91[\s-]?)?[6-9]\d{9}/.test(about) || /[^\s@]+@[^\s@]+\.[^\s@]+/.test(about))) {
-        e.push({field:"about_myself", message: T("నా గురించి విభాగంలో ఫోన్ / ఈమెయిల్ ఇవ్వకండి", "Do not include a phone number or email in About")});
+        e.push(summaryEntry("about_myself", T("నా గురించి విభాగంలో ఫోన్ / ఈమెయిల్ ఇవ్వకండి", "Do not include a phone number or email in About")));
       }
     }
     return e;
@@ -1981,7 +2004,10 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
         : step === 5
           ? [1, 2, 3, 4, 5].flatMap((stepNumber) => validateStep(stepNumber))
           : validateStep(step);
-      if (!f.consent_confirmed) errsList.push({ field: "consent", message: T("దయచేసి సమ్మతి ఇచ్చినట్లు నిర్ధారించండి", "Please confirm consent before creating the profile") });
+      /* Its own field key. Sharing photo_consent with the photo-permission checkbox marked
+         TWO controls invalid for one summary line: the registration consent and the
+         permission box, which is not even asked when no photo is attached. */
+      if (!f.consent_confirmed) errsList.push(summaryEntry("consent", T("దయచేసి సమ్మతి ఇచ్చినట్లు నిర్ధారించండి", "Please confirm consent before creating the profile")));
       if (errsList.length) {
         if (!isQuick && registrationNameError(f.full_name, te)) setStep(1);
         setErrs(errsList);
@@ -2103,7 +2129,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
       registrationKeyRef.current = "";
       scrollTop();
     } catch (e: any) {
-      setErrs([{ field: "form", message: e?.message || T("నమోదులో సమస్య ఏర్పడింది — దయచేసి మళ్లీ ప్రయత్నించండి", "Problem during registration — please retry") }]);
+      setErrs([{ field: "form", message: e?.message || T("నమోదులో సమస్య ఏర్పడింది — దయచేసి మళ్లీ ప్రయత్నించండి", "Problem during registration — please retry"), targetId: FIELD_ID.form }]);
       scrollTop();
     } finally {
       setBusy(false);
@@ -2681,7 +2707,8 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
         aria-labelledby="register-heading"
         onSubmit={onFormSubmit}
         className="max-w-6xl mx-auto px-4 py-4 sm:py-6 space-y-4"
-      >
+      
+        id="register-form">
 
         {/* Referral Welcome Banner */}
         {refLocked && (
@@ -2807,7 +2834,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               {errs.map((entry, idx) => (
                 <div key={`${entry.field}-${idx}`} className="text-[11.5px] leading-snug text-rose-900 telugu font-medium pl-4">
                   <a
-                    href={`#${SUMMARY_FIELD_IDS[entry.field] || `reg-field-${entry.field}`}`}
+                    href={`#${entry.targetId}`}
                     data-summary-field={entry.field}
                     onClick={(e) => { e.preventDefault(); focusFieldFromSummary(entry); }}
                     className="underline decoration-rose-300 decoration-1 underline-offset-2 hover:decoration-rose-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-1 rounded"
@@ -2947,6 +2974,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
 
               {/* 2. Full Name */}
               <TextField
+                id="reg-field-full-name"
                 label={profileNameCopy(String(f.registrant || ""), te).label}
                 value={f.full_name}
                 onChange={(v) => set("full_name", v)}
@@ -2958,6 +2986,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
 
               {/* 3. DOB — day/month/year selects, with the age echoed back as text. */}
               <DobFields
+                id="reg-field-dob"
                 error={errFor("dob")}
                 value={f.dob}
                 onChange={(v) => set("dob", v)}
@@ -3103,6 +3132,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
 
                 <SearchSelect
+                  id="reg-field-caste"
                   label={community.field}
                   options={casteOpts}
                   value={f.caste}
@@ -3117,6 +3147,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               </div>
               {f.caste === "Other / self-described" && (
                 <TextField
+                  id="reg-field-caste-custom"
                   label={community.custom}
                   value={f.caste_custom}
                 error={errFor("caste_custom")}
@@ -3149,6 +3180,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 )}
                 {f.sub_caste === "Other / self-described" && (
                   <TextField
+                    id="reg-field-sub-caste-custom"
                     label={community.subCustom}
                     value={f.sub_caste_custom}
                 error={errFor("sub_caste_custom")}
@@ -3171,6 +3203,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     name="education-quick"
                         aria-required="true"
                     aria-invalid={errFor("education") ? true : undefined}
+                    id="reg-field-education"
                     aria-describedby={errFor("education") ? "reg-error-education" : undefined}
                     value={f.education}
                     onChange={(e) => set("education", e.target.value)}
@@ -3191,6 +3224,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                   <select aria-label={te ? "ఉద్యోగం" : "Occupation"}
                     name="occupation-quick"
                     aria-invalid={errFor("job") ? true : undefined}
+                    id="reg-field-job"
                     aria-describedby={errFor("job") ? "reg-error-job" : undefined}
                     value={f.job}
                     onChange={(e) => set("job", e.target.value)}
@@ -3220,6 +3254,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-800">{T("రాష్ట్రం", "State")} *</label>
                   <select aria-label={te ? "రాష్ట్రం" : "State"}
+                    id="reg-field-state"
                     name="state-quick"
                         aria-required="true"
                     aria-invalid={errFor("state") ? true : undefined}
@@ -3240,6 +3275,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 </div>
 
                 <SearchSelect
+                  id="reg-field-district"
                   label="జిల్లా / నగరం (District / City)"
                   options={DISTRICTS_BY_STATE[f.state] || []}
                   value={f.district}
@@ -3264,6 +3300,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                   hint={te ? "ఇది ఐచ్ఛికం. వెరిఫై చేస్తేనే పాస్‌వర్డ్ రికవరీ పనిచేస్తుంది. ఈమెయిల్ ఇవ్వకపోతే, పాస్‌వర్డ్ మర్చిపోతే ఆటోమేటిక్ రికవరీ ఉండదు." : "Optional. Verify it for recovery. Without verified email, a forgotten password has no automatic recovery while phone OTP is unavailable."}
                 />
                 <TextField
+                  id="reg-field-phone"
                   label={te ? "ఫోన్ నంబర్ (10 అంకెలు)" : "Mobile number (10 digits)"}
                   inputMode="tel"
                   value={f.phone}
@@ -3288,6 +3325,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     </button>
                   </label>
                   <input aria-label={T("పాస్‌వర్డ్ (కనీసం 8 అక్షరాలు)", "Password (minimum 8 characters)")}
+                    id="new-password"
                     name="new-password"
                     aria-required="true"
                     aria-invalid={errFor("password") ? true : undefined}
@@ -3567,6 +3605,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     )}
 
                     <TextField
+                      id="reg-field-full-name"
                       label={profileNameCopy(String(f.registrant || ""), te).label}
                       value={f.full_name}
                       onChange={(v) => set("full_name", v)}
@@ -3577,6 +3616,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     />
 
                     <DobFields
+                id="reg-field-dob"
                 error={errFor("dob")}
                       value={f.dob}
                       onChange={(v) => set("dob", v)}
@@ -3630,7 +3670,10 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-800">{T("పిల్లలు", "Children")} *</label>
                         <select aria-label={te ? "పిల్లలు" : "Children"}
+                          id="reg-field-children"
                           name="children"
+                          aria-invalid={errFor("children") ? true : undefined}
+                          aria-describedby={errFor("children") ? "reg-field-children-error" : undefined}
                           aria-required={f.marital_status && !isNeverMarriedStatus(f.marital_status) ? true : undefined}
                           value={f.children}
                           onChange={(e) => set("children", e.target.value)}
@@ -3643,6 +3686,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                             </option>
                           ))}
                         </select>
+                        {errFor("children") && <p id="reg-field-children-error" className="text-[11px] font-bold text-rose-700">{errFor("children")}</p>}
                       </div>
                     )}
 
@@ -3699,6 +3743,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       {T("ఇక్కడి నక్షత్రం, రాశి, గోత్రం మరియు దోషం వివరాలు మీరు నమోదు చేసే ఐచ్ఛిక ప్రొఫైల్ వివరాలు మాత్రమే; ఇవి వెరిఫై చేసిన జాతకం లేదా పొందిక ఫలితం కాదు. అసలైన జాతక పత్రం కోసం నా ప్రొఫైల్‌లో పత్ర పరిశీలన ఉపయోగించండి.", "Nakshatram, rasi, gothram, and dosham here are optional member-entered profile references only; they are not a verified horoscope or compatibility result. Use document review from My Profile for a real horoscope document.")}
                     </p>)}
                     <SearchSelect
+                      id="reg-field-caste"
                       label={community.field}
                       options={casteOpts}
                       value={f.caste}
@@ -3807,7 +3852,10 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     <div className="space-y-1.5">
                       <label className="text-xs font-bold text-slate-800">{T("వృత్తి / ఉద్యోగ రంగం", "Work sector")} *</label>
                       <select aria-label={te ? "వృత్తి రంగం" : "Work sector"}
+                        id="reg-field-work-type"
                         name="work-sector"
+                        aria-invalid={errFor("work_type") ? true : undefined}
+                        aria-describedby={errFor("work_type") ? "reg-field-work-type-error" : undefined}
                         aria-required="true"
                         value={f.work_type}
                         onChange={(e) => set("work_type", e.target.value)}
@@ -3820,6 +3868,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                           </option>
                         ))}
                       </select>
+                      {errFor("work_type") && <p id="reg-field-work-type-error" className="text-[11px] font-bold text-rose-700">{errFor("work_type")}</p>}
                       <p className="text-[11px] text-slate-500">
                         {T("ఇది ప్రొఫైల్‌లో చూపే వృత్తి విభాగం; ఉద్యోగ హోదాను తర్వాత నమోదు చేయండి.", "This is the sector shown on the profile; enter the exact job title below.")}
                       </p>
@@ -3828,7 +3877,10 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     <div className="space-y-1.5">
                       <label className="text-xs font-bold text-slate-800">{T("విద్యార్హత", "Education")} *</label>
                       <select aria-label={te ? "విద్యార్హత" : "Education"}
+                        id="reg-field-education"
                         name="education-full"
+                        aria-invalid={errFor("education") ? true : undefined}
+                        aria-describedby={errFor("education") ? "reg-field-education-error" : undefined}
                         value={f.education}
                         onChange={(e) => set("education", e.target.value)}
                         className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
@@ -3840,6 +3892,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                           </option>
                         ))}
                       </select>
+                      {errFor("education") && <p id="reg-field-education-error" className="text-[11px] font-bold text-rose-700">{errFor("education")}</p>}
                     </div>
 
                     <div className="space-y-2">
@@ -3877,8 +3930,10 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <TextField
+                        id="reg-field-job"
                         label={T("ఉద్యోగం / హోదా", "Occupation / job title")}
                         value={f.job}
+                        error={errFor("job")}
                         onChange={(v) => set("job", v)}
                         required
                         placeholder={T("మీ వృత్తి లేదా ఉద్యోగ హోదా నమోదు చేయండి", "Enter your occupation or job title")}
@@ -3894,7 +3949,10 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     <div className="space-y-1.5">
                       <label className="text-xs font-bold text-slate-800">{T("వార్షిక వేతనం", "Annual salary")} *</label>
                       <select aria-label={te ? "ఆదాయం" : "Income"}
+                        id="reg-field-salary"
                         name="income"
+                        aria-invalid={errFor("salary") ? true : undefined}
+                        aria-describedby={errFor("salary") ? "reg-field-salary-error" : undefined}
                         aria-required="true"
                         value={f.salary}
                         onChange={(e) => set("salary", e.target.value)}
@@ -3908,6 +3966,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                           </option>
                         ))}
                       </select>
+                      {errFor("salary") && <p id="reg-field-salary-error" className="text-[11px] font-bold text-rose-700">{errFor("salary")}</p>}
                     </div>
                   </div>
                 )}
@@ -3919,7 +3978,10 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-800">{T("రాష్ట్రం", "State")} *</label>
                         <select aria-label={te ? "రాష్ట్రం" : "State"}
+                          id="reg-field-state"
                           name="state-full"
+                          aria-invalid={errFor("state") ? true : undefined}
+                          aria-describedby={errFor("state") ? "reg-error-state" : undefined}
                         aria-required="true"
                           value={f.state}
                           onChange={(e) => {
@@ -3933,9 +3995,11 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                           <option value="AP">{T("ఆంధ్రప్రదేశ్", "Andhra Pradesh")}</option>
                           <option value="Other">{T("ఇతర రాష్ట్రం / NRI", "Other state or NRI location")}</option>
                         </select>
+                        {errFor("state") && <p id="reg-error-state" className="text-[11px] font-bold text-rose-700">{errFor("state")}</p>}
                       </div>
 
                       <SearchSelect
+                        id="reg-field-district"
                         label="జిల్లా (District)"
                         options={DISTRICTS_BY_STATE[f.state] || []}
                         value={f.district}
@@ -3959,6 +4023,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                         hint={te ? "వెరిఫై చేసిన ఈమెయిల్ మాత్రమే పాస్‌వర్డ్ రికవరీకి ఉపయోగపడుతుంది." : "Only a verified email can be used for password recovery. Keep your password safe if you skip email."}
                       />
                       <TextField
+                        id="reg-field-phone"
                         label={te ? "ఫోన్ నంబర్ (10 అంకెలు)" : "Mobile number (10 digits)"}
                         value={f.phone}
                 error={errFor("phone")}
@@ -3969,7 +4034,9 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                         hint={te ? "ఈ నంబర్ మీ ప్రొఫైల్‌లో లేదా వెతుకుడులో ఎవరికీ కనిపించదు. సంప్రదింపు వివరాలు పరస్పర సమ్మతి తర్వాతే పంచబడతాయి." : "This number is not shown on your profile or in search. Contact details are shared only after both sides agree."}
                       />
                       <TextField
+                        id="new-password"
                         label="పాస్‌వర్డ్ (Password)"
+                        error={errFor("password")}
                         value={f.password}
                         onChange={(v) => set("password", v)}
                         required
