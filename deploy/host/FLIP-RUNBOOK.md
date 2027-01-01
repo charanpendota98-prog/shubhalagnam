@@ -133,6 +133,32 @@ curl -s -o /dev/null -w '%{http_code}\n' 'https://manavivaha.in/privacy' # 200
 curl -s -o /dev/null -w '%{http_code}\n' 'https://manavivaha.in/api/health' # 200
 ```
 
+### What a page read can and cannot prove after the flip
+
+Measured 2027-01-01 09:59Z, because this nearly caused a false red:
+
+- `/help` answers `cache-control: public, max-age=0, s-maxage=600, stale-while-revalidate=600`
+  with `x-nextjs-cache: HIT`, `x-nextjs-prerender: 1`, `x-nextjs-stale-time: 300`. That looks like
+  a twenty-minute window in which a raw HTML read could show the previous build.
+- It is not, on this box. There is **no shared cache in the path**: the only `via` is `1.1 Caddy`,
+  no `Age` header is ever returned, `caddy list-modules | grep -c cache` is **0**, and the Caddyfile
+  is `reverse_proxy` plus one `Server-Timing` header. The origin read at `127.0.0.1:3048/help` and
+  the public read are byte-identical (md5 `5b179c81…`, 92,616 B).
+- So `s-maxage=600` is a promise made to caches that do not exist here, and a public page read is
+  the origin's own bytes. `x-nextjs-cache: HIT` is Next's own ISR cache inside the release tree,
+  which is per-build: a new tree has its own.
+
+**The rule, therefore:**
+1. **Build identity is proved only by `/healthz` (`buildId`) and `/api/health` (`release`).** Both
+   are `private, no-store` and dynamic. A page's HTML proves reachability and content, never
+   identity: it carries no buildId.
+2. **A page that looks stale is not a failure until it is compared with the origin.** Read the same
+   path on `127.0.0.1:<front port>` before calling a flip bad.
+3. **If anything with an `Age` header, a CDN, or a Caddy cache module ever appears in front, this
+   section is void.** Then a page read can legitimately be up to 600 s old, identity still comes
+   from `/healthz`, and the page gate must either wait 600 s or purge the cache before it is
+   believed. Check for it the same way this was checked: headers, `via`, `Age`, modules.
+
 ## 10. Report the four facts separately
 **merged / artefact published / flipped / live-verified** — each with its sha, each naming the
 instrument that produced it (a release lookup, a `sha256sum -c`, a flip log line, a buildId read).
