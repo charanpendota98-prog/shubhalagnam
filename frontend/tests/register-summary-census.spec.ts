@@ -206,7 +206,9 @@ test('wizard steps 2 to 5: each step is one line per invalid control', async ({p
   expect(step4.fields).toEqual(expect.arrayContaining(['state', 'district', 'phone', 'password']));
   await page.locator('select[name="state-full"]').selectOption('TS');
   await page.locator('#reg-field-district').click();
-  await page.getByRole('button', {name: /ఆదిలాబాద్|Adilabad/}).first().click();
+  await expect(page.getByRole('listbox')).toHaveCount(1);
+  await page.getByRole('option').first().click();
+  await expect(page.getByRole('listbox')).toHaveCount(0);
   await page.locator('#reg-field-phone').fill('9876543210');
   await page.locator('#new-password').fill('TestPass1234');
   await next().click();

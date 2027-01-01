@@ -47,11 +47,17 @@ for (const route of ROUTES) {
     // Choosing a religion enables it, and it must then be a real listbox. The pill is a button,
     // but its label is rendered with the language suffix, so fall back to its text if the role
     // query misses - a spec that cannot find the control must not pass by doing nothing.
+    // The religion control is a <select> on this page, not a pill: the earlier fallback used
+    // getByText, which resolved the <option> inside that select and then waited forever for an
+    // invisible element. Select it by value, and if a pill-shaped control ever replaces the
+    // select, the role query above takes over without this branch changing.
     const religionPill = page.getByRole('button', {name: new RegExp(route.religion)}).first();
     if (await religionPill.count()) {
       await religionPill.click();
     } else {
-      await page.getByText(route.religion, {exact: false}).first().click();
+      const religionSelect = page.locator('select#quick-religion, select[name="quick-religion"], #full-religion').first();
+      await expect(religionSelect, 'the religion control must be a select or a pill; without it the caste picker stays disabled').toBeVisible();
+      await religionSelect.selectOption('Hindu');
     }
     const trigger = page.getByRole('button', {name: new RegExp(route.caste)});
     await expect(trigger).toBeEnabled();

@@ -160,10 +160,16 @@ for (const [path, locale] of [['/register', 'te'], ['/en/register', 'en']] as co
         const field = link.getAttribute('data-summary-field') || '';
         const line = (link.textContent || '').replace(/^•\s*/, '').trim();
         const invalid = Array.from(document.querySelectorAll<HTMLElement>('[aria-invalid="true"]'));
+        // A control can name more than one description - a gated picker names its error and its
+        // prerequisite - so resolving the whole attribute as one id finds nothing and reports a
+        // control that does announce its error as one that does not.
         const control = invalid.find((el) => {
-          const id = (el.getAttribute('aria-describedby') || '').trim();
-          const errorEl = id ? document.getElementById(id) : null;
-          return errorEl ? (errorEl.textContent || '').trim() === line : false;
+          const ids = (el.getAttribute('aria-describedby') || '').trim().split(/\s+/).filter(Boolean);
+          const texts = ids
+            .map((id) => document.getElementById(id))
+            .filter((node): node is HTMLElement => Boolean(node))
+            .map((node) => (node.textContent || '').trim());
+          return texts.some((text) => text === line);
         });
         return {field, line, matched: Boolean(control)};
       });
