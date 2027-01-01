@@ -119,7 +119,7 @@ export default function HeroBackdrop({
   }, []);
 
   return (
-    <div className="hero-bd" ref={root} aria-hidden="true">
+    <div className="hero-bd" data-scene={sceneKey ?? DEFAULT_HERO_SCENE} ref={root} aria-hidden="true">
       <picture>
         <source media="(max-width: 767px)" srcSet={posterPhone} />
         {/* fetchPriority matches the preload link in the page head, so the two agree and a later

@@ -35,10 +35,19 @@ name: release-artifact
 # and the run MUST fail; it is for proving the checks, never for shipping.
 
 on:
-  # A tag is how the release gets started without a dispatch. Dispatch needs a token with
+  # A tag is how the build gets started without a dispatch. Dispatch needs a token with
   # actions:write, which nobody working on this repo holds, so before this trigger existed
-  # the release path could not be started at all: a tag push ran nothing, because no
-  # workflow in the repo had a tags: trigger.
+  # the build could not be started at all: a tag push ran nothing, because no workflow in
+  # the repo had a tags: trigger.
+  #
+  # THE TRIGGER TAG IS build-*, NOT release-*. A tag that starts a build cannot also be a
+  # claim that something shipped: it exists before the build does. So build-<anything> means
+  # "build this commit" and claims nothing else, and release-<first 12 of the live app's
+  # healthz.release> is the tag that means "this sha is live", pushed only after a flip has
+  # passed its live checks. Until 2026-12-26 the trigger was release-*, so a release-* tag
+  # created before that date started a build and is not evidence that a build shipped; those
+  # tags are left as they are. Measured on 2026-12-26: origin carries 15 release-* tags and 0
+  # build-* tags, so the new trigger has never fired and its first push is its first proof.
   #
   # The tag names the commit and the workflow takes the sha from github.sha, which on a tag
   # push IS the full 40-character commit the tag points at - so the artefact id matches what
@@ -46,7 +55,7 @@ on:
   # a human reading a list of tags and is never parsed here.
   push:
     tags:
-      - "release-*"
+      - "build-*"
   workflow_dispatch:
     inputs:
       sha:
