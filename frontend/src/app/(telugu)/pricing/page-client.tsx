@@ -156,7 +156,7 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
             {addons.map((a) => (
               <li key={a.code} className="flex items-start justify-between gap-2">
                 <span className={te ? "telugu" : ""} lang={te ? "te-IN" : "en-IN"}>{withoutLeadingEmoji(te ? a.telugu || a.label : apiDisplayMessage({ message_en: a.label }, false, "Add-on"))}</span>
-                <span className="font-bold text-[#7A0C2E] whitespace-nowrap">₹{a.price}</span>
+                <span className="font-bold text-[#7A0C2E] whitespace-nowrap shrink-0">₹{a.price}</span>
               </li>
             ))}
           </ul>
