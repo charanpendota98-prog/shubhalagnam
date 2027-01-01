@@ -73,17 +73,28 @@ async function reverseCensus(page: import('@playwright/test').Page) {
     const lines = Array.from(document.querySelectorAll('[role="alert"] a[data-summary-field]'))
       .map((a) => ({field: (a as HTMLElement).dataset.summaryField || '', text: clean(a.textContent || '')}));
     const invalid = Array.from(document.querySelectorAll<HTMLElement>('[aria-invalid="true"]')).map((el) => {
+      // A control can name more than one description, and a gated one does: the prerequisite
+      // ("choose the field above first") and then its error. Resolving the whole string as one
+      // id silently finds nothing, which is how a control that DOES announce its error came out
+      // here as one that announces nothing. Resolve every id and read all of them.
       const describedBy = (el.getAttribute('aria-describedby') || '').trim();
-      const errorEl = describedBy ? document.getElementById(describedBy) : null;
+      const text = describedBy
+        ? describedBy
+            .split(/\s+/)
+            .map((id) => document.getElementById(id))
+            .filter((node): node is HTMLElement => Boolean(node))
+            .map((node) => clean(node.textContent || ''))
+            .join(' ')
+        : '';
       return {
         tag: el.tagName,
         id: el.id || null,
         name: el.getAttribute('name'),
-        text: errorEl ? clean(errorEl.textContent || '') : '',
+        text,
       };
     });
-    const orphanControls = invalid.filter((c) => !c.text || !lines.some((l) => l.text === c.text));
-    const orphanLines = lines.filter((l) => !invalid.some((c) => c.text === l.text));
+    const orphanControls = invalid.filter((c) => !c.text || !lines.some((l) => c.text.includes(l.text)));
+    const orphanLines = lines.filter((l) => !invalid.some((c) => c.text.includes(l.text)));
     return {lineCount: lines.length, invalidCount: invalid.length, orphanControls, orphanLines,
       fields: lines.map((l) => l.field)};
   });
@@ -168,8 +179,13 @@ test('wizard steps 2 to 5: each step is one line per invalid control', async ({p
   await expect(summaryLines(page).first()).toBeVisible();
   const step2 = await censusStep(page, 'wizard step 2');
   expect(step2.fields).toContain('caste');
+  // The popup is a listbox with role="option" rows (#1019); a button query waits forever.
+  // Drive it the way register-picker-listbox.spec.ts does, and assert the list really opened so
+  // a missing popup fails here rather than timing out somewhere downstream.
   await page.locator('#reg-field-caste').click();
-  await page.getByRole('button', {name: /బ్రాహ్మణ|Brahmin/}).first().click();
+  await expect(page.getByRole('listbox')).toHaveCount(1);
+  await page.getByRole('option').first().click();
+  await expect(page.getByRole('listbox')).toHaveCount(0);
   await next().click();
 
   // step 3 empty: the four fields that had no element and no invalid state at all

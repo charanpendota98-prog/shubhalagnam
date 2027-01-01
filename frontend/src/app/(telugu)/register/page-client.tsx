@@ -563,7 +563,14 @@ function SearchSelect({
         aria-expanded={open}
         aria-controls={optionsId}
         aria-invalid={error ? true : undefined}
-        aria-describedby={disabled ? reasonId : error ? errorId : undefined}
+        /* BOTH when both are true. A gated picker is routinely invalid AND disabled: the member
+            submitted an empty caste, and the district list cannot open until the caste is chosen.
+            Naming only the prerequisite dropped the error text out of the control's description
+            entirely, so the summary line pointed at a control that announced something else and
+            the error was never read out. The ERROR first, then the prerequisite: the summary the
+            member just came from named the field, so what is wrong has to be announced before why
+            the fix is not available yet. */
+        aria-describedby={[error ? errorId : null, disabled ? reasonId : null].filter(Boolean).join(" ") || undefined}
         aria-disabled={disabled || undefined}
         disabled={disabled}
         onClick={() => setOpen(!open)}
