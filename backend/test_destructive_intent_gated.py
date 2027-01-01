@@ -99,7 +99,7 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
 
     print("=== 2. A hide still works with the flag off (the shipped action) ===")
     hidden = client.post("/api/user/delete-account",
-                         json={"tsap_id": TID, "reason": "privacy_other"},
+                         json={"tsap_id": TID, "reason": "privacy_other", "intent": "hide"},
                          headers=auth)
     check("hide accepted", hidden.status_code == 200, hidden.text[:160])
     check("the profile is hidden", (row(TID) or {}).get("status") == "deleted"
