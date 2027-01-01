@@ -118,6 +118,8 @@ jobs:
         # Independent: reads the release scripts and a temp tree; no earlier output.
         if: always()
         run: bash deploy/build/test-release-port-guard.sh
+      - name: The build names the release that is running, or refuses
+        run: bash deploy/build/test-build-release-prev.sh
       - name: The app pm2 starts is the app the release wrote
         # Independent: reads the release scripts and a temp tree; no earlier output.
         if: always()
@@ -280,6 +282,11 @@ jobs:
         # Independent: runs the script's own fixtures; needs nothing an earlier step produced.
         if: always()
         run: bash deploy/host/test-mv-flip-abort.sh
+      - name: Run the same-port flip self-test
+        # The planned-window variant: its refusals, its dry-run order assertions and the pure
+        # arithmetic behind its downtime, forecast and marker decision. No pm2, no sudo, no port.
+        if: always()
+        run: bash deploy/host/test-mv-flip-sameport.sh
 
 
   frontend:

@@ -4264,7 +4264,13 @@ html[data-lang="te"] .wedding-motion__caption p{font-family:inherit;font-size:18
 .cs-faith:focus-visible { outline: 2px solid #fff6dc; outline-offset: 2px; }
 
 .cs-stage { position: relative; display: grid; grid-template-columns: 1fr; gap: 1rem; margin-top: 1.6rem; }
-@media (min-width: 1024px) { .cs-stage { grid-template-columns: 7.5rem minmax(0, 1fr); gap: 1.5rem; } }
+/* The rail column was 7.5rem, which leaves the label 54px once the rail's own padding, the
+   number and the gap are taken out - and the labels need more than that: measured at 1280,
+   "Families talk" is 82.4px on one line, "Engagement" 81.7px and "Wedding" 57px, so all three
+   wrapped to two lines beside a rail that had room to spare. 9.5rem leaves the label about
+   88px, enough for the longest of them on one line. Only the 1024px-and-up rule changes, so
+   the rail at 390 is untouched. */
+@media (min-width: 1024px) { .cs-stage { grid-template-columns: 9.5rem minmax(0, 1fr); gap: 1.5rem; } }
 
 .cs-rail { position: sticky; top: calc(var(--header-h, 64px) + 0.6rem); z-index: 5; display: flex; justify-content: space-between; gap: .3rem; padding: .5rem .6rem; border-radius: 1rem; background: rgba(26,4,12,.82); border: 1px solid rgba(212,175,55,.35); backdrop-filter: blur(10px); }
 @media (min-width: 1024px) { .cs-rail { top: calc(var(--header-h, 56px) + 1rem); flex-direction: column; align-self: start; justify-content: flex-start; gap: 1.2rem; padding: 1.1rem .8rem; } }
@@ -4936,7 +4942,19 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
      behind a swipe, and a scrolling region is another thing keyboard users cannot reach. */
   .wedding-editorial--cinema > .faith-band--phones, .wedding-editorial--cinema > .wedding-first-screen > .faith-band--phones {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    /* Three across while a column can hold the longest word, one across when it cannot.
+       minmax is in em, so the track floor follows the reader's text size instead of the
+       viewport: at 100% it is 96px and both the 375px and 390px bands fit three columns, which
+       is what repeat(3, minmax(0, 1fr)) gave - nothing moves. The floor was 7em first, and at
+       375 that made two columns and pushed the band 192px past the tab bar; the phone first
+       screen ends at the bar, and a caption fix must not spend that budget. At the browser's
+       200% setting the same floor is 224px, so the band stacks to one card per row and the
+       caption gets the full width instead of a 99px column. Measured before this: at 200% in
+       a 99.3px column the painted words were WEDDING 106.3px and CHRISTIAN 119.7px, so the
+       caption broke mid-word - HINDU / WEDDIN / G - and capping the tracking alone only got
+       CHRISTIAN to 101.4px, still over. Stacking keeps the reader's text size, which capping
+       the font-size would not, and keeps the three communities equal: one each, same size. */
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 6em), 1fr));
     gap: 8px;
     margin: 0 0 16px;
     padding: 0;
@@ -4944,7 +4962,11 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
     z-index: 3;
   }
   .wedding-editorial--cinema > .faith-band--phones .faith-band__card img, .wedding-editorial--cinema > .wedding-first-screen > .faith-band--phones .faith-band__card img { aspect-ratio: 3 / 4; border-radius: 8px; }
-  .wedding-editorial--cinema > .faith-band--phones .faith-band__card figcaption, .wedding-editorial--cinema > .wedding-first-screen > .faith-band--phones .faith-band__card figcaption { color: #f6e6c9; font-size: 0.5625rem; letter-spacing: .12em; padding-top: 7px; }
+  /* overflow-wrap: normal so a caption that still cannot fit overflows visibly in one piece rather
+     than being cut mid-word: the global break-word is what allowed HINDU / WEDDIN / G at 200% text.
+     Scoped to this caption. The band itself now stacks at 200% text, so this is the second line of
+     defence rather than the fix. */
+  .wedding-editorial--cinema > .faith-band--phones .faith-band__card figcaption, .wedding-editorial--cinema > .wedding-first-screen > .faith-band--phones .faith-band__card figcaption { color: #f6e6c9; font-size: 0.5625rem; letter-spacing: .12em; overflow-wrap: normal; padding-top: 7px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -5020,13 +5042,18 @@ html[data-lang="en"] .brand-name-telugu {
   .mobile-bottom-nav__row { flex-wrap: wrap; }
   .mobile-bottom-nav__row .mv-bnav-item {
     flex: 0 1 auto;
-    /* min-content, not a 44px or percentage floor: a floor larger than the word
-       is what a phone at 200% zoom cannot pay (five of them are 220px of a 148px
-       row), and a percentage floor resolves to less than the word and breaks it -
-       which is what an earlier draft of this did at 160px. min-content is the one
-       floor that is exactly "the word it holds". The touch target at the default
-       size is untouched at 75.6px. */
-    min-width: min-content;
+    /* 44px, the size of a thumb, at EVERY size above 100% rather than only in the
+       200% band: a floor that holds in one band is not a floor. Measured, that is
+       what lifts the two items that were under it - English "Pay" (38.5) and "You"
+       (39.1) at 200%, and Telugu హోమ్ and ఖాతా (36 each) at 125%. Five items at
+       44px is 220px of a 148px row at 160px of layout (a 320 phone at 200% zoom),
+       where the row wraps rather than overflowing - the zoom spec asserts every
+       label stays inside the bar. The word-break guard is the spec's nowrap-clone
+       assertion, which fails if any item is ever squeezed below the word it holds;
+       in this band the widest content set (English at 200%, 267.2px) still fits
+       the narrowest row the band applies to. The touch target at the default size
+       is untouched at 75.6px, because 24.4em is outside this block. */
+    min-width: 44px;
   }
   /* min-width: 0 so the halo cannot set a floor above the label: at 200% zoom a
      36px halo in a 148px row is five floors of 36 that do not fit, and it was the
@@ -5058,28 +5085,29 @@ html[data-lang="en"] .brand-name-telugu {
 }
 
 /* Telugu at 200% on a 320 phone cannot hold five whole words on one row: the
-   painted words are 336.26px against 296px of room, and సంబంధాలు is one word, so
-   "wrap at a word boundary" has nowhere to go - it either breaks inside the word
-   (the defect) or overflows (the #822 overlap). The bar takes a second row
-   instead: three items above, two below, every word whole, and the bar taller.
-   That is honest - the reader asked for bigger text and the bar made room - where
-   a broken word reads as a site that could not cope.
+   painted words are 290.60px against 296px of room, which fits by 5.4px and puts
+   the words against each other, and జోడీలు is one word, so "wrap at a word
+   boundary" has nowhere to go - it either breaks inside the word (the defect) or
+   overflows (the #822 overlap). The bar takes a second row instead: three items
+   above, two below, every word whole, and the bar taller. That is honest - the
+   reader asked for bigger text and the bar made room - where a broken word reads
+   as a site that could not cope.
 
    English never takes this path: its five painted words are 277.58px and fit the
    296px a 320 phone has, so the English bar does not move for a Telugu problem.
 
-   The threshold is 13em of bar width, and the number that decides it is the gap
-   rather than the fit: five whole words fit 390 (336.26px in 366px) but the slack
-   divides into 11.88px between items, and eleven pixels at 20px type separates
-   words in a sentence, not destinations in a bar. A gap wide enough to separate
-   them is 80px and there are 29.7. So both widths take two rows.
+   The threshold is 11em of bar width, and it sits between the two widths that
+   matter rather than on a guess: a 320 phone at 200% gives 10em, where the words
+   do not fit, and a 390 phone gives 12.19em, where they do (290.60px in 366px).
+   Both sides of the line are asserted in the spec - 390 one row, 320 two.
 
-   Blast radius, all three checked: 320 Telugu two rows (10em), 390 Telugu two
-   rows (12.19em), 390 at 125% one row (19.5em, and the words are 210px in 375 so
-   they fit), English never (its row is marked data-nav-rows="one"). min-width: min-content and
-   overflow-wrap: normal at that size are the assertion made in CSS - an item can
-   never be narrower than the word it holds, so a word cannot break mid-glyph. */
-@container (max-width: 13em) {
+   Blast radius, all checked: 320 Telugu two rows (10em), 390 Telugu one row
+   (12.19em), 390 at 125% one row (19.5em, and the words are 210px in 375 so they
+   fit), English never (its row is marked data-nav-rows="one"). min-width:
+   min-content and overflow-wrap: normal at that size are the assertion made in
+   CSS - an item can never be narrower than the word it holds, so a word cannot
+   break mid-glyph. */
+@container (max-width: 11em) {
   .mobile-bottom-nav__row[data-nav-rows="wrap"] {
     flex-wrap: wrap;
     padding-inline: 0.125rem;
@@ -5093,6 +5121,16 @@ html[data-lang="en"] .brand-name-telugu {
     min-width: min-content;
   }
   .mobile-bottom-nav__row[data-nav-rows="wrap"] .mv-bnav-label { overflow-wrap: normal; }
+}
+
+/* The same descender room on ONE row. The Telugu bar keeps one row at 390 at
+   200% text, and there the label sits on the bar's bottom edge just as it does
+   when the bar splits: చెల్లింపు and ఖాతా hang their hooks below the baseline and
+   the bar's bottom border is where they land. Scoped to the Telugu row
+   (data-nav-rows="wrap") and to the large-text band, so the 65px bar a normal
+   reader sees, and the English bar at any size, do not move. */
+@container (max-width: 13em) {
+  .mobile-bottom-nav__row[data-nav-rows="wrap"] { padding-block-end: 0.25rem; }
 }
 
 /*
