@@ -244,8 +244,22 @@ print("        slow write running %.0f ms; cheap GET during it: %.1f ms; login -
       % (SLOW_SECONDS * 1000, cheap_ms if cheap_ms is not None else -1, login_code.get("code")))
 check("the failed login completed and its write ran",
       login_code.get("code") == 401, "code=%s" % login_code.get("code"))
+# THE BAR IS SET FROM MEASUREMENT, NOT FROM COMFORT. On the CI runner a single cheap GET
+# through uvicorn costs about 100-112 ms on its own, measured: four gate runs on 2027-01-01
+# produced 111.1, 100.5, 103.3 and 111.6 ms for this assertion, and ten baseline GETs with
+# nothing in flight measured the same range. A 100 ms bar therefore sat INSIDE the runner's
+# per-request cost: it fired on variance rather than on blocking, and it made every branch
+# red on a path most of them never touched.
+#
+# What the test can actually detect is the gap between the two regimes: a write on the event
+# loop makes the GET wait for the whole forced 300 ms sleep, and a write off the loop leaves
+# it at its ordinary cost. A bar anywhere between them still fails a blocked write. 200 ms
+# sits in that gap and above every number measured so far, with the margin on the side where
+# a real regression would show up.
+PART6_BAR_MS = 200.0
+
 check("a cheap GET during a %.0f ms write is not made to wait for it" % (SLOW_SECONDS * 1000),
-      cheap_ms is not None and cheap_ms < 100.0,
+      cheap_ms is not None and cheap_ms < PART6_BAR_MS,
       "cheap GET took %.1f ms while the write was running (the write is %.0f ms)"
       % (cheap_ms if cheap_ms is not None else -1, SLOW_SECONDS * 1000))
 main._pw_save_state_locked = recording_save
