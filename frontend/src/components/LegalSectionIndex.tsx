@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export type LegalSectionItem = { id: string; label: string; number: string };
 
@@ -57,6 +57,19 @@ export default function LegalSectionIndex({
   items?: LegalSectionItem[];
 }) {
   const [scanned, setScanned] = useState<LegalSectionItem[]>([]);
+  const detailsRef = useRef<HTMLDetailsElement | null>(null);
+
+  // The pre-paint script above closes the index on a phone, and this repeats the same
+  // answer after hydration for the case where that script did not run (a browser that
+  // defers inline scripts, or a route that re-rendered before it executed). It only ever
+  // REMOVES the attribute, so a reader who opens the index is never overruled, and on a
+  // laptop it does nothing. Measured on live f390e39e at 390: two of the six legal routes
+  // reported the index open while the other four reported it closed on the same build,
+  // which is what put the first clause of /en/refund 38.9px behind the tab bar.
+  useEffect(() => {
+    const el = detailsRef.current;
+    if (el && window.matchMedia("(max-width:639px)").matches) el.removeAttribute("open");
+  }, []);
 
   useEffect(() => {
     if (items && items.length > 0) return;
@@ -89,10 +102,11 @@ export default function LegalSectionIndex({
        paint on a phone, so there is no flash of an open index and no layout shift when it
        closes. */
     <details
+      ref={detailsRef}
       open
       data-legal-index
       suppressHydrationWarning
-      className="mt-5 rounded-2xl border border-[#7A0C2E]/15 bg-white p-3"
+      className="mt-3 rounded-2xl border border-[#7A0C2E]/15 bg-white px-3 py-0.5"
     >
       <summary className="cursor-pointer list-none text-[11px] font-bold uppercase tracking-widest text-slate-500">
         {te ? "ఈ పేజీలో" : "On this page"} · {list.length} {te ? "విభాగాలు" : "sections"}
