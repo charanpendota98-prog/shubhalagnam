@@ -191,7 +191,7 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
 
     print("=== 7. The mirror direction: the viewer hides, the hider's sent list masks ===")
     viewer_hidden = client.post("/api/user/delete-account",
-                                json={"tsap_id": VIEWER, "reason": "privacy_other"}, headers=viewer_auth)
+                                json={"tsap_id": VIEWER, "reason": "privacy_other", "intent": "hide"}, headers=viewer_auth)
     check("the viewer hides", viewer_hidden.status_code == 200, viewer_hidden.text[:160])
     hider_sent_2 = client.get(f"/api/interest/sent/{HIDER}", headers=auth(HIDER))
     check("the sent list loads", hider_sent_2.status_code == 200, hider_sent_2.text[:200])
