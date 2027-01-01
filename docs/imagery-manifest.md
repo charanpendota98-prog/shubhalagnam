@@ -20,7 +20,8 @@ suits every community and is the safe default for a page that serves all three.
 | Asset | Scene | Faith | Used on | Size | Weight |
 | --- | --- | --- | --- | --- | --- |
 | `home-note-pelli-choopulu` | Pelli choopulu first meeting: bride with a brass tray, her family seated opposite | Hindu | / (home editorial note) | 960x720 | 75 KB |
-| `member-stage-neutral.webp` | Wedding table: brass tumblers, jasmine, ivory silk, laddus, lamp out of focus | All | the default backdrop, for a page that passes no scene (today the /register heading); never a named page's scene, or the default becomes a repeat | 1600x900 | 94 KB |
+| `neutral-hero-wide.webp` / `neutral-hero-tall.webp` | Ivory and gold silk over a dark polished table, three loose jasmine blossoms, daylight; no ritual object | All | the default backdrop, for a page that passes no scene (today the /register heading and seven other surfaces); never a named page's scene, or the default becomes a repeat | 1800x771 / 900x1125 | 68 KB / 50 KB |
+| `member-stage-neutral.webp` | Wedding table: brass tumblers, jasmine, ivory silk, laddus, lamp out of focus | All | NOT the default since 2026-12-26: it carries a lit brass lamp and reads as a Hindu still life, which is wrong for a visitor who has not said their community. Still in the map for a page that names it deliberately; none does | 1600x900 | 94 KB |
 | `muhurtham-homam` | Priest offering ghee at the wedding homam, couple's hands joined over a coconut | Hindu | not wired, retired: superseded by `muhurtham-cinema`, kept for a future page about the homam | 1600x900 | 164 KB |
 | `porutham-jathakam` | Two families reading a palm-leaf horoscope together over a brass plate | Hindu | not wired, retired: superseded by `porutham-cinema`, kept for a future page about jathakam matching | 1600x900 | 121 KB |
 | `search-families` | Two Telugu families talking over tea in a living room, no ritual object | All | /search | 1600x900 | 119 KB |
@@ -30,7 +31,7 @@ suits every community and is the safe default for a page that serves all three.
 | `vendors-nikah-hall` | Decorated banquet hall before a nikah, emerald and gold, white flowers | Muslim | /vendors/[id] | 1800x771 | 240 KB |
 | `register-haldi` | Turmeric being applied at a haldi ceremony, bangles and marigold | Hindu | /register step 1 | 1100x825 | 122 KB |
 | `register-mehndi` | Mehndi being drawn on a bride's palm | Hindu | /register step 2 | 1100x825 | 114 KB |
-| `register-jewellery` | Bridal gold temple jewellery and jasmine on red silk | Hindu | /register step 3 | 1100x825 | 135 KB |
+| `register-jewellery` | Bridal gold temple jewellery and jasmine on red silk. RETIRED 2026-12-26: goddess pendant and deity figures on the waist belt, so it is not served to any community | Hindu | not served (was /register step 3) | 1100x825 | 135 KB |
 | `register-garland` | Couple seated at the mandapam with jasmine garlands, side view | Hindu | /register step 4 | 1100x825 | 107 KB |
 | `compare-tea` | Tea and sweets on a lace tablecloth in a family home, no people | All | /matches compare studio | 1100x825 | 121 KB |
 | `detail-requests` | Betel leaves, turmeric and a small brass box on red silk | All | /requests | 1600x900 | 161 KB |
@@ -85,9 +86,9 @@ Deleted from the repo, do not restore: `home-hero-garland`, `home-hero-church`, 
 (the three posed portrait frames of the collage the user rejected) and `home-backdrop-mandapam`
 (the old home backdrop).
 
-`member-stage-neutral` was deleted with them and restored the same day: it is the value of
-DEFAULT_HERO_SCENE, and the /register page heading renders SceneStage with no scene, so the
-default is live. Deleting it made the default borrow the home hero and put one photograph on two
+`member-stage-neutral` was deleted with them and restored the same day: it was the value of
+DEFAULT_HERO_SCENE at the time, and the /register page heading renders SceneStage with no scene,
+so the default was live. Deleting it made the default borrow the home hero and put one photograph on two
 pages. A default must not be a named page's scene.
 
 Retired but kept, because they are still plausible scenes: `muhurtham-homam` and
@@ -124,8 +125,8 @@ and reading the image requests (`frontend/tests/scene-uniqueness.spec.ts`):
 | `/muhurtham` | `muhurtham-cinema` |
 | `/porutham` | `porutham-cinema` |
 | `/vendors/[id]` | `vendors-nikah-hall` |
-| `/register` steps 1-4 | `register-haldi`, `register-mehndi`, `register-jewellery`, `register-garland` |
-| `/register` page heading | `member-stage-neutral` (the default: it passes no scene) |
+| `/register` steps 1-4 | `register-haldi`, `register-mehndi`, `register-garland` (rotating; `register-jewellery` retired 2026-12-26 for deity imagery) |
+| `/register` page heading | `neutral-hero` (the default: it passes no scene) |
 | `/compare` | `compare-tea` |
 | `/requests` | `detail-requests` |
 | `/shortlist` | `detail-shortlist` |
@@ -135,9 +136,11 @@ and reading the image requests (`frontend/tests/scene-uniqueness.spec.ts`):
 
 No scene file is requested on two routes. Pages with no assigned scene (`/login`, `/me`,
 `/events`, `/spotlight`, `/referral`, `/vendors`, `/vendors/register`, `/matches`,
-`/search/[id]`) render `member-stage-neutral`, the documented default: a still life with no
-ritual object, so it does not read as one community's page. That default is therefore on more
-than one page by design; if it reads as a repeat, the fix is more scenes, not a different default.
+`/search/[id]`) render `neutral-hero`, the documented default since 2026-12-26: ivory and gold
+silk, loose jasmine and daylight with no ritual object, so it does not read as one community's
+page. That default is therefore on more than one page by design; if it reads as a repeat, the fix
+is more scenes, not a different default. It carries CSS motion only, so it adds no bytes and no
+second request.
 
 ## Hero motion
 
@@ -151,7 +154,8 @@ The home hero is the only page with a clip. It is cut from its own scene still b
 | `home-cinema-tall.mp4` | 540x676, 6s, 24fps, no audio | 96,711 | hero at 767px and narrower |
 
 The still paints first and the clip fades in only once it can play. No clip is requested at all
-under `prefers-reduced-motion: reduce`, Save-Data, or a 2G/3G connection.
+under `prefers-reduced-motion: reduce`, Save-Data, or a slow-2g/2g connection (3g keeps the clip:
+it is 97-175 KB behind an already-painted poster).
 
 `public/editorial/mana-motion-hands.mp4` and `mana-motion-lamps.mp4` stay in the repo and are
 **not** wired: both are 480x360, which the hero would upscale 2.7x at 1280px wide. They are kept

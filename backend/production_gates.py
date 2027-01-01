@@ -246,6 +246,33 @@ def validate_core_database(db_path: str) -> dict:
 
 # Deployment path resolution mirrors module defaults. Startup passes its actual
 # module-resolved values; parity tests compare this manifest with that list.
+def inventory_mismatches(storage_paths, gate_paths):
+    """Labels that one storage inventory names and the other does not.
+
+    THE SAME DURABLE PATHS ARE WRITTEN DOWN TWICE. main.py's _production_storage_paths is what the
+    app reports and what the restore path reads; configured_paths below is what the boot gate
+    checks. Two hand-maintained lists drift, and the drift is silent in the direction that matters:
+    a path the GATE does not know about is a path whose loss no boot will refuse, so the protection
+    exists and the code that would defend it does not know it is there.
+
+    That is exactly what happened to the member audit trail. MANA_VIVAHA_MEMBER_AUDIT_FILE was set
+    on the box on 2026-12-26 and pointed into the stores directory, and neither list carried the
+    path until the same day, so a release could have lost the trail of who deleted a member with
+    every check green. This function is the assertion between the two lists; the test that calls it
+    fails on that shape, and was proved to fail by removing the entry again.
+
+    Returns a list of (label, why) pairs, empty when the two agree.
+    """
+    a = {label for label, _path, _is_dir in storage_paths}
+    b = {label for label, _path, _is_dir in gate_paths}
+    out = []
+    for label in sorted(a - b):
+        out.append((label, "named by main.py's storage inventory, unknown to the boot gate"))
+    for label in sorted(b - a):
+        out.append((label, "named by the boot gate, absent from main.py's storage inventory"))
+    return out
+
+
 def configured_paths(env):
     base = os.path.dirname(os.path.abspath(__file__))
     def val(key, default): return env.get(key, default)
@@ -352,6 +379,7 @@ PATH_SPECS = [
  ('CMS content','MANA_VIVAHA_CMS_FILE','cms15.json',False),
  ('channel overrides','MANA_VIVAHA_CHANMAP_FILE','chanmap15.json',False),
  ('money audit','MANA_VIVAHA_MONEY_AUDIT_FILE','money_audit26.jsonl',False),
+ ('member audit trail','MANA_VIVAHA_MEMBER_AUDIT_FILE','member_audit.jsonl',False),
  ('publisher log','MANA_VIVAHA_PUBLISH_LOG_FILE','publish_log.jsonl',False),
  ('referrals','MANA_VIVAHA_REFERRAL_FILE','referral_state.json',False),
  ('referral partners','MANA_VIVAHA_REF_PARTNERS_FILE','refpartners19.json',False),

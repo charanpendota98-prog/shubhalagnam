@@ -38,25 +38,27 @@ export type BottomNavItem = {
    * A name shorter than the painted word is the failure to guard against; the
    * spec asserts containment and then the exact expected name per item.
    *
-   * There is deliberately no Telugu compact set. Inventing Telugu short forms is
-   * a native speaker's call, not a model's; until that naming work comes back the
-   * Telugu bar keeps its wrap, which is legible today.
+   * The Telugu matches tab carries ONE word at every text size (జోడీలు), and the
+   * desktop header pill, the menu and the matches page's own eyebrow carry the
+   * same word: one destination, one Telugu name. It is a navigation label, not a
+   * rewrite of the site's Telugu - సంబంధాలు stays wherever it means alliances in
+   * prose ("పెళ్లి సంబంధాలు", the hero line).
    */
   enCompact: string;
   /**
    * Telugu at the reader's text size. These are TRIMS the naming lane chose from
    * the site's own usage, not coinages and not abbreviations: చెల్లింపు is the
    * singular the site already uses 69 times against 5 of the plural, and ఖాతా is
-   * the everyday word (75 uses against 13 of నా ఖాతా). సంబంధాలు has no short
-   * form - every candidate was either a coinage or the same length - so it keeps
-   * its word and the layout is what gives way.
+   * the everyday word (75 uses against 13 of నా ఖాతా). The matches tab's two
+   * strings are deliberately equal: its word does not change with the reader's
+   * text size.
    */
   teCompact: string;
 };
 
 export const BOTTOM_NAV: BottomNavItem[] = [
   { href: "/", icon: "home", te: "హోమ్", en: "Home", enCompact: "Home", teCompact: "హోమ్" },
-  { href: "/matches", icon: "matches", te: "సంబంధాలు", en: "Matches", enCompact: "Match", teCompact: "సంబంధాలు" },
+  { href: "/matches", icon: "matches", te: "జోడీలు", en: "Matches", enCompact: "Match", teCompact: "జోడీలు" },
   // The interests inbox earns the third slot: it is the daily member action.
   // Referral moved inside Account (it is a growth errand, not a daily one);
   // every route is still reachable from the Account page and the menu.
