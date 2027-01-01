@@ -740,19 +740,19 @@ export default function SecondMarriagePage({ initialEmpty = true }: { initialEmp
 
             <ul className="space-y-2.5 text-xs text-slate-700">
               <li className="flex items-start gap-2">
-                <span className="text-emerald-600 font-bold">✓</span>
+                <span className="text-emerald-600 font-bold shrink-0">✓</span>
                 <span><b>{te ? "పరస్పర పారదర్శకత:" : "Mutual transparency:"}</b> {te ? "గత వివాహం, ప్రస్తుత చట్టపరమైన స్టేటస్ మరియు ఆర్థిక విషయాల గురించి స్పష్టంగా మాట్లాడండి." : "Discuss the previous marriage, current legal status, and finances openly."}</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-emerald-600 font-bold">✓</span>
+                <span className="text-emerald-600 font-bold shrink-0">✓</span>
                 <span><b>{te ? "పిల్లల శ్రేయస్సు:" : "Children’s wellbeing:"}</b> {te ? "పిల్లలు ఉంటే, వారి అవసరాలు మరియు బాధ్యతల గురించి జాగ్రత్తగా చర్చించండి." : "If children are involved, discuss their needs and responsibilities with care."}</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-emerald-600 font-bold">✓</span>
+                <span className="text-emerald-600 font-bold shrink-0">✓</span>
                 <span><b>{te ? "కుటుంబ కన్వర్సేషన్:" : "Family communication:"}</b> {te ? "ఇరు కుటుంబాల సరిహద్దులు, గౌరవం మరియు ఆచారాల గురించి పరస్పరం మాట్లాడండి." : "Discuss boundaries, respect, and traditions with both families."}</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-emerald-600 font-bold">✓</span>
+                <span className="text-emerald-600 font-bold shrink-0">✓</span>
                 <span><b>{te ? "గోప్యత మరియు గౌరవం:" : "Privacy and respect:"}</b> {te ? "అనవసరమైన ప్రశ్నలు అడగకుండా, పరస్పర గౌరవంతో ముందుకు సాగండి." : "Avoid intrusive questions and share information with mutual respect."}</span>
               </li>
             </ul>
