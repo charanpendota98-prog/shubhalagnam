@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {describedByTexts} from './helpers/described-by.mjs';
 import {SUMMARY_FIELD_IDS} from '../src/lib/summary-field-ids.mjs';
 import {waitForRegisterReady} from './helpers/register-ready';
 
@@ -68,36 +69,32 @@ async function forwardCensus(page: import('@playwright/test').Page) {
  * lines) exposed the duplicate. Do not simplify this to a set comparison.
  */
 async function reverseCensus(page: import('@playwright/test').Page) {
-  return page.evaluate(() => {
-    const clean = (s: string) => s.replace(/^•\s*/, '').replace(/\s+/g, ' ').trim();
-    const lines = Array.from(document.querySelectorAll('[role="alert"] a[data-summary-field]'))
-      .map((a) => ({field: (a as HTMLElement).dataset.summaryField || '', text: clean(a.textContent || '')}));
-    const invalid = Array.from(document.querySelectorAll<HTMLElement>('[aria-invalid="true"]')).map((el) => {
-      // A control can name more than one description, and a gated one does: the prerequisite
-      // ("choose the field above first") and then its error. Resolving the whole string as one
-      // id silently finds nothing, which is how a control that DOES announce its error came out
-      // here as one that announces nothing. Resolve every id and read all of them.
-      const describedBy = (el.getAttribute('aria-describedby') || '').trim();
-      const text = describedBy
-        ? describedBy
-            .split(/\s+/)
-            .map((id) => document.getElementById(id))
-            .filter((node): node is HTMLElement => Boolean(node))
-            .map((node) => clean(node.textContent || ''))
-            .join(' ')
-        : '';
-      return {
-        tag: el.tagName,
-        id: el.id || null,
-        name: el.getAttribute('name'),
-        text,
-      };
-    });
-    const orphanControls = invalid.filter((c) => !c.text || !lines.some((l) => c.text.includes(l.text)));
-    const orphanLines = lines.filter((l) => !invalid.some((c) => c.text.includes(l.text)));
-    return {lineCount: lines.length, invalidCount: invalid.length, orphanControls, orphanLines,
-      fields: lines.map((l) => l.field)};
-  });
+  // The description resolver is shared with register-summary-links.spec.ts and unit-tested in
+  // scripts/described-by.test.mjs: two specs resolving aria-describedby by hand is how the
+  // two-id case went unseen in both of them at once.
+  const clean = (value: string) => value.replace(/^•\s*/, '').replace(/\s+/g, ' ').trim();
+  const lines = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('[role="alert"] a[data-summary-field]')).map((a) => ({
+      field: (a as HTMLElement).dataset.summaryField || '',
+      text: (a.textContent || '').replace(/^•\s*/, '').replace(/\s+/g, ' ').trim(),
+    })),
+  );
+  const controls = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('[aria-invalid="true"]')).map((el) => ({
+      tag: el.tagName,
+      id: el.id || null,
+      name: el.getAttribute('name'),
+    })),
+  );
+  const invalid: {tag: string; id: string | null; name: string | null; text: string}[] = [];
+  for (const control of controls) {
+    const texts = control.id ? await page.evaluate(describedByTexts, control.id) : [];
+    invalid.push({...control, text: texts.map(clean).join(' ')});
+  }
+  const orphanControls = invalid.filter((c) => !c.text || !lines.some((l) => c.text.includes(l.text)));
+  const orphanLines = lines.filter((l) => !invalid.some((c) => c.text.includes(l.text)));
+  return {lineCount: lines.length, invalidCount: invalid.length, orphanControls, orphanLines,
+    fields: lines.map((l) => l.field)};
 }
 
 async function censusStep(page: import('@playwright/test').Page, step: string) {

@@ -47,10 +47,14 @@ for (const route of ROUTES) {
     // Choosing a religion enables it, and it must then be a real listbox. The pill is a button,
     // but its label is rendered with the language suffix, so fall back to its text if the role
     // query misses - a spec that cannot find the control must not pass by doing nothing.
-    // The religion control is a <select> on this page, not a pill: the earlier fallback used
-    // getByText, which resolved the <option> inside that select and then waited forever for an
-    // invisible element. Select it by value, and if a pill-shaped control ever replaces the
-    // select, the role query above takes over without this branch changing.
+    // WHICH BRANCH IS LIVE TODAY: the select. This page renders religion as <select
+    // id="quick-religion"> (quick mode) and <select id="full-religion"> (the five-step wizard),
+    // both with English option values, so the button query above finds nothing here and has
+    // found nothing since this spec was written. HOW TO TELL, in one line: if the pill query's
+    // count() is 1 the page renders pills and the first branch runs; if it is 0 the select
+    // branch runs. The pill branch is kept because the page has changed this control's shape
+    // before, and the earlier getByText fallback is what it replaced - that one resolved the
+    // <option> inside the select and waited forever for an invisible element.
     const religionPill = page.getByRole('button', {name: new RegExp(route.religion)}).first();
     if (await religionPill.count()) {
       await religionPill.click();

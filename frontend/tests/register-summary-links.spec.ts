@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {describedByTexts} from './helpers/described-by.mjs';
 import {waitForRegisterReady} from './helpers/register-ready';
 
 /**
@@ -155,25 +156,28 @@ for (const [path, locale] of [['/register', 'te'], ['/en/register', 'en']] as co
 
   test(`${locale}: the summary line and the field's own error are the same string`, async ({page}) => {
     const alert = await submitEmpty(page, path);
-    const pairs = await page.evaluate(() => {
-      return Array.from(document.querySelectorAll<HTMLAnchorElement>('[role="alert"] a[data-summary-field]')).map((link) => {
-        const field = link.getAttribute('data-summary-field') || '';
-        const line = (link.textContent || '').replace(/^•\s*/, '').trim();
-        const invalid = Array.from(document.querySelectorAll<HTMLElement>('[aria-invalid="true"]'));
-        // A control can name more than one description - a gated picker names its error and its
-        // prerequisite - so resolving the whole attribute as one id finds nothing and reports a
-        // control that does announce its error as one that does not.
-        const control = invalid.find((el) => {
-          const ids = (el.getAttribute('aria-describedby') || '').trim().split(/\s+/).filter(Boolean);
-          const texts = ids
-            .map((id) => document.getElementById(id))
-            .filter((node): node is HTMLElement => Boolean(node))
-            .map((node) => (node.textContent || '').trim());
-          return texts.some((text) => text === line);
-        });
-        return {field, line, matched: Boolean(control)};
-      });
-    });
+    // The description resolver is shared with register-summary-census.spec.ts and unit-tested
+    // in scripts/described-by.test.mjs. Resolving aria-describedby by hand in two files is how
+    // the two-id case went unseen in both of them at once.
+    const rows = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('[role="alert"] a[data-summary-field]')).map((link) => ({
+        field: link.getAttribute('data-summary-field') || '',
+        line: (link.textContent || '').replace(/^•\s*/, '').trim(),
+      })),
+    );
+    const controlIds = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('[aria-invalid="true"]'))
+        .map((el) => el.id || null)
+        .filter((id): id is string => Boolean(id)),
+    );
+    const descriptions: {id: string; texts: string[]}[] = [];
+    for (const id of controlIds) {
+      descriptions.push({id, texts: await page.evaluate(describedByTexts, id)});
+    }
+    const pairs = rows.map((row) => ({
+      ...row,
+      matched: descriptions.some((control) => control.texts.some((text) => text === row.line)),
+    }));
     expect(pairs.length).toBe(await invalidCount(page));
     const unmatched = pairs.filter((p) => !p.matched);
     // Drift is impossible only if the line IS the field's own error text; a second wording
