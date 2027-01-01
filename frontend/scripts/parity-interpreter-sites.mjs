@@ -51,6 +51,7 @@ const FUNC_RE = /^\s*(?:function\s+([A-Za-z_][A-Za-z0-9_-]*)|([A-Za-z_][A-Za-z0-
 const posix = path.posix;
 
 const SELF_DIR_TOKEN = "\u0000selfdir\u0000";
+const REPO_ROOT = "\u0000repo-root\u0000";
 /** The directory a `VAR="$(cd "$(dirname "$0")...)" && pwd)"` line names, relative to the file. */
 function directoryValue(line) {
   // Strip the wrapper, not the quotes one at a time: the value nests quotes
@@ -86,6 +87,9 @@ function readAssignments(lines) {
       // repository root, and substituting the script's directory for it would invent a path.
       if (/dirname/.test(lines[i]) && /BASH_SOURCE|\$0/.test(lines[i])) {
         selfDir.set(name, directoryValue(lines[i]));
+      } else if (/git\s+rev-parse\s+--show-toplevel/.test(lines[i])) {
+        // The repository root, spelled by asking git rather than by counting ".." from the file.
+        selfDir.set(name, REPO_ROOT);
       }
     }
   }
@@ -133,7 +137,7 @@ function callsOf(lines, fn) {
  *         {kind: "param"} | {kind: "absolute"} | {kind: "runtime"} | {kind: "unknown"}.
  */
 function resolveToken(token, ctx, line, depth) {
-  if (depth > 6) return { kind: "unknown", why: "resolution went too deep" };
+  if (depth > 12) return { kind: "unknown", why: "resolution went too deep" };
   const clean = stripQuotes(token).trim().replace(/[);]+$/, "");
   if (!clean) return { kind: "unknown", why: "an empty target" };
   if (clean === "$0" || clean === "${BASH_SOURCE[0]}" || clean === "$BASH_SOURCE") {
@@ -153,15 +157,26 @@ function resolveExpression(clean, ctx, line, depth) {
   let text = clean;
   let sawEnvironment = null;
   let pendingDirectory = null;
+  let sawRepoRoot = false;
   const names = new Set();
   for (const match of text.matchAll(/\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?/g)) names.add(match[1]);
   for (const name of names) {
     if (ctx.selfDir.has(name)) {
-      pendingDirectory = ctx.selfDir.get(name);
+      const directory = ctx.selfDir.get(name);
+      if (directory === REPO_ROOT) {
+        text = text.replace(new RegExp(String.raw`\$\{?${name}\}?`, "g"), "");
+        continue;
+      }
+      pendingDirectory = directory;
       text = text.replace(new RegExp(String.raw`\$\{?${name}\}?`, "g"), SELF_DIR_TOKEN);
       continue;
     }
     const resolution = resolveVariable(name, ctx, line, depth + 1);
+    if (resolution.kind === "self-dir" && resolution.directory === REPO_ROOT) {
+      text = text.replace(new RegExp(String.raw`\$\{?${name}\}?`, "g"), "");
+      sawRepoRoot = true;
+      continue;
+    }
     if (resolution.kind === "self-dir") {
       pendingDirectory = resolution.directory ?? ".";
       text = text.replace(new RegExp(String.raw`\$\{?${name}\}?`, "g"), SELF_DIR_TOKEN);
@@ -187,14 +202,20 @@ function resolveExpression(clean, ctx, line, depth) {
     const directory = posix.normalize(posix.join(ctx.dir === "." ? "" : ctx.dir, pendingDirectory ?? "."));
     return { kind: "path", path: posix.normalize(text.split(SELF_DIR_TOKEN).join(directory === "." ? "" : directory)) };
   }
+  if (sawRepoRoot) text = text.replace(/^\/+/, "");
   if (text.startsWith("/")) return { kind: "absolute", path: text };
   // A bare word is a name or a command, not a path: joining it to the directory would invent one.
   if (!text.includes("/") && !SCRIPT_EXT.test(text)) return { kind: "unknown", why: `"${text}" is not a path` };
+  // Repository-relative first: a path written from the repository root (source deploy/build/x.sh)
+  // is not relative to the file that runs it, and joining it to the file's directory invents a path
+  // that does not exist. Existence decides, rather than a guess about which spelling was meant.
+  const fromRoot = posix.normalize(text.replace(/^\/+/, ""));
+  if (ctx.exists(fromRoot)) return { kind: "path", path: fromRoot };
   return { kind: "path", path: posix.normalize(posix.join(ctx.dir === "." ? "" : ctx.dir, text)) };
 }
 
 function resolveVariable(name, ctx, line, depth) {
-  if (depth > 6) return { kind: "unknown", why: "resolution went too deep" };
+  if (depth > 12) return { kind: "unknown", why: "resolution went too deep" };
   if (ctx.selfDir.has(name)) return { kind: "self-dir", directory: ctx.selfDir.get(name) };
   if (readEnvironment(ctx.lines, name)) return { kind: "env", name };
   const assignments = (ctx.assigns.get(name) ?? []).filter((entry) => !/^(""|'')$/.test(entry.value));
@@ -267,7 +288,10 @@ export const RULES = [
         };
       }
       const [source] = sources;
-      return { ok: true, why: `${raw} is ${fn}'s parameter ${index}, and line ${source.line} passes it ${source.path}` };
+      // The evidence names the SLOT, not a line number: the flag that fixes the value is structural,
+      // and a line number in prose is the shape this change exists to remove.
+      const slot = source.flag ? `its ${source.flag} argument` : `its argument ${index}`;
+      return { ok: true, why: `${raw} is ${fn}'s parameter ${index}, and ${slot} resolves to ${source.path}` };
     },
   },
 ];
@@ -292,7 +316,8 @@ function argumentSources(ctx, fn, index, depth, seen) {
     const argument = call.args[index - 1];
     if (!argument) continue;
     const resolution = resolveToken(argument, ctx, call.line, 0);
-    if (resolution.kind === "path") out.push({ line: call.line, path: resolution.path });
+    const flag = call.args[index - 2];
+    if (resolution.kind === "path") out.push({ line: call.line, path: resolution.path, flag: flag && flag.startsWith("--") ? flag : null });
     else if (resolution.kind === "param" && resolution.fn) {
       out.push(...argumentSources(ctx, resolution.fn, resolution.index, depth + 1, seen));
     }
@@ -316,10 +341,10 @@ export function blankComments(text) {
  * Classify every interpreter call in one shell guard.
  * Returns { file, sites, ran: Set<path> } where `ran` is every repository path the file runs.
  */
-export function analyseShell(file, text) {
+export function analyseShell(file, text, options = {}) {
   const lines = blankComments(text).split("\n");
   const { assigns, selfDir } = readAssignments(lines);
-  const ctx = { file, lines, assigns, selfDir, dir: posix.dirname(file) };
+  const ctx = { file, lines, assigns, selfDir, dir: posix.dirname(file), exists: options.exists ?? (() => false) };
   const sites = [];
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -345,12 +370,24 @@ export function analyseShell(file, text) {
         sites.push({ ...site, outcome: "seen", path: file });
         continue;
       }
-      if (resolution.kind === "self-dir") {
+      if (resolution.kind === "self-dir" && resolution.directory === REPO_ROOT) {
+      text = text.replace(new RegExp(String.raw`\$\{?${name}\}?`, "g"), "");
+      sawRepoRoot = true;
+      continue;
+    }
+    if (resolution.kind === "self-dir") {
         sites.push({ ...site, outcome: "out-of-scope", why: "the target is the file's own directory" });
         continue;
       }
       if (resolution.kind === "absolute") {
         sites.push({ ...site, outcome: "out-of-scope", why: `an absolute path outside the repository (${resolution.path})` });
+        continue;
+      }
+      if (resolution.kind === "param" && !resolution.fn) {
+        // A positional parameter of the script ITSELF is supplied by whoever invokes it on the
+        // command line, so the file cannot fix it and no rule can name it. Counted and named as
+        // out of scope rather than guessed at - and stated in the header as a limit of this scan.
+        sites.push({ ...site, outcome: "out-of-scope", why: "a positional parameter of the script itself, supplied by its caller" });
         continue;
       }
       if (resolution.kind === "runtime") {

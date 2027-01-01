@@ -297,7 +297,9 @@ const rawText = (file) => {
 };
 const shellAnalysis = new Map();
 const analysisOf = (file) => {
-  if (!shellAnalysis.has(file)) shellAnalysis.set(file, analyseShell(file, rawText(file)));
+  if (!shellAnalysis.has(file)) {
+    shellAnalysis.set(file, analyseShell(file, rawText(file), { exists: (candidate) => fs.existsSync(path.join(REPO, candidate)) }));
+  }
   return shellAnalysis.get(file);
 };
 const pathsRunBy = (file) => new Set(analysisOf(file).sites.filter((site) => site.outcome === "seen").map((site) => site.path));
