@@ -60,8 +60,8 @@
 #       rows. This is the default way to prove the contract, not an option nobody runs.
 #
 #   sudo bash deploy/host/mv-deploy-lane-pass.sh --expect <full-40-char-buildid> [--public-url URL]
-#       the real pass on the box: queue, pm2, the nine installed script hashes, the routes that
-#       must answer 200, and the served build id.
+#       the real pass on the box: queue, pm2, the ten installed script hashes, the routes that
+#       must answer 200, the served build id, and the archive set against the carry log.
 #
 # EXIT CODES
 #   0  every read answered and nothing is outstanding
@@ -76,6 +76,9 @@ PUBLIC_URL="${PUBLIC_URL:-https://manavivaha.in}"
 PM2_HOME_DIR="${PM2_HOME_DIR:-/home/manavivaha/.pm2}"
 PM2_USER_NAME="${PM2_USER_NAME:-manavivaha}"
 NODE_PATH_DIR="${NODE_PATH_DIR:-/opt/node22/bin:/usr/local/bin:/usr/bin:/bin}"
+ARCHIVE_DIR="${ARCHIVE_DIR:-/home/ubuntu/backups}"
+CARRY_LOG_NAME="${CARRY_LOG_NAME:-.offbox-carry.log}"
+READER_LISTING="${READER_LISTING:-/home/ubuntu/.mv-lane/box-set.txt}"
 
 EXC=0
 FAILED_READ=0
@@ -208,7 +211,13 @@ HASHES="\
 /home/ubuntu/release-port-guard.sh 8931529b
 /home/ubuntu/bin/mv-migrate-apply.py f8d34ab1
 /home/ubuntu/bin/test_deploy_parity.sh bef06be2
-/home/ubuntu/front-tree-writable.sh a353c0d0"
+/home/ubuntu/front-tree-writable.sh a353c0d0
+/home/ubuntu/bin/mv-flip-sameport.sh 52fc1b97"
+# THE LAST ENTRY IS THE CUTOVER ITSELF, and it is on this list because until 2027-01-01 it was the
+# one host script nobody watched for drift. It drifted into a state that cost a window and nearly
+# rolled back a healthy build. The box copy and the repo copy (deploy/host/mv-flip-sameport.sh) are
+# byte-identical at 52fc1b9700395313aecd8d7a39a9c6d6f86d942bf23f988c0302fcf81738c7bd, and this row
+# is what keeps them so. A blank hash means the path is wrong, not that the file changed.
 
 hashes_section(){
   local path want got n=0
@@ -252,6 +261,70 @@ build_section(){ # <expected build id>
   fi
   printf 'BUILDID %s\n' "$seen"
   [ "$seen" = "$want" ] || exception "the served build id is $seen, expected $want"
+}
+
+# ── THE ARCHIVE SET: what the box holds against what the carry log says was carried ──────────
+# WHY THIS IS A SECTION IN A FILE AND NOT A LINE IN A WAKE PROMPT. On 2027-01-01 a display filter
+# added to keep a prompt short made a 97-archive set read as 13 names for three consecutive passes,
+# and the repair applied at 05:00 that morning was an edit to the wake prompt - which the next
+# rewrite of that prompt erased. The lesson is in the shape: a set check that reads a filtered list
+# cannot see a hole in the middle, so the listing goes to a file, the comparison runs on the files,
+# and the reason lives next to the command instead of in the thing that calls it.
+#
+# LISTED_COUNT IS THE NUMBER OF LINES PRINTED, and BOX_COUNT is the number in the set file. They are
+# two numbers on purpose: the failure this section exists for was a listing that showed fewer names
+# than the set it declared, so a future edit that adds a head, a grep or a tail to the print makes
+# the two disagree and the section says so. Two equal numbers is the check, not a coincidence.
+#
+# A MISSING ARCHIVE IS REPORTED, NOT AN EXCEPTION. Carrying is the backup lane's job and it runs on
+# its own cadence; this section's job is to say what is outstanding, with the names, every pass.
+# A LISTING THAT DISAGREES WITH ITS OWN SET IS A FAILED READ. Its own function so the self-test can
+# drive it with numbers it chose; the historical failure was 13 names printed against a set of 97.
+archive_reconcile(){ # <printed-count> <set-count>
+  [ "$1" = "$2" ] && return 0
+  readfail "the printed listing carries $1 name(s) but the set holds $2: a listing that disagrees with its own set cannot see a hole"
+  return 3
+}
+
+archive_section(){
+  local boxset logset log listing printed missing box_count
+  if [ ! -d "$ARCHIVE_DIR" ]; then
+    readfail "the archive directory $ARCHIVE_DIR is missing: the set is unread, not empty"; return 3
+  fi
+  boxset=$(mktemp) || { readfail "cannot make a scratch file for the box set"; return 3; }
+  logset=$(mktemp) || { rm -f "$boxset"; readfail "cannot make a scratch file for the log set"; return 3; }
+  log="$ARCHIVE_DIR/$CARRY_LOG_NAME"
+  find "$ARCHIVE_DIR" -maxdepth 2 -name 'data-*.tar.gz.enc' -printf '%f\n' | sort > "$boxset"
+  if [ -r "$log" ]; then
+    awk '{print $2}' "$log" | sort -u > "$logset"
+  else
+    rm -f "$boxset" "$logset"
+    readfail "the carry log $log is missing or unreadable: the carried set is unread, not empty"
+    return 3
+  fi
+  listing=$(sed 's/^/ARCHIVE /' "$boxset")
+  [ -n "$listing" ] && printf '%s\n' "$listing"
+  printed=$(printf '%s\n' "$listing" | grep -c '^ARCHIVE ' || true)
+  box_count=$(wc -l < "$boxset")
+  missing=$(comm -23 "$boxset" "$logset")
+  printf 'BOX_COUNT=%s\n' "$box_count"
+  printf 'LISTED_COUNT=%s\n' "$printed"
+  printf 'LOG_SET_COUNT=%s\n' "$(wc -l < "$logset")"
+  printf 'MISSING_COUNT=%s\n' "$(printf '%s' "$missing" | grep -c . || true)"
+  [ -n "$missing" ] && printf '%s\n' "$missing" | sed 's/^/MISSING /'
+  printf 'NEWEST_BOX=%s\n' "$(tail -1 "$boxset")"
+  printf 'NEWEST_LOG_LINE=%s\n' "$(tail -1 "$log")"
+  printf 'CARRY_LOG_LINES=%s\n' "$(wc -l < "$log")"
+  printf 'YEAR_COUNTS:\n'
+  sed 's/^data-//' "$boxset" | cut -c1-4 | sort | uniq -c | sed 's/^ */  /'
+  if [ -f "$READER_LISTING" ]; then printf 'READER_FILE=present\n'; else printf 'READER_FILE=absent\n'; fi
+  rm -f "$boxset" "$logset"
+  # THE RECONCILIATION, and it is the whole point of the section: the number in the set and the
+  # number of names printed must be the same number. A listing shorter than the set it declares is
+  # a FAILED READ, never a clean set with fewer names - that is exactly how a hole in the middle
+  # stayed invisible for three passes on 2027-01-01.
+  archive_reconcile "$printed" "$box_count" || return 3
+  return 0
 }
 
 # ── SELFTEST: the queue section's shape and its machine line, with no box ───────────────────
@@ -362,6 +435,37 @@ selftest(){
   out=$(queue_section "$tmp/weird.sh" "$tmp" 2>"$tmp/err"); rc=$?
   [ "$rc" = 3 ] && pass "unparsed-line: exit 3" || failc "unparsed-line: rc=$rc"
 
+  # 7. THE ARCHIVE SET: a readable set reconciles, and a listing that disagrees does not.
+  mkdir -p "$tmp/arc/manavivaha-a" "$tmp/arc/manavivaha-b" "$tmp/arc/manavivaha-c"
+  : > "$tmp/arc/manavivaha-a/data-20261231T231500Z.tar.gz.enc"
+  : > "$tmp/arc/manavivaha-b/data-20270101T001500Z.tar.gz.enc"
+  : > "$tmp/arc/manavivaha-c/data-20270101T010500Z.tar.gz.enc"
+  printf '2026-12-31T23:20:00Z data-20261231T231500Z.tar.gz.enc\n2027-01-01T00:20:00Z data-20270101T001500Z.tar.gz.enc\n' > "$tmp/arc/.offbox-carry.log"
+  out=$(ARCHIVE_DIR="$tmp/arc" READER_LISTING="$tmp/arc/box-set.txt" archive_section 2>"$tmp/err"); rc=$?
+  [ "$rc" = 0 ] && pass "archive: a readable set exits 0" || failc "archive: rc=$rc"
+  printf '%s\n' "$out" | grep -qx 'BOX_COUNT=3' && pass "archive: BOX_COUNT is 3" || failc "archive: BOX_COUNT is not 3"
+  printf '%s\n' "$out" | grep -qx 'LISTED_COUNT=3' && pass "archive: LISTED_COUNT equals BOX_COUNT" || failc "archive: LISTED_COUNT is not 3"
+  printf '%s\n' "$out" | grep -qx 'LOG_SET_COUNT=2' && pass "archive: the log's set is 2 names" || failc "archive: LOG_SET_COUNT is not 2"
+  printf '%s\n' "$out" | grep -qx 'MISSING_COUNT=1' && pass "archive: one archive is not carried" || failc "archive: MISSING_COUNT is not 1"
+  printf '%s\n' "$out" | grep -qx 'MISSING data-20270101T010500Z.tar.gz.enc' && pass "archive: the missing name is printed" || failc "archive: the missing name is not printed"
+  [ "$(printf '%s\n' "$out" | grep -c '^ARCHIVE ')" = "3" ] && pass "archive: every name is printed, not a filtered count" || failc "archive: the listing is filtered"
+  printf '%s\n' "$out" | grep -qx 'NEWEST_BOX=data-20270101T010500Z.tar.gz.enc' && pass "archive: NEWEST_BOX is the newest name" || failc "archive: NEWEST_BOX is wrong"
+  printf '%s\n' "$out" | grep -q '^  2 2027$' && pass "archive: the year split counts the 2027 names" || failc "archive: the year split is wrong"
+  printf '%s\n' "$out" | grep -qx 'READER_FILE=absent' && pass "archive: the reader's listing is reported absent" || failc "archive: READER_FILE is not absent"
+  [ -f "$tmp/arc/box-set.txt" ] && failc "archive: the section created the reader's listing" || pass "archive: the section did not create the reader's listing"
+
+  # A LISTING THAT DISAGREES WITH ITS SET IS A FAILED READ, driven with the real numbers from the day.
+  archive_reconcile 3 3 2>/dev/null && pass "archive: equal counts reconcile" || failc "archive: equal counts did not reconcile"
+  archive_reconcile 13 97 2>"$tmp/err" && failc "archive: a short listing reconciled" || pass "archive: a short listing fails the read"
+  grep -q '13 name(s) but the set holds 97' "$tmp/err" && pass "archive: the disagreement names both numbers" || failc "archive: the disagreement is not named"
+
+  # A MISSING DIRECTORY OR A MISSING LOG IS A FAILED READ, never an empty set.
+  ARCHIVE_DIR="$tmp/no-such-dir" READER_LISTING="$tmp/arc/box-set.txt" archive_section >/dev/null 2>&1; rc=$?
+  [ "$rc" = 3 ] && pass "archive: a missing archive directory is a failed read" || failc "archive: missing dir rc=$rc"
+  rm -f "$tmp/arc/.offbox-carry.log"
+  ARCHIVE_DIR="$tmp/arc" READER_LISTING="$tmp/arc/box-set.txt" archive_section >/dev/null 2>&1; rc=$?
+  [ "$rc" = 3 ] && pass "archive: a missing carry log is a failed read" || failc "archive: missing log rc=$rc"
+
   echo
   if [ "$fail" = 0 ]; then echo "SELFTEST: all cases passed"; return 0; fi
   echo "SELFTEST: $fail case(s) failed"; return 1
@@ -392,6 +496,8 @@ main(){
   routes_section
   echo "== BUILD =="
   build_section "$expect"
+  echo "== ARCHIVE SET =="
+  archive_section
   echo "== END =="
   if [ "$FAILED_READ" = 1 ]; then echo "VERDICT read failed (see READ FAILED above)"; exit 3; fi
   if [ "$EXC" -gt 0 ]; then echo "VERDICT $EXC exception(s)"; exit 1; fi
