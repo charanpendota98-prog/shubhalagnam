@@ -336,6 +336,15 @@ jobs:
         # arithmetic behind its downtime, forecast and marker decision. No pm2, no sudo, no port.
         if: always()
         run: bash deploy/host/test-mv-flip-sameport.sh
+      - name: Run the route comparator's self-test
+        # Independent: the script's own fixtures, no build and no server. It runs here because
+        # the comparator with a two-direction self-test is NOT the script that compares during
+        # a flip, and a guard nothing executes is the class this repository keeps finding. This
+        # proves both directions on every gate: a pure rebuild passes, and one changed visible
+        # word fails naming the word. It also proves the /pricing policy - a drifted-byte
+        # capture of the same prices passes, a changed price fails, a blank page fails.
+        if: always()
+        run: python3 deploy/ci/route-compare.py --self-test
 
 
   frontend:
