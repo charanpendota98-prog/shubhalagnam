@@ -18,9 +18,22 @@ const FOCUSABLE = 'a[href],button,input,select,textarea,[tabindex]:not([tabindex
    the start of the form. */
 const FORM_CONTROL = 'input:not([type="hidden"]),select,textarea,button';
 
+/* A visible one. The photo card's first control in the DOM is a hidden file input that the
+   gallery button opens; focusing it does nothing, which looks identical to a dead line. */
+function firstVisible(scope, selector) {
+  if (!scope) return null;
+  if (typeof scope.querySelectorAll !== "function") {
+    return typeof scope.querySelector === "function" ? scope.querySelector(selector) : null;
+  }
+  for (const el of scope.querySelectorAll(selector)) {
+    const rects = typeof el.getClientRects === "function" ? el.getClientRects() : null;
+    if (!rects || rects.length > 0) return el;
+  }
+  return null;
+}
+
 function firstControl(scope) {
-  if (!scope || typeof scope.querySelector !== "function") return null;
-  return scope.querySelector(FORM_CONTROL);
+  return firstVisible(scope, FORM_CONTROL);
 }
 
 function moveFocus(el) {
@@ -68,7 +81,7 @@ export function focusFieldFromSummary(doc, entry, fallback) {
     // The element the entry names is not always focusable: a field rendered by a component
     // that draws its own control puts the id on a wrapper, and calling focus() on a div does
     // nothing. So focus the first focusable thing inside it, or make the wrapper focusable.
-    const inner = typeof target.querySelector === "function" ? target.querySelector(FOCUSABLE) : null;
+    const inner = firstVisible(target, FOCUSABLE);
     if (inner) focusTarget = inner;
     else if (typeof target.setAttribute === "function") target.setAttribute("tabindex", "-1");
   }

@@ -15,6 +15,9 @@ import { readFileSync } from "node:fs";
 import { focusFieldFromSummary } from "../src/lib/summary-focus.mjs";
 
 const SRC = readFileSync(new URL("../src/app/(telugu)/register/page-client.tsx", import.meta.url), "utf8");
+// The map moved to its own module so the census spec in tests/ walks the same list the page
+// renders from. This file reads both: the page for what it renders, the module for the ids.
+const MAP_SRC = readFileSync(new URL("../src/lib/summary-field-ids.mjs", import.meta.url), "utf8");
 
 const FOCUSABLE = 'a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])';
 
@@ -179,7 +182,8 @@ function oldFocusFieldFromSummary(doc, entry, fallback) {
 {
   assert.match(SRC, /data-summary-field=\{entry\.field\}/, "each summary line must carry its field");
   assert.match(SRC, /href=\{`#\$\{entry\.targetId\}`\}/, "each summary line must link to the id its entry carries, not to a derived name");
-  assert.match(SRC, /const SUMMARY_FIELD_IDS: Record<string, string> = \{/, "the id map must exist");
+  assert.match(MAP_SRC, /export const SUMMARY_FIELD_IDS = \{/, "the id map must exist");
+  assert.match(SRC, /import \{ SUMMARY_FIELD_IDS \} from "@\/lib\/summary-field-ids\.mjs";/, "the page must render from the shared map, not a private copy");
   assert.match(SRC, /const summaryEntry = \(field: string, message: string\)/, "entries must be built by the one constructor that attaches the id");
   assert.ok(!/\.push\(\{field:"/.test(SRC), "no producer may build an entry without its target id");
   assert.match(SRC, /onClick=\{\(e\) => \{ e\.preventDefault\(\); focusFieldFromSummary\(entry\); \}\}/,
@@ -195,17 +199,16 @@ function oldFocusFieldFromSummary(doc, entry, fallback) {
 
 // 6. Every field that can reach the summary declares an id, and the page renders it.
 {
-  const map = SRC.slice(SRC.indexOf("const SUMMARY_FIELD_IDS"), SRC.indexOf("};", SRC.indexOf("const SUMMARY_FIELD_IDS")));
+  const map = MAP_SRC.slice(MAP_SRC.indexOf("export const SUMMARY_FIELD_IDS"), MAP_SRC.indexOf("};", MAP_SRC.indexOf("export const SUMMARY_FIELD_IDS")));
   const fields = [...map.matchAll(/^\s*([a-z_]+): "([^"]+)",/gm)].map((m) => [m[1], m[2]]);
   assert.ok(fields.length >= 20, `the map must cover every field the validators push, found ${fields.length}`);
   const pushed = new Set([...SRC.matchAll(/summaryEntry\("([a-z_]+)"/g)].map((m) => m[1]));
   const unmapped = [...pushed].filter((f) => !fields.some(([k]) => k === f));
   assert.deepEqual(unmapped, [], "every field a validator pushes must have an id in the map: " + unmapped.join(", "));
-  // salary, work_type and children carry no inline error element, so they have no id to
-  // point at; they are listed so the map is complete, and the fallback is what they get -
-  // which is what they got before this change too.
-  const NO_ELEMENT = new Set(["salary", "work_type", "children"]);
-  const missing = fields.filter(([f, id]) => !NO_ELEMENT.has(f) && !SRC.includes(`"${id}"`)).map(([f]) => f);
+  // No exceptions: every id in the map must be rendered somewhere in the page. salary,
+  // work_type and children used to be excused here because they had no element to point at,
+  // and that excuse is exactly what the census caught on the rendered page.
+  const missing = fields.filter(([, id]) => !SRC.includes(`"${id}"`)).map(([f]) => f);
   assert.deepEqual(missing, [], "these fields' ids are declared but never rendered, so their summary line would fall back: " + missing.join(", "));
 }
 

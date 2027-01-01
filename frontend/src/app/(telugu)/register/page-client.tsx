@@ -42,6 +42,10 @@ import PhotoFlow from "@/components/PhotoFlow";
 import ProtectedImage from "@/components/ProtectedImage";
 import { TelegramIcon, WhatsAppIcon } from "@/components/BrandIcons";
 import { focusFieldFromSummary as focusSummaryLine } from "@/lib/summary-focus.mjs";
+import { SUMMARY_FIELD_IDS } from "@/lib/summary-field-ids.mjs";
+
+/* Typed view of the shared map, so a lookup by field key stays a string. */
+const FIELD_ID: Record<string, string> = SUMMARY_FIELD_IDS;
 import {
   BLOOD_GROUPS,
   BODY_TYPES,
@@ -868,37 +872,8 @@ function DobFields({ id, value, onChange, minAge, error }: { id?: string; value:
  * those through the field's own aria-describedby error element and uses the control's
  * existing id when it has one.
  */
-const SUMMARY_FIELD_IDS: Record<string, string> = {
-  /* EVERY field that can appear in the summary, and the id of the element that carries it.
-     A field rendered by a component that generates its own id (TextField, SelectField,
-     SearchSelect, DobFields) is wrapped in an element with the id below, so the summary
-     entry names its target instead of the resolver guessing at one. */
-  religion: "quick-religion",
-  height: "quick-height",
-  marital_status: "quick-marital",
-  family_type: "quick-family-type",
-  state: "state-quick",
-  about_myself: "quick-about",
-  expectations: "quick-expectations",
-  password: "new-password",
-  photo_consent: "registration-consent",
-  photo: "profile-photo-card",
-  gender: "reg-field-gender",
-  full_name: "reg-field-full-name",
-  dob: "reg-field-dob",
-  caste: "reg-field-caste",
-  caste_custom: "reg-field-caste-custom",
-  sub_caste_custom: "reg-field-sub-caste-custom",
-  district: "reg-field-district",
-  education: "reg-field-education",
-  job: "reg-field-job",
-  salary: "reg-field-salary",
-  work_type: "reg-field-work-type",
-  children: "reg-field-children",
-  phone: "reg-field-phone",
-  /* A form-level failure names no field; the summary points at the form itself. */
-  form: "register-form",
-};
+/* The map itself lives in src/lib/summary-field-ids.mjs so the census spec in
+   tests/ walks the same list this page renders from. */
 
 /**
  * One summary entry, with the id of the element it must focus.
@@ -913,7 +888,7 @@ type SummaryEntry = { field: string; message: string; targetId: string };
 const summaryEntry = (field: string, message: string): SummaryEntry => ({
   field,
   message,
-  targetId: SUMMARY_FIELD_IDS[field],
+  targetId: FIELD_ID[field],
 });
 
 
@@ -988,7 +963,7 @@ function RequiredProfilePhoto({
   const consentId = useId();
 
   return (
-    <section id="profile-photo-card" aria-labelledby={`${privacyId}-title`} className="overflow-hidden rounded-3xl border border-[#D4AF37]/50 bg-gradient-to-br from-white via-amber-50/70 to-rose-50/60 shadow-sm">
+    <section id="profile-photo-card" tabIndex={-1} aria-labelledby={`${privacyId}-title`} className="overflow-hidden rounded-3xl border border-[#D4AF37]/50 bg-gradient-to-br from-white via-amber-50/70 to-rose-50/60 shadow-sm">
       <div className="flex flex-col gap-4 p-4 sm:p-5 md:flex-row md:items-start">
         <div className="flex min-w-0 flex-1 gap-3">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#7A0C2E] text-2xl text-white shadow-md" aria-hidden="true"><Camera className="h-6 w-6" /></div>
@@ -2149,7 +2124,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
       registrationKeyRef.current = "";
       scrollTop();
     } catch (e: any) {
-      setErrs([{ field: "form", message: e?.message || T("నమోదులో సమస్య ఏర్పడింది — దయచేసి మళ్లీ ప్రయత్నించండి", "Problem during registration — please retry"), targetId: SUMMARY_FIELD_IDS.form }]);
+      setErrs([{ field: "form", message: e?.message || T("నమోదులో సమస్య ఏర్పడింది — దయచేసి మళ్లీ ప్రయత్నించండి", "Problem during registration — please retry"), targetId: FIELD_ID.form }]);
       scrollTop();
     } finally {
       setBusy(false);
