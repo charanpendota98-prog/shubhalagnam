@@ -18,6 +18,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { analyseShell } from "./parity-interpreter-sites.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
@@ -279,24 +280,27 @@ for (const workflow of listingRepo(".github/workflows", (name) => name.endsWith(
 // Comments are stripped before asking whether one guard names another. Without
 // this, a docstring that MENTIONS a guard marks that guard as carried by it: this
 // file's own header names copy-pins-gate.mjs, which made the check blind to the
-// one guard it was written for. A guard is carried when the code names it.
-// True when `text` runs a file called `base`, rather than merely mentioning it. The three shapes
-// that count: an interpreter invocation (`bash path/base`, `node base`), a sourced file
-// (`source path/base`, `. path/base`), and a command of its own (`./base`, `/abs/path/base` at the
-// start of a command). Everything else - a printf argument, an echo, a redirection target, a name
-// inside a longer word - is a mention and proves nothing about execution.
-const runsGuard = (text, base) => {
-  const b = base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const atCommandStart = new RegExp(
-    String.raw`(^|[;&|(]|\bthen\b|\bdo\b|\belse\b)\s*(\S*/)?${b}(?=[\s;|&)]|$)`,
-  );
-  const afterInterpreter = new RegExp(
-    String.raw`\b(bash|sh|zsh|source|exec|node|python3?)\s+(\S*/)?${b}(?=[\s;|&)]|$)`,
-  );
-  return text
-    .split("\n")
-    .some((line) => atCommandStart.test(line) || afterInterpreter.test(line));
+// one guard it was written for. A guard is carried when the code runs it.
+//
+// "Runs it" is decided by scripts/parity-interpreter-sites.mjs, which classifies every interpreter
+// call in a shell guard. That module exists because this one used to look for the guard's file name
+// after an interpreter, so a call through a variable (bash "$SCRIPT", with SCRIPT set above) was
+// invisible and the guard under it was reported as executed by no gate. Resolution now follows the
+// variable to its assignment in the same file, which is the same execution and does not need the
+// code rewritten to be seen.
+const rawText = (file) => {
+  try {
+    return fs.readFileSync(path.join(REPO, file), "utf8");
+  } catch {
+    return "";
+  }
 };
+const shellAnalysis = new Map();
+const analysisOf = (file) => {
+  if (!shellAnalysis.has(file)) shellAnalysis.set(file, analyseShell(file, rawText(file)));
+  return shellAnalysis.get(file);
+};
+const pathsRunBy = (file) => new Set(analysisOf(file).sites.filter((site) => site.outcome === "seen").map((site) => site.path));
 
 const withoutComments = (text) =>
   text
@@ -341,7 +345,7 @@ while (grew) {
       // guard keeps the looser mention test, because those build the path in a string and hand it
       // to spawn/exec one line later, and following that needs dataflow, not a regex.
       const covers = /\.(sh|bash)$/.test(running)
-        ? runsGuard(guardText.get(running) ?? "", base)
+        ? pathsRunBy(running).has(file)
         : (guardText.get(running) ?? "").includes(base);
       if (covers) {
         executedGuards.add(file);
@@ -384,6 +388,57 @@ while (grew) {
     }
   }
   if (guardFiles.length === 0) problems.push("guard scripts: found no files at all, which means this check is blind");
+}
+
+
+/* ------------------------------------------------------------------ *
+ * Every interpreter call in an executed shell guard, classified
+ *
+ * Coverage above asks whether a guard runs the file it is meant to cover. This asks the wider
+ * question about every call a gate actually executes: is the thing it runs a file in this
+ * repository that the scan can name, or is it dynamic and covered by a rule whose conditions hold?
+ * A dynamic call that no rule covers is NOT PROVEN and fails, naming the file and the line. There
+ * is no flag, no skip and no gate-parity.json entry for it: the way past it is to resolve the target
+ * in the file, or to state a rule about a class of call and check its conditions.
+ * ------------------------------------------------------------------ */
+{
+  const allowed = [];
+  const outOfScope = [];
+  for (const file of [...executedGuards].sort()) {
+    if (!/\.(sh|bash)$/.test(file)) continue;
+    for (const site of analysisOf(file).sites) {
+      if (site.outcome === "allowed") allowed.push(site);
+      else if (site.outcome === "out-of-scope") outOfScope.push(site);
+      else if (site.outcome === "not-proven") {
+        problems.push(
+          `${file}:${site.line}: NOT PROVEN - "${site.interpreter} ${site.target}" is not a repository file the scan can name, and no rule holds: ${site.why}. ` +
+            "Resolve the target in the file, or state a rule about this class of call in scripts/parity-interpreter-sites.mjs and check its conditions there",
+        );
+      }
+    }
+  }
+  // Printed on every run, green or red. A rule that lets a call through is named at the call with
+  // the evidence that its conditions hold, because a rule that was true when written can quietly
+  // stop being true. The out-of-scope count is printed for the same reason: a bucket that grows
+  // without anyone seeing the number is how a fourth outcome becomes a hole.
+  for (const site of allowed) {
+    console.log(`gate parity: allowed by rule "${site.rule.statement}" - ${site.file}:${site.line} ${site.interpreter} ${site.target}: ${site.why}`);
+  }
+  if (outOfScope.length) {
+    const byReason = new Map();
+    for (const site of outOfScope) {
+      const key = site.why.replace(/\(.*\)$/, "").trim();
+      byReason.set(key, (byReason.get(key) ?? 0) + 1);
+    }
+    console.log(
+      `gate parity: ${outOfScope.length} interpreter call(s) out of scope, none of which can be a repository guard - ` +
+        [...byReason.entries()].map(([why, count]) => `${count} ${why}`).join("; "),
+    );
+  }
+  console.log(
+    `gate parity: ${allowed.length} interpreter call(s) allowed by ${new Set(allowed.map((site) => site.rule.id)).size} rule(s), ` +
+      `${outOfScope.length} out of scope, ${[...executedGuards].filter((file) => /\.(sh|bash)$/.test(file)).reduce((total, file) => total + analysisOf(file).sites.filter((site) => site.outcome === "seen").length, 0)} resolved to a repository path`,
+  );
 }
 
 if (problems.length) {

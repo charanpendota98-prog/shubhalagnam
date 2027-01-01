@@ -48,7 +48,7 @@
     "test:save-outcome": "node --test scripts/save-outcome.test.mjs && node --test scripts/og-share-card-fallback.test.mjs",
     "precheck": "node scripts/contract-precheck.mjs --strict",
     "test:profile-read-once": "node --test scripts/profile-read-once.test.mjs",
-    "test:grants-drill": "bash ../deploy/host/mv-grants-drill.sh"
+    "test:grants-drill": "MV_BACKUP_SHA256=$(sha256sum ../deploy/oci/mv-backup.sh | cut -d' ' -f1) MV_RESTORE_SHA256=$(sha256sum ../ops/restore/mv-restore.sh | cut -d' ' -f1) bash ../deploy/host/mv-grants-drill.sh"
   },
   "dependencies": {
     "@types/qrcode": "^1.5.6",

@@ -51,13 +51,26 @@ const FUNC_RE = /^\s*(?:function\s+([A-Za-z_][A-Za-z0-9_-]*)|([A-Za-z_][A-Za-z0-
 const posix = path.posix;
 
 const SELF_DIR_TOKEN = "\u0000selfdir\u0000";
+/** The directory a `VAR="$(cd "$(dirname "$0")...)" && pwd)"` line names, relative to the file. */
+function directoryValue(line) {
+  const assign = line.match(ASSIGN_RE);
+  if (!assign) return ".";
+  let value = assign[2].trim();
+  value = value.replace(/^\$?\("?/, "").replace(/"$/, "");
+  value = value.replace(/^cd\s+/, "").replace(/\s*&&\s*pwd\s*\)?$/, "");
+  value = value.replace(/\$\(\s*dirname\s+("[^"]*"|'[^']*'|\S+)\s*\)/g, "");
+  value = stripQuotes(value);
+  if (!value) return ".";
+  return posix.normalize(value);
+}
+
 const stripQuotes = (text) => text.replace(/["']/g, "");
 const lineOf = (lines, index) => index + 1;
 
 /** The assignments in a file, in order, with the line each one sits on. */
 function readAssignments(lines) {
   const assigns = new Map();
-  const selfDir = new Set();
+  const selfDir = new Map();
   for (let i = 0; i < lines.length; i++) {
     if (/^\s*\[/.test(lines[i])) continue; // a test, not an assignment
     // Every NAME=value pair on the line: "local script="$1" root="$2"" assigns both.
@@ -67,9 +80,12 @@ function readAssignments(lines) {
       if (!value || value.startsWith("(")) continue; // an array
       if (!assigns.has(name)) assigns.set(name, []);
       assigns.get(name).push({ line: lineOf(lines, i), value });
-      // The file's own directory, however it is spelled: the whole line, because the value's own
-      // quotes break a per-pair read of "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)".
-      if (/dirname/.test(lines[i]) && /BASH_SOURCE|\$0/.test(lines[i])) selfDir.add(name);
+      // A directory variable is the value the file computes, which is the script's own directory
+      // only when the expression stops there: ROOT="$(cd "$(dirname "$0")/../.." && pwd)" is the
+      // repository root, and substituting the script's directory for it would invent a path.
+      if (/dirname/.test(lines[i]) && /BASH_SOURCE|\$0/.test(lines[i])) {
+        selfDir.set(name, directoryValue(lines[i]));
+      }
     }
   }
   return { assigns, selfDir };
@@ -117,12 +133,12 @@ function callsOf(lines, fn) {
  */
 function resolveToken(token, ctx, line, depth) {
   if (depth > 6) return { kind: "unknown", why: "resolution went too deep" };
-  const clean = stripQuotes(token).trim();
+  const clean = stripQuotes(token).trim().replace(/[);]+$/, "");
   if (!clean) return { kind: "unknown", why: "an empty target" };
   if (clean === "$0" || clean === "${BASH_SOURCE[0]}" || clean === "$BASH_SOURCE") {
     return { kind: "self-file" };
   }
-  const positional = clean.match(/^\$\{?(\d)\}?$/);
+  const positional = clean.match(/^\$\{?(\d)(?:[:}].*)?$/);
   if (positional) {
     return { kind: "param", index: Number(positional[1]), fn: enclosingFunction(ctx.lines, line), raw: clean };
   }
@@ -135,15 +151,18 @@ function resolveToken(token, ctx, line, depth) {
 function resolveExpression(clean, ctx, line, depth) {
   let text = clean;
   let sawEnvironment = null;
+  let pendingDirectory = null;
   const names = new Set();
   for (const match of text.matchAll(/\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?/g)) names.add(match[1]);
   for (const name of names) {
     if (ctx.selfDir.has(name)) {
+      pendingDirectory = ctx.selfDir.get(name);
       text = text.replace(new RegExp(String.raw`\$\{?${name}\}?`, "g"), SELF_DIR_TOKEN);
       continue;
     }
     const resolution = resolveVariable(name, ctx, line, depth + 1);
     if (resolution.kind === "self-dir") {
+      pendingDirectory = resolution.directory ?? ".";
       text = text.replace(new RegExp(String.raw`\$\{?${name}\}?`, "g"), SELF_DIR_TOKEN);
       continue;
     }
@@ -152,6 +171,9 @@ function resolveExpression(clean, ctx, line, depth) {
       continue;
     }
     if (resolution.kind === "env") sawEnvironment = name;
+    if (resolution.kind === "runtime" || resolution.kind === "unknown") {
+      return { kind: "runtime", why: resolution.why ?? `${name} has no fixed value in this file` };
+    }
   }
   if (/\$/.test(text)) {
     if (sawEnvironment) return { kind: "env", name: sawEnvironment };
@@ -160,8 +182,9 @@ function resolveExpression(clean, ctx, line, depth) {
     return { kind: "unknown", why: `the target still holds ${left.join(", ") || "$"} after resolution` };
   }
   if (text.includes(SELF_DIR_TOKEN)) {
-    // Already repository-relative once the file's own directory is put back: do not join twice.
-    return { kind: "path", path: posix.normalize(text.split(SELF_DIR_TOKEN).join(ctx.dir === "." ? "" : ctx.dir)) };
+    // Already repository-relative once the directory the file computed is put back: do not join twice.
+    const directory = posix.normalize(posix.join(ctx.dir === "." ? "" : ctx.dir, pendingDirectory ?? "."));
+    return { kind: "path", path: posix.normalize(text.split(SELF_DIR_TOKEN).join(directory === "." ? "" : directory)) };
   }
   if (text.startsWith("/")) return { kind: "absolute", path: text };
   // A bare word is a name or a command, not a path: joining it to the directory would invent one.
@@ -171,10 +194,10 @@ function resolveExpression(clean, ctx, line, depth) {
 
 function resolveVariable(name, ctx, line, depth) {
   if (depth > 6) return { kind: "unknown", why: "resolution went too deep" };
-  if (ctx.selfDir.has(name)) return { kind: "self-dir" };
+  if (ctx.selfDir.has(name)) return { kind: "self-dir", directory: ctx.selfDir.get(name) };
   if (readEnvironment(ctx.lines, name)) return { kind: "env", name };
-  const assignments = ctx.assigns.get(name);
-  if (!assignments || !assignments.length) {
+  const assignments = (ctx.assigns.get(name) ?? []).filter((entry) => !/^(""|'')$/.test(entry.value));
+  if (!assignments.length) {
     return { kind: "unknown", why: `${name} is never assigned in this file` };
   }
   const first = assignments[0];
@@ -304,7 +327,9 @@ export function analyseShell(file, text) {
     for (const match of line.matchAll(INTERP_RE)) {
       const interpreter = match[1];
       const target = match[2];
-      if (/^[<>|&]/.test(target) || target === "-") continue; // a redirection or a stdin marker
+      // A flag is not a target: "bash -c <string>" and "python3 -c <string>" run code, not a file,
+      // and a redirection is not an execution.
+      if (/^[<>|&-]/.test(target)) continue;
       const resolution = resolveToken(target, ctx, lineOf(lines, i), 0);
       const site = { file, line: lineOf(lines, i), interpreter, target, resolution };
       if (resolution.kind === "path") {
