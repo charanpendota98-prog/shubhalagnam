@@ -58,10 +58,14 @@ export default function HelpPageClient() {
         <h2 id="help-unanswered" className="text-lg font-bold text-[#7A0C2E]">
           {te ? "జవాబు దొరకలేదా?" : "Still stuck?"}
         </h2>
+        {/* The sentence promised "a ticket ... right here" and a reply within 24 hours. Nothing on
+            the ticket path honours a 24-hour commitment, and the promise was appended after the
+            wording was approved; it comes off rather than staying. What is left is the part that
+            was approved: the chat opens here and answers from approved help information. */}
         <p className="mt-2">
           {te
-            ? "మీ ప్రొఫైల్ ID తో ఇక్కడే ticket పెట్టండి. Ticket అందిన 24 గంటల్లో స్పందిస్తాం."
-            : "Raise a ticket with your profile ID right here. We reply within 24 hours of your ticket."}{" "}
+            ? "ఇక్కడ హెల్ప్ chat తెరవండి. ఇది అఫీషియల్ help సమాచారం నుంచి మాత్రమే సమాధానం ఇస్తుంది."
+            : "Open the help chat here. It answers from approved help information."}{" "}
           {support?.available ? (
             <button type="button" onClick={() => support.setOpen(true)} className="font-bold text-emerald-700 underline">
               {te ? "సహాయ చాట్ తెరవండి" : "Open support"}
