@@ -960,10 +960,11 @@ function RequiredProfilePhoto({
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const privacyId = useId();
-  const consentId = useId();
+  /* Stable, because the summary line for the photo-permission question points at it. */
+  const consentId = "reg-field-photo-consent";
 
   return (
-    <section id="profile-photo-card" tabIndex={-1} aria-labelledby={`${privacyId}-title`} className="overflow-hidden rounded-3xl border border-[#D4AF37]/50 bg-gradient-to-br from-white via-amber-50/70 to-rose-50/60 shadow-sm">
+    <section id="profile-photo-card" aria-labelledby={`${privacyId}-title`} className="overflow-hidden rounded-3xl border border-[#D4AF37]/50 bg-gradient-to-br from-white via-amber-50/70 to-rose-50/60 shadow-sm">
       <div className="flex flex-col gap-4 p-4 sm:p-5 md:flex-row md:items-start">
         <div className="flex min-w-0 flex-1 gap-3">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#7A0C2E] text-2xl text-white shadow-md" aria-hidden="true"><Camera className="h-6 w-6" /></div>
@@ -1010,6 +1011,7 @@ function RequiredProfilePhoto({
               description go on the button that opens it, which is what the summary's photo
               line resolves to and what a screen reader can actually read. */}
           <button
+            id="reg-field-photo"
             type="button"
             onClick={() => cameraRef.current?.click()}
             disabled={preparing || submitting}
@@ -2002,7 +2004,10 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
         : step === 5
           ? [1, 2, 3, 4, 5].flatMap((stepNumber) => validateStep(stepNumber))
           : validateStep(step);
-      if (!f.consent_confirmed) errsList.push(summaryEntry("photo_consent", T("దయచేసి సమ్మతి ఇచ్చినట్లు నిర్ధారించండి", "Please confirm consent before creating the profile")));
+      /* Its own field key. Sharing photo_consent with the photo-permission checkbox marked
+         TWO controls invalid for one summary line: the registration consent and the
+         permission box, which is not even asked when no photo is attached. */
+      if (!f.consent_confirmed) errsList.push(summaryEntry("consent", T("దయచేసి సమ్మతి ఇచ్చినట్లు నిర్ధారించండి", "Please confirm consent before creating the profile")));
       if (errsList.length) {
         if (!isQuick && registrationNameError(f.full_name, te)) setStep(1);
         setErrs(errsList);
@@ -3667,6 +3672,8 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                         <select aria-label={te ? "పిల్లలు" : "Children"}
                           id="reg-field-children"
                           name="children"
+                          aria-invalid={errFor("children") ? true : undefined}
+                          aria-describedby={errFor("children") ? "reg-field-children-error" : undefined}
                           aria-required={f.marital_status && !isNeverMarriedStatus(f.marital_status) ? true : undefined}
                           value={f.children}
                           onChange={(e) => set("children", e.target.value)}
@@ -3679,6 +3686,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                             </option>
                           ))}
                         </select>
+                        {errFor("children") && <p id="reg-field-children-error" className="text-[11px] font-bold text-rose-700">{errFor("children")}</p>}
                       </div>
                     )}
 
@@ -3845,6 +3853,8 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       <select aria-label={te ? "వృత్తి రంగం" : "Work sector"}
                         id="reg-field-work-type"
                         name="work-sector"
+                        aria-invalid={errFor("work_type") ? true : undefined}
+                        aria-describedby={errFor("work_type") ? "reg-field-work-type-error" : undefined}
                         aria-required="true"
                         value={f.work_type}
                         onChange={(e) => set("work_type", e.target.value)}
@@ -3857,6 +3867,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                           </option>
                         ))}
                       </select>
+                      {errFor("work_type") && <p id="reg-field-work-type-error" className="text-[11px] font-bold text-rose-700">{errFor("work_type")}</p>}
                       <p className="text-[11px] text-slate-500">
                         {T("ఇది ప్రొఫైల్‌లో చూపే వృత్తి విభాగం; ఉద్యోగ హోదాను తర్వాత నమోదు చేయండి.", "This is the sector shown on the profile; enter the exact job title below.")}
                       </p>
@@ -3933,6 +3944,8 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       <select aria-label={te ? "ఆదాయం" : "Income"}
                         id="reg-field-salary"
                         name="income"
+                        aria-invalid={errFor("salary") ? true : undefined}
+                        aria-describedby={errFor("salary") ? "reg-field-salary-error" : undefined}
                         aria-required="true"
                         value={f.salary}
                         onChange={(e) => set("salary", e.target.value)}
@@ -3946,6 +3959,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                           </option>
                         ))}
                       </select>
+                      {errFor("salary") && <p id="reg-field-salary-error" className="text-[11px] font-bold text-rose-700">{errFor("salary")}</p>}
                     </div>
                   </div>
                 )}

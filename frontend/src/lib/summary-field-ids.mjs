@@ -21,8 +21,13 @@ export const SUMMARY_FIELD_IDS = {
   about_myself: "quick-about",
   expectations: "quick-expectations",
   password: "new-password",
-  photo_consent: "registration-consent",
-  photo: "profile-photo-card",
+  /* The registration consent and the photo-permission checkbox are different questions and
+     each has its own control: sharing a key marked both invalid for one line. */
+  consent: "registration-consent",
+  photo_consent: "reg-field-photo-consent",
+  /* The visible picker button, not the card: the card is a wrapper with two hidden file
+     inputs, and a line that lands on it is a line that lands nowhere a member can use. */
+  photo: "reg-field-photo",
   gender: "reg-field-gender",
   full_name: "reg-field-full-name",
   dob: "reg-field-dob",
