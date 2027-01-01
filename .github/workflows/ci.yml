@@ -4,11 +4,21 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
-    # Not 'labeled': a label change used to start a run in which every job
-    # skipped, and a skipped required check reads as satisfied. With no label
-    # event there is nothing to skip.
-    types: [opened, synchronize, reopened]
+    # No `branches: [main]` filter. A pull request whose base is another branch ran no
+    # gate at all, and the check it needed was the one nobody saw missing: the run simply
+    # did not exist, so no red appeared and the absence read as nothing to report. A gate
+    # that can be skipped by choosing a different base is not a gate.
+    #
+    # `edited` is in the list because editing a pull request can change what is being
+    # merged into: a base-branch change re-targets every file in the diff, and the green
+    # earned against the old base says nothing about the new one. The body and title edits
+    # that also arrive with `edited` cost a run and are worth it - the alternative is a
+    # green that describes a diff nobody is merging.
+    #
+    # Not `labeled`: a label change used to start a run in which every job skipped, and a
+    # skipped required check reads as satisfied. `edited` does not have that problem - the
+    # jobs' own conditions decide, and a skipped job still fails gate-completeness.
+    types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
     inputs:
       # Diagnosis only. A narrowed run is NOT a gate: merge decisions are only
@@ -218,14 +228,40 @@ jobs:
         # setup steps' measured few minutes to spare.
         run: |
           timeout 600 bash -c '
-            set -euo pipefail
+            set -uo pipefail
             passed=0
+            failed_files=()
+            failed_tests=()
             for test_file in tests/test_*.py; do
               echo "=== ${test_file} ==="
-              python -m pytest "${test_file}" -q
-              passed=$((passed + 1))
+              out=$(mktemp)
+              if python -m pytest "${test_file}" -q >"$out" 2>&1; then
+                cat "$out"
+                passed=$((passed + 1))
+              else
+                cat "$out"
+                failed_files+=("${test_file}")
+                # Name the TEST, not only the file. A matrix that says "this file failed" sends
+                # the reader into a 900-line log to find which assertion; pytest already printed
+                # the id on a FAILED line, so it is carried out to the annotation.
+                while IFS= read -r failed_line; do
+                  failed_tests+=("${failed_line#FAILED }")
+                done < <(grep -E "^FAILED " "$out" | sed "s/ - .*//" || true)
+              fi
+              rm -f "$out"
             done
             echo "${passed} pytest suites passed"
+            if [ "${#failed_files[@]}" -gt 0 ]; then
+              named=""
+              if [ "${#failed_tests[@]}" -gt 0 ]; then
+                named=$(printf "%s; " "${failed_tests[@]:0:20}")
+              fi
+              echo "::error title=Backend pytest::${#failed_files[@]} suite(s) failed of $(( passed + ${#failed_files[@]} )). Failing tests: ${named:-none named - the failure was not a test assertion (collection error, import error or a crash), see the log above}"
+              echo "=== ${#failed_files[@]} SUITE(S) FAILED"
+              printf "  %s\n" "${failed_files[@]}"
+              [ "${#failed_tests[@]}" -eq 0 ] || { echo "=== failing tests"; printf "  %s\n" "${failed_tests[@]}"; }
+              exit 1
+            fi
           '
       - name: Verify tests did not mutate tracked runtime fixtures
         # Dependent on the two test steps and on NOTHING else: this is their post-condition.
