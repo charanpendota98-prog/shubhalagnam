@@ -70,7 +70,11 @@ def test_support_card_offers_the_ticket_handoff_without_a_mailbox():
     assert answer["handoff"] is True
     for lang in ("en", "te"):
         form = KB.render("{{SUPPORT_FORM}}", lang)
-        assert "Talk to a person" in form
+        # The card names the page that raises a ticket. It used to name a label sequence,
+        # "Support → Talk to a person", and no page carried a control labelled Support, so the
+        # sentence sent a member looking for something that did not exist.
+        assert "/support/new" in form
+        assert "Support →" not in form
         for _, _, text in _all_rendered(lang):
             assert "mailto:" not in text.lower()
             assert not re.search(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", text, re.I)
