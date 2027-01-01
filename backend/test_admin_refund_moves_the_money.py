@@ -91,5 +91,23 @@ check("an unpaid order is refused", r3.status_code == 400, f"status {r3.status_c
 check("an unpaid order keeps its status", store_order("PO9002").get("status") == "pending",
       f"status {store_order('PO9002').get('status')!r}")
 
+print("== a refund whose record cannot be saved does not report success ==")
+# The route calls _persist_core_state() after the money has already moved at the provider. If that
+# save fails, the store still reads "paid" while the member's money is gone - the one state nobody
+# can reconstruct later. So the route must not answer 200 for it. This is the assertion that was
+# missing: the route ignored the return value entirely.
+make_paid_order("PO9003")
+_original_persist = M._persist_core_state
+M._persist_core_state = lambda: False
+try:
+    r4 = C.post("/api/admin/payments/PO9003/refund", headers=H_ADMIN,
+                json={"reason": "customer_request", "note": "UTR 999999999999"})
+finally:
+    M._persist_core_state = _original_persist
+check("a refund whose record did not save is not reported as success", r4.status_code != 200,
+      f"status {r4.status_code} {r4.text[:200]}")
+check("the refusal says the money moved and the record did not", "saved" in r4.text.lower(),
+      f"body {r4.text[:200]}")
+
 print(f"\n{PASS} passed, {FAIL} failed")
 sys.exit(1 if FAIL else 0)
