@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from './fixtures/api-stub-guard';
 import { localeHref } from "./locale-href";
 
 /** Two controls measured below AA on the live site on 19 December 2026, in a 32-page-load sweep:

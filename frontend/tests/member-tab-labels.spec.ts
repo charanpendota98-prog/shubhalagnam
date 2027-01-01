@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-stub-guard';
 import fs from 'node:fs';
 // Local browser-only data. No member, invite, wallet or payment is written.
 fs.mkdirSync('artifacts/member-tabs',{recursive:true});

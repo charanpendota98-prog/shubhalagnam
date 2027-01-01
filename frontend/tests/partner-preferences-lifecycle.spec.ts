@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';import fs from 'node:fs';
+import {test,expect} from './fixtures/api-stub-guard';import fs from 'node:fs';
 // The filter selects carry a localized aria-label (matches/page-client.tsx:391), so each
 // locator has to follow the locale: the te page names this control కనిష్ఠ వయస్సు.
 const T=(lang:string,en:string,te:string)=>lang==='en'?en:te;

@@ -1,6 +1,6 @@
 import {localeHref} from "./locale-href";
 import {registerNameField, registerPhoneField, fillGateFields} from "./helpers/register-fields";
-import {test, expect, type Page} from '@playwright/test';
+import {test, expect, type Page} from './fixtures/api-stub-guard';
 
 /**
  * THE MEMBER'S SIDE OF A FACE-CHECK OUTAGE.

@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-stub-guard';
 
 /**
  * A member who submits /register with nothing filled must be told what failed.

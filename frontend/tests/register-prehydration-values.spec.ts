@@ -1,4 +1,4 @@
-import {test, expect} from '@playwright/test';
+import {test, expect} from './fixtures/api-stub-guard';
 
 /**
  * What a member types before the page is interactive must still be there afterwards.

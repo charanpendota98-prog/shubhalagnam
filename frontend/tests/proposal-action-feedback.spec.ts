@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect,Page} from '@playwright/test';
+import {test,expect,Page} from './fixtures/api-stub-guard';
 import AxeBuilder from '@axe-core/playwright';
 async function setup(page:Page,lang:string,width:number,height=900){
  await page.setViewportSize({width,height});

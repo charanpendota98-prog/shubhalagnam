@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-stub-guard';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';

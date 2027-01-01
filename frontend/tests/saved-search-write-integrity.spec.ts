@@ -1,6 +1,6 @@
 import {localeHref} from "./locale-href";
 import {expectStatusQuiet} from "./status-quiet";
-import {test,expect,Page} from '@playwright/test';
+import {test,expect,Page} from './fixtures/api-stub-guard';
 import fs from 'node:fs';
 const owner='CHECK-OWNER', id='SEARCH-FICTIONAL';
 const row=(on=false)=>({tsap_id:owner,search_id:id,name:'Private fictional search',filters:{district:'Hyderabad'},new_matches:1,sample:[],alert:on,alert_consent_at:on?'2026-11-20T10:00:00Z':''});

@@ -1,6 +1,6 @@
 import {localeHref} from "./locale-href";
 import {grantControlSession} from "./fixtures/control-session";
-import {test,expect} from '@playwright/test';import fs from 'node:fs';
+import {test,expect} from './fixtures/api-stub-guard';import fs from 'node:fs';
 for(const lang of ['en','te'])for(const fault of ['malformed','unavailable','denied'])test(`Parity ${fault} ${lang}`,async({page})=>{
  await page.setViewportSize({width:320,height:900});await page.addInitScript(l=>localStorage.setItem('tsap_lang',l),lang);let valid=false;
  await page.route('**/api/**',r=>{const p=new URL(r.request().url()).pathname;if(p==='/api/admin/identity/reconcile')return r.fulfill(valid?{json:{success:true,json_count:4,sql_count:4,active_sessions:0,missing_in_sql_count:0,parity_ok:true}}:fault==='malformed'?{json:{success:true}}:{status:fault==='denied'?403:503,json:{detail:'Not available'}});if(p==='/api/control/me')return r.fulfill({json:{role:'owner',username:'Fictional',csrf:'fixture'}});if(p==='/api/control/analytics')return r.fulfill({json:{role:'owner',totals:{},signups:{series:[]},top_castes:[],top_states:[],top_districts:[]}});return r.fulfill({json:{success:true,items:[],appeals:[],tickets:[],appointments:[],refunds:[],holds:[],flags:{},series:[],matches:[],profiles:[]}})});

@@ -1,6 +1,6 @@
 import {localeHref} from "./locale-href";
 import {BOTTOM_NAV} from "../src/lib/bottom-nav";
-import { test, expect, type Locator } from '@playwright/test';
+import { test, expect, type Locator } from './fixtures/api-stub-guard';
 
 const nativeMenu = (header: Locator) => header.locator('details.header-menu-disclosure');
 const menuTrigger = (header: Locator, width: number, lang: string) => width < 1366

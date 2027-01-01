@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-stub-guard';
 for(const lang of ['en','te'])for(const width of [320,390,1280])test(`referral entry validates failures, retries and exact bonus ${lang} ${width}`,async({page})=>{
  await page.setViewportSize({width,height:950});await page.addInitScript(l=>localStorage.setItem('tsap_lang',l),lang);
  let data:any={success:false,valid_code:true,referrer_name:'Fictional Referrer',bonus_credits:1};let calls=0;const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));

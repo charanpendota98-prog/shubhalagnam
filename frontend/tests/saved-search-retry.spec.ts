@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';import fs from 'node:fs';
+import {test,expect} from './fixtures/api-stub-guard';import fs from 'node:fs';
 for(const lang of ['en','te'])for(const width of [320,390,1280])test(`saved search uncertain retry ${lang} ${width}`,async({page})=>{
  fs.mkdirSync('artifacts/saved-search-retry',{recursive:true});await page.setViewportSize({width,height:900});await page.addInitScript(l=>localStorage.setItem('tsap_lang',l),lang);const attempts:{request_id:string,name:string}[]=[];let first=true;const errors:string[]=[];page.on('pageerror',e=>errors.push(String(e)));
  await page.route('**/api/**',r=>{const path=new URL(r.request().url()).pathname;if(path==='/api/auth/verify')return r.fulfill({json:{valid:true,tsap_id:'COOKIE_OWNER'}});if(path==='/api/saved-searches'&&r.request().method()==='POST'){const body=r.request().postDataJSON();attempts.push(body);if(first){first=false;return r.abort('failed')}return r.fulfill({json:{success:true,search:{...body,search_id:'SRCH-00001',alert:false}}})}if(path.startsWith('/api/saved-searches/'))return r.fulfill({json:{searches:[]}});return r.fulfill({json:{rows:[],total:0,saved:[],items:[],profiles:[]}})});

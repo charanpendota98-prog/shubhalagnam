@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from './fixtures/api-stub-guard';
 import { BOTTOM_NAV } from "../src/lib/bottom-nav";
 
 /**

@@ -1,4 +1,4 @@
-import{test,expect}from'@playwright/test';
+import{test,expect}from './fixtures/api-stub-guard';
 import{localeHref}from'./locale-href';
 
 /* GUARD: a chip and its translation must make the SAME CLAIM, not just be present.

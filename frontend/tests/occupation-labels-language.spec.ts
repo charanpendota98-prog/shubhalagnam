@@ -1,4 +1,4 @@
-import{test,expect}from'@playwright/test';
+import{test,expect}from './fixtures/api-stub-guard';
 import{localeHref}from'./locale-href';
 import{WORK_TYPES,workTypeLabel}from'../src/lib/telugu-data';
 

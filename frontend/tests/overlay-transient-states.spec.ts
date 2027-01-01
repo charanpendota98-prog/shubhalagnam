@@ -1,5 +1,5 @@
 import { localeHref } from "./locale-href";
-import { test, expect } from "@playwright/test";
+import { test, expect } from './fixtures/api-stub-guard';
 
 /**
  * Overlay clearance in states that only exist after the page moves.

@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';import fs from 'node:fs';
+import {test,expect} from './fixtures/api-stub-guard';import fs from 'node:fs';
 for(const lang of ['en','te'])for(const width of [320,390,1280])test(`shortlist removal response-loss retry ${lang} ${width}`,async({page})=>{
  fs.mkdirSync('artifacts/shortlist-intent',{recursive:true});await page.setViewportSize({width,height:900});await page.addInitScript(l=>{localStorage.setItem('tsap_lang',l);localStorage.setItem('tsap_id','UI_ONLY')},lang);let present=true,drop=true;const intents:boolean[]=[];const errors:string[]=[];page.on('pageerror',e=>errors.push(String(e)));
  await page.route('**/api/**',r=>{const path=new URL(r.request().url()).pathname;if(path==='/api/auth/verify')return r.fulfill({json:{valid:true,tsap_id:'UI_ONLY'}});if(path==='/api/saved/UI_ONLY')return r.fulfill({json:{tsap_id:'UI_ONLY',count:present?1:0,saved:present?[{profile:{tsap_id:'FICTIONAL',full_name:'Fictional member',age:29},note:'Keep private',saved_at:'2026-11-17'}]:[]}});if(path==='/api/save'){const body=r.request().postDataJSON();intents.push(body.saved);present=body.saved;if(drop){drop=false;return r.abort('failed')}return r.fulfill({json:{success:true,saved:false}})}return r.fulfill({json:{rows:[],items:[],total:0}})});

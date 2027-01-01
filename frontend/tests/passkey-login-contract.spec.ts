@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-stub-guard';
 async function fixture(page:any,lang='en',status=503,body:any={success:true,tsap_id:'FICTIONAL-PASSKEY',auth_token:''}) {
  await page.addInitScript((l:string)=>{
   localStorage.setItem('tsap_lang',l);

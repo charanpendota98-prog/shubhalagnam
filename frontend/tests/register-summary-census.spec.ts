@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-stub-guard';
 import {SUMMARY_FIELD_IDS} from '../src/lib/summary-field-ids.mjs';
 import {waitForRegisterReady} from './helpers/register-ready';
 

@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-stub-guard';
 import {localeHref} from './locale-href';
 // When the server cannot run its face check on a REPLACEMENT upload it keeps the member's
 // approved photo and answers {success:false, unchanged:true} with bilingual copy. The

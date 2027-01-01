@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect,type Page} from '@playwright/test';
+import {test,expect,type Page} from './fixtures/api-stub-guard';
 import fs from 'node:fs';test.setTimeout(20000);
 fs.mkdirSync('artifacts/payment-panel',{recursive:true});
 async function setup(page:Page,lang:string,mode='manual_upi'){

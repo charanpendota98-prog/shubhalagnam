@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import{test,expect}from'@playwright/test';import fs from'node:fs';fs.mkdirSync('artifacts/remarriage-filters',{recursive:true});
+import{test,expect}from './fixtures/api-stub-guard';import fs from'node:fs';fs.mkdirSync('artifacts/remarriage-filters',{recursive:true});
 for(const lang of['en','te'])for(const width of[320,390,430,1280])test(`complete remarriage filter labels ${lang} ${width}`,async({page})=>{
  await page.setViewportSize({width,height:1000});await page.addInitScript(l=>localStorage.setItem('tsap_lang',l),lang);await page.route('**/api/**',r=>r.fulfill({json:{success:true,profiles:[],results:[],items:[],total:0}}));await page.goto(localeHref('/second-marriage',lang));
  const group=page.getByRole('group',{name:lang==='te'?'రీమ్యారేజ్ వడపోతలు':'Remarriage filters',exact:true});await expect(group.getByRole('button')).toHaveCount(7);await group.scrollIntoViewIfNeeded();

@@ -1,4 +1,4 @@
-import {test,expect,type Page} from '@playwright/test';
+import {test,expect,type Page} from './fixtures/api-stub-guard';
 
 const running=(page:Page)=>page.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').map(a=>(a as CSSAnimation).animationName));
 const mock=async(page:Page)=>page.route('**/api/**',r=>r.fulfill({json:{success:true,valid:false,tips:[],items:[],profiles:[],report_categories:[],verify_levels:[]}}));

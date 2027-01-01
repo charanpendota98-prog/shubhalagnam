@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-stub-guard';
 import fs from 'node:fs';
 const owner='TEST-REQUESTS';
 function list(kind='inbox',empty=false):any {const status='pending',row={request_id:'TEST-REQ',from_id:kind==='inbox'?'TEST-CANDIDATE':owner,to_id:kind==='inbox'?owner:'TEST-CANDIDATE',status,requester:{tsap_id:'TEST-CANDIDATE',full_name:'Fictional request',age:28},profile:{tsap_id:'TEST-CANDIDATE',full_name:'Fictional request',age:28},...(kind==='inbox'?{actions:['accept','decline']}:{})};return {tsap_id:owner,pending:empty?0:1,accepted:0,declined:0,expired:0,[kind==='inbox'?'received':'sent']:empty?[]:[row]}}

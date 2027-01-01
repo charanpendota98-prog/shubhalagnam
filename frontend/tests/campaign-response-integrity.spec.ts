@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect,type Page} from '@playwright/test';
+import {test,expect,type Page} from './fixtures/api-stub-guard';
 import fs from 'node:fs';fs.mkdirSync('artifacts/campaign-response-integrity',{recursive:true});
 const id='ABCDEFGHIJKLMNOPQRSTUVWX';
 const valid=()=>({id,name:'Fictional creator campaign',channel:'youtube',status:'active',link:`https://manavivaha.in/r/FICTION165?campaign=${id}`,clicks:4,registrations:2,eligible_rewards:0,recorded_earnings_inr:0,disclosure_en:'Ad / referral link.',disclosure_te:'ప్రకటన / referral link.'});

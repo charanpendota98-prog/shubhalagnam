@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/api-stub-guard';
 import { legalFooterLines } from '../src/lib/footer-legal';
 
 /* The legal block is config-driven, so "it exists" is not the property worth

@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect,type Page} from '@playwright/test';
+import {test,expect,type Page} from './fixtures/api-stub-guard';
 import {partnerDashboardResult,partnerPrivateDashboardResult} from '../src/lib/partner-registration-result';
 import fs from 'node:fs';fs.mkdirSync('artifacts/partner-dashboard-response-integrity',{recursive:true});
 const publicRow={success:true,partner_id:'READ167',clicks:4,registrations:2,paid_count:0,joins:[{join_no:1,paid:false,reward_reversed:false}]};

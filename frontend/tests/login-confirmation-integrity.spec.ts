@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-stub-guard';
 import {confirmedAuthAck,confirmedAuthSession,confirmedPhoneVerification} from '../src/lib/auth-confirmation';
 const session={success:true,tsap_id:'FICTIONAL-TEST',auth_token:''};
 for(const [i,value] of [null,[],{},true,1,'true',{success:false},{success:'true'},{success:1},{success:true},{...session,tsap_id:7},{...session,tsap_id:''},{...session,tsap_id:' bad '},{...session,tsap_id:'bad\nId'},{...session,auth_token:7},{...session,has_account:false}].entries())test(`reject unconfirmed session ${i}`,()=>expect(confirmedAuthSession(value)).toBe(false));

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/api-stub-guard';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';

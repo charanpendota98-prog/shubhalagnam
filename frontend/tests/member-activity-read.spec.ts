@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-stub-guard';
 import fs from 'node:fs';
 const owner='TEST-ACTIVITY';
 function activity(empty=false){return {tsap_id:owner,sent:{total:empty?0:4,pending:empty?0:1,accepted:empty?0:1,declined:empty?0:1,expired:empty?0:1},received:{total:empty?0:2,pending:empty?0:1,accepted:empty?0:1},responded:empty?0:2,response_rate_percent:empty?0:50,median_response_hours:empty?null:12,oldest_pending_hours:empty?null:24,sample_size:empty?0:4,small_sample:true,note_en:'Counts come from this account only. This is not a forecast.',note_te:'ఈ లెక్కలు ఈ ఖాతాకు మాత్రమే. ఇది భవిష్యత్తు అంచనా కాదు.'};}
