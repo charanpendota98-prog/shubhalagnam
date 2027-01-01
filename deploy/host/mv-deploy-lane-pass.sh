@@ -185,6 +185,52 @@ machine({"read_ok": True, "read_at": read_at, "pending": pending, "rows": rows})
 }
 
 # ── THE OTHER SECTIONS. Outside the contract; order and shape may change ─────────────────────
+# ── THE ARCHIVE SET SECTION ────────────────────────────────────────────────────────────────
+# The list of archives on the box is written to a FIXED path in a FIXED shape, so that the lane that
+# carries it to Drive only ever copies bytes: it never formats, sorts or filters. A carrier that
+# reformats can corrupt a comparison without anyone noticing, and the comparison belongs to the lane
+# that reads it, not to the box that is being checked.
+#
+# THE SHAPE, and it is the contract with the reader:
+#   line 1   READ_AT_UTC=<YYYY-MM-DDTHH:MM:SSZ>
+#   line 2   BOX_COUNT=<integer>
+#   then     one archive name per line, each data-<YYYYMMDD>T<HHMMSS>Z.tar.gz.enc, sorted, nothing else
+# The file is written to a scratch name and moved into place, so a reader never sees half a list. An
+# empty directory is a FAILED READ, not an empty set: a box with no archives is a broken box, and the
+# two must not look alike.
+BOXS_DIR="${BOXS_DIR:-/home/ubuntu/backups}"
+BOXS_FILE="${BOXS_FILE:-/home/ubuntu/.mv-lane/box-set.txt}"
+
+boxset_section(){
+  local read_at tmp names count split
+  read_at=$(stamp_now)
+  names=$(find "$BOXS_DIR" -maxdepth 1 -name 'data-*.tar.gz.enc' -printf '%f\n' 2>/dev/null | LC_ALL=C sort)
+  if [ -z "$names" ]; then
+    readfail "no archives found under $BOXS_DIR; an empty listing is a failed read, not an empty set"
+    return 3
+  fi
+  count=$(printf '%s\n' "$names" | grep -c .)
+  split=$(printf '%s\n' "$names" | sed -n 's/^data-\([0-9]\{4\}\).*/\1/p' | LC_ALL=C sort | uniq -c \
+          | awk '{printf "%s%s:%s", sep, $2, $1; sep=","}')
+  mkdir -p "$(dirname "$BOXS_FILE")" 2>/dev/null || { readfail "cannot create $(dirname "$BOXS_FILE")"; return 3; }
+  tmp=$(mktemp) || { readfail "cannot make a scratch file for the listing"; return 3; }
+  {
+    printf 'READ_AT_UTC=%s\n' "$read_at"
+    printf 'BOX_COUNT=%s\n' "$count"
+    printf '%s\n' "$names"
+  } > "$tmp" || { rm -f "$tmp"; readfail "cannot write the scratch listing"; return 3; }
+  chmod 0644 "$tmp"
+  mv "$tmp" "$BOXS_FILE" || { rm -f "$tmp"; readfail "cannot move the listing into $BOXS_FILE"; return 3; }
+  # The pass's own stdout uses a different label from the file's first line on purpose: two lines
+  # beginning READ_AT_UTC= in one stream is how a reader picks the wrong one.
+  printf 'BOX_SET_READ_AT=%s\n' "$read_at"
+  printf 'BOX_COUNT=%s\n' "$count"
+  printf 'BOX_NEWEST=%s\n' "$(printf '%s\n' "$names" | tail -1)"
+  printf 'BOX_YEAR_SPLIT=%s\n' "$split"
+  printf 'BOX_SET_FILE=%s\n' "$BOXS_FILE"
+  return 0
+}
+
 pm2_section(){
   local out
   if ! out=$(sudo -u "$PM2_USER_NAME" env PM2_HOME="$PM2_HOME_DIR" PATH="$NODE_PATH_DIR" pm2 jlist 2>/dev/null); then
@@ -362,6 +408,34 @@ selftest(){
   out=$(queue_section "$tmp/weird.sh" "$tmp" 2>"$tmp/err"); rc=$?
   [ "$rc" = 3 ] && pass "unparsed-line: exit 3" || failc "unparsed-line: rc=$rc"
 
+  # 7. THE ARCHIVE SET FILE: the contract shape, the count, the split, and an empty box refused.
+  local bd="$tmp/backups" bf="$tmp/lane/box-set.txt" saved_dir saved_file
+  mkdir -p "$bd"
+  : > "$bd/data-20270101T010101Z.tar.gz.enc"
+  : > "$bd/data-20270101T020202Z.tar.gz.enc"
+  : > "$bd/data-20261231T235959Z.tar.gz.enc"
+  : > "$bd/not-an-archive.txt"
+  saved_dir="$BOXS_DIR"; saved_file="$BOXS_FILE"
+  BOXS_DIR="$bd"; BOXS_FILE="$bf"
+  out=$(boxset_section); rc=$?
+  [ "$rc" = 0 ] && pass "boxset: exit 0 on a populated directory" || failc "boxset: rc=$rc"
+  [ "$(sed -n '1s/^READ_AT_UTC=//p' "$bf" | grep -cE '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$')" = 1 ] \
+    && pass "boxset: line 1 is READ_AT_UTC with an ISO8601Z stamp" || failc "boxset: line 1 is not the contract stamp"
+  [ "$(sed -n '2s/^BOX_COUNT=//p' "$bf")" = 3 ] \
+    && pass "boxset: line 2 declares the three archives and ignores the non-archive file" || failc "boxset: BOX_COUNT wrong"
+  [ "$(tail -n +3 "$bf" | grep -vcE '^data-[0-9]{8}T[0-9]{6}Z\.tar\.gz\.enc$')" = 0 ] \
+    && pass "boxset: every line after the headers is an archive name" || failc "boxset: a non-name line reached the file"
+  [ "$(tail -n +3 "$bf" | head -1)" = "data-20261231T235959Z.tar.gz.enc" ] \
+    && pass "boxset: names are sorted, so two listings of one box are diffable" || failc "boxset: names are not sorted"
+  printf '%s\n' "$out" | grep -q '^BOX_YEAR_SPLIT=2026:1,2027:2$' \
+    && pass "boxset: the year split is computed from the names" || failc "boxset: year split wrong: $(printf '%s\n' "$out" | grep BOX_YEAR_SPLIT)"
+  printf '%s\n' "$out" | grep -q "^BOX_SET_FILE=$bf$" \
+    && pass "boxset: the pass names the file it wrote" || failc "boxset: BOX_SET_FILE missing"
+  rm -f "$bd"/data-*
+  out=$(boxset_section 2>/dev/null); rc=$?
+  [ "$rc" = 3 ] && pass "boxset: an empty directory is exit 3, not an empty set" || failc "boxset: empty dir rc=$rc"
+  BOXS_DIR="$saved_dir"; BOXS_FILE="$saved_file"
+
   echo
   if [ "$fail" = 0 ]; then echo "SELFTEST: all cases passed"; return 0; fi
   echo "SELFTEST: $fail case(s) failed"; return 1
@@ -384,6 +458,8 @@ main(){
 
   echo "== QUEUE =="
   queue_section "$ALERT_SCRIPT" "$ALERT_DIR_DEFAULT"
+  echo "== ARCHIVE SET =="
+  boxset_section
   echo "== PM2 =="
   pm2_section
   echo "== HASHES =="
