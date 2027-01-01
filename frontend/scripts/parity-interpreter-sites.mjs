@@ -42,7 +42,7 @@ import path from "node:path";
 const SCRIPT_EXT = /\.(sh|bash|mjs|js|cjs|py)$/;
 const INTERPRETERS = ["bash", "sh", "zsh", "source", "exec", "node", "python", "python3"];
 const INTERP_RE = new RegExp(
-  String.raw`(?:^|[;&|(\x60]|\$\(|\bthen\b|\bdo\b|\belse\b)\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S+\s+)*(${INTERPRETERS.join("|")})\s+("[^"]*"|'[^']*'|\S+)`,
+  String.raw`(?:^|[;&|(\x60]|\$\(|\bthen\b|\bdo\b|\belse\b)\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S+\s+)*(${INTERPRETERS.join("|")})\s+((?:"[^"]*"|'[^']*'|[^\s"'])+)`,
   "g",
 );
 const ASSIGN_RE = /^\s*(?:export\s+|local\s+|readonly\s+|declare\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$/;
@@ -121,7 +121,9 @@ function readEnvironment(lines, name) {
  */
 function callsOf(lines, fn) {
   const out = [];
-  const call = new RegExp(String.raw`(?:^|[;&|(\x60]|\$\(|\bthen\b|\bdo\b|\belse\b)\s*${fn}\s+(.+)$`);
+  // A call can follow a command separator, an opening brace (a one-line function body), a
+  // substitution, or one of the shell's block keywords.
+  const call = new RegExp(String.raw`(?:^|[;&|(\x60{]|\$\(|\bthen\b|\bdo\b|\belse\b)\s*${fn}\s+(.+)$`);
   for (let i = 0; i < lines.length; i++) {
     if (FUNC_RE.test(lines[i])) continue;
     const match = lines[i].match(call);
@@ -407,12 +409,12 @@ export function analyseShell(file, text, options = {}) {
       sites.push({
         ...site,
         outcome: "not-proven",
-        why:
-          resolution.kind === "env"
+        why: (site.rejected ?? []).map((entry) => entry.why).filter(Boolean).join("; ")
+          || (resolution.kind === "env"
             ? `${resolution.name} is read from the environment and no rule holds for this call`
             : resolution.kind === "param"
               ? `${resolution.raw} is a parameter and no rule holds for this call`
-              : resolution.why ?? "the target cannot be resolved",
+              : resolution.why ?? "the target cannot be resolved"),
         rejected: site.rejected ?? [],
       });
     }
