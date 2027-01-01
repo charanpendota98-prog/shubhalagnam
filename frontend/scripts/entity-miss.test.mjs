@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
-import {ENTITY_MISS_TTL_MS,PROBE_TIMEOUT_MS,PROFILE_NOT_FOUND,VENDOR_NOT_FOUND,classifyEntityStatus,entityProbePath} from '../src/lib/entity-miss.mjs';
+import {ENTITY_MISS_TTL_MS,INTERNAL_ENTITY_PREFIX,PROBE_TIMEOUT_MS,PROFILE_NOT_FOUND,VENDOR_NOT_FOUND,classifyEntityStatus,entityProbePath} from '../src/lib/entity-miss.mjs';
 
 // The proxy answers 404 for a vendor or profile id that the backend says does not exist,
 // because a thrown notFound() cannot produce a document with a body in this app. These
@@ -51,8 +51,8 @@ test('the negative cache is short and stated',()=>{
 test('only the two backend-backed families are probed, and never a real page under them',()=>{
   assert.equal(entityProbePath('/vendors/abc'),'/api/vendors/abc');
   assert.equal(entityProbePath('/en/vendors/abc'),'/api/vendors/abc');
-  assert.equal(entityProbePath('/search/ts123'),'/api/search/TS123');
-  assert.equal(entityProbePath('/en/search/ts123'),'/api/search/TS123');
+  assert.equal(entityProbePath('/search/ts123'),'/internal/entity-exists/profile/TS123');
+  assert.equal(entityProbePath('/en/search/ts123'),'/internal/entity-exists/profile/TS123');
   for(const p of ['/vendors','/en/vendors','/vendors/register','/vendors/campaign','/vendors/kit',
                   '/en/vendors/register','/search','/castes/reddy-bride-hyderabad','/blog/x','/']){
     assert.equal(entityProbePath(p),null,`${p} must not be probed as an entity`);
@@ -69,6 +69,32 @@ test('the proxy uses the classifier instead of comparing status codes itself',()
   // not be the thing that decides missing on its own.
   assert.doesNotMatch(s,/if\(res\.status===404\)return NextResponse\.next\(\{status:404\}\)/,
     'a bare status check must not decide the 404: that is how a 500 becomes a missing page');
+});
+
+test('the profile probe never spends the public search budget',()=>{
+  // The probe is issued by the Next server, so a read of /api/search/<id> was charged to one
+  // shared per-IP bucket for every visitor: about ten profile views a minute emptied it and the
+  // pages after that rendered without metadata. The probe must stay off that surface.
+  for(const p of ['/search/ts123','/en/search/TS123','/search/1042']){
+    const probe=entityProbePath(p);
+    assert.ok(probe&&probe.startsWith(INTERNAL_ENTITY_PREFIX),`${p} probes ${probe}`);
+    assert.doesNotMatch(probe,/^\/api\//,'the probe must not be an /api route');
+  }
+  // And the internal prefix must not be one the frontend rewrites to the backend, or the edge
+  // would forward it and it would be reachable from outside this box.
+  const cfg=fs.readFileSync(new URL('../next.config.mjs',import.meta.url),'utf8');
+  const rewritten=['/api','/docs','/openapi.json','/cards','/photos','/voice','/metrics'];
+  for(const prefix of rewritten){
+    assert.notEqual(INTERNAL_ENTITY_PREFIX.replace(/\/$/,''),prefix,
+      `${INTERNAL_ENTITY_PREFIX} collides with the rewritten prefix ${prefix}`);
+    assert.ok(!INTERNAL_ENTITY_PREFIX.startsWith(prefix+'/'),
+      `${INTERNAL_ENTITY_PREFIX} sits under the rewritten prefix ${prefix}`);
+    assert.match(cfg,new RegExp(prefix.replace('.','\\.')),`${prefix} is still a rewrite prefix`);
+  }
+  // The proxy must read the JSON verdict rather than inferring missing from a status code.
+  const s=fs.readFileSync(new URL('../src/proxy.ts',import.meta.url),'utf8');
+  assert.match(s,/INTERNAL_ENTITY_PREFIX/,'the proxy must recognise the internal probe');
+  assert.match(s,/verdict\.state==="missing"/,'only an explicit "missing" verdict may become a 404');
 });
 
 test('the probe cannot become the slow part of a page request',()=>{

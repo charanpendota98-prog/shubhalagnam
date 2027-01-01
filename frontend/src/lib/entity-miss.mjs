@@ -56,6 +56,23 @@ export const PROFILE_NOT_FOUND = /profile[^.]*not found/i;
 const RESERVED = new Set(["register", "campaign", "kit", "p"]);
 
 /**
+ * The backend path the PROFILE probe uses, kept here so the proxy can recognise it and the
+ * test can hold it still.
+ *
+ * A profile probe is a server-side read of the backend, and it used to be a read of
+ * /api/search/<id> - the public anonymous surface, which carries a per-IP budget. Because
+ * the probe is issued by the Next server, every visitor's page view spent from ONE bucket:
+ * twenty reads a minute for the whole site, two reads per view, so about ten profile views
+ * in a minute and every page after them rendered without its metadata.
+ *
+ * This route is outside every prefix next.config.mjs rewrites (/api, /docs, /openapi.json,
+ * /cards, /photos, /voice, /metrics), so the edge never forwards it to the backend, and the
+ * backend listener is loopback-only. It answers one word - present, missing, unknown - for
+ * an id the caller already holds, so it is not a second way to read a profile.
+ */
+export const INTERNAL_ENTITY_PREFIX = "/internal/entity-exists/";
+
+/**
  * The backend probe path for a request path, or null when this path is not an entity
  * route.
  *
@@ -72,7 +89,7 @@ export function entityProbePath(pathname) {
   const [, family, id] = m;
   if (!id || RESERVED.has(id)) return null;
   if (family === "vendors") return `/api/vendors/${encodeURIComponent(id)}`;
-  return `/api/search/${encodeURIComponent(id.toUpperCase())}`;
+  return `${INTERNAL_ENTITY_PREFIX}profile/${encodeURIComponent(id.toUpperCase())}`;
 }
 
 /**

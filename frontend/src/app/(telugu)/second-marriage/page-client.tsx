@@ -97,6 +97,9 @@ export default function SecondMarriagePage({ initialEmpty = true }: { initialEmp
   const [loading, setLoading] = useState<boolean>(initialEmpty !== true);
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [loadFailed, setLoadFailed] = useState(false);
+  // A 429 is this connection's search allowance, not a missing profile and not a dead
+  // connection; the panel below says which one it was.
+  const [loadThrottled, setLoadThrottled] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
 
   // Load profiles from API with second_marriage flag
@@ -104,13 +107,15 @@ export default function SecondMarriagePage({ initialEmpty = true }: { initialEmp
     let isMounted = true;
     setLoading(true);
     setLoadFailed(false);
+    setLoadThrottled(false);
 
     apiGet<{ results?: ProfileRow[]; total?: number }>("/api/search?second_marriage=true&limit=60")
-      .then(({ ok, data }) => {
+      .then(({ ok, status, data }) => {
         if (!isMounted) return;
         if (!ok || !Array.isArray(data?.results)) {
           setProfiles([]);
           setLoadFailed(true);
+          setLoadThrottled(status === 429);
           return;
         }
         const rows = data.results;
@@ -471,7 +476,9 @@ export default function SecondMarriagePage({ initialEmpty = true }: { initialEmp
         ) : loadFailed ? (
           <div role="alert" className="rounded-3xl border border-amber-300 bg-white p-6 text-slate-700">
             <h2 className="text-lg font-bold text-maroon">{te ? "ప్రొఫైళ్లను లోడ్ చేయలేకపోయాం" : "Profiles could not be loaded"}</h2>
-            <p className="mt-2 text-sm">{te ? "ప్రస్తుత ప్రొఫైల్ లభ్యతను కన్ఫర్మ్ చేయలేకపోయాం. ప్రొఫైళ్లు లేవని దీని అర్థం కాదు. మీ వడపోతలు అలాగే ఉన్నాయి." : "Current profile availability could not be confirmed. This does not mean there are no profiles. Your filters have been kept."}</p>
+            <p className="mt-2 text-sm">{loadThrottled
+              ? (te ? "ఈ ఇంటర్నెట్ కనెక్షన్ నుంచి గత నిమిషంలో చాలా ప్రొఫైళ్లు తెరిచారు. దయచేసి ఒక నిమిషం ఆగి మళ్లీ ప్రయత్నించండి." : "This internet connection has opened a lot of profiles in the last minute. Please wait about a minute and try again.")
+              : (te ? "ప్రస్తుత ప్రొఫైల్ లభ్యతను కన్ఫర్మ్ చేయలేకపోయాం. ప్రొఫైళ్లు లేవని దీని అర్థం కాదు. మీ వడపోతలు అలాగే ఉన్నాయి." : "Current profile availability could not be confirmed. This does not mean there are no profiles. Your filters have been kept.")}</p>
             <button type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)} className="mt-4 rounded-xl bg-maroon px-4 py-2 font-bold text-white">{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button>
           </div>
         ) : filteredProfiles.length === 0 ? (
