@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { reachByModule, routeFileSets } from './sitemap-route-files.mjs';
 
 const read = (p) => fs.readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
 const sitemap = read('app/sitemap.ts');
@@ -45,5 +48,47 @@ test('noindex routes stay out of the sitemap', () => {
   // their robots policy changes.
   for (const path of ['/contact/resolve', '/vendors/campaign', '/vendors/kit']) {
     assert.ok(!declared.includes(path), `${path} is noindex and must not be submitted`);
+  }
+});
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const sets = routeFileSets(root, declared);
+const reachedBy = reachByModule(root, declared);
+
+test('a route is dated from the component that renders its body', () => {
+  // The defect this fixes: both page.tsx files last changed 2026-11-24 while the
+  // components they render changed in December, so the sitemap claimed the pages
+  // had not moved since November.
+  assert.ok(sets.get('/lagna-patrika').includes('src/components/LagnaPatrikaStudio.tsx'),
+    '/lagna-patrika renders LagnaPatrikaStudio.tsx, so that file dates it');
+  assert.ok(sets.get('/pelli-choopulu').includes('src/components/PelliChoopuluGuide.tsx'),
+    '/pelli-choopulu renders PelliChoopuluGuide.tsx, so that file dates it');
+  assert.notEqual(generated.dates['/lagna-patrika'], '2026-11-24', 'the November date is back');
+  assert.notEqual(generated.dates['/pelli-choopulu'], '2026-11-24', 'the November date is back');
+});
+
+test('a module more than one route reaches is shared, and dates none of them', () => {
+  // The guard against the defect returning the other way: if the walk ever counts
+  // a shared module as one page's content, a footer or shell change redates pages
+  // whose own copy did not move, and a permanently-moving lastmod is ignored.
+  const shared = [...reachedBy].filter(([, routes]) => routes.size > 1).map(([file]) => file);
+  assert.ok(shared.length >= 50, `expected a large shared surface, saw ${shared.length}`);
+  for (const [route, files] of sets) {
+    for (const file of files) {
+      assert.equal(reachedBy.get(file).size, 1, `${route} is dated from ${file}, which ${reachedBy.get(file).size} routes reach`);
+    }
+  }
+  for (const chrome of ['src/components/SiteFooter.tsx', 'src/components/SupportBot.tsx', 'src/lib/metadata-i18n.ts']) {
+    assert.ok(reachedBy.has(chrome), `${chrome} is not in the graph at all`);
+    assert.ok(reachedBy.get(chrome).size > 1, `${chrome} must be reached by many routes`);
+    for (const [route, files] of sets) assert.ok(!files.includes(chrome), `${route} is dated from chrome ${chrome}`);
+  }
+});
+
+test('every route keeps its own files in its dated set', () => {
+  // A route whose dated set has lost its own page.tsx is the defect returning.
+  for (const route of declared) {
+    const own = route === '/' ? 'src/app/(telugu)/page.tsx' : `src/app/(telugu)${route}/page.tsx`;
+    assert.ok(sets.get(route).includes(own), `${route} does not date from ${own}`);
   }
 });
