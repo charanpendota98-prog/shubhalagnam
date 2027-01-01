@@ -49,7 +49,7 @@ else
   case_fail "the script's selftest failed:"; sed 's/^/    /' "$TMP/selftest.out"
 fi
 if grep -q 'SELFTEST PASSED' "$TMP/selftest.out"; then case_pass "the selftest says so in its own words"; else case_fail "the selftest did not print SELFTEST PASSED"; fi
-for red in "no safety inputs at all is refused" "a missing after-floor is refused" "a missing poller log is not a zero" "a step out of order fails the assertion"; do
+for red in "no safety inputs at all is refused" "a missing after-floor is refused" "a missing poller log is not a zero" "a step out of order fails the assertion" "a single low sample inside an otherwise healthy window refuses" "a single high sample inside a low window does not rescue it" "a window of one sample is refused" "a window that could not be read refuses, and says UNREADABLE rather than a zero"; do
   expect_in "$TMP/selftest.out" "PASS $red" "the selftest's red case ran: $red"
 done
 
@@ -59,6 +59,8 @@ done
 bash "$SCRIPT" --help > "$TMP/help.out" 2>&1; expect_rc 0 $? "--help exits 0"
 expect_in "$SCRIPT" "USE THIS ONE WHEN THE BOX CANNOT HOLD TWO COLOURS" "the header says when to use this variant"
 expect_in "$SCRIPT" "DO NOT REACH FOR mv-flip-abort.sh FROM THIS VARIANT" "the header says which abort does not apply"
+expect_in "$SCRIPT" "claiming to know a distribution from one point" "the header says why a single-instant gate is not a gate"
+expect_in "$SCRIPT" "MEMORY GATE [%s]: min MemAvailable=%s over %s" "the gate line prints the minimum and the window, not just the verdict"
 expect_in "$TMP/help.out" "usage:" "--help prints the usage line"
 
 # ── 3. REFUSALS THAT MUST HAPPEN BEFORE ANYTHING STOPS ──────────────────────────────────────

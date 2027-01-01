@@ -33,6 +33,19 @@ gh api repos/charanpendota98-prog/shubhalagnam/commits/main --jq .sha
 **GO:** note the **full 40 characters**. **NO-GO:** anything you cannot copy whole. The script
 refuses an 8-character sha; the runbook's old `<sha8>` form has cost a flip before.
 
+**A RELEASE IS A TAG AT A SHA, AND THE TAG IS THE TARGET. LIVE IS COMPARED TO THE TAG, NEVER TO THE
+BRANCH.** The intended release is fixed when its `build-<sha8>` tag is pushed, and it does not move
+when main moves. On 2027-01-01 main advanced while the release artefact was still being built; the
+intended release stayed `5adbc934`, the artefact was built from `5adbc934`, and the flip went to
+`5adbc934` while main was somewhere else entirely. So read the tag that names the release you are
+shipping, not the branch:
+```
+git ls-remote --tags origin 'build-*' | grep build-<sha8>
+```
+**GO:** the tag exists and points at the full 40 you are about to flip to. **NO-GO:** no tag, or a tag
+whose sha is not the one the staged artefact was built from - the tag is the only thing that pins a
+release, and `main` at any later moment is a different sha by design.
+
 And the identity of the script you are about to run, which this page does not quote because it moves:
 ```
 sha256sum /home/ubuntu/bin/mv-flip.sh
@@ -79,6 +92,16 @@ requests in 16 minutes, and the front's RSS at the busiest minute (142.2 MB at 5
 **GO:** the lowest of the three is at or above 374 MB. **NO-GO:** under 374 MB — stop, log the three
 readings with their timestamps, and re-read later. A NO-GO that is re-read is evidence; a NO-GO that
 is re-litigated is not.
+
+**THE SCRIPT NOW MEASURES THIS THE SAME WAY YOU JUST DID.** Since 2027-01-01 every memory gate inside
+`mv-flip-sameport.sh` compares the MINIMUM across a stated window and prints the window beside the
+number, because the bars were being compared against a single instant: on an idle box MemAvailable
+moved 36 MB in sixteen minutes (333,320 -> 322,960 -> 349,740 kB, load 0.00), so one reading near a
+bar passes or fails by luck. Two windows, because the two places cost different things: the
+pre-stop window is ten samples five seconds apart (45 s, free - nothing has stopped yet), and the
+in-outage window is six samples a second apart (5 s, because every second of it is public). A
+manual reading and the script's own gate should agree; if they disagree, the script's log line
+names its minimum and its window, and that line is the one to argue with.
 **WHY THE READINGS MOVE, SO YOU DO NOT CHASE IT:** the front's V8 heap cycles across a ~36 MB band and
 that band matches the ~39 MB swing in MemAvailable; it comes back on its own. `front_rss` minus
 `front_anon` is the file-backed side — the build artefact — and that should be flat.

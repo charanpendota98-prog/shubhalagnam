@@ -34,7 +34,8 @@ PM2_HOME="${PM2_HOME:-/home/manavivaha/.pm2}"; export PM2_HOME
 #      what a visitor experienced and it is the one blue/green reports.
 #   3. A PRE-STOP MEMORY FORECAST. MemAvailable, SwapFree, pswpout and the old pair's RSS, plus
 #      what MemAvailable should be once the pair is stopped. Printed BEFORE anything stops, so the
-#      number that decides the start is on the record before it is spent.
+#      number that decides the start is on the record before it is spent. MemAvailable here is the
+#      MINIMUM of a window, not one read - see 7.
 #   4. A POST-STOP STORE SNAPSHOT. Taken at the moment the old colour is dead and before the new
 #      one starts - the only moment that snapshot can be taken in this variant, and the side that
 #      blue/green does not have. Kept root-only in /var/lib/manavivaha, never in /tmp.
@@ -44,6 +45,11 @@ PM2_HOME="${PM2_HOME:-/home/manavivaha/.pm2}"; export PM2_HOME
 #      prerender makes.
 #   6. A DURABLE PER-SECOND DOWNTIME LOG. /home/ubuntu/downtime-<sha8>.log, kept after the run, so
 #      the gap can be re-derived later without trusting this script's own arithmetic.
+#   7. WINDOWED MEMORY GATES, NOT SINGLE READS. Every memory bar in this file is compared against
+#      the MINIMUM across a stated window, and the window is printed beside the number. Measured
+#      on this box on 2027-01-01: MemAvailable moved 36MB in sixteen minutes while the box sat
+#      idle, so a single read near a bar is a coin toss with a number attached. A check that reads
+#      one instant and reports a verdict is claiming to know a distribution from one point.
 #
 # And, borrowed from mv-flip.sh because a script that can only report success is not a check:
 # the flip marker that refuses a concurrent flip, a dry run with order assertions, the safety
@@ -98,6 +104,15 @@ priv(){ sudo -n sh -c "$1"; }
 MV_MIN_AVAILABLE_MB="${MV_MIN_AVAILABLE_MB:-}"
 MV_MIN_AVAILABLE_MB_AFTER="${MV_MIN_AVAILABLE_MB_AFTER:-}"
 MV_MAX_SWAPOUT_PAGES="${MV_MAX_SWAPOUT_PAGES:-}"
+# The windows those bars are measured over. Two, because the two places cost different things: the
+# pre-stop window is free and long, the in-outage window is short because every second of it is
+# public. Neither has a permissive default in the sense the three bars do - these are sample counts
+# with a stated shape, and require_safety_inputs refuses fewer than two samples, because a window
+# of one sample is the single read this exists to replace.
+MV_MEM_WINDOW_BEFORE_SAMPLES="${MV_MEM_WINDOW_BEFORE_SAMPLES:-10}"
+MV_MEM_WINDOW_BEFORE_INTERVAL_S="${MV_MEM_WINDOW_BEFORE_INTERVAL_S:-5}"
+MV_MEM_WINDOW_STOP_SAMPLES="${MV_MEM_WINDOW_STOP_SAMPLES:-6}"
+MV_MEM_WINDOW_STOP_INTERVAL_S="${MV_MEM_WINDOW_STOP_INTERVAL_S:-1}"
 MV_READY_TIMEOUT_S="${MV_READY_TIMEOUT_S:-90}"
 MV_PUBLIC_TIMEOUT_S="${MV_PUBLIC_TIMEOUT_S:-120}"
 MV_DOWNTIME_DIR="${MV_DOWNTIME_DIR:-/home/ubuntu}"
@@ -123,6 +138,30 @@ require_safety_inputs(){
     echo "    MV_MAX_SWAPOUT_PAGES=16384     2.4x the 6,673 pages measured on a real attempt" >&2
     return 2
   fi
+  require_window_inputs
+  return $?
+}
+
+# The windows have defaults, so they are not in the no-permissive-default list above; but a window
+# of one sample is a single read wearing a window's clothes, and a window that cannot be numbered
+# cannot be printed in the log. Both are refused before anything stops.
+require_window_inputs(){
+  local v val bad=0
+  for v in MV_MEM_WINDOW_BEFORE_SAMPLES MV_MEM_WINDOW_BEFORE_INTERVAL_S \
+           MV_MEM_WINDOW_STOP_SAMPLES MV_MEM_WINDOW_STOP_INTERVAL_S; do
+    eval "val=\${$v:-}"
+    if ! printf '%s' "${val:-}" | grep -Eq '^[0-9]+$'; then
+      echo "REFUSING: $v is unset or not a whole number (got '${val:-}')." >&2
+      bad=1
+    fi
+  done
+  if [ "$bad" = 0 ] && { [ "$MV_MEM_WINDOW_BEFORE_SAMPLES" -lt 2 ] || [ "$MV_MEM_WINDOW_STOP_SAMPLES" -lt 2 ]; }; then
+    echo "REFUSING: a memory window of fewer than two samples is the single-instant read this gate" >&2
+    echo "  exists to replace. The windows: BEFORE ${MV_MEM_WINDOW_BEFORE_SAMPLES}x${MV_MEM_WINDOW_BEFORE_INTERVAL_S}s," >&2
+    echo "  STOP ${MV_MEM_WINDOW_STOP_SAMPLES}x${MV_MEM_WINDOW_STOP_INTERVAL_S}s." >&2
+    bad=1
+  fi
+  [ "$bad" = 0 ] || return 2
   return 0
 }
 
@@ -133,6 +172,64 @@ require_safety_inputs(){
 forecast_after_stop(){ # <memavailable_mb> <front_rss_mb> <back_rss_mb>
   local m="${1:-0}" f="${2:-0}" b="${3:-0}"
   printf '%s\n' "$(( m + f + b ))"
+}
+
+# ── A GATE THAT READS ONE INSTANT IS NOT A GATE ──────────────────────────────────────────────
+# Measured on this box on 2027-01-01: MemAvailable moved 36MB in sixteen minutes while the box sat
+# idle (333,320 -> 322,960 -> 349,740 kB across three readings, load 0.00). A bar that a number
+# swinging by more than a tenth of itself can pass or fail by luck is a coin toss with a number
+# attached, and the failure is asymmetric: a lucky pass starts a cutover with less headroom than it
+# thinks, an unlucky reading refuses a window that was fine.
+#
+# SO EVERY MEMORY GATE IN THIS FILE COMPARES THE MINIMUM ACROSS A STATED WINDOW, and prints the
+# window beside the number - samples, interval and span - so a reader sees what was measured rather
+# than what was sampled once. The bars themselves are unchanged; this is how they are measured, not
+# what they are.
+
+# The minimum of a series on stdin. Empty when the series is empty or holds nothing numeric, and an
+# empty minimum REFUSES at the gate rather than passing: a window that could not be read is not a
+# window that was healthy.
+window_min(){ awk 'NF==1 && $1 ~ /^[0-9]+$/ { if (m=="" || $1+0 < m+0) m=$1 } END { if (m!="") print m }'; }
+
+# The window in the words the log uses: samples, interval, and the span they cover.
+window_describe(){ # <samples> <interval_s>
+  local n="${1:-0}" i="${2:-0}"
+  case "$n" in ''|*[!0-9]*) n=0 ;; esac
+  case "$i" in ''|*[!0-9]*) i=0 ;; esac
+  printf 'samples=%s interval=%ss span=%ss' "$n" "$i" "$(( (n>1 ? n-1 : 0) * i ))"
+}
+
+# The decision, pure: 0 pass, 1 refuse. An unreadable minimum refuses, and so does an unreadable bar.
+mem_gate_verdict(){ # <bar_mb> <min_mb>
+  local bar="${1:-}" min="${2:-}"
+  case "${min:-}" in ''|*[!0-9]*) return 1 ;; esac
+  case "${bar:-}" in ''|*[!0-9]*) return 1 ;; esac
+  [ "$min" -ge "$bar" ]
+}
+
+# The one line every windowed memory gate prints: the minimum, the window it came from, the bar, and
+# then the verdict. Both numbers and the window, never the verdict alone.
+mem_gate_line(){ # <label> <bar_mb> <min_mb> <samples> <interval_s>
+  local label="${1:-}" bar="${2:-}" min="${3:-}" n="${4:-0}" i="${5:-0}" verdict=PASS minword
+  mem_gate_verdict "$bar" "$min" || verdict=REFUSE
+  minword="UNREADABLE"
+  case "${min:-}" in ''|*[!0-9]*) ;; *) minword="${min}MB" ;; esac
+  printf 'MEMORY GATE [%s]: min MemAvailable=%s over %s (bar %sMB) -> %s' \
+    "$label" "$minword" "$(window_describe "$n" "$i")" "$bar" "$verdict"
+}
+
+# Sample MemAvailable <samples> times, <interval> seconds apart, and print the minimum. Sets
+# MEM_WINDOW_VALUES so the log can show the series the minimum came from.
+MEM_WINDOW_VALUES=""
+mem_window(){ # <samples> <interval_s>
+  local n="${1:-1}" i="${2:-0}" k v
+  MEM_WINDOW_VALUES=""
+  for k in $(seq 1 "$n"); do
+    v=$(mem_available_mb)
+    MEM_WINDOW_VALUES="${MEM_WINDOW_VALUES}${MEM_WINDOW_VALUES:+ }${v:-0}"
+    if [ "$k" -lt "$n" ] && [ "$i" -gt 0 ]; then sleep "$i"; fi
+  done
+  printf '%s\n' $MEM_WINDOW_VALUES | window_min
 }
 
 # The downtime, from a poller log of "<epoch> <http_code>" lines. Last 200 before the first non-200,
@@ -251,6 +348,21 @@ if [ "${MV_SAMEPORT_SELFTEST:-0}" = "1" ]; then
   # forecast arithmetic
   expect 653 "$(forecast_after_stop 416 117 120)" "forecast adds the pair to MemAvailable (the 2026-12-31 numbers)"
   expect 0 "$(forecast_after_stop 0 0 0)" "forecast of nothing is nothing"
+
+  # windowed memory gates: the minimum decides, and both directions are red cases
+  low="412 408 305 410 415"
+  high="240 238 250 410 236"
+  ok="402 398 401"
+  expect 305 "$(printf '%s\n' $low | window_min)" "the window minimum is the lowest sample, not the first or the last"
+  expect 236 "$(printf '%s\n' $high | window_min)" "one high sample does not move the minimum"
+  expect "MEMORY GATE [t]: min MemAvailable=305MB over samples=5 interval=1s span=4s (bar 330MB) -> REFUSE" "$(mem_gate_line t 330 "$(printf '%s\n' $low | window_min)" 5 1)" "a single low sample inside an otherwise healthy window refuses"
+  expect "REFUSE" "$(mem_gate_line t 330 "$(printf '%s\n' $high | window_min)" 5 1 | sed 's/.*-> //')" "a single high sample inside a low window does not rescue it"
+  expect "PASS" "$(mem_gate_line t 330 "$(printf '%s\n' $ok | window_min)" 3 5 | sed 's/.*-> //')" "an entirely healthy window passes"
+  expect "MEMORY GATE [t]: min MemAvailable=UNREADABLE over samples=6 interval=1s span=5s (bar 330MB) -> REFUSE" "$(mem_gate_line t 330 "" 6 1)" "a window that could not be read refuses, and says UNREADABLE rather than a zero"
+  expect "samples=6 interval=1s span=5s" "$(window_describe 6 1)" "the window prints its samples, interval and span"
+  expect "samples=10 interval=5s span=45s" "$(window_describe 10 5)" "the pre-stop window is 45s across"
+  ( MV_MEM_WINDOW_STOP_SAMPLES=1; MV_MIN_AVAILABLE_MB=330; MV_MIN_AVAILABLE_MB_AFTER=250; MV_MAX_SWAPOUT_PAGES=16384; require_safety_inputs ) >/dev/null 2>&1; expect 2 $? "a window of one sample is refused"
+  ( MV_MEM_WINDOW_BEFORE_INTERVAL_S=x; MV_MIN_AVAILABLE_MB=330; MV_MIN_AVAILABLE_MB_AFTER=250; MV_MAX_SWAPOUT_PAGES=16384; require_safety_inputs ) >/dev/null 2>&1; expect 2 $? "a non-numeric sample interval is refused"
 
   # downtime arithmetic, including the two shapes that must NOT read as zero
   d1="$R/dt1.log"; printf '100 200\n101 200\n102 502\n103 000\n104 200\n105 200\n' > "$d1"
@@ -461,16 +573,16 @@ rollback(){
 if [ "${MV_SAMEPORT_DRY_RUN:-0}" = "1" ]; then
   DRY="$R/dry.log"; : > "$DRY"
   d(){ printf '%s\n' "$*" >> "$DRY"; echo "  DRY OK  $*"; }
-  d "forecast before the stop: MemAvailable + the old pair's RSS, printed before anything stops"
+  d "forecast before the stop: MemAvailable MINIMUM over ${MV_MEM_WINDOW_BEFORE_SAMPLES}x${MV_MEM_WINDOW_BEFORE_INTERVAL_S}s plus the old pair's RSS, printed before anything stops"
   d "start the public poller at ${MV_PUBLIC_URL}/healthz once a second into $DTLOG"
   d "stop the old front ($(app_name "$RB_F_ECO"))"
   d "stop the old backend ($(app_name "$RB_B_ECO"))"
   d "wait for $F_PORT and $B_PORT to be free, then refuse if either still has a listener"
   d "post-stop store snapshot to $MV_STORE_SNAPSHOT_DIR/sameport-${SHA8}-poststop.json"
-  d "memory gate after the stop: MemAvailable >= ${MV_MIN_AVAILABLE_MB}MB"
+  d "memory gate after the stop: min MemAvailable over ${MV_MEM_WINDOW_STOP_SAMPLES}x${MV_MEM_WINDOW_STOP_INTERVAL_S}s >= ${MV_MIN_AVAILABLE_MB}MB"
   d "start the new backend ($(app_name "$NB_ECO")) on $B_PORT"
   d "readiness reads before the front: $(readiness_reads | cut -d'|' -f1,2 | tr '\n' ' ')"
-  d "swap gate: pswpout rise <= ${MV_MAX_SWAPOUT_PAGES} pages and MemAvailable >= ${MV_MIN_AVAILABLE_MB_AFTER}MB"
+  d "swap gate: pswpout rise <= ${MV_MAX_SWAPOUT_PAGES} pages and min MemAvailable over ${MV_MEM_WINDOW_STOP_SAMPLES}x${MV_MEM_WINDOW_STOP_INTERVAL_S}s >= ${MV_MIN_AVAILABLE_MB_AFTER}MB"
   d "start the new front ($(app_name "$NF_ECO")) on $F_PORT and wait for buildId $EXPECT (a wait, not a failure)"
   d "public identity: ${MV_PUBLIC_URL}/healthz and /api/health report $EXPECT within ${MV_PUBLIC_TIMEOUT_S}s"
   d "stop the poller and compute downtime from $DTLOG"
@@ -518,12 +630,15 @@ say "flip start sha=$SHA variant=sameport ports=$F_PORT/$B_PORT expect=$EXPECT p
 STORE_PROOF_PRE=$(store_proof pre)
 say "$STORE_PROOF_PRE"
 
-M0=$(mem_available_mb); SW0=$(swapfree_kb); PS0=$(pswpout); OOM0=$(oom_count)
+M0=$(mem_window "$MV_MEM_WINDOW_BEFORE_SAMPLES" "$MV_MEM_WINDOW_BEFORE_INTERVAL_S")
+M0_SERIES="$MEM_WINDOW_VALUES"
+M0_WINDOW=$(window_describe "$MV_MEM_WINDOW_BEFORE_SAMPLES" "$MV_MEM_WINDOW_BEFORE_INTERVAL_S")
+SW0=$(swapfree_kb); PS0=$(pswpout); OOM0=$(oom_count)
 OLD_F_PID=$(port_pid "$F_PORT"); OLD_B_PID=$(port_pid "$B_PORT")
 FRSS=$(rss_mb "$OLD_F_PID"); BRSS=$(rss_mb "$OLD_B_PID")
 # (3) THE FORECAST, BEFORE ANYTHING STOPS. The number that decides the start is on the record
 # before it is spent, so a later reading can be judged against a prediction rather than a shrug.
-say "forecast before the stop: MemAvailable=${M0}MB SwapFree=${SW0}kB pswpout=$PS0 front_rss=${FRSS}MB back_rss=${BRSS}MB forecast_after_stop=$(forecast_after_stop "$M0" "$FRSS" "$BRSS")MB"
+say "forecast before the stop: MemAvailable_min=${M0}MB over ${M0_WINDOW} series=[${M0_SERIES}] SwapFree=${SW0}kB pswpout=$PS0 front_rss=${FRSS}MB back_rss=${BRSS}MB forecast_after_stop=$(forecast_after_stop "$M0" "$FRSS" "$BRSS")MB"
 if [ -z "$OLD_F_PID" ] || [ -z "$OLD_B_PID" ]; then
   say "REFUSED: expected the old pair listening on $F_PORT/$B_PORT before the stop (front pid '${OLD_F_PID:-none}', backend pid '${OLD_B_PID:-none}'); nothing stopped"
   result "did_not_start" "the old colour is not listening on $F_PORT/$B_PORT, so there is nothing to cut over from; nothing stopped" "$(pub_bid)" 5
@@ -587,13 +702,15 @@ if [ -n "$(port_pid "$F_PORT")" ] || [ -n "$(port_pid "$B_PORT")" ]; then
 fi
 say "ports free after ${i}s: $F_PORT and $B_PORT have no listener"
 
-M1=$(mem_available_mb); SW1=$(swapfree_kb)
-say "memory after the stop: MemAvailable=${M1}MB (forecast was $(forecast_after_stop "$M0" "$FRSS" "$BRSS")MB) SwapFree=${SW1}kB"
-if [ "$M1" -lt "$MV_MIN_AVAILABLE_MB" ]; then
-  say "MEMORY GATE [after-stop]: MemAvailable ${M1}MB is below the ${MV_MIN_AVAILABLE_MB}MB before-start bar -> starting the old pair again instead of a colour that cannot boot"
-  rollback "MemAvailable ${M1}MB after the stop is below the ${MV_MIN_AVAILABLE_MB}MB before-start bar"
+M1=$(mem_window "$MV_MEM_WINDOW_STOP_SAMPLES" "$MV_MEM_WINDOW_STOP_INTERVAL_S")
+M1_SERIES="$MEM_WINDOW_VALUES"
+M1_WINDOW=$(window_describe "$MV_MEM_WINDOW_STOP_SAMPLES" "$MV_MEM_WINDOW_STOP_INTERVAL_S")
+SW1=$(swapfree_kb)
+say "memory after the stop: MemAvailable_min=${M1}MB over ${M1_WINDOW} series=[${M1_SERIES}] (forecast was $(forecast_after_stop "$M0" "$FRSS" "$BRSS")MB) SwapFree=${SW1}kB"
+say "$(mem_gate_line after-stop "$MV_MIN_AVAILABLE_MB" "$M1" "$MV_MEM_WINDOW_STOP_SAMPLES" "$MV_MEM_WINDOW_STOP_INTERVAL_S")"
+if ! mem_gate_verdict "$MV_MIN_AVAILABLE_MB" "$M1"; then
+  rollback "the minimum MemAvailable over the ${M1_WINDOW} window after the stop was ${M1:-UNREADABLE}MB, below the ${MV_MIN_AVAILABLE_MB}MB before-start bar"
 fi
-say "MEMORY GATE [after-stop]: MemAvailable ${M1}MB >= ${MV_MIN_AVAILABLE_MB}MB"
 
 # ── START THE NEW BACKEND, THEN ASK IT THE READS THE PRERENDER MAKES ────────────────────────
 write_marker "starting"
@@ -632,12 +749,16 @@ while IFS='|' read -r path budget need who; do
 done < <(readiness_reads)
 [ "$rr_ok" = "1" ] || rollback "a readiness read the prerender depends on did not answer inside its page's budget"
 
-M2=$(mem_available_mb); PS1=$(pswpout); OOM1=$(oom_count)
+M2=$(mem_window "$MV_MEM_WINDOW_STOP_SAMPLES" "$MV_MEM_WINDOW_STOP_INTERVAL_S")
+M2_SERIES="$MEM_WINDOW_VALUES"
+M2_WINDOW=$(window_describe "$MV_MEM_WINDOW_STOP_SAMPLES" "$MV_MEM_WINDOW_STOP_INTERVAL_S")
+PS1=$(pswpout); OOM1=$(oom_count)
 d=$(( PS1 - PS0 ))
-say "swap gate: pswpout baseline=$PS0 now=$PS1 delta=$d pages (bound ${MV_MAX_SWAPOUT_PAGES}), MemAvailable=${M2}MB (floor ${MV_MIN_AVAILABLE_MB_AFTER}MB), oom events ${OOM0}->${OOM1}"
+say "swap gate: pswpout baseline=$PS0 now=$PS1 delta=$d pages (bound ${MV_MAX_SWAPOUT_PAGES}), MemAvailable_min=${M2}MB over ${M2_WINDOW} series=[${M2_SERIES}] (floor ${MV_MIN_AVAILABLE_MB_AFTER}MB), oom events ${OOM0}->${OOM1}"
+say "$(mem_gate_line after-floor "$MV_MIN_AVAILABLE_MB_AFTER" "$M2" "$MV_MEM_WINDOW_STOP_SAMPLES" "$MV_MEM_WINDOW_STOP_INTERVAL_S")"
 if [ "$OOM1" -gt "$OOM0" ]; then rollback "the OOM killer fired during the start"; fi
 if [ "$d" -gt "$MV_MAX_SWAPOUT_PAGES" ]; then rollback "$d pages swapped out since the baseline, over the ${MV_MAX_SWAPOUT_PAGES}-page bound"; fi
-if [ "$M2" -lt "$MV_MIN_AVAILABLE_MB_AFTER" ]; then rollback "MemAvailable ${M2}MB is below the ${MV_MIN_AVAILABLE_MB_AFTER}MB floor with the new backend up"; fi
+if ! mem_gate_verdict "$MV_MIN_AVAILABLE_MB_AFTER" "$M2"; then rollback "the minimum MemAvailable over the ${M2_WINDOW} window with the new backend up was ${M2:-UNREADABLE}MB, below the ${MV_MIN_AVAILABLE_MB_AFTER}MB floor"; fi
 say "swap gate: PASS"
 
 # ── START THE NEW FRONT. A "not yet" is a WAIT; only a timeout is a failure ─────────────────
