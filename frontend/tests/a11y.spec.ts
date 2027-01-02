@@ -14,6 +14,70 @@ import AxeBuilder from "@axe-core/playwright";
  * findings are printed so they can be triaged without blocking the gate.
  */
 
+/**
+ * THE API IS STUBBED, NOT DECLARED DEGRADED.
+ *
+ * An accessibility test's subject is the page a member is served. This gate runs with no
+ * backend, so before this every one of these pages was built from refused /api calls - the
+ * axe result described the failure state, and the fixture's own report said so: "/ answered
+ * 12 of its own /api calls with a 500". Testing that page is a real thing to do, but it is a
+ * different thing, and leaving it as the default would mean nobody ever noticed when the
+ * page a member actually gets broke.
+ *
+ * So each route gets fixed data. `degradedBackend` is deliberately NOT used here: it is for
+ * a test that INTENDS to exercise degraded behaviour, not a way to quiet a spec that is
+ * running without a backend. The degraded page, if it is worth covering, gets its own test
+ * that declares the paths it wants broken and asserts on what the page does about them.
+ */
+const vendorRow = (id: string) => ({
+  id,
+  business_name: `Fictional vendor ${id}`,
+  category: "photography",
+  category_te: "ఫోటోగ్రఫీ",
+  category_en: "Photography",
+  icon: "camera",
+  city: "Hyderabad",
+  district: "Hyderabad",
+  service_areas: "Hyderabad",
+  price_range: "₹10,000+",
+  about: "Fictional vendor.",
+  experience_years: "5",
+  listing_details_reviewed: true,
+  package: "standard",
+  whatsapp_link: "",
+  call_link: "",
+});
+
+/** Fixed answers for the endpoints these six routes call. Nothing here is a live read. */
+function stubFor(path: string): unknown {
+  if (path === "/api/vendors") return { success: true, vendors: [vendorRow("A"), vendorRow("B")] };
+  if (path === "/api/vendors/packages") return { success: true, packages: [] };
+  if (path === "/api/search") return { success: true, results: [], total: 0, count: 0, offset: 0, limit: 24 };
+  if (path === "/api/auth/verify") return { success: true, authenticated: false };
+  if (path === "/api/auth/capabilities") return { success: true, capabilities: {} };
+  if (path === "/api/support-bot/config") return { success: true, enabled: false };
+  if (path === "/api/pay/config") return { success: true, enabled: false };
+  if (path === "/api/ads") return { success: true, ads: [] };
+  if (path === "/api/spotlight/active") return { success: true, profiles: [] };
+  if (path === "/api/daily-matches") return { success: true, matches: [] };
+  if (path === "/api/showcase") return { success: true, rows: [] };
+  if (path.startsWith("/api/stories")) return { success: true, stories: [], total: 0 };
+  if (path === "/api/home/teasers") return { success: true, teasers: [], total_approved: 0 };
+  if (path === "/api/public/window") return { success: true, profiles: [] };
+  if (path === "/api/safety/tips") return { success: true, tips: [] };
+  if (path === "/api/meta/home-stats") return { success: true, stats: {}, total: 0 };
+  // An endpoint nobody listed above still answers rather than refusing: an empty, well-formed
+  // body is the zero state a member can be shown, a 500 is not.
+  return { success: true, vendors: [], packages: [], profiles: [], rows: [], results: [], items: [], total: 0 };
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(stubFor(path)) });
+  });
+});
+
 const ROUTES = ["/", "/pricing", "/safety", "/register", "/login", "/matches"];
 
 for (const route of ROUTES) {
