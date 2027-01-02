@@ -445,17 +445,31 @@ jobs:
       # for four days: the served sitemap dated /bureau 2026-12-18 while #975 changed
       # the page on 27 Dec, and only the nightly ever noticed. The check already
       # existed and already failed correctly; a merge simply never ran it.
-      - name: Sitemap dates are current (a changed page regenerates them)
+      - name: Sitemap dates are generated for every route (a build artefact, not a committed file)
+        # THIS STEP GENERATES THE FILE; IT NO LONGER COMPARES ONE.
+        #
+        # src/lib/sitemap-dates.json used to be committed and this step compared its
+        # bytes against what git history says. That comparison could never settle: the
+        # dates come from `git log -1 -- <path>` and a squash merge rewrites those
+        # commit dates, so every page-touching merge made main's own copy stale by
+        # construction - it reddened main on 21dc924f after a clean branch, and no
+        # re-run could clear a deterministic mismatch. The file is now a build
+        # artefact: generated here, before the build, before test:static and before
+        # dev, and never committed.
+        #
+        # What is still asserted is the property that matters: the generator runs and
+        # every route in the sitemap table gets a date. A route with no date fails.
+        #
         # Needs node_modules, git and the FULL history: the script dates each route
         # from `git log -1 -- <files>`, and this checkout is depth 2. On a shallow
         # clone every path looks untouched or last-changed at the tip, so the step
-        # unshallows first and fails closed rather than comparing against nothing.
+        # unshallows first and fails closed rather than generating dates from nothing.
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: |
           set -euo pipefail
           if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
             git fetch --unshallow --no-tags --quiet origin '+refs/heads/*:refs/remotes/origin/*' || {
-              echo "::error title=Sitemap dates gate::could not unshallow this checkout, so the sitemap date check did not run"
+              echo "::error title=Sitemap dates gate::could not unshallow this checkout, so the sitemap dates were not generated"
               exit 1
             }
           fi

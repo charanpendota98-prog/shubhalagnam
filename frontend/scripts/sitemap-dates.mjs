@@ -8,7 +8,11 @@
  * that render it, or its entry in the shared copy map.
  *
  *   node scripts/sitemap-dates.mjs          # rewrite the JSON
- *   node scripts/sitemap-dates.mjs --check  # fail if the JSON is stale
+ *   node scripts/sitemap-dates.mjs --check  # generate, then fail if a route is left undated
+ *
+ * The JSON is a BUILD ARTEFACT and is not committed: it is generated before the
+ * build, before test:static and before dev, and `--check` validates the generator
+ * rather than comparing against a committed copy. See the note above the write.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -107,15 +111,30 @@ const payload = {
 };
 const target = path.join(root, 'src/lib/sitemap-dates.json');
 const next = JSON.stringify(payload, null, 2) + '\n';
+// THE FILE IS A BUILD ARTEFACT, NOT A SOURCE OF TRUTH.
+//
+// It used to be committed, and `--check` compared the committed bytes against what
+// git history says. That comparison could never settle: the dates come from
+// `git log -1 -- <path>`, and a squash merge rewrites those commit dates, so every
+// page-touching merge made main's own copy stale by construction. Regenerating on
+// the branch only moved the staleness one commit later - it reddened main's gate on
+// 2027-01-02 on commit 21dc924f after a clean branch, and no re-run could clear it.
+//
+// So the file is generated, never compared. `--check` now means "the generator runs
+// and every route gets a date", which is the property that actually matters, and the
+// staleness question is gone because there is no committed copy to go stale.
+fs.mkdirSync(path.dirname(target), { recursive: true });
+fs.writeFileSync(target, next);
+
 if (process.argv.includes('--check')) {
-  const current = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : '';
-  const strip = (s) => { const o = JSON.parse(s || '{"dates":{}}'); delete o.generatedAt; delete o.head; return JSON.stringify(o); };
-  if (strip(current) !== strip(next)) {
-    console.error('src/lib/sitemap-dates.json is stale. Run: node scripts/sitemap-dates.mjs');
+  const written = JSON.parse(fs.readFileSync(target, 'utf8'));
+  const covered = Object.keys(written.dates || {});
+  const absent = routes.filter((route) => !covered.includes(route));
+  if (absent.length) {
+    console.error(`the generator left ${absent.length} route(s) undated: ${absent.join(', ')}`);
     process.exit(1);
   }
-  console.log('sitemap dates are current');
+  console.log(`sitemap dates generated: ${covered.length} route dates covering all ${routes.length} routes`);
 } else {
-  fs.writeFileSync(target, next);
   console.log(`wrote ${Object.keys(dates).length} route dates`);
 }

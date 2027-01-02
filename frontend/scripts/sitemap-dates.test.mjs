@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
 
 const read = (p) => fs.readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
 const sitemap = read('app/sitemap.ts');
@@ -46,4 +47,38 @@ test('noindex routes stay out of the sitemap', () => {
   for (const path of ['/contact/resolve', '/vendors/campaign', '/vendors/kit']) {
     assert.ok(!declared.includes(path), `${path} is noindex and must not be submitted`);
   }
+});
+
+/**
+ * The dates file is a build artefact.
+ *
+ * It used to be committed and the gate compared its bytes against what git history
+ * says - a comparison that can never settle, because a squash merge rewrites the
+ * commit dates the comparison is built on. On 2027-01-02 that reddened main's own
+ * gate on 21dc924f after a clean branch, and no re-run could clear it.
+ *
+ * These assertions keep the class closed rather than the file regenerated: the file
+ * must not be tracked, something must generate it before each consumer, and the gate
+ * must generate rather than compare.
+ */
+test('the dates file is generated, never committed', () => {
+  const tracked = spawnSync('git', ['-C', new URL('..', import.meta.url).pathname, 'ls-files', '--error-unmatch', 'src/lib/sitemap-dates.json'], { encoding: 'utf8' });
+  assert.notEqual(
+    tracked.status,
+    0,
+    'src/lib/sitemap-dates.json is committed again. The dates come from git history, so a committed copy goes stale on the first squash merge that touches a page and reddens main for a reason nobody can fix on the branch.',
+  );
+
+  const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  for (const script of ['prebuild', 'pretest:static', 'predev']) {
+    assert.match(
+      pkg.scripts[script] || '',
+      /sitemap-dates\.mjs/,
+      `${script} must generate the dates file: a consumer that runs without it reads a file that is not in the tree`,
+    );
+  }
+
+  const workflow = fs.readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /Sitemap dates are generated for every route/, 'the gate step must say it generates the file');
+  assert.match(workflow, /node scripts\/sitemap-dates\.mjs --check/, 'the gate must still run the generator');
 });
