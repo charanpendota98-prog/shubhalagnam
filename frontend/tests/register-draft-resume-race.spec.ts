@@ -1,4 +1,4 @@
-import { test, expect, chromium } from "@playwright/test";
+import { test, expect, chromium } from "./fixtures/api-watch";
 import fs from "node:fs";
 
 /**

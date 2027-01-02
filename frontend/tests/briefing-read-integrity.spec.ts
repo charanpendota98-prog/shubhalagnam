@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 import fs from 'node:fs';
 const owner='TEST-BRIEFING';
 function brief(empty=false):any{return {success:true,tsap_id:owner,summary_en:`${empty?0:1} profiles to review`,summary_telugu:`పరిశీలించడానికి ${empty?0:1} ప్రొఫైళ్లు`,matches:empty?[]:[{tsap_id:'TEST-CANDIDATE',profile:{tsap_id:'TEST-CANDIDATE',full_name:'Fictional candidate',age:26,district:'Hyderabad'},is_new:true,observations:['Fictional supplied detail']}],mutual:{interests_received:empty?0:2,profile_views:empty?0:3},nudge:{percent:65,verdict_telugu:'ఇంకా నింపాల్సిన వివరాలను పరిశీలించండి.'},tips:[{priority:1,telugu:'ఫోటో జోడించాలా వద్దా అనేది మీ ఇష్టం.',en:'Adding a photo is optional.',cta:'/me'}]}}

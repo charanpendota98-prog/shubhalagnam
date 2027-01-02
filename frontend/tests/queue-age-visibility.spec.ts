@@ -1,6 +1,6 @@
 import {localeHref} from "./locale-href";
 import {grantControlSession} from "./fixtures/control-session";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures/api-watch";
 import path from "node:path";
 import fs from "node:fs";
 const evidence=path.join(process.cwd(),"artifacts","queue-age");fs.mkdirSync(evidence,{recursive:true});

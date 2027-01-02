@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 const row={tsap_id:'TEST-CARD',full_name:'Fictional Card Candidate',age:28,caste:'Reddy',district:'Hyderabad'};
 const search={results:[row],total:1,count:1,offset:0,limit:24};
 for(const lang of ['en','te'])for(const width of [320,390,1280])test(`visible portable card actions ${lang} ${width}`,async({page})=>{

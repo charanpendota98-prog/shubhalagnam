@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 
 /**
  * Enter in a field on /register must finish the profile the same way the primary

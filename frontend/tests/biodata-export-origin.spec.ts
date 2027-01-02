@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/api-watch';
 import fs from 'node:fs';
 for (const width of [390,1280]) test(`biodata JPG frame starts at document origin ${width}`,async({page})=>{
  await page.setViewportSize({width,height:900});

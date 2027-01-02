@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures/api-watch";
 
 /**
  * /help is the page the header's Help control points at, and nothing measured it.

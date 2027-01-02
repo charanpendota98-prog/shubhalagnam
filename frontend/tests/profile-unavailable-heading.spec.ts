@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 import fs from 'node:fs';
 const out=process.env.MV_QA_OUTPUT_DIR||'artifacts/profile-unavailable-heading';fs.mkdirSync(out,{recursive:true});
 for(const lang of ['en','te'])for(const width of [320,390,1280])test(`unavailable profile heading ${lang} ${width}`,async({page})=>{

@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 import {localeHref} from './locale-href';
 import {grantControlSession,SYNTHETIC_CONTROL_SESSION} from './fixtures/control-session';
 import {RESTRICTED_ROUTES,restrictedRouteLoginPath,restrictedRoutePolicy} from '../src/lib/restricted-routes';

@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/api-watch';
 import { PROBE_BACKEND_PORT, PROBE_BASE_URL } from './probe-endpoints.mjs';
 
 /**

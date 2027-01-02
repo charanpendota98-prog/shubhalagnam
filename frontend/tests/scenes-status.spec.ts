@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 // Retired on 2026-12-11: the Arena-generated hindu-1..4 clips and their posters were removed
 // because the generating service's terms do not cover public commercial hosting. The public
 // contract these paths have to keep is that they are gone (404) and that the first-party still

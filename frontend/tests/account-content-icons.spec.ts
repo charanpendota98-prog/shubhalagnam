@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';import fs from 'node:fs';
+import {test,expect} from './fixtures/api-watch';import fs from 'node:fs';
 for(const lang of ['en','te'])for(const width of [320,390,1280])test(`account content icons are portable ${lang} ${width}`,async({page})=>{
  await page.setViewportSize({width,height:920});await page.addInitScript(l=>{localStorage.setItem('tsap_lang',l);localStorage.setItem('tsap_id','TEST-CONTENT')},lang);let writes=0;
  await page.route('**/api/**',r=>{if(!['GET','HEAD'].includes(r.request().method()))writes++;return r.fulfill({json:new URL(r.request().url()).pathname==='/api/auth/verify'?{valid:true,tsap_id:'TEST-CONTENT'}:{success:true,tsap_id:'TEST-CONTENT',items:[],incoming:[],outgoing:[],tickets:[],links:[],appointments:[],refunds:[],sessions:[],token_version:7,cookie_session_active:false,buckets:[],receipts:[],available_credits:0}})});

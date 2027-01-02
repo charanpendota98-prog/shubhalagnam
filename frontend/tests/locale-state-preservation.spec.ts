@@ -1,4 +1,4 @@
-import {test,expect,type Locator,type Page} from '@playwright/test';
+import {test,expect,type Locator,type Page} from './fixtures/api-watch';
 import {registerNameField,registerPhoneField,fillGateFields} from "./helpers/register-fields";
 import {localeHref} from './locale-href';
 import fs from 'node:fs';

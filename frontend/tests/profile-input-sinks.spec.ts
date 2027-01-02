@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 import fs from 'node:fs';
 
 // Legacy stored text is untrusted even after new-write sanitization is fixed.

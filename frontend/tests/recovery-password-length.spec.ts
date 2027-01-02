@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 for(const lang of ['en','te'])for(const width of [320,390,1280])test(`recovery password length feedback ${lang} ${width}`,async({page})=>{
  await page.setViewportSize({width,height:850});await page.addInitScript(l=>localStorage.setItem('tsap_lang',l),lang);
  const writes:string[]=[];

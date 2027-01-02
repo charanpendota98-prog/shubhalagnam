@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 for(const lang of ['en','te'])test(`RSVP count and consent are explicit and event-scoped ${lang}`,async({page})=>{
  await page.setViewportSize({width:320,height:950});await page.addInitScript(l=>{localStorage.setItem('tsap_lang',l);localStorage.setItem('tsap_id','FICTIONAL-OWNER')},lang);const posts:any[]=[];let reply='failure';
  await page.route('**/api/**',r=>{const p=new URL(r.request().url()).pathname;if(r.request().method()!=='GET'){posts.push({path:p,body:r.request().postDataJSON()});return r.fulfill({status:reply==='failure'?503:200,json:reply==='failure'?{detail:'FICTIONAL REJECTED TEST RSVP'}:{success:true,status:'already_registered'}})}

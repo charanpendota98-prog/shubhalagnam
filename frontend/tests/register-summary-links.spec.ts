@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 import {describedByTexts} from './helpers/described-by.mjs';
 import {waitForRegisterReady} from './helpers/register-ready';
 

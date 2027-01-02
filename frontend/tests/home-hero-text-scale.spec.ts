@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures/api-watch";
 
 /**
  * The home hero's editorial copy follows the reader's text-size setting.

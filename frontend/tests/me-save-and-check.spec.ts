@@ -7,7 +7,7 @@
  * Run against a seeded stack (Caddy topology or the local one-origin instance):
  *   ME_BASE_URL=http://127.0.0.1:8080 ME_PHONE=... ME_PASSWORD=... npx playwright test tests/me-save-and-check.spec.ts
  */
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures/api-watch";
 
 const BASE = process.env.ME_BASE_URL || "";
 const PHONE = process.env.ME_PHONE || "";

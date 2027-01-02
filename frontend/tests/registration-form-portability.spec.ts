@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 import fs from 'node:fs';
 const out=process.env.REGISTER_PORTABLE_OUT||'artifacts/register-portability';fs.mkdirSync(out,{recursive:true});
 const draft={gender:'Bride',full_name:'Fictional Review',religion:'Hindu',dob:'1998-01-01',height:'5 ft 6 in (168 cm)',marital_status:'Pelli Kaledu',caste:'Kapu',education:'B.Tech / B.E.',job:'Software Engineer',work_type:'Software / IT / Tech',salary:'Not applicable',state:'TS',district:'Hyderabad',phone:'9000000001'};

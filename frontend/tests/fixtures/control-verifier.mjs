@@ -24,6 +24,7 @@
  */
 
 import http from "node:http";
+import { variantForCaste } from "./community-snapshot-states.mjs";
 
 const HOST = "127.0.0.1";
 const PORT = Number(process.env.CONTROL_TEST_VERIFIER_PORT || 8077);
@@ -153,6 +154,24 @@ const server = http.createServer((req, res) => {
   // covered by backend/test_internal_snapshot.py. Three members, because zero would print
   // the "no approved profile here" sentence and prove the opposite.
   if (path === "/internal/community-snapshot") {
+    // TWO COMMUNITIES EXERCISE THE OTHER STATES (2027-01-02). Everything else keeps the
+    // three-member answer above, which is the positive control in locale-restricted.spec.ts.
+    // Without these two, no browser check could render the sentence a community with no
+    // approved profile actually shows, or the fallback that a withheld count must produce.
+    const caste = new URL(req.url || "/", `http://${HOST}:${PORT}`).searchParams.get("caste") || "";
+    const variant = variantForCaste(caste);
+    if (variant === "withheld") {
+      console.log(`[control-test-verifier] ${req.method} ${path} (${caste}) -> 404 (count withheld)`);
+      res.writeHead(404, { "content-type": "application/json" });
+      res.end(JSON.stringify({ detail: "Not Found" }));
+      return;
+    }
+    if (variant === "zero") {
+      console.log(`[control-test-verifier] ${req.method} ${path} (${caste}) -> 200 (zero approved profiles)`);
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ total: 0, counts_published: true, preview: [] }));
+      return;
+    }
     console.log(`[control-test-verifier] ${req.method} ${path} -> 200`);
     res.writeHead(200, { "content-type": "application/json" });
     res.end(JSON.stringify({

@@ -1,4 +1,4 @@
-import { test, expect, Page } from "@playwright/test";
+import { test, expect, Page } from "./fixtures/api-watch";
 import { localeHref } from "./locale-href";
 
 /**

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/api-watch';
 
 /**
  * ONE robots DIRECTIVE PER RESPONSE, AND NEVER "index" ON A 404.

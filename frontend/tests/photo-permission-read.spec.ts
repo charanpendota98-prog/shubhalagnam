@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';import fs from 'node:fs';
+import {test,expect} from './fixtures/api-watch';import fs from 'node:fs';
 for(const lang of ['en','te'])for(const width of [320,390,1280])test(`photo permissions read failure retry ${lang} ${width}`,async({page})=>{
  await page.setViewportSize({width,height:920});await page.addInitScript(l=>{localStorage.setItem('tsap_lang',l);localStorage.setItem('tsap_id','TEST-OWNER')},lang);let fail=true,writes=0;
  await page.route('**/api/**',r=>{const p=new URL(r.request().url()).pathname;if(p==='/api/auth/verify')return r.fulfill({json:{valid:true,tsap_id:'TEST-OWNER'}});if(p==='/api/photo/access/TEST-OWNER')return fail?r.fulfill({status:503,json:{detail:'Test unavailable'}}):r.fulfill({json:{tsap_id:'TEST-OWNER',incoming:[{id:'g1',owner_id:'TEST-OWNER',viewer_id:'TEST-VIEWER',status:'approved',note:'Test request'}],outgoing:[]}});if(r.request().method()==='POST')writes++;return r.fulfill({json:{success:true,items:[]}})});

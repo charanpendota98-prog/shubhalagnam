@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';import fs from 'node:fs';
+import {test,expect} from './fixtures/api-watch';import fs from 'node:fs';
 const owner='TEST-SECONDARY';type Part='credits'|'saved'|'views'|'consent'|'quality';
 function data(part:Part,empty=false):any{return ({credits:{tsap_id:owner,credits:3},saved:{tsap_id:owner,count:empty?0:1,saved:empty?[]:[{saved_at:'2026-11-20',profile:{tsap_id:'TEST-CANDIDATE',full_name:'Fictional saved candidate',age:28}}]},views:{tsap_id:owner,total_views:empty?0:4,unique_viewers:empty?0:1,today:empty?0:1,whoviewed_unlocked:true,viewers:empty?[]:[{tsap_id:'TEST-CANDIDATE',full_name:'Fictional viewer',age:28}],viewers_masked:[]},consent:{tsap_id:owner,count:empty?0:2,consents:empty?[]:[{with:'TEST-CANDIDATE',at:'2026-11-20',action:'accept',contact_access_granted:true},{with:'TEST-DECLINED',at:'2026-11-20',action:'decline',contact_access_granted:false}]},quality:{tsap_id:owner,completeness:{percent:64,important_en:['Add your education'],important_telugu:['చదువు వివరాలు ఇవ్వండి']}}})[part]}
 const label=(part:Part,lang='en')=>part==='saved'?(lang==='en'?/^Saved/:/^దాచుకున్న/):part==='views'?(lang==='en'?/^Viewers/:/^మీ ప్రొఫైల్‌ను చూసినవారు/):(lang==='en'?/^Send interest$/:/^ఆసక్తి తెలపండి$/);

@@ -1,6 +1,6 @@
 import {localeHref} from "./locale-href";
 import {heroH1} from "./hero-h1";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 import fs from 'node:fs';
 const out=process.env.MV_QA_OUTPUT_DIR||'artifacts/current-wedding-hero';fs.mkdirSync(out,{recursive:true});
 /** The home hero as of 2026-12-17: one full-bleed wedding scene with a camera-move clip over it,

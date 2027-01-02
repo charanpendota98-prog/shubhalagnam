@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect,type Page} from '@playwright/test';
+import {test,expect,type Page} from './fixtures/api-watch';
 import fs from 'node:fs';fs.mkdirSync('artifacts/partner-private-isolation',{recursive:true});
 async function fixture(page:Page,delayed='',privateMode='valid'){
  let release!:()=>void;let started=false;const wait=new Promise<void>(r=>release=r);const calls:string[]=[];let mode=privateMode;

@@ -1,4 +1,4 @@
-import {test, expect} from '@playwright/test';
+import {test, expect} from './fixtures/api-watch';
 import {localeHref} from './locale-href';
 import fs from 'node:fs';
 for (const lang of ['te','en']) for (const width of [320,1280]) test(`distinct browser review copy ${lang} ${width}`, async ({page}) => {

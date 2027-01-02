@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures/api-watch";
 
 /**
  * The help launcher must be in the bytes, not assembled after hydration.

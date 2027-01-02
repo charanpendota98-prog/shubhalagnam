@@ -1,4 +1,4 @@
-import{test,expect}from'@playwright/test';
+import{test,expect}from './fixtures/api-watch';
 import{CASTES,buildSlug}from'../src/lib/seo-pages';
 
 /* GUARD: the caste hub template's copy is right on EVERY hub, in both languages.

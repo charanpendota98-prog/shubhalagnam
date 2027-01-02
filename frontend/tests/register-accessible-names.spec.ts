@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 
 /**
  * What a screen reader HEARS on each register route, not what the source says.

@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 import {localeHref} from './locale-href';
 import {grantControlSession} from "./fixtures/control-session";
 import fs from 'node:fs';

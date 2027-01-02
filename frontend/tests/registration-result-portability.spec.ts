@@ -1,6 +1,6 @@
 import {localeHref} from "./locale-href";
 import {registerNameField,registerPhoneField,fillGateFields} from "./helpers/register-fields";
-import {test,expect,type Page} from '@playwright/test';
+import {test,expect,type Page} from './fixtures/api-watch';
 import fs from 'node:fs';
 fs.mkdirSync('artifacts/registration-result-portability',{recursive:true});
 async function fill(page:Page,lang:string){
