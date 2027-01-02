@@ -170,7 +170,24 @@ OUT="/home/ubuntu/flip-result-${SHA}.json"; LOG="/home/ubuntu/flip-${SHA}.log"
 # colour's, and the expectations file is keyed by the release being deployed because the decision to
 # change a page belongs to the release rather than to the flip.
 ROUTE_CAPTURE_DIR="${MV_ROUTE_CAPTURE_DIR:-/home/ubuntu/route-captures}"
-ROUTE_SET="${MV_ROUTE_SET:-/ /en /terms /en/terms /privacy /en/privacy /safety /en/safety /pricing /en/pricing}"
+# THE SUBJECT SET IS THE APP, NOT A LIST TYPED HERE. It is generated from frontend/src/app by
+# frontend/scripts/copy-route-set.mjs, committed as deploy/host/mv-copy-routes.txt, installed beside
+# this script, and checked against the app in CI so it cannot drift. Ten routes was 8.8 percent of
+# the app and missed every page the site actually changed; a list written in this file would drift
+# the same way. Refuse rather than fall back to a shorter set: a route set that quietly shrinks is
+# the defect this replaced.
+ROUTE_SET_FILE="${MV_ROUTE_SET_FILE:-/home/ubuntu/bin/mv-copy-routes.txt}"
+if [ -n "${MV_ROUTE_SET:-}" ]; then
+  ROUTE_SET="$MV_ROUTE_SET"
+elif [ -r "$ROUTE_SET_FILE" ]; then
+  ROUTE_SET=$(grep -v '^[[:space:]]*$' "$ROUTE_SET_FILE" | tr '\n' ' ')
+  [ -n "$ROUTE_SET" ] || { echo "mv-flip: $ROUTE_SET_FILE is empty; refusing to flip with no route comparison" >&2; exit 2; }
+else
+  echo "mv-flip: no route set: $ROUTE_SET_FILE is missing and MV_ROUTE_SET is unset; refusing to flip with no route comparison" >&2
+  exit 2
+fi
+STATUS_FILE="${MV_ROUTE_STATUS_FILE:-$ROUTE_CAPTURE_DIR/status-${SHA}.txt}"
+export STATUS_FILE
 PRICE_ROUTES="${MV_PRICE_ROUTES:-/pricing /en/pricing}"
 ROUTE_EXPECT_FILE="${MV_ROUTE_EXPECT_FILE:-$ROUTE_CAPTURE_DIR/expectations-${SHA}.txt}"
 
