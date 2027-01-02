@@ -105,7 +105,14 @@ jobs:
     # the image ubuntu-latest resolved to had no ffmpeg package in its sources,
     # which failed the job with exit 100 before a single test ran.
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # 45, NOT 30. On 2027-01-02 this job ran 35 minutes while sharing the account with
+    # the other gates in the queue, reached a 30-minute limit, and concluded CANCELLED -
+    # which reads downstream as "a human cancelled this", not "it did not finish". The
+    # ceiling has to clear the observed worst case with room and still surface a genuinely
+    # stuck job inside an hour. If 45 is ever reached as well, the answer is serialising
+    # the gates, not a bigger number here: the cost is the shared runner, and a larger
+    # ceiling only hides it.
+    timeout-minutes: 45
     # MEMBER COOKIE SESSIONS ARE ON FOR THIS JOB, THE SAME AS PRODUCTION.
     #
     # The pin that held this job on the legacy header mode is gone: the harnesses it
@@ -1339,15 +1346,25 @@ jobs:
         run: |
           set -euo pipefail
           failed=""
+          cancelled=""
           for pair in "backend=${BACKEND:-missing}" "frontend=${FRONTEND:-missing}" "browser-visual=${VISUAL:-missing}" "browser-axe=${AXE:-missing}" "browser-qa=${AGGREGATE:-missing}" "containers=${CONTAINERS:-missing}" "supply-chain=${SUPPLY:-missing}"; do
             name=${pair%%=*}
             result=${pair#*=}
             if [ "${result}" != "success" ]; then
               failed="${failed} ${name}=${result}"
+              if [ "${result}" = "cancelled" ]; then
+                cancelled="${cancelled} ${name}"
+              fi
             fi
           done
           if [ -n "${failed}" ]; then
             echo "::error title=Gate completeness::these gate jobs did not pass:${failed}"
+            if [ -n "${cancelled:-}" ]; then
+              # A job that reaches its timeout-minutes concludes CANCELLED, and so does a
+              # run superseded by a newer push. Those are different facts and only one of
+              # them is worth investigating, so say both readings rather than one word.
+              echo "::error title=Gate completeness::cancelled is not failed:${cancelled} - a job that reaches its timeout-minutes concludes CANCELLED, and so does a superseded run. Open the job's own page: a timed-out job shows a duration at its limit, a superseded one shows a newer run on the same head."
+            fi
             exit 1
           fi
           echo "every gate job ran and passed"
