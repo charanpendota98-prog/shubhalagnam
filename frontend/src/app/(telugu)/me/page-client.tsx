@@ -277,6 +277,9 @@ export default function MePage() {
         headers: authHeaders(),
         body: JSON.stringify({
           tsap_id: myId,
+          // The route refuses an absent intent rather than guessing, so the close says which
+          // action it is: this screen hides the profile, it does not erase the account.
+          intent: "hide",
           reason: deleteReason,
           partner_name: partnerName,
           partner_id: partnerId,
