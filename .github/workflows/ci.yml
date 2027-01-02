@@ -676,6 +676,18 @@ jobs:
           fi
           sudo cp -n /var/cache/apt/archives/*.deb /tmp/apt-archives/ 2>/dev/null || true
           echo "apt archive cache now holds $(find /tmp/apt-archives -name '*.deb' | wc -l) .deb files"
+      - name: Route dates need full history, so get it before the build
+        # src/lib/sitemap-dates.json is a build artefact and the dates come from git
+        # history. This checkout is depth 1, so the generator refuses rather than
+        # dating every route from the tip; unshallow here and generate once, and the
+        # build that follows keeps the file.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+            git fetch --unshallow --no-tags --quiet origin '+refs/heads/*:refs/remotes/origin/*'
+          fi
+          node scripts/sitemap-dates.mjs
       - name: Build and verify delayed server pricing snapshots
         id: build
         # Needs node_modules only; independent of the chromium install, so a failed browser download no longer hides a broken build.
@@ -966,6 +978,18 @@ jobs:
           fi
           sudo cp -n /var/cache/apt/archives/*.deb /tmp/apt-archives/ 2>/dev/null || true
           echo "apt archive cache now holds $(find /tmp/apt-archives -name '*.deb' | wc -l) .deb files"
+      - name: Route dates need full history, so get it before the build
+        # src/lib/sitemap-dates.json is a build artefact and the dates come from git
+        # history. This checkout is depth 1, so the generator refuses rather than
+        # dating every route from the tip; unshallow here and generate once, and the
+        # build that follows keeps the file.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+            git fetch --unshallow --no-tags --quiet origin '+refs/heads/*:refs/remotes/origin/*'
+          fi
+          node scripts/sitemap-dates.mjs
       - name: Build and verify delayed server pricing snapshots
         id: build
         # Needs node_modules only; independent of the chromium install.

@@ -218,6 +218,18 @@ jobs:
         working-directory: frontend
         run: npm ci --no-audit --no-fund
 
+      - name: Route dates need full history, so get it before the build
+        # The dates come from git history and the file is a build artefact, not a
+        # committed source. This checkout is fetch-depth 1, so the generator would
+        # refuse; unshallow once here and every build below keeps the same file,
+        # which is also what keeps the two builds comparable.
+        working-directory: .
+        run: |
+          set -euo pipefail
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+            git fetch --unshallow --no-tags --quiet origin '+refs/heads/*:refs/remotes/origin/*'
+          fi
+          node frontend/scripts/sitemap-dates.mjs
       - name: Build twice on the same runner
         working-directory: frontend
         run: |

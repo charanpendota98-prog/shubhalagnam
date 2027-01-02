@@ -50,9 +50,9 @@
     "test:profile-read-once": "node --test scripts/profile-read-once.test.mjs",
     "test:grants-drill": "MV_BACKUP_SHA256=$(sha256sum ../deploy/oci/mv-backup.sh | cut -d' ' -f1) MV_RESTORE_SHA256=$(sha256sum ../ops/restore/mv-restore.sh | cut -d' ' -f1) bash ../deploy/host/mv-grants-drill.sh",
     "sitemap:dates": "node scripts/sitemap-dates.mjs",
-    "prebuild": "node scripts/sitemap-dates.mjs",
+    "prebuild": "node scripts/sitemap-dates.mjs --if-present",
     "pretest:static": "node scripts/sitemap-dates.mjs",
-    "predev": "node scripts/sitemap-dates.mjs"
+    "predev": "node scripts/sitemap-dates.mjs --if-present"
   },
   "dependencies": {
     "@types/qrcode": "^1.5.6",

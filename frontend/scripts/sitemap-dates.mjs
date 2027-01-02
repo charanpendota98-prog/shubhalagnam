@@ -33,6 +33,14 @@ const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 
 // generated before the build and copied in, so this keeps what is already there
 // instead of failing a build that cannot answer.
 const targetFile = path.join(root, 'src/lib/sitemap-dates.json');
+
+// --if-present: the file is generated once, in a job that has the history, and the
+// build that follows keeps it. Without this the build would regenerate in every job,
+// and every job would then need full history for a file it does not own.
+if (process.argv.includes('--if-present') && fs.existsSync(targetFile)) {
+  console.log('route dates already generated; keeping them');
+  process.exit(0);
+}
 function gitAnswers() {
   try {
     execFileSync('git', ['-C', root, 'rev-parse', '--git-dir'], { stdio: 'ignore' });
