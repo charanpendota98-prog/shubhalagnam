@@ -21,6 +21,8 @@ if _backend_dir not in sys.path:
     sys.path.insert(0, _backend_dir)
 
 from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form, Body
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FuturesTimeout
 from starlette.concurrency import run_in_threadpool
 from photo_face import check_photo_face
 import queue_age
@@ -18213,6 +18215,11 @@ def _operational_health_payload() -> dict:
         # A lifecycle row that failed to write must be a number an operator can see,
         # not a line on a box nobody reads. Fail open, never fail quietly.
         "member_audit": MEMBER_AUDIT.health(),
+        # The dependency, with the reason and the resolved path. Public /api/health carries
+        # the state alone; this is where a person debugging should look, and where "missing"
+        # has to name the file it looked at - db_store's fallback lives inside the release
+        # tree, so otherwise the next person debugs the store instead of the configuration.
+        "store": _store_probe(),
         "message_telugu": "✅ Server బాగానే ఉంది",
     }
 
@@ -18287,6 +18294,62 @@ def _release_identity() -> str:
     return name[len(prefix):] if name.startswith(prefix) else ""
 
 
+_STORE_PROBE_BYTES = 64 * 1024
+_STORE_PROBE_DEADLINE_S = 0.4
+_STORE_PROBE_POOL = None
+
+
+def _store_probe_once() -> dict:
+    """Read the head of the system of record, and parse it only when that is cheap.
+
+    Deliberately NOT db_store.load(): that helper swallows every error and returns {} so a
+    corrupt store and an empty one are the same value there, which is exactly the blindness
+    this probe exists to remove. The whole file is parsed only under the size cap; above it
+    the head is checked for the shape of a JSON object, which catches a truncated or
+    rewritten store without turning a health request into a full-file read.
+    """
+    path = DBSTORE.DB_FILE
+    try:
+        size = os.path.getsize(path)
+    except FileNotFoundError:
+        # The path belongs on the operator view, where "which file did it look at" is the
+        # first question; it never reaches the public answer.
+        return {"store": "missing", "detail": f"no store file at {path}", "path": path}
+    except OSError as exc:
+        return {"store": "unreadable", "detail": str(exc)[:80], "path": path}
+    try:
+        with open(path, "rb") as handle:
+            head = handle.read(_STORE_PROBE_BYTES)
+    except OSError as exc:
+        return {"store": "unreadable", "detail": str(exc)[:80], "path": path}
+    if not head.strip():
+        return {"store": "corrupt", "detail": "the store file is empty", "path": path}
+    if size <= _STORE_PROBE_BYTES:
+        try:
+            parsed = json.loads(head.decode("utf-8"))
+        except Exception as exc:
+            return {"store": "corrupt", "detail": str(exc)[:80], "path": path}
+        if not isinstance(parsed, dict):
+            return {"store": "corrupt", "detail": "the store is not a JSON object", "path": path}
+        return {"store": "ok", "detail": "", "bytes": size, "path": path}
+    if not head.lstrip().startswith(b"{"):
+        return {"store": "corrupt", "detail": "the store does not start with a JSON object", "path": path}
+    return {"store": "ok", "detail": "", "bytes": size, "parsed": "head", "path": path}
+
+
+def _store_probe() -> dict:
+    """The probe, under a deadline so a stuck filesystem cannot hang the health answer."""
+    global _STORE_PROBE_POOL
+    if _STORE_PROBE_POOL is None:
+        _STORE_PROBE_POOL = ThreadPoolExecutor(max_workers=1, thread_name_prefix="store-probe")
+    try:
+        return _STORE_PROBE_POOL.submit(_store_probe_once).result(timeout=_STORE_PROBE_DEADLINE_S)
+    except FuturesTimeout:
+        return {"store": "timeout", "detail": f"no answer within {_STORE_PROBE_DEADLINE_S}s"}
+    except Exception as exc:  # noqa: BLE001 - a probe must answer, never raise
+        return {"store": "error", "detail": str(exc)[:80]}
+
+
 @app.get("/api/health")
 def api_health(request: Request, response: Response):
     """Public liveness only, in every environment.
@@ -18303,16 +18366,27 @@ def api_health(request: Request, response: Response):
     response.headers["Cache-Control"] = "no-store, max-age=0"
     if dev_mode() or is_admin(request):
         return _operational_health_payload()
+    # THE DEPENDENCY, not just the process. Until this existed the public answer was
+    # {"status": "ok"} with no store read at all, so a box whose system of record was
+    # missing, unreadable or corrupt answered exactly like a healthy one - the deploy lane's
+    # own probe could not tell a dead data layer from a live one. "degraded" is still a 200:
+    # the process is up, and the answer says which part of it is not.
+    store = _store_probe()
+    store_ok = store.get("store") == "ok"
     return {
         "success": True,
         "service": "manavivaha-api",
         "version": "2.2-hardened",
+        # THE STATE ONLY. The detail string can carry an OSError's absolute path, and an
+        # anonymous caller has no business learning where the system of record lives. The
+        # path and the reason go on the operator view, which is where debugging happens.
+        "dependencies": {"store": store.get("store")},
         # Which release answered. Without it /api/health cannot settle which release is live,
         # and two agents cited it as provenance on 2026-12-20 when it carried no such fact.
         "release": _release_identity(),
         "time": datetime.utcnow().isoformat(),
-        "status": "ok",
-        "message_telugu": "✅ Server బాగానే ఉంది",
+        "status": "ok" if store_ok else "degraded",
+        "message_telugu": "✅ Server బాగానే ఉంది" if store_ok else "⚠️ సర్వర్ పనిచేస్తోంది, కానీ డేటా నిల్వ సమాధానం ఇవ్వలేదు",
     }
 
 

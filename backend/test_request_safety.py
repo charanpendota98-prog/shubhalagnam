@@ -1,6 +1,7 @@
 """Focused regression tests for request correlation and cheap abuse guards."""
 from __future__ import annotations
 
+import json
 import os
 import re
 import sys
@@ -108,10 +109,41 @@ try:
     production_body = production_health.json()
     check("production health is a minimal public liveness response",
           production_health.status_code == 200
-          and production_body.get("status") == "ok"
           and "counts" not in production_body
           and "pay_mode" not in production_body
           and "wa_queue" not in production_body,
+          production_body)
+    # THE PUBLIC CONTRACT, restated 2027-01-01. This endpoint exists so something outside the
+    # box can tell whether the system of record is reachable - an authenticated monitor is a
+    # thing we do not have. So the COARSE STATE WORD is public on purpose: dependencies.store
+    # is one of the enumerated words below, and status is "ok" exactly when it is "ok". What
+    # stays private is the detail string and the resolved path, because those carry an
+    # OSError's absolute path.
+    #
+    # On a gate runner the store file is absent, so "missing" is the CORRECT reading there and
+    # not a failure. This check pins the contract, not the runner's data: an earlier version
+    # of it asserted status == "ok" and went red on every runner for exactly that reason.
+    store_word = (production_body.get("dependencies") or {}).get("store")
+    serialised = json.dumps(production_body, sort_keys=True)
+    check("production health reports the store as one enumerated state word",
+          store_word in {"ok", "missing", "unreadable", "corrupt", "timeout", "error"},
+          production_body)
+    # Over the WHOLE serialised body, not just the dependencies object: a path that leaked
+    # through any other field is the same disclosure.
+    check("production health leaks no filesystem path anywhere in the answer",
+          "/" not in serialised
+          and ".json" not in serialised
+          and "quality-state" not in serialised,
+          production_body)
+    check("production health carries no exception text and no detail on the public payload",
+          "detail" not in production_body
+          and "detail" not in (production_body.get("dependencies") or {})
+          and "Traceback" not in serialised
+          and "Errno" not in serialised,
+          production_body)
+    check("production health's status word agrees with the store word",
+          production_body.get("status") in {"ok", "degraded"}
+          and production_body.get("status") == ("ok" if store_word == "ok" else "degraded"),
           production_body)
     # The public health answer must be able to say which release it is healthy about. A
     # health endpoint that cannot name its own release is the field two agents cited as
