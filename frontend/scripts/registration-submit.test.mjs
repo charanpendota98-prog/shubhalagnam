@@ -64,3 +64,19 @@ test("a submit the pre-hydration guard cancels is answered, not swallowed", () =
   assert.match(source, /hidden=\{ready && !held\}/);
   assert.match(source, /const \[hintHeld, setHintHeld\] = useState\(false\)/);
 });
+
+test("a browser without JavaScript is told why, and is not handed a form that cannot register", () => {
+  // The submit is this page's handler and the photo, consent record and idempotency key
+  // are built in the browser, so with scripting off the CTA cannot register anyone. The
+  // honest answer is a message that says so; a native POST would be a second registration
+  // path for a visitor who cannot use the first.
+  assert.match(source, /<noscript>/);
+  assert.match(source, /#register-form,\.mv-register-navigation\{display:none\}/);
+  assert.match(source, /"Registration needs JavaScript"/);
+  assert.match(source, /"నమోదుకు JavaScript అవసరం"/);
+  // It has to be in the first response: before the form it describes, and in the same
+  // component that renders the form rather than behind a client-only branch.
+  assert.ok(source.indexOf("<noscript>") < source.indexOf('id="register-form"'));
+  // The style hides a form that is really there, under the id it names.
+  assert.match(source, /id="register-form"/);
+});
