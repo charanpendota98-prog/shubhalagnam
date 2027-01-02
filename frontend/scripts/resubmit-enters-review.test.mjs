@@ -53,11 +53,9 @@ test("the queue a reviewer works from still filters on status", () => {
     /if status != "all" and _console_bucket\(user\) != status:/,
     "control_profile_queue must keep filtering on the status bucket, which is why the resubmission has to change status rather than only review_state",
   );
-  assert.doesNotMatch(
-    queue,
-    /review_state/,
-    "the queue must not select rows by review_state: a resubmission that only sets it would still be invisible to a reviewer",
-  );
+  // The behaviour behind this - a rejected record with review_state set is still in the
+  // reviewer's "rejected" bucket, never promoted by that field - is pinned where it can be
+  // called rather than read: backend/test_console_approved_one_predicate.py.
   const at = api.indexOf("def _console_bucket");
   assert.ok(at > 0, "the bucket the queue filters on must exist");
   const bucket = api.slice(at, at + 2000);

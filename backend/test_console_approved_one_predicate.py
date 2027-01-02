@@ -182,5 +182,19 @@ funnel = {row["step"]: row["count"] for row in analytics["funnel"]}
 check("analytics funnel approved step equals the site count",
       funnel["approved"] == len(site_ids), funnel)
 
+print("\n=== 6. review_state CANNOT PUT A RECORD IN A REVIEWER'S BUCKET ===")
+# The resubmission has to change status, not only review_state: this is the behaviour
+# scripts/resubmit-enters-review.test.mjs exists for, asserted by calling the function the
+# queue filters on rather than by reading the queue's source.
+for review_state in ("submitted", "resubmitted", "approved"):
+    record = {"tsap_id": "MVFIX0101", "status": "rejected", "review_state": review_state,
+              "is_approved": False}
+    bucket = main._console_bucket(record)
+    check(f"a rejected record whose review_state says {review_state} stays in the rejected bucket",
+          bucket == "rejected", bucket)
+check("the pending queue is exactly the records whose bucket is pending",
+      {row["tsap_id"] for row in client.get("/api/control/profile-queue?status=pending").json()["items"]}
+      == {u["tsap_id"] for u in FIXTURES if main._console_bucket(u) == "pending"})
+
 print(f"\n# tests {len(PASSED) + len(FAILED)}\n# pass {len(PASSED)}\n# fail {len(FAILED)}")
 raise SystemExit(1 if FAILED else 0)
