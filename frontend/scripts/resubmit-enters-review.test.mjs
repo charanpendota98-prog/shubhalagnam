@@ -45,10 +45,29 @@ test("the rejection stays on record for audit", () => {
 
 test("the queue a reviewer works from still filters on status", () => {
   const queue = endpoint("/api/control/profile-queue");
+  // The queue filters on the console bucket, not on the raw field: #795 made "approved" mean
+  // what the site means by it. The property this test exists for is unchanged - the filter is a
+  // function of status, so a resubmission that sets only review_state is still invisible.
   assert.match(
     queue,
-    /current != status/,
-    "control_profile_queue must keep filtering on status, which is why the resubmission has to change status rather than only review_state",
+    /if status != "all" and _console_bucket\(user\) != status:/,
+    "control_profile_queue must keep filtering on the status bucket, which is why the resubmission has to change status rather than only review_state",
+  );
+  // The behaviour behind this - a rejected record with review_state set is still in the
+  // reviewer's "rejected" bucket, never promoted by that field - is pinned where it can be
+  // called rather than read: backend/test_console_approved_one_predicate.py.
+  const at = api.indexOf("def _console_bucket");
+  assert.ok(at > 0, "the bucket the queue filters on must exist");
+  const bucket = api.slice(at, at + 2000);
+  assert.match(
+    bucket,
+    /user\.get\("status"\)/,
+    "the bucket must be derived from status, or the resubmission transition stops being what puts a member in front of a reviewer",
+  );
+  assert.match(
+    bucket,
+    /_is_approved_profile\(user\)/,
+    "the approved bucket is the site's own predicate, not a second answer to the same question",
   );
 });
 
