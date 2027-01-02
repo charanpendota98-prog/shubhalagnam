@@ -148,6 +148,8 @@ jobs:
         # Independent: reads the release scripts and a temp tree; no earlier output.
         if: always()
         run: bash deploy/build/test-release-port-guard.sh
+      - name: Route declarations come from commits, and the gate refuses both an undeclared change and a stale one
+        run: bash deploy/host/test-route-expectations.sh
       - name: The build names the release that is running, or refuses
         run: BUILD_RELEASE_SHA256=$(cd deploy/build && sha256sum build-release.sh | cut -d' ' -f1) bash deploy/build/test-build-release-prev.sh
       - name: The app pm2 starts is the app the release wrote
