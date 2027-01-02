@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { useLang } from "@/lib/lang";
-import { readApiJson } from "@/lib/api";
+import { apiDisplayMessage, readApiJson } from "@/lib/api";
 
 type Me = { role: string; username: string; csrf: string };
 type Overview = {
@@ -57,7 +57,7 @@ function ReplyBox({ ticketId, csrf, disabled, unreachable, lastReply, delivered,
         body: JSON.stringify({ reply: text }),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
+      if (!r.ok) throw new Error(apiDisplayMessage(d, te, `HTTP ${r.status}`));
       setResult(
         d.delivered
           ? `${tr("పంపింది", "sent")} → ${d.to}`

@@ -73,7 +73,12 @@ test("the page and the restore route branch on the same field", () => {
   assert.match(safety, /def is_hold\(/, "one predicate decides what a hold is");
   assert.match(safety, /str\(user\.get\("hidden_by"\) or ""\)\.strip\(\)\.lower\(\) in HOLD_BY/,
                "is_hold must read hidden_by, the field the page renders");
-  const restore = api.slice(api.indexOf("def restore_profile_visibility"), api.indexOf("def restore_profile_visibility") + 2000);
+  // Slice to the next route rather than a fixed 2000 characters: the handler has grown
+  // (closed-account recovery, legal holds, erasure) and a fixed window silently stops
+  // reaching the refusal it is meant to find.
+  const restoreStart = api.indexOf("def restore_profile_visibility");
+  const restoreNext = api.indexOf("\n@app.", restoreStart);
+  const restore = api.slice(restoreStart, restoreNext > restoreStart ? restoreNext : restoreStart + 8000);
   assert.match(restore, /safety\.is_hold\(user\)/, "the restore route must refuse a hold");
   assert.match(restore, /HIDDEN_BY_SITE_TEAM/, "the refusal must name the reason");
 });

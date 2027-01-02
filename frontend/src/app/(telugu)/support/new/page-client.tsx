@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import Link from "@/components/LocaleLink";
+import { apiDisplayMessage } from "@/lib/api";
 import { useLang } from "@/lib/lang";
 
 /**
@@ -34,7 +35,7 @@ export default function NewPublicTicket() {
         body: JSON.stringify({ note: note.trim(), contact: contact.trim(), topic: "other", website: trap }),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok || d.success !== true) throw new Error(String(d.detail || r.status));
+      if (!r.ok || d.success !== true) throw new Error(apiDisplayMessage(d, te, String(r.status)));
       setDone({
         id: String(d.ticket_id || ""),
         path: String(d.message?.status_path || ""),
