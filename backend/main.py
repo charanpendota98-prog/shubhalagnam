@@ -967,7 +967,6 @@ def control_profile_queue(request: Request, status: str = "pending", limit: int 
     # to begin with, so there is nothing here to label instead. A banned member is kept,
     # the same way the admin review queue keeps one.
     for user in staff_member_list(DB_USERS, exclude_closed=(status == "all")):
-        current = str(user.get("status", "pending"))
         # The bucket, not the raw status: "approved" has to mean what the site means by it,
         # and a record that claims approval without meeting the predicate stays visible
         # under pending rather than disappearing from the console.
