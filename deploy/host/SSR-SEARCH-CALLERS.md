@@ -1,3 +1,11 @@
+> **The data now lives in `deploy/host/ssr-search-callers.json`, and it is generated and gated.**
+> `frontend/scripts/ssr-search-callers.mjs --write` regenerates it from a build, and the frontend CI
+> job runs `--check` against that build, failing on a caller ADDED or REMOVED and on a change in the
+> count of chunks with no module path. This page is the explanation of why the list matters; it is no
+> longer the list. It was accurate on 4f6f7bef by coincidence rather than by any check - the modules
+> it names had not changed since 5adbc934, so their content hashes held - which is exactly the
+> fragility the gate removes.
+
 # Server-side callers of `/api/search`
 
 Written 2027-01-01 against the build that is live: **`5adbc9346d6b0b55055df4c982087212fe3b73cc`**,
