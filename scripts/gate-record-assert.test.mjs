@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { inspect, verifyRecord } from "./gate-record-assert.mjs";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { classify, inspect, summarise, verifyRecord } from "./gate-record-assert.mjs";
 
 const SHA = "a".repeat(40);
 const TREE = "b".repeat(40);
@@ -163,4 +166,93 @@ test("the runs query does not filter by event", () => {
     `the runs query filters by event (${runsCall}), so a push-gated main commit is invisible to this check`,
   );
   assert.ok(runsCall.includes(`head_sha=${SHA}`), "it must still match the head sha");
+});
+
+// THE THREE STATES WERE TWO. A head with no gate and a head whose gate is still running are
+// opposite situations: one means start a gate, the other means wait. On 2027-01-01 against
+// b07c4acb the quality-gates run existed from 13:49:49Z and had not concluded at 15:24:25Z,
+// and the check said the head had no gate at all.
+
+test("a gate that exists and has not finished is not called ungated", () => {
+  const pending = classify({ status: "pending", detail: "quality-gates run 7 is in_progress" }, false);
+  const absent = classify({ status: "ungated", detail: "no run" }, false);
+  assert.equal(pending, "not-finished");
+  assert.equal(absent, "ungated");
+  assert.notEqual(pending, absent, "an in-flight gate and an absent gate must not share an outcome");
+});
+
+test("a fresh pull request still gets the soft outcome, so a new PR is not alarmed", () => {
+  assert.equal(classify({ status: "pending", detail: "x" }, true), "soft");
+  assert.equal(classify({ status: "ungated", detail: "x" }, true), "soft");
+  assert.equal(classify({ status: "recorded", detail: "x" }, true), "recorded");
+});
+
+test("a red gate is still the loud case, not a wait", () => {
+  assert.equal(classify({ status: "red", detail: "concluded cancelled" }, false), "ungated");
+});
+
+test("the step summary names the sha that was checked, not the branch the workflow ran from", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gate-record-summary-"));
+  const file = path.join(dir, "summary.md");
+  const sha = "c".repeat(40);
+  summarise(sha, { status: "pending", detail: "quality-gates run 7 is in_progress" }, "not-finished", file);
+  const text = fs.readFileSync(file, "utf8");
+  assert.match(text, new RegExp(sha), "the summary must carry the full sha it looked at");
+  assert.match(text, /not-finished/);
+});
+
+test("no summary file means no crash and no change of verdict", () => {
+  summarise("d".repeat(40), { status: "recorded", detail: "run 1" }, "recorded", "");
+});
+
+// A SUPERSEDED SIBLING IS NOT A VERDICT ABOUT THIS SHA. On 2027-01-01 b07c4acb carried a green
+// run (53147477602, created 13:49:49Z, success at 15:32:39Z) and a newer cancelled one
+// (53147929723); the check took the newest and called the head red at 15:24:25Z.
+
+const artifactsPath = (id) => `repos/o/r/actions/runs/${id}/artifacts?per_page=100`;
+const recordArtifact = (id) => ({ artifacts: [{ name: `gate-record-${SHA}`, id: id * 10 }] });
+
+test("a sha with a failed run and nothing else still reads red, whatever else it carries", () => {
+  const api = apiFrom([
+    [runsPath, { workflow_runs: [gateRun({ id: 501, status: "completed", conclusion: "failure" })] }],
+  ]);
+  const verdict = inspect({ sha: SHA, repo: "o/r", api });
+  assert.equal(verdict.status, "red", "a sha whose only run failed must not be rescued by anything");
+  assert.match(verdict.detail, /501/);
+});
+
+test("a cancelled sibling does not mask the green run for the same sha, and the verdict names the run it relies on", () => {
+  const green = gateRun({ id: 53147477602, status: "completed", conclusion: "success", created_at: "2027-01-01T13:49:49Z" });
+  const cancelled = gateRun({ id: 53147929723, status: "completed", conclusion: "cancelled", created_at: "2027-01-01T13:52:10Z" });
+  const api = apiFrom([
+    [runsPath, { workflow_runs: [green, cancelled] }],
+    [artifactsPath(53147477602), recordArtifact(53147477602)],
+  ]);
+  const verdict = inspect({ sha: SHA, repo: "o/r", api });
+  assert.equal(verdict.status, "recorded", `the green run for this sha is the evidence: ${verdict.detail}`);
+  assert.equal(verdict.run_id, 53147477602);
+  assert.match(verdict.detail, /53147477602/, "the verdict names the run it relies on");
+  assert.match(verdict.detail, /53147929723/, "and says which superseded run it did not use");
+  assert.match(verdict.detail, /cancelled/);
+});
+
+test("a failure and a success for the same sha reads recorded on the success", () => {
+  const failed = gateRun({ id: 700, status: "completed", conclusion: "failure", created_at: "2027-01-01T10:00:00Z" });
+  const green = gateRun({ id: 701, status: "completed", conclusion: "success", created_at: "2027-01-01T11:00:00Z" });
+  const api = apiFrom([
+    [runsPath, { workflow_runs: [failed, green] }],
+    [artifactsPath(701), recordArtifact(701)],
+  ]);
+  const verdict = inspect({ sha: SHA, repo: "o/r", api });
+  assert.equal(verdict.status, "recorded");
+  assert.equal(verdict.run_id, 701);
+});
+
+test("a sha whose only run is still going is pending, not rescued and not red", () => {
+  const api = apiFrom([
+    [runsPath, { workflow_runs: [gateRun({ id: 800, status: "in_progress", conclusion: null })] }],
+  ]);
+  const verdict = inspect({ sha: SHA, repo: "o/r", api });
+  assert.equal(verdict.status, "pending");
+  assert.equal(classify(verdict, false), "not-finished");
 });
