@@ -59,6 +59,12 @@ PM2_HOME="${PM2_HOME:-/home/manavivaha/.pm2}"; export PM2_HOME
 #   ports         the SAME two ports both colours use; refused if equal or if a listener is on them
 #                 after the stop, because a port still bound means the old colour did not die
 #
+#   mv-backup.service is a precondition, not a detail. It waits for the hourly backup to be idle
+#   for MV_BACKUP_QUIET_MIN minutes (default 10, up to MV_BACKUP_WAIT_S=900 of waiting) and then
+#   refuses NAMING THE BACKUP AND ITS NEXT TIMER, because the backup's copy-out swaps the live
+#   pair out (2027-01-02 00:19Z: front 66,908 kB, backend 97,924 kB of swap, same pids, minimum
+#   223 MB inside the window) and a flip started there reads that footprint as the release's.
+#
 # ── exit codes ────────────────────────────────────────────────────────────────────────────────
 #   0  flipped and verified             5  refused after the static checks, nothing stopped
 #   1  rolled back after a real failure 6  the new colour never came up, rolled back
@@ -115,6 +121,84 @@ require_safety_inputs(){
     return 2
   fi
   return 0
+}
+
+# ── THE BACKUP WINDOW: A FLIP DOES NOT START INSIDE IT, AND A REFUSAL NAMES IT ────────────────
+# mv-backup.sh copies state, sqlite, media and the runtime config and encrypts them, and its
+# footprint pushes the LIVE pair into swap. Measured on 2027-01-02: the 00:19:20Z run left the
+# front at 66,908 kB and the backend at 97,924 kB of swap with the SAME pids and restart_time 0,
+# SwapFree fell by about 149 MB, and the box's own minimum inside that window was 223 MB. A flip
+# that starts there reads the backup's footprint as if it were the release's, and then a refusal
+# names a build that is fine - which is exactly what cost a day on 2027-01-01. So: wait for the
+# window to clear, and when it cannot wait, refuse NAMING THE BACKUP AND ITS NEXT RUN.
+MV_BACKUP_UNIT="${MV_BACKUP_UNIT:-mv-backup.service}"
+MV_BACKUP_TIMER="${MV_BACKUP_TIMER:-mv-backup.timer}"
+MV_BACKUP_QUIET_MIN="${MV_BACKUP_QUIET_MIN:-10}"
+MV_BACKUP_WAIT_S="${MV_BACKUP_WAIT_S:-900}"
+
+# The decision, as a pure function of what systemd reports and how long this run has waited.
+#   refuse-running      the unit is running now: its footprint is live
+#   wait <seconds>      it finished inside the quiet window and the wait budget has room
+#   refuse-window <age> it finished inside the quiet window and the budget is spent
+#   clear <age>         it is idle and outside the window (age in seconds, or "unknown")
+backup_window_decision(){ # <active_state> <last_finish_epoch> <now_epoch> <quiet_min> <waited_s> <wait_max_s>
+  local st="${1:-unknown}" fin="${2:-0}" now="${3:-0}" quiet="${4:-10}" waited="${5:-0}" wmax="${6:-900}"
+  case "$st" in
+    active|activating|reloading|deactivating) printf 'refuse-running\n'; return 0 ;;
+  esac
+  case "$fin" in ''|*[!0-9]*) fin=0 ;; esac
+  if [ "$fin" -gt 0 ]; then
+    local age=$(( now - fin ))
+    if [ "$age" -lt $(( quiet * 60 )) ]; then
+      if [ "$waited" -lt "$wmax" ]; then printf 'wait %s\n' "$(( quiet * 60 - age ))"; return 0; fi
+      printf 'refuse-window %s\n' "$age"; return 0
+    fi
+    printf 'clear %s\n' "$age"; return 0
+  fi
+  printf 'clear unknown\n'
+}
+
+backup_last_finish_epoch(){ # epoch the unit last exited, or 0 when it has never run
+  local s
+  s=$(systemctl show "$MV_BACKUP_UNIT" -p InactiveExitTimestamp --value 2>/dev/null)
+  case "${s:-}" in ''|n/a) echo 0; return 0 ;; esac
+  date -u -d "$s" +%s 2>/dev/null || echo 0
+}
+backup_next_run(){ # the timer's next elapse, as systemd prints it, or "unknown"
+  local s
+  s=$(systemctl show "$MV_BACKUP_TIMER" -p NextElapseUSecRealtime --value 2>/dev/null)
+  case "${s:-}" in ''|n/a) echo unknown ;; *) echo "$s" ;; esac
+}
+
+# The actor. Prints why it waited or refused, and returns 5 (nothing stopped) when it refuses.
+await_backup_window(){
+  local waited=0 st fin now dec rem age
+  while :; do
+    st=$(systemctl is-active "$MV_BACKUP_UNIT" 2>/dev/null || true)
+    fin=$(backup_last_finish_epoch); now=$(date +%s)
+    dec=$(backup_window_decision "$st" "$fin" "$now" "$MV_BACKUP_QUIET_MIN" "$waited" "$MV_BACKUP_WAIT_S")
+    case "$dec" in
+      clear\ *)
+        age="${dec#clear }"
+        if [ "$age" = "unknown" ]; then
+          say "backup window: clear (${MV_BACKUP_UNIT} has never run on this box; nothing to wait for)"
+        else
+          say "backup window: clear (${MV_BACKUP_UNIT} idle, last exit $(( age / 60 )) min ago, quiet window ${MV_BACKUP_QUIET_MIN} min)"
+        fi
+        return 0 ;;
+      wait\ *)
+        rem="${dec#wait }"
+        say "backup window: WAITING ${rem}s - ${MV_BACKUP_UNIT} exited $(( (now - fin) / 60 )) min ago and the quiet window is ${MV_BACKUP_QUIET_MIN} min. Its copy-out swaps the live pair out (measured 2027-01-02 00:19Z: front 66,908 kB, backend 97,924 kB, same pids), so a flip started now would read the backup's footprint instead of the release's. Waited ${waited}s of ${MV_BACKUP_WAIT_S}s; next timer $(backup_next_run)"
+        sleep 15; waited=$(( waited + 15 )); continue ;;
+      refuse-running)
+        say "REFUSED: ${MV_BACKUP_UNIT} is running now (state ${st}). This is the BACKUP, not the release: its copy-out pushes the live pair into swap and the box's minimum falls to about 223 MB inside the window (measured 2027-01-02 00:19Z), so any memory number read now is the backup's footprint. Wait for it to finish, then start the flip. Next timer: $(backup_next_run). Nothing stopped, site untouched"
+        return 5 ;;
+      refuse-window\ *)
+        age="${dec#refuse-window }"
+        say "REFUSED: ${MV_BACKUP_UNIT} exited $(( age / 60 )) min ago, inside the ${MV_BACKUP_QUIET_MIN}-minute quiet window, and this run has already waited ${waited}s of its ${MV_BACKUP_WAIT_S}s budget. This is the BACKUP, not the release: its footprint swaps the live pair out (measured 2027-01-02 00:19Z: front 66,908 kB, backend 97,924 kB of swap, same pids) and the box's minimum fell to about 223 MB inside that window. Re-run once the window has cleared, or raise MV_BACKUP_WAIT_S deliberately. Next timer: $(backup_next_run). Nothing stopped, site untouched"
+        return 5 ;;
+    esac
+  done
 }
 
 # ── THE PURE PIECES, DEFINED BEFORE ANY ARGUMENT IS READ SO THE SELFTEST NEEDS NO FLIP ────────
@@ -213,7 +297,7 @@ PY
 assert_order(){ # <dry-run-log>
   local log="${1:-}" pat last=0 n=0 fail=0 line
   [ -s "$log" ] || { echo "ORDER FAIL: no dry-run log"; return 1; }
-  for pat in "forecast before the stop" "start the public poller" "stop the old front" "post-stop store snapshot" \
+  for pat in "backup window" "forecast before the stop" "start the public poller" "stop the old front" "post-stop store snapshot" \
              "readiness reads before the front" "start the new front" "public identity" "stop the poller and compute downtime"; do
     line=$(grep -n "$pat" "$log" | head -1 | cut -d: -f1)
     n=$((n+1))
@@ -267,12 +351,54 @@ if [ "${MV_SAMEPORT_SELFTEST:-0}" = "1" ]; then
   printf '{"pid":999999}\n' > "$m"
   expect "takeover 999999 0" "$(marker_decision "$m" 0 "$(date +%s)" 1800)" "a dead pid's marker is taken over"
 
+  # THE BACKUP WINDOW, INCLUDING THE RED DIRECTION. A guard nobody has seen refuse is the thing
+  # this board spent a night deleting, so every branch here is asserted, in both directions.
+  expect "refuse-running" "$(backup_window_decision active 1798837169 1798837300 10 0 900)" "a backup running now refuses"
+  expect "refuse-running" "$(backup_window_decision activating 0 1798837300 10 0 900)" "a backup still activating refuses"
+  expect "wait 480" "$(backup_window_decision inactive 1798837180 1798837300 10 0 900)" "two minutes after a backup the flip waits for the rest of the quiet window"
+  expect "refuse-window 120" "$(backup_window_decision inactive 1798837180 1798837300 10 900 900)" "inside the window with the budget spent, it refuses and the age is reported"
+  expect "clear 1800" "$(backup_window_decision inactive 1798835500 1798837300 10 0 900)" "thirty minutes after a backup the flip proceeds"
+  expect "clear unknown" "$(backup_window_decision inactive 0 1798837300 10 0 900)" "a unit that never ran is not a window"
+  expect "clear 660" "$(backup_window_decision failed 1798836640 1798837300 10 0 900)" "a failed run eleven minutes old is outside the window"
+  expect "wait 30" "$(backup_window_decision inactive 1798837270 1798837300 1 0 900)" "a one-minute quiet window waits the remaining 30s, not ten minutes"
+  expect "clear 60" "$(backup_window_decision inactive 1798837240 1798837300 1 0 900)" "at exactly the quiet-window edge the flip proceeds"
+
+  # THE ACTOR, NOT ONLY THE ARITHMETIC: a stub systemctl, so the guard is seen refusing and seen
+  # passing on the same code path a flip would take. Red first.
+  stub="$R/stub"; mkdir -p "$stub"
+  cat > "$stub/systemctl" <<'STUBEOF'
+#!/bin/bash
+case "$*" in
+  *is-active*)            echo "${STUB_STATE:-inactive}" ;;
+  *InactiveExitTimestamp*) echo "${STUB_FIN:-n/a}" ;;
+  *NextElapseUSecRealtime*) echo "Sat 2027-01-02 01:19:39 UTC" ;;
+  *)                      echo "" ;;
+esac
+STUBEOF
+  chmod +x "$stub/systemctl"
+  run_guard(){ # <state> <finish-human> <budget> <outfile>
+    ( PATH="$stub:$PATH" STUB_STATE="$1" STUB_FIN="$2" MV_BACKUP_WAIT_S="$3" \
+      MV_SAMEPORT_LOG="$R/guard.log" MV_BACKUP_UNIT=mv-backup.service MV_BACKUP_QUIET_MIN=10 \
+      await_backup_window ) > "$4" 2>&1
+  }
+  fin_recent=$(date -u -d '-2 minutes' '+%Y-%m-%d %H:%M:%S UTC')
+  fin_old=$(date -u -d '-30 minutes' '+%Y-%m-%d %H:%M:%S UTC')
+  run_guard active "$fin_old" 0 "$R/bw-run.log";  expect 5 $? "RED: a running backup refuses the flip"
+  grep -q "REFUSED: mv-backup.service is running now" "$R/bw-run.log"; expect 0 $? "the running refusal names the backup unit"
+  grep -q "Next timer: Sat 2027-01-02 01:19:39 UTC" "$R/bw-run.log"; expect 0 $? "the refusal names the next timer"
+  grep -q "not the release" "$R/bw-run.log"; expect 0 $? "the refusal says it is the backup and not the release"
+  run_guard inactive "$fin_recent" 0 "$R/bw-win.log"; expect 5 $? "RED: a backup two minutes old with no budget refuses the flip"
+  grep -q "exited 2 min ago, inside the 10-minute quiet window" "$R/bw-win.log"; expect 0 $? "the window refusal names the age and the window"
+  run_guard inactive "$fin_old" 0 "$R/bw-ok.log"; expect 0 $? "GREEN: a backup thirty minutes old lets the flip proceed"
+  grep -q "backup window: clear" "$R/bw-ok.log"; expect 0 $? "the passing direction says clear and why"
+  run_guard inactive "n/a" 0 "$R/bw-never.log"; expect 0 $? "GREEN: a box whose backup has never run is not blocked"
+
   # order assertions: the contract's order passes, a swap of two steps fails
   good="$R/order-good.log"
-  printf 'x\nforecast before the stop\ny\nstart the public poller\nz\nstop the old front\npost-stop store snapshot\nreadiness reads before the front\nstart the new front\npublic identity\nstop the poller and compute downtime\n' > "$good"
+  printf 'x\nbackup window\nforecast before the stop\ny\nstart the public poller\nz\nstop the old front\npost-stop store snapshot\nreadiness reads before the front\nstart the new front\npublic identity\nstop the poller and compute downtime\n' > "$good"
   assert_order "$good" >/dev/null; expect 0 $? "a correct order passes the assertion"
   bad="$R/order-bad.log"
-  printf 'x\nforecast before the stop\nstart the new front\nstart the public poller\nstop the old front\npost-stop store snapshot\nreadiness reads before the front\npublic identity\nstop the poller and compute downtime\n' > "$bad"
+  printf 'x\nbackup window\nforecast before the stop\nstart the new front\nstart the public poller\nstop the old front\npost-stop store snapshot\nreadiness reads before the front\npublic identity\nstop the poller and compute downtime\n' > "$bad"
   assert_order "$bad" >/dev/null; expect 1 $? "a step out of order fails the assertion"
   : > "$R/order-empty.log"
   assert_order "$R/order-empty.log" >/dev/null; expect 1 $? "an empty dry-run log fails the assertion"
@@ -433,6 +559,7 @@ rollback(){
 if [ "${MV_SAMEPORT_DRY_RUN:-0}" = "1" ]; then
   DRY="$R/dry.log"; : > "$DRY"
   d(){ printf '%s\n' "$*" >> "$DRY"; echo "  DRY OK  $*"; }
+  d "backup window: wait until $MV_BACKUP_UNIT has been idle for ${MV_BACKUP_QUIET_MIN} min (up to ${MV_BACKUP_WAIT_S}s), or refuse naming the backup and its next timer - before the poller"
   d "forecast before the stop: MemAvailable + the old pair's RSS, printed before anything stops"
   d "start the public poller at ${MV_PUBLIC_URL}/healthz once a second into $DTLOG"
   d "stop the old front ($(app_name "$RB_F_ECO"))"
@@ -508,6 +635,13 @@ if ! require_safety_inputs; then
   result "did_not_start" "a safety input was missing or malformed; nothing stopped" "" 2
 fi
 
+# THE BACKUP WINDOW, BEFORE THE POLLER AND BEFORE ANYTHING STOPS. A flip started inside
+# mv-backup.service's footprint reads the backup's memory as the release's, which is how a
+# healthy build got blamed on 2027-01-01. Wait for it, or refuse naming it.
+if ! await_backup_window; then
+  result "did_not_start" "mv-backup.service was running or inside its ${MV_BACKUP_QUIET_MIN}-minute quiet window; that footprint is the backup's, not the release's; nothing stopped" "" 5
+fi
+
 # ── (2) THE POLLER STARTS BEFORE ANYTHING IS STOPPED ────────────────────────────────────────
 # One request a second for the whole window. It has to be running before the stop, or the last 200
 # before the gap is not in the log and the downtime comes back UNMEASURED.
@@ -559,6 +693,7 @@ M1=$(mem_available_mb); SW1=$(swapfree_kb)
 say "memory after the stop: MemAvailable=${M1}MB (forecast was $(forecast_after_stop "$M0" "$FRSS" "$BRSS")MB) SwapFree=${SW1}kB"
 if [ "$M1" -lt "$MV_MIN_AVAILABLE_MB" ]; then
   say "MEMORY GATE [after-stop]: MemAvailable ${M1}MB is below the ${MV_MIN_AVAILABLE_MB}MB before-start bar -> starting the old pair again instead of a colour that cannot boot"
+  say "MEMORY GATE [after-stop]: the backup last exited $(( ( $(date +%s) - $(backup_last_finish_epoch) ) / 60 )) min ago; a recent mv-backup run swaps the live pair out and lowers this number, so read the timer before reading this as a build problem"
   rollback "MemAvailable ${M1}MB after the stop is below the ${MV_MIN_AVAILABLE_MB}MB before-start bar"
 fi
 say "MEMORY GATE [after-stop]: MemAvailable ${M1}MB >= ${MV_MIN_AVAILABLE_MB}MB"
@@ -605,7 +740,7 @@ d=$(( PS1 - PS0 ))
 say "swap gate: pswpout baseline=$PS0 now=$PS1 delta=$d pages (bound ${MV_MAX_SWAPOUT_PAGES}), MemAvailable=${M2}MB (floor ${MV_MIN_AVAILABLE_MB_AFTER}MB), oom events ${OOM0}->${OOM1}"
 if [ "$OOM1" -gt "$OOM0" ]; then rollback "the OOM killer fired during the start"; fi
 if [ "$d" -gt "$MV_MAX_SWAPOUT_PAGES" ]; then rollback "$d pages swapped out since the baseline, over the ${MV_MAX_SWAPOUT_PAGES}-page bound"; fi
-if [ "$M2" -lt "$MV_MIN_AVAILABLE_MB_AFTER" ]; then rollback "MemAvailable ${M2}MB is below the ${MV_MIN_AVAILABLE_MB_AFTER}MB floor with the new backend up"; fi
+if [ "$M2" -lt "$MV_MIN_AVAILABLE_MB_AFTER" ]; then rollback "MemAvailable ${M2}MB is below the ${MV_MIN_AVAILABLE_MB_AFTER}MB floor with the new backend up (mv-backup.service last exited $(( ( $(date +%s) - $(backup_last_finish_epoch) ) / 60 )) min ago: a recent backup lowers this number without the release being at fault)"; fi
 say "swap gate: PASS"
 
 # ── START THE NEW FRONT. A "not yet" is a WAIT; only a timeout is a failure ─────────────────
