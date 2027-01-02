@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {describedByTexts} from './helpers/described-by.mjs';
 import {SUMMARY_FIELD_IDS} from '../src/lib/summary-field-ids.mjs';
 import {waitForRegisterReady} from './helpers/register-ready';
 
@@ -68,25 +69,34 @@ async function forwardCensus(page: import('@playwright/test').Page) {
  * lines) exposed the duplicate. Do not simplify this to a set comparison.
  */
 async function reverseCensus(page: import('@playwright/test').Page) {
-  return page.evaluate(() => {
-    const clean = (s: string) => s.replace(/^•\s*/, '').replace(/\s+/g, ' ').trim();
-    const lines = Array.from(document.querySelectorAll('[role="alert"] a[data-summary-field]'))
-      .map((a) => ({field: (a as HTMLElement).dataset.summaryField || '', text: clean(a.textContent || '')}));
-    const invalid = Array.from(document.querySelectorAll<HTMLElement>('[aria-invalid="true"]')).map((el) => {
-      const describedBy = (el.getAttribute('aria-describedby') || '').trim();
-      const errorEl = describedBy ? document.getElementById(describedBy) : null;
-      return {
-        tag: el.tagName,
-        id: el.id || null,
-        name: el.getAttribute('name'),
-        text: errorEl ? clean(errorEl.textContent || '') : '',
-      };
-    });
-    const orphanControls = invalid.filter((c) => !c.text || !lines.some((l) => l.text === c.text));
-    const orphanLines = lines.filter((l) => !invalid.some((c) => c.text === l.text));
-    return {lineCount: lines.length, invalidCount: invalid.length, orphanControls, orphanLines,
-      fields: lines.map((l) => l.field)};
-  });
+  // The description resolver is shared with register-summary-links.spec.ts and unit-tested in
+  // scripts/described-by.test.mjs: two specs resolving aria-describedby by hand is how the
+  // two-id case went unseen in both of them at once.
+  const clean = (value: string) => value.replace(/^•\s*/, '').replace(/\s+/g, ' ').trim();
+  const lines = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('[role="alert"] a[data-summary-field]')).map((a) => ({
+      field: (a as HTMLElement).dataset.summaryField || '',
+      text: (a.textContent || '').replace(/^•\s*/, '').replace(/\s+/g, ' ').trim(),
+    })),
+  );
+  const controls = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('[aria-invalid="true"]')).map((el) => ({
+      tag: el.tagName,
+      id: el.id || null,
+      name: el.getAttribute('name'),
+      describedBy: el.getAttribute('aria-describedby') || '',
+    })),
+  );
+  const invalid: {tag: string; id: string | null; name: string | null; text: string}[] = [];
+  for (const control of controls) {
+    // Keyed on the ATTRIBUTE, so a control with no id of its own - date of birth - is still read.
+    const texts = await page.evaluate(describedByTexts, control.describedBy);
+    invalid.push({tag: control.tag, id: control.id, name: control.name, text: texts.map(clean).join(' ')});
+  }
+  const orphanControls = invalid.filter((c) => !c.text || !lines.some((l) => c.text.includes(l.text)));
+  const orphanLines = lines.filter((l) => !invalid.some((c) => c.text.includes(l.text)));
+  return {lineCount: lines.length, invalidCount: invalid.length, orphanControls, orphanLines,
+    fields: lines.map((l) => l.field)};
 }
 
 async function censusStep(page: import('@playwright/test').Page, step: string) {
@@ -168,8 +178,15 @@ test('wizard steps 2 to 5: each step is one line per invalid control', async ({p
   await expect(summaryLines(page).first()).toBeVisible();
   const step2 = await censusStep(page, 'wizard step 2');
   expect(step2.fields).toContain('caste');
+  // The popup is a listbox with role="option" rows (#1019); a button query waits forever.
+  // Drive it the way register-picker-listbox.spec.ts does, and assert the list really opened so
+  // a missing popup fails here rather than timing out somewhere downstream.
   await page.locator('#reg-field-caste').click();
-  await page.getByRole('button', {name: /బ్రాహ్మణ|Brahmin/}).first().click();
+  await expect(page.getByRole('listbox')).toHaveCount(1);
+  // Scoped to the popup: an unscoped option query also matches the <option> elements inside the
+  // religion and state <select>s, which are hidden, and the click then waits on one of those.
+  await page.getByRole('listbox').getByRole('option').first().click();
+  await expect(page.getByRole('listbox')).toHaveCount(0);
   await next().click();
 
   // step 3 empty: the four fields that had no element and no invalid state at all
@@ -190,7 +207,11 @@ test('wizard steps 2 to 5: each step is one line per invalid control', async ({p
   expect(step4.fields).toEqual(expect.arrayContaining(['state', 'district', 'phone', 'password']));
   await page.locator('select[name="state-full"]').selectOption('TS');
   await page.locator('#reg-field-district').click();
-  await page.getByRole('button', {name: /ఆదిలాబాద్|Adilabad/}).first().click();
+  await expect(page.getByRole('listbox')).toHaveCount(1);
+  // Scoped to the popup: an unscoped option query also matches the <option> elements inside the
+  // religion and state <select>s, which are hidden, and the click then waits on one of those.
+  await page.getByRole('listbox').getByRole('option').first().click();
+  await expect(page.getByRole('listbox')).toHaveCount(0);
   await page.locator('#reg-field-phone').fill('9876543210');
   await page.locator('#new-password').fill('TestPass1234');
   await next().click();

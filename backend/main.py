@@ -127,6 +127,7 @@ from hardening import (
     TOKEN_VERSIONS_PATH, TOKEN_TTL_SECONDS, MEMBER_COOKIE_SESSIONS, MEMBER_SESSION_COOKIE, PRODUCTION,
     MEMBER_CSRF_COOKIE, member_cookie_is_used, member_csrf_valid, CLOSED_SCOPE,
     SEARCH_READ_LIMITS, network_limit_messages, server_side_request,
+    trusted_proxy_posture,
 )
 import production_gates as PRODUCTION_GATES
 import auth_policy as AUTH_POLICY
@@ -18188,6 +18189,26 @@ def _operational_health_payload() -> dict:
             "limit": SEARCH_READ_LIMITS["server"][0],
             "window_seconds": SEARCH_READ_LIMITS["server"][1],
             "trips": int(abuse_snapshot().get("server_side_search_tripped", 0)),
+        },
+        # The edge is supposed to add X-Forwarded-For to everything it forwards, and
+        # server_side_request() trusts the ABSENCE of that header as proof a request
+        # came from our own render. If the edge ever stops adding it, every visitor
+        # classifies as our server and the anonymous allowance quietly becomes 600 a
+        # minute. Zero is healthy; anything else means the edge changed, and the
+        # counter is the only thing that would say so.
+        # The other half of the same dependency: the edge adds the header, and this
+        # allow-list is what makes it believable. Unset, every visitor buckets on the
+        # proxy's own address and the anonymous allowance is one shared bucket.
+        # Imported by name, like every other hardening helper in this module: `hardening` is
+        # never imported as a module here, so `hardening.trusted_proxy_posture()` raised
+        # NameError on /api/health - a 500 on the health route, which twelve backend test
+        # scripts caught. The tripwire test passed because it imports hardening itself.
+        "trusted_proxy_allowlist": trusted_proxy_posture(),
+        "edge_forwarded_header": {
+            "visitor_shaped_requests_classified_server": int(
+                abuse_snapshot().get("server_class_visitor_shaped", 0)
+            ),
+            "expects": "X-Forwarded-For from the edge on every forwarded request",
         },
         # A lifecycle row that failed to write must be a number an operator can see,
         # not a line on a box nobody reads. Fail open, never fail quietly.
