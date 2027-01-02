@@ -126,7 +126,8 @@ from hardening import (
     ADMIN_KEY as TSAP_ADMIN_KEY, NAME_RE, PHONE_RE, dev_mode,
     TOKEN_VERSIONS_PATH, TOKEN_TTL_SECONDS, MEMBER_COOKIE_SESSIONS, MEMBER_SESSION_COOKIE, PRODUCTION,
     MEMBER_CSRF_COOKIE, member_cookie_is_used, member_csrf_valid, CLOSED_SCOPE,
-    SEARCH_READ_LIMITS, network_limit_messages,
+    SEARCH_READ_LIMITS, network_limit_messages, server_side_request,
+    trusted_proxy_posture,
 )
 import production_gates as PRODUCTION_GATES
 import auth_policy as AUTH_POLICY
@@ -532,6 +533,38 @@ def is_marketplace_demand(user: Dict[str, Any]) -> bool:
     return str(user.get("status") or "").strip().lower() != "married_fixed"
 
 
+# --- Staff payloads: one place that answers "is this row closed, and what is it" ---
+def staff_member_row(user: Dict[str, Any]) -> Dict[str, Any]:
+    """The state fields every staff row carries, built in one place.
+
+    ``status`` is the literal word the record holds; ``member_state`` is the derived
+    four-state answer. A view that needs either calls this instead of writing its own
+    pair, so a route cannot label one and forget the other, and a status added later is
+    interpreted once rather than once per screen.
+    """
+    record = user if isinstance(user, dict) else {}
+    return {"status": str(record.get("status") or ""), "member_state": member_state(record)}
+
+
+def staff_member_list(users: List[Dict[str, Any]], *, exclude_closed: bool = True) -> List[Dict[str, Any]]:
+    """Filter a staff list by the one closed predicate.
+
+    ``exclude_closed=True`` for a list somebody acts on: a queue drops a member who has
+    left, because they are not work. ``False`` for a list somebody reads: the directory
+    shows every record and labels it, because an export or a directory that hides history
+    cannot answer the question it was opened for. Either way the row carries
+    ``staff_member_row``, so "shown" always means "shown with its state".
+
+    This exists because the same question was answered in three places with two different
+    predicates: the photo queue grew its own narrower copy and kept a deactivated member's
+    face in front of reviewers. One function, one answer, and a test that refuses a new
+    staff view which does not go through it.
+    """
+    if not exclude_closed:
+        return list(users or [])
+    return [u for u in (users or []) if not is_departed_member(u)]
+
+
 def _write_ban_fields(user: Dict[str, Any], banned: bool) -> None:
     """Write the ban where it lives: the status.
 
@@ -905,15 +938,13 @@ def control_profile_queue(request: Request, status: str = "pending", limit: int 
     size = max(1, min(int(page_size if page_size is not None else limit), 100))
     query = str(q or "").strip().casefold()[:120]
     rows = []
-    for user in DB_USERS:
+    # The queue is work: approve, reject, and the duplicate hint that rides the approval
+    # row. A member who has left is not work, and this endpoint carries no phone or email
+    # to begin with, so there is nothing here to label instead. A banned member is kept,
+    # the same way the admin review queue keeps one.
+    for user in staff_member_list(DB_USERS, exclude_closed=(status == "all")):
         current = str(user.get("status", "pending"))
         if status != "all" and current != status:
-            continue
-        if status == "all" and is_departed_member(user):
-            # The queue is work: approve, reject, and the duplicate hint that rides the
-            # approval row. A member who has left is not work, and this endpoint carries
-            # no phone or email to begin with, so there is nothing here to label instead.
-            # A banned member is kept, the same way the admin review queue keeps one.
             continue
         if query and not any(query in str(user.get(k, "")).casefold() for k in ("tsap_id", "full_name", "district")):
             continue
@@ -933,8 +964,7 @@ def control_profile_queue(request: Request, status: str = "pending", limit: int 
                      "gender": str(user.get("gender", ""))[:20],
                      "age": user.get("age"),
                      "district": str(user.get("district", ""))[:80],
-                     "status": current,
-                     "member_state": member_state(user),
+                     **staff_member_row(user),
                      "photo_status": str(user.get("photo_status", "none")),
                      "duplicate_of": _dup_of,
                      "duplicate_matched": _dup_fields,
@@ -1026,6 +1056,42 @@ def _control_owner_session_guard(request: Request, *, mutating: bool = False) ->
     if mutating and not CONTROL_AUTH.csrf_valid(request, item):
         raise HTTPException(403, "CSRF validation failed")
     return item
+
+
+def _plan_grant_role(request: Request) -> str:
+    """Who may put a paid plan on a member: the owner, finance, and the operator keys.
+
+    Putting a paid plan on a member is a money act - it hands out a paid plan, and with
+    ADMIN_COMPLIMENTARY it hands one out for nothing - so it answers the same way the
+    console already answers it, with ``_CONTROL_FINANCE_ROLES``: owner and finance.
+
+    The admin API used to answer three different ways for the same act: staff_ok=True on
+    grant-plan and upgrade-user, so a worker could grant a complimentary paid plan; owner
+    only on activate-plan; and owner plus finance on the console route. The permission
+    therefore depended on which URL an operator happened to pick. This is the one rule the
+    four routes share now.
+
+    A control session that writes here must pass CSRF, because accepting a session cookie
+    on a route that never took one would open a cookie-authenticated write without the
+    double-submit check every other control write carries. The operator keys carry no
+    cookie, so there is nothing to forge and nothing to check.
+    """
+    if dev_mode():
+        return "owner"
+    if is_admin(request) or is_automation(request):
+        return "owner"
+    item = CONTROL_AUTH.session(request)
+    role = str((item or {}).get("role") or "")
+    if item and role in _CONTROL_FINANCE_ROLES:
+        if item.get("sid") != "api_key_session" and not CONTROL_AUTH.csrf_valid(request, item):
+            raise HTTPException(403, "CSRF validation failed")
+        return role
+    abuse_log("plan_grant_denied", request.url.path if request else "?")
+    raise HTTPException(403, {
+        "reason": "plan_grant_is_a_money_act",
+        "message_en": "A paid plan is a money act. Only the owner or finance may grant one.",
+        "message_te": "ప్లాన్ ఇవ్వడం డబ్బు కు సంబంధించిన చర్య. యజమాని లేదా finance మాత్రమే ఇవ్వగలరు.",
+    })
 
 
 @app.get("/api/control/operations")
@@ -2384,7 +2450,7 @@ def control_directory(
         "pending_count": sum(1 for u in DB_USERS if str(u.get("status", "pending")) == "pending"),
     }
 
-    items = list(DB_USERS)
+    items = staff_member_list(DB_USERS, exclude_closed=False)
 
     # 1. Status filter
     if status and status != "all":
@@ -2497,12 +2563,11 @@ def control_directory(
             "phone": u.get("phone", "") if include_contact else "",
             "phone_masked": mask_phone(u.get("phone", "")),
             "contact_revealed": bool(include_contact),
-            "status": str(u.get("status", "pending")),
             # The directory deliberately shows every record, and showing them all
             # indistinguishably was the defect: a departed member, a banned member and a
-            # member awaiting review read the same in the row. This is the word the badge
-            # and the exported sheet read, so the row can be acted on without guessing.
-            "member_state": member_state(u),
+            # member awaiting review read the same in the row. The pair comes from the one
+            # staff serialiser so the badge and the exported sheet read the same answer.
+            **staff_member_row(u),
             "plan": str(u.get("plan", "FREE") or "FREE"),
             "plan_name": {"S_99": "స్వాగతం (Silver)", "S_199": "శుభారంభం (Gold)", "S_299": "కళ్యాణం (Platinum)", "S_499": "కళ్యాణ వైభోగం (Diamond)", "S_999": "మంగళసూత్రం (VIP)"}.get(str(u.get("plan", "FREE")), str(u.get("plan", "FREE"))),
             "is_premium": bool(u.get("is_premium") or str(u.get("plan", "FREE")).upper() not in ("FREE", "", "NONE")),
@@ -6762,9 +6827,18 @@ def _search_rate_limit(request: Optional[Request], signed_in: bool) -> Optional[
         pass
     import time as _time
     global _SEARCH_RL_CALLS
-    cap, window = SEARCH_READ_LIMITS["member" if signed_in else "anonymous"]
-    window = float(window)
     ip = client_ip(request)
+    # WHOSE BUDGET IS THIS? A read issued by our own Next server has no visitor to
+    # bucket: it arrives on loopback with no X-Forwarded-For, so client_ip() is this
+    # box's own address and one shared key covered the whole site. Ten profile page
+    # views in a minute emptied the anonymous allowance for every visitor, and the
+    # pages after that rendered without their metadata. The visitor allowances are
+    # unchanged; a server-side read is charged to its own and counted, so a render loop
+    # is visible instead of quietly spending a visitor's budget.
+    _server_side = server_side_request(request)
+    _class = "server" if _server_side else ("member" if signed_in else "anonymous")
+    cap, window = SEARCH_READ_LIMITS[_class]
+    window = float(window)
     now = _time.time()
     with _SEARCH_RL_LOCK:
         bucket = [t for t in _SEARCH_RL.get(ip, []) if now - t < window]
@@ -6774,6 +6848,10 @@ def _search_rate_limit(request: Optional[Request], signed_in: bool) -> Optional[
                 _SEARCH_RL[ip] = bucket
             else:
                 _SEARCH_RL.pop(ip, None)
+            if _server_side:
+                abuse_count("server_side_search_tripped")
+                abuse_log("server_side_search_limit", "/api/search (server-side caller)",
+                          {"limit": cap, "window_seconds": int(window), "retry_after": retry})
             return {
                 "limit": cap,
                 "window_seconds": int(window),
@@ -10148,7 +10226,7 @@ def admin_export_users(request: Request):
                          "", "", "", "", "", "", "", "", "", "", "",
                          u.get("created_at"), u.get("credits"), u.get("plan"),
                          u.get("wallet", 0), u.get("lifetime_earned", 0), False, False,
-                         "", bool(u.get("is_banned")), str(u.get("status") or ""), member_state(u)])
+                         "", bool(u.get("is_banned")), staff_member_row(u)["status"], staff_member_row(u)["member_state"]])
             continue
         rows.append([u.get("tsap_id"), u.get("full_name"), u.get("gender"), u.get("age"), u.get("phone"),
                      u.get("caste"), u.get("religion"), u.get("district"), u.get("state"),
@@ -10156,7 +10234,7 @@ def admin_export_users(request: Request):
                      u.get("star"), u.get("raasi"), u.get("created_at"), u.get("credits"), u.get("plan"),
                      u.get("wallet", 0), u.get("lifetime_earned", 0), bool(u.get("phone_verified")),
                      bool(u.get("photo_url") or u.get("photo_path")), u.get("boost_until", ""), bool(u.get("is_banned")),
-                     str(u.get("status") or ""), member_state(u)])
+                     staff_member_row(u)["status"], staff_member_row(u)["member_state"]])
     return _csv_response(hdr, rows, "manavivaha_profiles.csv")
 
 
@@ -10406,7 +10484,9 @@ def admin_make_premium(tsap_id: str, gift_credits: int = 10, request: Request = 
 @app.post("/api/admin/upgrade-user")
 def api_admin_grant_plan(payload: dict, request: Request = None):
     """Admin grant for one of the current paid packs; complimentary grants are recorded separately."""
-    role = require_admin(request, staff_ok=True)
+    # A paid plan is a money act: the console restricts it to owner and finance, and this
+    # route answers the same way so the permission cannot depend on which URL was picked.
+    role = _plan_grant_role(request)
     d = payload or {}
     ident = str(d.get("tsap_id") or d.get("id") or d.get("user_id") or d.get("phone") or "").strip()
     if not ident:
@@ -11090,7 +11170,7 @@ def _trust_queue(limit: int = 100) -> dict:
     # fields that say the same thing about three different states.
     for item in items:
         owner_record = _find_user(str(item.get("tsap_id") or ""))
-        item["member_state"] = member_state(owner_record) if owner_record else ""
+        item.update(staff_member_row(owner_record) if owner_record else {"status": "", "member_state": ""})
     items.sort(key=lambda r: (-int(r.get("score") or 0), str(r.get("tsap_id"))))
     cap = max(1, min(int(limit or 100), 500))
     return {"count": len(items), "items": items[:cap],
@@ -12591,12 +12671,14 @@ def _photo_review_departed(user: Optional[dict]) -> bool:
     photographs must not sit in front of reviewers for that window, nor be fetchable
     by anyone holding a staff key and a tsap_id they saw in yesterday's queue.
     Erased members are covered too, so a row that survives erasure is still refused.
+
+    This used to be a second, narrower predicate - erasure states plus the status word
+    "deleted" - which missed a record deactivated by its owner (status "inactive"), one at
+    status "departed", and one closed through account_closed while its status said
+    something else. Those faces stayed in the queue while every other staff surface
+    already treated them as gone. It is now the predicate every other view uses.
     """
-    if not isinstance(user, dict):
-        return False
-    if ERASURE.is_pending(user) or ERASURE.is_erased(user):
-        return True
-    return str(user.get("status") or "").strip().lower() == "deleted"
+    return is_departed_member(user)
 
 
 @app.get("/api/admin/photos/pending")
@@ -12671,6 +12753,18 @@ def admin_photos_review(payload: dict, request: Request):
         u = next((x for x in DB_USERS if x.get("tsap_id") == str(d.get("tsap_id", ""))), None)
         if not u:
             raise HTTPException(404, "Profile dorakaledu")
+        # The queue refuses to LIST a departed member, but the id travels in the request
+        # body, so the endpoint has to refuse it too: otherwise a staff key plus an id from
+        # yesterday's queue reviews a face that asked to be forgotten, and a rejection on an
+        # approved record rewrites its status to "pending". Before the revision check, so a
+        # stale id cannot act either.
+        if is_departed_member(u):
+            raise HTTPException(409, {
+                "reason": "PROFILE_CLOSED",
+                "member_state": member_state(u),
+                "message_en": "This member has left, so their photo is not reviewed. Nothing has been changed.",
+                "message_te": "ఈ సభ్యుడు వెళ్ళిపోయారు — వారి ఫోటో సమీక్షించబడదు. ఏమీ మారలేదు.",
+            })
         kind = str(d.get("kind", "photo"))
         decision = str(d.get("decision", ""))
         if kind not in ("photo", "selfie") or decision not in ("approved", "rejected"):
@@ -14881,6 +14975,54 @@ def internal_community_snapshot(caste: str = "", gender: str = "", district: str
         total = 0
     return {"success": True, "total": total, "preview": preview,
             "counts_published": _public_member_counts_allowed()}
+
+
+INTERNAL_ENTITY_PATH = "/internal/entity-exists"
+
+
+@app.get(INTERNAL_ENTITY_PATH + "/{kind}/{entity_id}")
+def internal_entity_exists(kind: str, entity_id: str, request: Request = None):
+    """Present or missing for one profile, for our own edge probe.
+
+    src/proxy.ts asks this before it renders a /search/<id> page, so it can answer a
+    real 404 for an id that does not exist. It used to ask the public /api/search/<id>,
+    which carries a per-IP budget - and because the probe is issued by the Next server,
+    every visitor's page view spent from ONE bucket. That budget exists to stop a
+    browser enumerating members and it stays exactly as it is; what changes is that our
+    own probe no longer travels over the public surface, and no longer builds a whole
+    profile payload to learn one word.
+
+    This path is outside every prefix next.config.mjs rewrites (/api, /docs,
+    /openapi.json, /cards, /photos, /voice, /metrics), so the edge never forwards it:
+    Caddy sends those prefixes to FastAPI and everything else to the Next server, which
+    answers 404 for a route it does not have. The backend listener is loopback-only as
+    well. Two independent layers; either one alone would do.
+
+    INTERNAL_SNAPSHOT_TOKEN is optional and off by default, exactly as on
+    /internal/community-snapshot: when the owner sets it, the caller must present it in
+    X-Internal-Snapshot, so a mistake in one layer is not a hole on its own.
+
+    The answer is one word about an id the caller already holds - never a profile, never
+    a count, never a list. It mirrors /api/search/<id> exactly: an id that route would
+    refuse with 404 is "missing" here and everything else is "present", so the edge can
+    never 404 a profile the public route would serve. A kind this route does not know
+    is "unknown", which the edge treats as "keep rendering".
+    """
+    expected = os.environ.get("INTERNAL_SNAPSHOT_TOKEN", "").strip()
+    if expected:
+        presented = ""
+        try:
+            presented = (request.headers.get("x-internal-snapshot") or "") if request is not None else ""
+        except Exception:
+            presented = ""
+        if not presented or not secrets.compare_digest(presented, expected):
+            raise HTTPException(403, "internal entity probe: credential required")
+    if str(kind or "").strip().lower() != "profile":
+        return {"state": "unknown"}
+    user = _find_user(str(entity_id or "").strip())
+    if not user or _is_synthetic_profile(user) or not _is_approved_profile(user):
+        return {"state": "missing"}
+    return {"state": "present"}
 
 
 @app.get("/api/recently-viewed/{viewer_id}")
@@ -18040,6 +18182,34 @@ def _operational_health_payload() -> dict:
         # per-viewer photos. An operator has to be able to see that without opening a
         # member's grants page, so it sits here with the rest of the health view.
         "profile_grants": PROFILE_GRANTS.audit_health(),
+        # Our own server talking to the search surface has its own allowance
+        # (SEARCH_READ_LIMITS["server"]). If this trips, a render is looping or a page
+        # has gone back onto a visitor's budget; the count is the thing to look at.
+        "server_side_search": {
+            "limit": SEARCH_READ_LIMITS["server"][0],
+            "window_seconds": SEARCH_READ_LIMITS["server"][1],
+            "trips": int(abuse_snapshot().get("server_side_search_tripped", 0)),
+        },
+        # The edge is supposed to add X-Forwarded-For to everything it forwards, and
+        # server_side_request() trusts the ABSENCE of that header as proof a request
+        # came from our own render. If the edge ever stops adding it, every visitor
+        # classifies as our server and the anonymous allowance quietly becomes 600 a
+        # minute. Zero is healthy; anything else means the edge changed, and the
+        # counter is the only thing that would say so.
+        # The other half of the same dependency: the edge adds the header, and this
+        # allow-list is what makes it believable. Unset, every visitor buckets on the
+        # proxy's own address and the anonymous allowance is one shared bucket.
+        # Imported by name, like every other hardening helper in this module: `hardening` is
+        # never imported as a module here, so `hardening.trusted_proxy_posture()` raised
+        # NameError on /api/health - a 500 on the health route, which twelve backend test
+        # scripts caught. The tripwire test passed because it imports hardening itself.
+        "trusted_proxy_allowlist": trusted_proxy_posture(),
+        "edge_forwarded_header": {
+            "visitor_shaped_requests_classified_server": int(
+                abuse_snapshot().get("server_class_visitor_shaped", 0)
+            ),
+            "expects": "X-Forwarded-For from the edge on every forwarded request",
+        },
         # A lifecycle row that failed to write must be a number an operator can see,
         # not a line on a box nobody reads. Fail open, never fail quietly.
         "member_audit": MEMBER_AUDIT.health(),
@@ -18730,7 +18900,13 @@ def api_admin_pay_refund(order_id: str, payload: dict, request: Request):
     if not res.get("duplicate"):
         MAUD.audit("pay_refunded", "admin", {"order_id": order_id, "refund_id": res.get("refund_id", ""),
                                              "via": res.get("via", ""), "reversed": res.get("reversed", [])})
-        _persist_core_state()
+        # The money has already left at the provider by the time we get here, so a failed save is
+        # not a failed refund: it is a refund whose record did not land, and the store would keep
+        # reading "paid" while the member's money is gone. Answering 200 for that is how a refund
+        # becomes unreconcilable, so it is refused loudly and named, and the operator reconciles
+        # this one order rather than retrying it (a retry would refund twice).
+        if not _persist_core_state():
+            raise HTTPException(500, "The refund moved the money at the provider, but the record could not be saved. Reconcile this order by hand before doing anything else.")
     res["confirmation_email"] = _refund_confirmation_status(order_id, res)
     return res
 
@@ -18794,7 +18970,7 @@ def api_admin_profiles(
         # approve and reject buttons on this row act on an account that no longer exists,
         # and one click brings a deleted member back. A banned member stays here, because
         # a ban can be appealed and lifted, and that is a decision staff make in this view.
-        items = [u for u in items if not is_departed_member(u)]
+        items = staff_member_list(items)
 
     # Paid vs Unpaid filter
     paid_status = (paid_status or "all").strip().lower()
@@ -18852,7 +19028,11 @@ def api_admin_profiles(
                      "is_verified": safety.has_verification_evidence(u), "id_verified": bool(u.get("id_verified")),
                      "id_verification_method": u.get("id_verification_method", ""),
                      "id_verified_at": u.get("id_verified_at", ""), "is_approved": bool(u.get("is_approved")),
-                     "is_banned": bool(u.get("is_banned")), "member_state": member_state(u),
+                     # This queue's row deliberately does not carry the raw status: the
+                     # word that separates banned from pending is member_state, and the
+                     # existing contract is asserted by its own test. The state still comes
+                     # from the serialiser, never from a second call to member_state().
+                     "is_banned": bool(u.get("is_banned")), "member_state": staff_member_row(u)["member_state"],
                      "warnings": int(u.get("warnings", 0) or 0),
                      "credits": u.get("credits", 0), "plan": plan_name, "is_paid_member": is_paid,
                      "has_photo": bool(u.get("photo_urls")), "photo_status": u.get("photo_status", "none"),
@@ -18885,7 +19065,8 @@ def api_admin_activate_plan(tsap_id: str, payload: dict, request: Request):
     missing payment proof. Keep the URL for existing operators, but route it
     through the same bounded accounting path as the control portal.
     """
-    require_admin(request, staff_ok=False)
+    # Owner and finance, the same answer grant-plan gives and the console already gave.
+    _plan_grant_role(request)
     data = payload or {}
     legacy_map = {
         "SAMBANDHAM_99": "S_99",

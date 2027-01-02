@@ -1,0 +1,51 @@
+name: gate-record-check
+
+# ADVISORY, AND DELIBERATELY NOT A REQUIRED STATUS CHECK.
+#
+# It is not in the gate's needs list and it is not in branch protection, so it cannot block
+# a merge. What it does is make an UNGATED pull request loud: a pull request with no gate
+# record is silent by construction - there is no run to be red, so nothing appears wrong.
+#
+# It asserts against the RECORD the quality-gates workflow writes, never against its own run.
+# A workflow that checks itself proves only that it started; the record is the thing that
+# says which tree the gate passed on, and scripts/gate-record.mjs refuses to write one unless
+# every job in that run concluded success.
+#
+# It runs after the gate concludes (and then a missing record is an error), and on pull
+# request events (and then an unstarted gate is a notice, because a fresh PR has not had a
+# machine yet).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  workflow_run:
+    workflows: ["quality-gates"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: gate-record-check-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  record:
+    name: The gate record for this head exists and names this tree (advisory, not required)
+    # After a red gate there is nothing to verify - the gate's own red is the signal.
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The tree comparison is between git objects, so the head commit must be present.
+          fetch-depth: 0
+      - name: Assert against the gate's record, not this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha }}
+          THIS_RUN_ID: ${{ github.run_id }}
+          ALLOW_UNSTARTED: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: node scripts/gate-record-assert.mjs

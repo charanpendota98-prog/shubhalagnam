@@ -1,4 +1,6 @@
 import {test,expect} from '@playwright/test';
+import {describedByTexts} from './helpers/described-by.mjs';
+import {waitForRegisterReady} from './helpers/register-ready';
 
 /**
  * The validation summary must be a way in, not a wall.
@@ -66,6 +68,12 @@ const EXPECTED_FIELDS = [
 async function submitEmpty(page: import('@playwright/test').Page, path: string) {
   await page.route('**/api/**', (route) => route.fulfill({json: {success: true, items: [], plans: [], banners: [], offers: []}}));
   await page.goto(path, {waitUntil: 'load'});
+  // THE PAGE SAYS WHEN ITS HANDLERS ARE ATTACHED. A click before hydration is a silent
+  // no-op: nothing happens, nothing errors, and a spec asserting something already true on
+  // load reports that the page works when the click never happened. This spec went red on
+  // #1012's gate exactly this way - "Create my profile" clicked, ten seconds of nothing, and
+  // the error context showed a fully painted form with no validation state at all.
+  await waitForRegisterReady(page);
   await page.getByRole('button', {name: /నా ప్రొఫైల్ సృష్టించండి|Create my profile/}).first().click();
   const alert = summaryAlert(page);
   await expect(alert).toBeVisible();
@@ -148,19 +156,30 @@ for (const [path, locale] of [['/register', 'te'], ['/en/register', 'en']] as co
 
   test(`${locale}: the summary line and the field's own error are the same string`, async ({page}) => {
     const alert = await submitEmpty(page, path);
-    const pairs = await page.evaluate(() => {
-      return Array.from(document.querySelectorAll<HTMLAnchorElement>('[role="alert"] a[data-summary-field]')).map((link) => {
-        const field = link.getAttribute('data-summary-field') || '';
-        const line = (link.textContent || '').replace(/^•\s*/, '').trim();
-        const invalid = Array.from(document.querySelectorAll<HTMLElement>('[aria-invalid="true"]'));
-        const control = invalid.find((el) => {
-          const id = (el.getAttribute('aria-describedby') || '').trim();
-          const errorEl = id ? document.getElementById(id) : null;
-          return errorEl ? (errorEl.textContent || '').trim() === line : false;
-        });
-        return {field, line, matched: Boolean(control)};
-      });
-    });
+    // The description resolver is shared with register-summary-census.spec.ts and unit-tested
+    // in scripts/described-by.test.mjs. Resolving aria-describedby by hand in two files is how
+    // the two-id case went unseen in both of them at once.
+    const rows = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('[role="alert"] a[data-summary-field]')).map((link) => ({
+        field: link.getAttribute('data-summary-field') || '',
+        line: (link.textContent || '').replace(/^•\s*/, '').trim(),
+      })),
+    );
+    // The ATTRIBUTE, not the control's own id: the date-of-birth control carries
+    // aria-describedby and has no id, and keying on the id silently skipped it.
+    const controlDescriptions = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('[aria-invalid="true"]'))
+        .map((el) => el.getAttribute('aria-describedby') || '')
+        .filter(Boolean),
+    );
+    const descriptions: {attribute: string; texts: string[]}[] = [];
+    for (const attribute of controlDescriptions) {
+      descriptions.push({attribute, texts: await page.evaluate(describedByTexts, attribute)});
+    }
+    const pairs = rows.map((row) => ({
+      ...row,
+      matched: descriptions.some((control) => control.texts.some((text) => text === row.line)),
+    }));
     expect(pairs.length).toBe(await invalidCount(page));
     const unmatched = pairs.filter((p) => !p.matched);
     // Drift is impossible only if the line IS the field's own error text; a second wording

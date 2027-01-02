@@ -130,6 +130,53 @@ tiers in order and say in the handover which tiers you did not reach. Do not inv
 name you half remember: a wrong `mv-flip-guard.sh` is worse than an absent one, because the flip
 will call it and believe it.
 
+### If you are rebuilding from the repository and not from an archive: one key
+
+This is not a general warning. **A rebuild from an archive is fine and needs nothing here.**
+`deploy/oci/mv-backup.sh` copies the live backend's `run-api.env` into the archive byte for byte
+(the block that sets `shipped_env`, around line 777), it stages `runtime-env` into `data/` with the
+rest of the state root (around line 477), and `REBUILD-ORDERED.md` restores it at line 254. Every
+backend release directory on the box back to 23 December carries the file, and the archive carries
+it forward.
+
+**A rebuild from the repository plus `PRODUCTION-DEPLOY.md` does not.** `TRUSTED_PROXY_CIDRS` is
+named in that document at line 127 as something the operator should set, and nothing in this
+repository sets it: no compose file, no ecosystem file, no deploy script, no env template. So the
+file you write by hand for a from-repo rebuild is the only place it can come from.
+
+Add it to `run-api.env`:
+
+```
+TRUSTED_PROXY_CIDRS=127.0.0.1/32
+```
+
+That is the live value, read twice from the box on 2027-01-02: from the running backend's own
+`/proc/<pid>/environ` after confirming that pid was the listener on `127.0.0.1:8038`, and from
+`/home/ubuntu/manavivaha-back-5adbc934/run-api.env` line 40. The peer is Caddy on the loopback
+interface, so the allow-list is the loopback range and nothing wider.
+
+**What happens if it is left out.** `client_ip()` ignores `X-Forwarded-For` unless the immediate
+peer is in this list. Behind Caddy the peer is `127.0.0.1`, so every request buckets on
+`127.0.0.1`: one shared bucket for the whole site, and the anonymous search allowance of 20 a
+minute becomes 20 a minute for everybody at once. About ten profile page views, and pages after
+that render without their metadata. Nothing refuses the boot, nothing appears in a log, and the
+site looks healthy while behaving badly. It is the only variable in this document whose absence
+produces a box that works and is wrong.
+
+**Read the right file, and ignore the one that looks like it.** There is a second, older copy of
+the environment in the state root at
+`/home/ubuntu/manavivaha-data/runtime-env/backend.env` - 2,728 bytes, mtime 2026-11-16 - and it
+does **not** contain `TRUSTED_PROXY_CIDRS` at all. It is a six-week-old snapshot sitting in the
+directory the backup carries, so it is easy to read as "the captured environment" and conclude the
+key is absent from production. It is not the running environment and it is not the release's env
+file. Do not delete it or refresh it: it belongs to the state root and rewriting it needs a box
+write nobody has authorised. Read `/home/ubuntu/manavivaha-back-<sha8>/run-api.env` instead, or the
+running process's own environment.
+
+**Prove it after the boot**, from `/healthz`:
+`trusted_proxy_allowlist.configured` must be `true`, and
+`edge_forwarded_header.visitor_shaped_requests_classified_server` must be `0`.
+
 Two facts that make "missing" mean different things than it sounds:
 
 - `deploy/oci/mv-backup.sh` **is** in the repo, 759 lines, byte-identical to the box's copy
@@ -1306,10 +1353,13 @@ Every path here is resolved by the flip path and must exist under `/home/ubuntu/
   `mv-release-drift.sh`, `mv-store-count.py`, `mv-verify-tree.sh`, `store_subset.py`
 - `mv-postflip-checks.sh` calls: `mv-store-count.py`, `store_subset.py`
 - `mv-flip-finish.sh` calls: `mv-pm2.sh`, `mv-postflip-checks.sh`
+- `mv-postflip-pages.py` reads: `mv-postflip-pages-baseline.json`, resolved from its own directory.
+  A missing baseline FAILS the page gate rather than passing it, and a red page gate aborts the flip
+  before the old colour is stopped, so the two files are installed together or not at all.
 - `mv-flip-refusals.sh` reads `/etc/caddy/Caddyfile` and writes a backup beside it
 
-That is eleven files under `/home/ubuntu/bin/`, not ten. An earlier version of this paragraph said
-ten and then listed eleven.
+That is twelve files under `/home/ubuntu/bin/`, not eleven. An earlier version of this paragraph said
+ten and then listed eleven; the twelfth is the page gate's baseline, added 2027-01-01.
 
 `store_subset.py` is the one that gets missed: nothing calls it by name in the flip script, and it
 is executed from `mv-postflip-checks.sh`. It was found by grepping the box's scripts for absolute

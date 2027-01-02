@@ -141,6 +141,38 @@ const server = http.createServer((req, res) => {
   // browser and must not be turned into 404s by a missing local backend.
   // CMS custom pages: every slug answers a published page, except MISSING-*,
   // which is the shape that makes /p/[slug] return a real 404 status.
+  // The count a caste hub prints. src/lib/community-snapshot.ts reads this path on the
+  // SERVER, so a browser-level stub can never answer it: every hub page in every browser
+  // shard rendered its "the current count is not available" fallback, and the positive
+  // control in locale-restricted.spec.ts could not tell a hub with members from a hub
+  // whose read had failed. That is the green this fixture exists to make impossible.
+  //
+  // The PATH is real: backend/main.py serves INTERNAL_SNAPSHOT_PATH, and the app reads it
+  // in production. Only this payload is a fixture. A green hub here says the page renders
+  // a count from a well-formed snapshot; it says nothing about the backend route, which is
+  // covered by backend/test_internal_snapshot.py. Three members, because zero would print
+  // the "no approved profile here" sentence and prove the opposite.
+  if (path === "/internal/community-snapshot") {
+    console.log(`[control-test-verifier] ${req.method} ${path} -> 200`);
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({
+      total: 3,
+      counts_published: true,
+      preview: [
+        {
+          age: 29,
+          marital_status: "Never married",
+          district: "Hyderabad",
+          state: "Telangana",
+          has_photo: true,
+          selfie_verified: true,
+          id_verified: false,
+        },
+      ],
+    }));
+    return;
+  }
+
   if (path === "/api/cms/pages") {
     res.writeHead(200, { "content-type": "application/json" });
     res.end(JSON.stringify({ success: true, pages: [{ slug: "fictional-guide", title_en: "Fictional Guide", title_te: "కల్పిత మార్గదర్శిని", body_en: "Fictional body.", body_te: "కల్పిత వివరణ.", photos: [], tags: [] }] }));
@@ -171,6 +203,50 @@ const server = http.createServer((req, res) => {
     console.log(`[control-test-verifier] ${req.method} ${path} -> 404 (profile not found)`);
     res.writeHead(404, { "content-type": "application/json" });
     res.end(JSON.stringify({ detail: "Approved active profile not found" }));
+    return;
+  }
+
+  // THE INTERNAL ENTITY PROBE (#1043). src/proxy.ts asks this path instead of the public
+  // /api/search/<id>, so the same five shapes have to be answerable here or the 404
+  // contract stops being exercised by any test. It answers one word and never a status:
+  // a miss is {"state":"missing"}, not a 404, because a 404 here would be indistinguishable
+  // from the route not existing at all.
+  // The id may contain hyphens: profile-not-found-status.spec.ts asks for MISSING-PROFILE-404,
+  // and a [A-Za-z0-9]+ id would send it past this block to the generic 404 below, which the proxy
+  // reads as "unknown" and renders 200. The shape decides, the id is anything a real id can be.
+  const internalEntity = /^\/internal\/entity-exists\/profile\/(PRESENT|MISSING|BOOM|HANG|REFUSE)-[A-Za-z0-9-]+$/.exec(path);
+  if (internalEntity) {
+    // When this fixture is started with INTERNAL_SNAPSHOT_TOKEN set it demands the header,
+    // exactly as backend/main.py does. That is what makes the token run meaningful: a
+    // fixture that ignored the token would go green whether or not the proxy sent it.
+    const requiredInternalToken = (process.env.INTERNAL_SNAPSHOT_TOKEN || "").trim();
+    if (requiredInternalToken && (req.headers["x-internal-snapshot"] || "") !== requiredInternalToken) {
+      console.log(`[control-test-verifier] ${req.method} ${path} -> 403 (internal token required)`);
+      res.writeHead(403, { "content-type": "application/json" });
+      res.end(JSON.stringify({ detail: "internal entity probe: credential required" }));
+      return;
+    }
+    const shape = internalEntity[1];
+    if (shape === "REFUSE") {
+      console.log(`[control-test-verifier] ${req.method} ${path} -> socket destroyed`);
+      req.destroy();
+      return;
+    }
+    if (shape === "HANG") {
+      console.log(`[control-test-verifier] ${req.method} ${path} -> hanging`);
+      setTimeout(() => { try { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ state: "present" })); } catch { /* client gone */ } }, 5000);
+      return;
+    }
+    if (shape === "BOOM") {
+      console.log(`[control-test-verifier] ${req.method} ${path} -> 500 (BOOM)`);
+      res.writeHead(500, { "content-type": "application/json" });
+      res.end(JSON.stringify({ detail: "internal error" }));
+      return;
+    }
+    const state = shape === "PRESENT" ? "present" : "missing";
+    console.log(`[control-test-verifier] ${req.method} ${path} -> 200 (${state})`);
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ state }));
     return;
   }
 

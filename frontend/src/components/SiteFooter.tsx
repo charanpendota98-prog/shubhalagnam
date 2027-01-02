@@ -7,7 +7,7 @@ import { useLang } from "@/lib/lang";
 import { useSession } from "@/lib/auth";
 import { CHANNEL_STATS } from "@/lib/channels";
 import { SITE_CONFIG } from "@/lib/site-config";
-import { POLICY_SUPPORT_EMAIL, SUPPORT_ROUTE } from "@/lib/policy-facts";
+import { POLICY_SUPPORT_EMAIL, SUPPORT_ROUTE, SUPPORT_TICKET_ROUTE } from "@/lib/policy-facts";
 import { footerSupportAddress } from "@/lib/footer-support";
 import { legalFooterLines } from "@/lib/footer-legal";
 import {
@@ -208,7 +208,14 @@ export default function SiteFooter({ buildYear }: { buildYear: number }) {
           ))}
           <div>
             {te ? "ఫిర్యాదులు, సహాయం" : "Complaints and support"}:{" "}
-            {te ? "ఏ పేజీలోనైనా Support నొక్కి ticket పెట్టండి" : "tap Support on any page to raise a ticket"}
+            {/* This line said "tap Support on any page to raise a ticket", and nothing on any
+                page was labelled Support: the control is an icon button whose accessible name is
+                "Open help chat". A sentence that sends a visitor looking for a control that does
+                not exist is the same defect wherever it sits, so the sentence now names the form
+                it links and the link sits inside the sentence. */}
+            <LocaleAnchor href={SUPPORT_TICKET_ROUTE} className="underline underline-offset-2">
+              {te ? "ticket ఫారంలో మా team కి రాయండి." : "Write to our team in the ticket form."}
+            </LocaleAnchor>
             {" · "}
             {/* Two routes, kept together on purpose. The mailbox is the written complaints
                 route a reviewer looks for in a footer; the Help centre is a real door that

@@ -32,14 +32,17 @@ someone picks a tier.
 Cost: copy the file, add a `--selftest` where it has none, and wire it into a gate that can run
 without a box. `mv-release-drift.sh` and `mv-verify-tree.sh` are the two that pay for themselves
 first, because both answer "is this tree what we think it is" and that is the question a rebuild
-asks. `mv-postflip-pages.py` needs a served build, so it is the most expensive of the ten.
+asks. `mv-postflip-pages.py` needs a served build, so it is the most expensive of the ten, and it
+needs `mv-postflip-pages-baseline.json` installed beside it in the same directory: the script
+resolves the baseline from its own path, and a missing baseline fails the pass rather than
+passing it.
 
 ## Tier 2 - monitoring. Box paths, but nothing on the box changes when they run
 
 | script | lines | what it does |
 | --- | --- | --- |
 | `mv-build-capped.sh` | 10 | runs a build inside `mvbuild.slice` so it cannot starve the live site |
-| `mv-unit-alert-pending.sh` | 34 | lists recorded unit failures nobody has acknowledged; exit 1 when there are any |
+| `mv-unit-alert-pending.sh` | 70 | lists recorded unit failures nobody has acknowledged; exit 1 when there are any, exit 3 when the queue could not be read. **Changed on the box 2027-01-01** - see the section at the end of this file |
 | `mv-unit-alert.sh` | 57 | records a failed systemd unit where it survives journal rotation |
 | `mv-backup-watchdog.sh` | 84 | proves the scheduled backup happened, rather than that the timer is configured |
 
@@ -99,3 +102,35 @@ same date, `deploy/oci/mv-backup.sh` is 759 lines and byte-identical to the box'
 15-minute timer rather than `mv-backup.sh`, so the repo's provisioning and the box's timer are
 two different programs for one job. The count above (20 of 28 with no repo file) still holds when
 re-run against `7059c995`.
+
+## Changed on the box 2027-01-01: `mv-unit-alert-pending.sh`, a failed read is no longer an empty queue
+
+This one is a change to a box-only script rather than an import, and it belongs here for the same
+reason: the archives carry it, the repository does not.
+
+**What was wrong.** With no alert index present the script printed `no alerts recorded` and exited
+0. A reader on the other side cannot tell that from a queue with nothing in it, and the whole
+point of the reading contract agreed with the backup lane on 2027-01-01 is that a failed read must
+never look like a clean one.
+
+**What it does now.** Absent index, unreadable index, or a read that fails part-way: nothing on
+stdout, one line on stderr naming the cause, exit 3. Exit codes are 0 nothing pending, 1 pending,
+3 the queue could not be read. The reading contract is in the script's own header. The `--ack`
+path, the row format and the state directory are untouched.
+
+**Hashes.**
+- before: `002efd118e2ae3743d4239de9615d422bc15683f8fd52ec8945d3b07b0dbd354`
+- after: `5600c2425d74c4cc5882ccc6bcc1b7d8c3c4c8b8ddc8f222d65bbde91114bcb0`
+
+**Backup on the box:** `/home/ubuntu/bin/mv-unit-alert-pending.sh.bak-20270101T052200Z-002efd11`
+(mode 755), so a revert is a copy and not a reconstruction:
+`sudo install -m 755 -o root -g root /home/ubuntu/bin/mv-unit-alert-pending.sh.bak-20270101T052200Z-002efd11 /home/ubuntu/bin/mv-unit-alert-pending.sh`
+
+**Demonstrated on the box, same box, same commands.** Before, `ALERT_DIR=/tmp/mv-no-such-alerts-dir`
+gave rc=0 and `no alerts recorded`. After, the same command gives rc=3, empty stdout, and
+`READ FAILED: no alert index at ... (the queue is unread, not empty)` on stderr. The real index
+still gives rc=0 and `no unacknowledged unit failures`, and a scratch index with two synthetic
+rows gives rc=1, two rows, and `PENDING: 2 unacknowledged unit failure(s)`.
+
+**Who asked:** main, 2027-01-01 10:50 IST, carried from the backup lane's reading contract of
+10:49 IST. The box's own copy of this record is `/home/ubuntu/bin/CHANGES-BOX-ONLY.md`.

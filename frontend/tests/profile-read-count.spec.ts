@@ -27,6 +27,14 @@ import { PROBE_BACKEND_PORT, PROBE_BASE_URL } from './probe-endpoints.mjs';
  * The assertions below are therefore 2, not 1. They measure requests that actually
  * reach the backend rather than calls to a cache function.
  *
+ * AND THE TWO ARE NOW COUNTED SEPARATELY, because #1043 moved the existence probe off
+ * /api/search onto /internal/entity-exists/profile/<id>. One view now spends ONE page read
+ * on /api/search and ONE probe read on the internal route; the total is still 2, so the
+ * claim this spec was written for still holds, but a single number would no longer say
+ * which surface grew. Two numbers mean a future change to either one is named rather than
+ * averaged, and the probe leaving the visitor's budget is visible here as a path, not only
+ * as an argument in a commit message.
+ *
  * This spec runs in the `profile-read-count` project, which starts its own app instance
  * with BACKEND_URL pointing at this stub. The two ports are declared once in
  * tests/probe-endpoints.mjs and imported by both the config and this file, so the app
@@ -38,16 +46,32 @@ import { PROBE_BACKEND_PORT, PROBE_BASE_URL } from './probe-endpoints.mjs';
 
 const PROFILE_ID = 'TSAP-READCOUNT-1';
 
-type Counts = { search: number; og: number };
+type Counts = { search: number; probe: number; og: number };
 
 async function withStub<T>(profile: { status: number; body: string }, run: (counts: Counts) => Promise<T>): Promise<T> {
-  const counts: Counts = { search: 0, og: 0 };
+  const counts: Counts = { search: 0, probe: 0, og: 0 };
   const stub = http.createServer((req, res) => {
     const url = req.url || '';
     if (url.startsWith('/api/search/')) {
       counts.search += 1;
       res.writeHead(profile.status, { 'Content-Type': 'application/json' });
       res.end(profile.body);
+      return;
+    }
+    if (url.startsWith('/internal/entity-exists/')) {
+      // The probe the proxy asks instead of the public route. It answers one word and
+      // never a status, and it mirrors the /api/search answer this stub was given: a
+      // 404 there is "missing" here, a 200 is "present", and anything else is a backend
+      // failure the edge must keep rendering through.
+      counts.probe += 1;
+      const state = profile.status === 200 ? 'present' : profile.status === 404 ? 'missing' : null;
+      if (state) {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ state }));
+      } else {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ detail: 'internal error' }));
+      }
       return;
     }
     if (url.startsWith('/api/og/')) {
@@ -84,7 +108,12 @@ test('one profile page view spends TWO backend reads, not four', async ({ reques
     expect(html).toContain('Read Count Probe');
     return counts;
   });
-  expect(counts.search, `backend reads for one profile view: ${counts.search}`).toBe(2);
+  expect(counts.search, `page reads for one profile view: ${counts.search}`).toBe(1);
+  expect(counts.probe, `probe reads for one profile view: ${counts.probe}`).toBe(1);
+  expect(
+    counts.search + counts.probe,
+    `backend reads for one profile view: ${counts.search + counts.probe} (page ${counts.search} + probe ${counts.probe})`,
+  ).toBe(2);
 });
 
 test('the same view on the english route also spends TWO reads', async ({ request, baseURL }) => {
@@ -94,7 +123,12 @@ test('the same view on the english route also spends TWO reads', async ({ reques
     expect(response.status()).toBe(200);
     return counts;
   });
-  expect(counts.search, `backend reads for one english profile view: ${counts.search}`).toBe(2);
+  expect(counts.search, `page reads for one english profile view: ${counts.search}`).toBe(1);
+  expect(counts.probe, `probe reads for one english profile view: ${counts.probe}`).toBe(1);
+  expect(
+    counts.search + counts.probe,
+    `backend reads for one english profile view: ${counts.search + counts.probe} (page ${counts.search} + probe ${counts.probe})`,
+  ).toBe(2);
 });
 
 test('a missing profile is still missing after the collapse, and an outage is still unknown', async ({ request, baseURL }) => {
