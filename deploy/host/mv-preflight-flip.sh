@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+PM2_HOME="${PM2_HOME:-/home/manavivaha/.pm2}"; export PM2_HOME
 # Preflight for a blue/green flip. Two phases, because the facts arrive at different times.
 #
 #   static     before anything starts: the ecos are readable by the pm2 user, the new ports
@@ -20,6 +21,22 @@ PHASE="${1:-}"; shift || true
 fail(){ echo "PREFLIGHT FAIL [$PHASE] $*" >&2; exit 1; }
 note(){ echo "PREFLIGHT OK   [$PHASE] $*"; }
 pm2u(){ sudo -u manavivaha pm2 "$@" 2>/dev/null; }
+# A release that listens on anything but loopback is reachable without Caddy: no TLS, no
+# headers, no /api routing. On 2026-12-20 a front came up on 0.0.0.0 because its eco carried no
+# HOSTNAME, and the static phase could not see it - it only inspects the OLD colour. This runs
+# in the post-start phase, against the NEW colour, after it is up and before Caddy moves.
+check_loopback(){ # check_loopback <port> <what>
+  local port="$1" what="$2" addrs a
+  addrs=$(ss -ltnH "sport = :$port" 2>/dev/null | awk '{print $4}')
+  [ -n "$addrs" ] || fail "$what on $port is not listening at all"
+  for a in $addrs; do
+    case "$a" in
+      127.0.0.1:*|\[::1\]:*) ;;
+      *) fail "$what on $port listens on $a, not loopback - it would be reachable without Caddy (the HOSTNAME defect of 2026-12-20)" ;;
+    esac
+  done
+  note "$what on $port listens on loopback only ($(echo $addrs | tr '\n' ' '))"
+}
 app_field(){ # app_field <name> <python expr over a>
   pm2u jlist | python3 -c "
 import json,sys
@@ -32,8 +49,20 @@ print($2)
 }
 listening(){ ss -ltn 2>/dev/null | awk '{print $4}' | grep -q ":$1\$"; }
 served_build(){ curl -s -m 5 "http://127.0.0.1:$1/healthz" 2>/dev/null | grep -o '"buildId":"[^"]*"' | cut -d'"' -f4; }
-listen_addr(){ ss -ltnp 2>/dev/null | awk -v p=":$1\$" '$4 ~ p {print $4}'; }
-pid_on_port(){ ss -ltnp 2>/dev/null | awk -v p=":$1\$" '$4 ~ p' | grep -oE 'pid=[0-9]+' | head -1 | cut -d= -f2; }
+# PRIVILEGE, not flakiness: `ss -p` shows a pid only to root or the process's own user. As ubuntu,
+# port 8027 prints with an EMPTY process column while the same command under sudo prints pid=739402.
+# Without this, the static preflight reports "could not read the pid on 8027" for a reason that has
+# nothing to do with the flip, and it does so every single time rather than intermittently.
+# Measured 2026-12-22 01:54Z (ubuntu, failed) and 01:56Z (sudo, passed) on the same box, same ports.
+listen_addr(){ sudo -n ss -ltnp 2>/dev/null | awk -v p=":$1\$" '$4 ~ p {print $4}'; }
+pid_on_port(){ sudo -n ss -ltnp 2>/dev/null | awk -v p=":$1\$" '$4 ~ p' | grep -oE 'pid=[0-9]+' | head -1 | cut -d= -f2; }
+
+# If sudo needs a password here, every pid read below returns empty and the failure looks like a
+# missing process. Say the real cause once, before any phase runs.
+if ! sudo -n true 2>/dev/null; then
+  echo "PREFLIGHT FAIL [privilege] passwordless sudo is required: ss -p cannot show another user's pid without it"
+  exit 1
+fi
 
 case "$PHASE" in
 static)
@@ -63,7 +92,7 @@ static)
       *manavivaha-back-*)  want=$(basename "$cwd" | sed 's/.*-//'); port=$(app_field "$app" '(e.get("env") or {}).get("PORT","")')
                            if [ -z "$port" ]; then
                              pid=$(app_field "$app" 'a.get("pid") or ""')
-                             if [ -n "$pid" ]; then port=$(ss -ltnp 2>/dev/null | grep "pid=${pid}," | grep -oE ':(80[0-9][0-9]|8[0-9]{3})' | head -1 | tr -d ':'); fi
+                             if [ -n "$pid" ]; then port=$(sudo -n ss -ltnp 2>/dev/null | grep "pid=${pid}," | grep -oE ':(80[0-9][0-9]|8[0-9]{3})' | head -1 | tr -d ':'); fi
                            fi ;;
       *) fail "current app $app cwd is not a release directory: $cwd" ;;
     esac
@@ -81,7 +110,7 @@ static)
         listening "$port" || fail "current backend $app says port $port but nothing is listening there"
         pid=$(pid_on_port "$port")
         [ -n "$pid" ] || fail "could not read the pid on $port"
-        args=$(sudo -n tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null || true)
+        args=$(sudo -n sh -c "tr '\0' ' ' < /proc/$pid/cmdline" 2>/dev/null || true)
         case "$args" in *"$cwd"*) note "current backend $app: cwd $(basename "$cwd"), cmdline names it, on $port" ;;
           *) fail "current backend $app is registered against $cwd but the process on $port runs: ${args:0:120}" ;;
         esac
@@ -91,7 +120,17 @@ static)
   # No release other than the current colour may listen on anything but loopback. Only the
   # ports of pm2-managed releases are considered, so the box's own services (sshd on 22 and
   # the like) are not swept up in a rule about stale releases.
-  pm2u jlist | python3 -c "
+  # PROCESS SUBSTITUTION, NOT A PIPE, and this is load-bearing. A loop on the right of a pipe runs
+  # in a SUBSHELL, so the fail() below ends only that subshell: the pipeline returns 1, nothing
+  # reads it, and this script prints "PREFLIGHT FAIL" and then "PREFLIGHT OK" for the same check
+  # and carries on. Measured 2026-12-23. Do not "simplify" this back to a pipe.
+  while read -r name port; do
+    case "$name" in "$CUR_F"|"$CUR_B") continue ;; esac
+    addr=$(ss -ltn 2>/dev/null | awk -v p=":$port\$" '$4 ~ p {print $4}' | head -1)
+    [ -n "$addr" ] || continue
+    case "$addr" in 127.0.0.1:*|\[::1\]:*) continue ;; esac
+    fail "release app $name listens on $addr (port $port); a release that is not the current colour must be loopback-only"
+  done < <(pm2u jlist | python3 -c "
 import json,sys
 d=json.load(sys.stdin)
 for a in d:
@@ -99,13 +138,7 @@ for a in d:
     port=(e.get('env') or {}).get('PORT') or ''
     if port:
         print(a['name'], port)
-" | while read -r name port; do
-    case "$name" in "$CUR_F"|"$CUR_B") continue ;; esac
-    addr=$(ss -ltn 2>/dev/null | awk -v p=":$port\$" '$4 ~ p {print $4}' | head -1)
-    [ -n "$addr" ] || continue
-    case "$addr" in 127.0.0.1:*|\[::1\]:*) continue ;; esac
-    fail "release app $name listens on $addr (port $port); a release that is not the current colour must be loopback-only"
-  done
+")
   note "no non-current release is bound to anything but loopback"
   ;;
 post-start)
@@ -123,16 +156,24 @@ post-start)
   # 3. the new front's BACKEND_URL port is the new backend's port, read from the process.
   fpid=$(pid_on_port "$NF_PORT")
   [ -n "$fpid" ] || fail "could not read the new front's pid on $NF_PORT"
-  burl=$(sudo -n tr '\0' '\n' < "/proc/$fpid/environ" 2>/dev/null | sed -n 's/^BACKEND_URL=//p' | head -1)
+  burl=$(sudo -n sh -c "tr '\0' '\n' < /proc/$fpid/environ" 2>/dev/null | sed -n 's/^BACKEND_URL=//p' | head -1)
   [ -n "$burl" ] || fail "new front has no BACKEND_URL in its environment; server-side fetches would fall back to localhost:8000"
   bport=$(printf '%s' "$burl" | sed -E 's|.*:([0-9]+)/?$|\1|')
   [ "$bport" = "$NB_PORT" ] || fail "new front points at BACKEND_URL=$burl (port $bport) but the new backend listens on $NB_PORT - this is the caste-hub defect of 2026-12-20"
   note "new front BACKEND_URL port $bport matches the new backend port"
+  # 3b. both new listeners are on loopback, checked against the NEW colour.
+  check_loopback "$NF_PORT" "new front"
+  check_loopback "$NB_PORT" "new backend"
   # 4. the new backend's record agrees with the release it runs.
   cwd=$(app_field "$NB_APP" 'e.get("pm_cwd","")')
   case "$cwd" in *manavivaha-back-*) note "new backend $NB_APP cwd $(basename "$cwd")" ;;
     *) fail "new backend $NB_APP cwd is '$cwd', not a release directory" ;;
   esac
   ;;
-*) fail "usage: mv-preflight-flip.sh {static|post-start} ..." ;;
+loopback)
+  # proof harness: loopback <port> <what>. Used to demonstrate that the assertion above
+  # actually fails when something binds 0.0.0.0, rather than merely being written down.
+  check_loopback "${1:-}" "${2:-service}"
+  ;;
+*) fail "usage: mv-preflight-flip.sh {static|post-start|loopback} ..." ;;
 esac
