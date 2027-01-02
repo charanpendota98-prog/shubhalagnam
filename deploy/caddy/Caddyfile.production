@@ -1,9 +1,17 @@
-# Live Mana Vivaha reverse proxy, with the retry that keeps a backend restart
-# from reaching visitors as a 502.
+# Mana Vivaha reverse proxy: A CANDIDATE TEMPLATE, NOT THE LIVE FILE.
+#
+# The file that is serving is /etc/caddy/Caddyfile on the box. This one is what
+# gets installed, and the two are allowed to differ: every port below is the
+# port of whichever colour this copy was written against, so it goes stale at a
+# blue/green flip. Install it with deploy/host/mv-caddy-install.sh, which refuses
+# a candidate whose ports are not live, and diff it against the live file before
+# you trust it. As of 2027-01-01 the live file proxies 8038 and 3048 and has
+# handles for /docs and /openapi.json that this copy does not; its /metrics handle
+# resolves to a refusal (static_response), not a proxy, whatever its own comment says -
+# check `caddy adapt` rather than the prose.
 #
 # Copy to /etc/caddy/Caddyfile and `sudo caddy validate --config /etc/caddy/Caddyfile`
-# before `sudo systemctl reload caddy`. Everything here except the two
-# lb_try_* lines is the configuration that was serving on 2026-12-16.
+# before `sudo systemctl reload caddy`.
 {
 	grace_period 30s
 }
@@ -19,6 +27,16 @@ manavivaha.in, www.manavivaha.in {
 	# that boot with margin. Caddy retries after a failed connection for every
 	# method, request body included, so a POST that never reached the backend is
 	# replayed rather than dropped.
+	# DO NOT REMOVE OR REORDER THIS HANDLE WITHOUT READING THE FRONTEND'S BUILD.
+	# A CI-built frontend bakes the runner's own backend port into its /api
+	# rewrite (release-artifact.yml exports BACKEND_URL=http://127.0.0.1:8018,
+	# the CI runner's port), so the rewrite in the served artefact does not name
+	# this backend and cannot. The only reason an API call reaches the backend is
+	# that this handle terminates /api first. Remove it, or reorder it below the
+	# catch-all, and every API call goes to a port with nothing on it while the
+	# pages themselves still render: the site looks up and answers nothing.
+	# mv-caddy-install.sh refuses a candidate without an /api handle for this
+	# reason, and the release workflow prints the port it baked.
 	handle /api/* {
 		reverse_proxy localhost:8003 {
 			lb_try_duration 15s
