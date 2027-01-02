@@ -422,6 +422,41 @@ jobs:
       # The static guards get their own named step rather than riding inside
       # `npm run lint`, which chains eslint, check:links and test:security: a red
       # eslint would otherwise mask whether the guards ran at all.
+      # BEFORE THE STATIC GUARDS, DELIBERATELY. test:static reads the generated dates
+      # (sitemap-dates.test.mjs asserts they are per route, sitemap-coverage.test.mjs
+      # asserts every route has one), and this step is the only one that unshallows
+      # first. Run after the guards, it let them read a file generated from a shallow
+      # history - every route dated from the tip, which is the defect the file exists
+      # to remove. It went red that way on 2027-01-02.
+      - name: Sitemap dates are generated for every route (a build artefact, not a committed file)
+        # THIS STEP GENERATES THE FILE; IT NO LONGER COMPARES ONE.
+        #
+        # src/lib/sitemap-dates.json used to be committed and this step compared its
+        # bytes against what git history says. That comparison could never settle: the
+        # dates come from `git log -1 -- <path>` and a squash merge rewrites those
+        # commit dates, so every page-touching merge made main's own copy stale by
+        # construction - it reddened main on 21dc924f after a clean branch, and no
+        # re-run could clear a deterministic mismatch. The file is now a build
+        # artefact: generated here, before the build, before test:static and before
+        # dev, and never committed.
+        #
+        # What is still asserted is the property that matters: the generator runs and
+        # every route in the sitemap table gets a date. A route with no date fails.
+        #
+        # Needs node_modules, git and the FULL history: the script dates each route
+        # from `git log -1 -- <files>`, and this checkout is depth 2. On a shallow
+        # clone every path looks untouched or last-changed at the tip, so the step
+        # unshallows first and fails closed rather than generating dates from nothing.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+            git fetch --unshallow --no-tags --quiet origin '+refs/heads/*:refs/remotes/origin/*' || {
+              echo "::error title=Sitemap dates gate::could not unshallow this checkout, so the sitemap dates were not generated"
+              exit 1
+            }
+          fi
+          node scripts/sitemap-dates.mjs --check
       - name: Static guards (test:static)
         # Needs node_modules only. THE step that hid lint, tsc and the build on 5de78049.
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
@@ -445,21 +480,6 @@ jobs:
       # for four days: the served sitemap dated /bureau 2026-12-18 while #975 changed
       # the page on 27 Dec, and only the nightly ever noticed. The check already
       # existed and already failed correctly; a merge simply never ran it.
-      - name: Sitemap dates are current (a changed page regenerates them)
-        # Needs node_modules, git and the FULL history: the script dates each route
-        # from `git log -1 -- <files>`, and this checkout is depth 2. On a shallow
-        # clone every path looks untouched or last-changed at the tip, so the step
-        # unshallows first and fails closed rather than comparing against nothing.
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: |
-          set -euo pipefail
-          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
-            git fetch --unshallow --no-tags --quiet origin '+refs/heads/*:refs/remotes/origin/*' || {
-              echo "::error title=Sitemap dates gate::could not unshallow this checkout, so the sitemap date check did not run"
-              exit 1
-            }
-          fi
-          node scripts/sitemap-dates.mjs --check
       - run: npm run lint
         # Needs node_modules only; independent of every guard above it.
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
@@ -656,6 +676,18 @@ jobs:
           fi
           sudo cp -n /var/cache/apt/archives/*.deb /tmp/apt-archives/ 2>/dev/null || true
           echo "apt archive cache now holds $(find /tmp/apt-archives -name '*.deb' | wc -l) .deb files"
+      - name: Route dates need full history, so get it before the build
+        # src/lib/sitemap-dates.json is a build artefact and the dates come from git
+        # history. This checkout is depth 1, so the generator refuses rather than
+        # dating every route from the tip; unshallow here and generate once, and the
+        # build that follows keeps the file.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+            git fetch --unshallow --no-tags --quiet origin '+refs/heads/*:refs/remotes/origin/*'
+          fi
+          node scripts/sitemap-dates.mjs
       - name: Build and verify delayed server pricing snapshots
         id: build
         # Needs node_modules only; independent of the chromium install, so a failed browser download no longer hides a broken build.
@@ -946,6 +978,18 @@ jobs:
           fi
           sudo cp -n /var/cache/apt/archives/*.deb /tmp/apt-archives/ 2>/dev/null || true
           echo "apt archive cache now holds $(find /tmp/apt-archives -name '*.deb' | wc -l) .deb files"
+      - name: Route dates need full history, so get it before the build
+        # src/lib/sitemap-dates.json is a build artefact and the dates come from git
+        # history. This checkout is depth 1, so the generator refuses rather than
+        # dating every route from the tip; unshallow here and generate once, and the
+        # build that follows keeps the file.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+            git fetch --unshallow --no-tags --quiet origin '+refs/heads/*:refs/remotes/origin/*'
+          fi
+          node scripts/sitemap-dates.mjs
       - name: Build and verify delayed server pricing snapshots
         id: build
         # Needs node_modules only; independent of the chromium install.
@@ -1267,6 +1311,17 @@ jobs:
         # Independent: builds from the repo with docker; needs no earlier output.
         if: always()
         run: docker build --file backend/Dockerfile --target prod --tag mana-vivaha-ci-backend:sha-${GITHUB_SHA} backend
+      - name: Generate the route dates the image bakes in
+        # The frontend build reads src/lib/sitemap-dates.json, which is a build
+        # artefact and not committed. Inside the image there is no git and no .git,
+        # so the generator cannot run there: it is run here, in the checkout that has
+        # the history, and the file goes into the build context with COPY . .
+        run: |
+          set -euo pipefail
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+            git fetch --unshallow --no-tags --quiet origin '+refs/heads/*:refs/remotes/origin/*'
+          fi
+          node frontend/scripts/sitemap-dates.mjs
       - name: Build frontend standalone runtime target
         id: frontend-image
         # Independent: builds from the repo with docker; independent of the backend image and of the compose validation.
