@@ -54,7 +54,11 @@ test("a submit the pre-hydration guard cancels is answered, not swallowed", () =
   );
   // The guard must still cancel the native GET, and must now say why.
   assert.match(guard, /e\.preventDefault\(\)/);
-  assert.match(guard, /mv-register-not-ready/);
+  // Reached by class, not by id: the page renders one hint beside the quick CTA and one
+  // beside the full CTA, and as an id both carried the same value.
+  assert.match(guard, /querySelectorAll\("\.mv-register-hint"\)/);
+  assert.doesNotMatch(guard, /getElementById\("mv-register-not-ready"\)/);
+  assert.doesNotMatch(source, /id="mv-register-not-ready"/);
   assert.match(guard, /hint\("tapped"\)/);
   assert.match(guard, /__mvRegisterTapped=true/);
   // Both sentences ship in the first response, so the answer needs no React and no timer.
@@ -63,4 +67,20 @@ test("a submit the pre-hydration guard cancels is answered, not swallowed", () =
   // Invisible until it is worth showing, and held long enough to be read after hydration.
   assert.match(source, /hidden=\{ready && !held\}/);
   assert.match(source, /const \[hintHeld, setHintHeld\] = useState\(false\)/);
+});
+
+test("a browser without JavaScript is told why, and is not handed a form that cannot register", () => {
+  // The submit is this page's handler and the photo, consent record and idempotency key
+  // are built in the browser, so with scripting off the CTA cannot register anyone. The
+  // honest answer is a message that says so; a native POST would be a second registration
+  // path for a visitor who cannot use the first.
+  assert.match(source, /<noscript>/);
+  assert.match(source, /#register-form,\.mv-register-navigation\{display:none\}/);
+  assert.match(source, /"Registration needs JavaScript"/);
+  assert.match(source, /"నమోదుకు JavaScript అవసరం"/);
+  // It has to be in the first response: before the form it describes, and in the same
+  // component that renders the form rather than behind a client-only branch.
+  assert.ok(source.indexOf("<noscript>") < source.indexOf('id="register-form"'));
+  // The style hides a form that is really there, under the id it names.
+  assert.match(source, /id="register-form"/);
 });

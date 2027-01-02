@@ -1221,14 +1221,18 @@ function RequiredProfilePhoto({
  *
  * The element is hidden the moment the page is ready, so on a fast connection it is a
  * quiet line under the button for a few hundred milliseconds, not a permanent caveat.
+ *
+ * It carries a class, not an id, because the page renders one of these beside the quick
+ * CTA and one beside the full-registration CTA: as an id both mounted with the same value
+ * and getElementById answered with whichever came first. The guard and the style below
+ * reach every instance by class, so neither can pick the wrong one.
  */
 function NotReadyHint({ ready, held, te }: { ready: boolean; held: boolean; te: boolean }) {
   return (
     <p
-      id="mv-register-not-ready"
       role="status"
       hidden={ready && !held}
-      className="text-center text-[11px] font-medium text-slate-500 leading-snug"
+      className="mv-register-hint text-center text-[11px] font-medium text-slate-500 leading-snug"
     >
       <span data-hint="waiting">{te ? "ఫారమ్ ఇంకా సిద్ధమవుతోంది… కొద్దిసేపు ఆగండి." : "Preparing the form… one moment."}</span>
       <span data-hint="tapped" hidden>{te ? "మీరు నొక్కినది నమోదు కాలేదు. ఫారమ్ ఇంకా సిద్ధం కాలేదు — కొద్దిసేపు ఆగి మళ్లీ నొక్కండి." : "That tap did not count — the form is not ready yet. Wait a moment, then tap again."}</span>
@@ -2670,6 +2674,38 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
         />
 
       </div>
+      {/* ---------- No JavaScript ----------
+          Registration cannot run with scripting off: the chosen photo is decoded and
+          re-encoded on a canvas, the consent and the idempotency key are built in the
+          browser, and the POST is sent by this page's own handler. The <form> has no
+          action, so a submit with no script was a native GET of /register that reloaded
+          the page and threw away everything typed.
+
+          Offering fields whose submit cannot register anyone is the worse answer, so the
+          form and its step controls are hidden and this says what is needed instead. The
+          markup ships in the server response, so it needs no React, no timer and no second
+          request - the same shape the biodata page uses for its preview. A browser that
+          runs the script never sees it. */}
+      <noscript>
+        <style>{`#register-form,.mv-register-navigation{display:none}`}</style>
+        <div className="max-w-6xl mx-auto px-4 py-4">
+          <div className="rounded-3xl border border-gold/40 bg-white p-5 sm:p-6 shadow-sm space-y-3">
+            <h2 className="text-base sm:text-lg font-black text-maroon">{T("నమోదుకు JavaScript అవసరం", "Registration needs JavaScript")}</h2>
+            <p className="text-sm leading-relaxed text-slate-700">
+              {T(
+                "ఈ పేజీ మీ ప్రొఫైల్‌ను మీ బ్రౌజర్‌లోనే తయారు చేస్తుంది: మీరు ఎంచుకున్న ఫోటోను సరిచూసి, మీ అంగీకారాన్ని నమోదు చేసి, నమోదును పంపుతుంది. JavaScript ఆఫ్‌లో ఉన్నప్పుడు ఇక్కడ నమోదు పూర్తి చేయలేము, అందుకే ఫారమ్ చూపించడం లేదు.",
+                "This page builds your profile in your browser: it checks the photo you choose, records your consent and sends the registration. With JavaScript off, registration cannot be completed here, so the form is not shown.",
+              )}
+            </p>
+            <p className="text-sm leading-relaxed text-slate-700">
+              {T(
+                "మీ బ్రౌజర్ సెట్టింగ్స్‌లో JavaScript ఆన్ చేసి, ఈ పేజీని మళ్లీ లోడ్ చేయండి. Chrome: menu → Settings → Site settings → JavaScript. Safari: Settings → Safari → Advanced → JavaScript.",
+                "Turn JavaScript on in your browser settings, then reload this page. Chrome: menu → Settings → Site settings → JavaScript. Safari: Settings → Safari → Advanced → JavaScript.",
+              )}
+            </p>
+          </div>
+        </div>
+      </noscript>
       {/* ---------- Top Header Bar ----------
           The page heading comes first; mode and step controls stay in normal
           document flow so they do not cover fields while scrolling. */}
