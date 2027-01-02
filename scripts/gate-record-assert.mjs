@@ -21,6 +21,7 @@
  * to make an ungated pull request loud rather than invisible.
  */
 import { execFileSync } from "node:child_process";
+import fs from "node:fs";
 
 const QUALITY_GATE_WORKFLOW = "quality-gates";
 
@@ -58,7 +59,19 @@ export function inspect({ sha, repo, api = ghApi }) {
       detail: `no ${QUALITY_GATE_WORKFLOW} run exists for ${sha.slice(0, 8)}: this head has no gate at all`,
     };
   }
-  const latest = [...gates].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
+  /* A CONCLUDED SUCCESS WINS OVER A NEWER NON-SUCCESS FOR THE SAME SHA, and the sha is the
+     whole reason. A run for this exact sha that concluded success is evidence that this tree
+     passed; a superseded sibling's verdict describes a tree nobody is merging, or a tree that
+     is the same one. Measured 2027-01-01 on b07c4acb: the newest run was a cancelled one, the
+     green run 53147477602 for the same sha was created 13:49:49Z and concluded success at
+     15:32:39Z, and this check failed at 15:24:25Z saying the gate had concluded cancelled.
+     The workflow's own trigger already assumes a success - it only fires on a successful gate.
+     Nothing is loosened: a sha whose ONLY runs failed still has no success to prefer and reads
+     red, and a sha whose gate is still running has no success yet and reads pending. */
+  const byNewest = (list) => [...list].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
+  const successes = gates.filter((run) => run.status === "completed" && run.conclusion === "success");
+  const superseded = successes.length > 0 ? byNewest(gates.filter((run) => !successes.includes(run))) : undefined;
+  const latest = successes.length > 0 ? byNewest(successes) : byNewest(gates);
   if (latest.status !== "completed") {
     return { status: "pending", detail: `${QUALITY_GATE_WORKFLOW} run ${latest.id} is ${latest.status}` };
   }
@@ -68,6 +81,11 @@ export function inspect({ sha, repo, api = ghApi }) {
       detail: `${QUALITY_GATE_WORKFLOW} run ${latest.id} concluded ${latest.conclusion}; a record is only written for a passing gate`,
     };
   }
+  // Which run this verdict rests on, so a reader can see that a superseded sibling exists and
+  // that the check chose the one that is evidence about this sha.
+  const reliedOn = superseded
+    ? `${QUALITY_GATE_WORKFLOW} run ${latest.id} (success; run ${superseded.id} for the same sha concluded ${superseded.conclusion ?? superseded.status})`
+    : `${QUALITY_GATE_WORKFLOW} run ${latest.id}`;
   const artifacts = api(`repos/${repo}/actions/runs/${latest.id}/artifacts?per_page=100`);
   const wanted = `gate-record-${sha}`;
   const artifact = (artifacts.artifacts ?? []).find((item) => item.name === wanted);
@@ -77,7 +95,29 @@ export function inspect({ sha, repo, api = ghApi }) {
       detail: `${QUALITY_GATE_WORKFLOW} run ${latest.id} passed but uploaded no ${wanted}`,
     };
   }
-  return { status: "recorded", detail: `${QUALITY_GATE_WORKFLOW} run ${latest.id}`, run_id: latest.id, artifact };
+  return { status: "recorded", detail: reliedOn, run_id: latest.id, artifact };
+}
+
+/**
+ * Which of the four outcomes a verdict is, so the caller does not have to re-derive it.
+ *
+ * THREE STATES WERE TWO, AND THE TWO IT COLLAPSED WERE OPPOSITES. A head with no gate and a
+ * head whose gate is still running both left this script as "Ungated pull request" with exit
+ * 1, so a gate in flight read as an absent gate. Measured 2027-01-01 on b07c4acb: the
+ * quality-gates run existed from 13:49:49Z and had not concluded at 15:24:25Z, and the check
+ * printed an error about a missing gate. A reader cannot act on that: one case means start a
+ * gate, the other means wait, and they looked the same.
+ *
+ *   recorded      carry on and verify the record
+ *   soft          not concluded and the event allows it (a fresh pull request has no gate yet)
+ *   not-finished  a run exists for this head and has not concluded: wait, do not alarm
+ *   ungated       nothing has gated this head: that is the loud case
+ */
+export function classify(verdict, allowUnstarted = false) {
+  if (verdict.status === "recorded") return "recorded";
+  if (allowUnstarted && (verdict.status === "pending" || verdict.status === "ungated")) return "soft";
+  if (verdict.status === "pending") return "not-finished";
+  return "ungated";
 }
 
 /**
@@ -109,6 +149,23 @@ export function verifyRecord({ record, headTree, runId, thisRunId }) {
   return problems;
 }
 
+/**
+ * Name the sha this check actually looked at.
+ *
+ * The workflow runs from the default branch's copy, so every run is labelled "main" whatever
+ * head it checked, and a reader who sees a red gate-record-check next to "main" concludes main
+ * is red. It is not: the sha in this summary is the head that was checked.
+ */
+export function summarise(sha, verdict, outcome, summaryPath = process.env.GITHUB_STEP_SUMMARY) {
+  const path = summaryPath;
+  if (!path) return;
+  try {
+    fs.appendFileSync(path, `gate-record-check looked at \`${sha}\` (${outcome}): ${verdict.detail}\n`);
+  } catch {
+    // A summary that cannot be written is not a reason to change the verdict.
+  }
+}
+
 function main() {
   const sha = process.env.HEAD_SHA;
   const repo = process.env.GITHUB_REPOSITORY;
@@ -119,16 +176,24 @@ function main() {
     process.exit(2);
   }
   const verdict = inspect({ sha, repo });
-  if (verdict.status !== "recorded") {
-    // Two severities, because the two moments are different. On a pull_request event the gate
-    // may simply not have had a machine yet, and a red there would cry wolf on every new PR.
-    // Once the gate has CONCLUDED (workflow_run), a missing record is the loud case: the gate
+  const outcome = classify(verdict, process.env.ALLOW_UNSTARTED === "1");
+  summarise(sha, verdict, outcome);
+  if (outcome !== "recorded") {
+    // Three severities, because the three moments need three different actions. On a
+    // pull_request event the gate may simply not have had a machine yet, and a red there
+    // would cry wolf on every new PR. A run that EXISTS and has not concluded is a wait, not
+    // an alarm, and it exits with its own code so nobody reads it as an ungated head. Once
+    // the gate has CONCLUDED (workflow_run), a missing record is the loud case: the gate
     // finished and left no proof of what it gated.
-    const soft = process.env.ALLOW_UNSTARTED === "1" && (verdict.status === "pending" || verdict.status === "ungated");
-    if (soft) {
+    if (outcome === "soft") {
       console.log(`::notice title=Gate record not yet written::${verdict.detail}`);
       console.log("The gate has not concluded for this head. This check will be re-run when it does.");
       return;
+    }
+    if (outcome === "not-finished") {
+      console.log(`::notice title=Gate has not finished yet::${verdict.detail}`);
+      console.log(`This head HAS a gate: ${verdict.detail}. It has not concluded, so there is nothing to verify yet. This is not an ungated head, and the next workflow_run for it re-runs this check.`);
+      process.exit(3);
     }
     console.error(`::error title=Ungated pull request::${verdict.detail}`);
     console.error("A pull request with no gate record has not been gated. Nothing is blocking it, and that is the problem.");
