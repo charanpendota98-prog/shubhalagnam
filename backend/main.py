@@ -3152,6 +3152,19 @@ def _photo_face_unjudged(checks: Optional[dict]) -> bool:
     """True when the photo's face was never judged, because the check could not run."""
     return str((checks or {}).get("face_check") or "").strip().lower() == FACE_CHECK_UNAVAILABLE_MARK
 
+TEXT_SCREEN_DEFERRED_MARK = "deferred"
+
+
+def _photo_text_unjudged(checks: Optional[dict]) -> bool:
+    """True when the photo's text screen never ran, so nobody has read it.
+
+    photo_text defers instead of refusing when its gate is busy: ok=True plus
+    text_screen="deferred". Until this predicate existed nothing read that field, so
+    the defer was silent - the photo went pending and no queue entry, no log line and
+    no marker said the screen had not run. This is the reader.
+    """
+    return str((checks or {}).get("text_screen") or "").strip().lower() == TEXT_SCREEN_DEFERRED_MARK
+
 
 def _log_photo_refusal(reason: str, checks: Optional[dict]) -> None:
     """One line per refusal, before the raise: the reason and the check values only.
@@ -3173,7 +3186,24 @@ def _log_photo_refusal(reason: str, checks: Optional[dict]) -> None:
         _v("face_sharp"), _v("face_w_frac"), _v("quality_mode"))
 
 
+def _log_photo_defer(checks: Optional[dict]) -> None:
+    """One line per deferred check: the reason and the check values only.
+
+    Same rule as the refusal line: no tsap_id, no phone, no photo bytes, no filename.
+    This line is also the measurement - how often a check defers on the real box is
+    the number that would justify a wait, and it cannot be guessed from a wall limit.
+    """
+    c = checks if isinstance(checks, dict) else {}
+    logging.getLogger("tsap").info(
+        "photo_text_deferred reason=%s text_screen=%s",
+        c.get("deferred_reason") or "-", c.get("text_screen") or "-")
+
+
 _PHOTO_GATE_MESSAGES = {
+    "PHOTO_TEXT_CHECK_UNAVAILABLE": (
+        "This photo's text screen could not run, so it needs its own review: open the photo review queue and approve or replace it before this profile goes live.",
+        "ఈ ఫోటోపై వచన తనిఖీ జరగలేదు, కాబట్టి దానిని విడిగా సమీక్షించాలి. ప్రొఫైల్ ప్రచురించే ముందు ఫోటో రివ్యూ క్యూలో ఆ ఫోటోను ఆమోదించండి లేదా మార్చండి.",
+    ),
     "PHOTO_FACE_CHECK_UNAVAILABLE": (
         "This photo's face could not be checked, so it needs its own review: open the photo review queue and approve or replace it before this profile goes live.",
         "ఈ ఫోటోలో ముఖాన్ని తనిఖీ చేయలేకపోయాం, కాబట్టి దానిని విడిగా సమీక్షించాలి. ప్రొఫైల్ ప్రచురించే ముందు ఫోటో రివ్యూ క్యూలో ఆ ఫోటోను ఆమోదించండి లేదా మార్చండి.",
@@ -3198,6 +3228,10 @@ def _photo_approval_gate(user: Dict[str, Any]) -> Dict[str, Any]:
     # the status test below lets through. This is the one case where pending must not.
     if _photo_face_unjudged(user.get("photo_checks")):
         return {"ok": False, "reason": "PHOTO_FACE_CHECK_UNAVAILABLE", "photo_status": status or "pending"}
+    # The same rule for the text screen, and for the same reason: "pending" lets it
+    # through, and a photo whose text screen never ran must not be approved unread.
+    if _photo_text_unjudged(user.get("photo_checks")):
+        return {"ok": False, "reason": "PHOTO_TEXT_CHECK_UNAVAILABLE", "photo_status": status or "pending"}
     if status in _PHOTO_STATUSES_THAT_BLOCK_APPROVAL:
         return {"ok": False, "reason": "PHOTO_NOT_APPROVABLE", "photo_status": status}
     if not str(user.get("photo_url") or "").strip():
@@ -5843,6 +5877,12 @@ async def register(
                 "checks": {**photo_verdict["checks"], **text_verdict["checks"]},
             })
         photo_verdict["checks"].update(text_verdict["checks"])
+        if text_verdict.get("reason") == "TEXT_CHECK_UNAVAILABLE":
+            # The text screen did not run. Mark it so the approval gate holds the photo
+            # for review, and leave the one line that measures how often this happens.
+            photo_verdict["checks"]["text_screen"] = TEXT_SCREEN_DEFERRED_MARK
+            _staff_hints["photo_text_screen"] = TEXT_SCREEN_DEFERRED_MARK
+            _log_photo_defer(text_verdict.get("checks") or {})
         face_verdict = await run_in_threadpool(check_photo_face, photo_data)
         if not face_verdict["ok"] and face_verdict.get("reason") != "FACE_CHECK_UNAVAILABLE":
             _log_photo_refusal(face_verdict["reason"], face_verdict.get("checks"))
@@ -12505,6 +12545,10 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
                 "checks": {**verdict["checks"], **text_verdict["checks"]},
             })
         verdict["checks"].update(text_verdict["checks"])
+        if text_verdict.get("reason") == "TEXT_CHECK_UNAVAILABLE":
+            verdict["checks"]["text_screen"] = TEXT_SCREEN_DEFERRED_MARK
+            _staff_hints["photo_text_screen"] = TEXT_SCREEN_DEFERRED_MARK
+            _log_photo_defer(text_verdict.get("checks") or {})
         face_verdict = await run_in_threadpool(check_photo_face, data)
         if not face_verdict["ok"] and face_verdict.get("reason") != "FACE_CHECK_UNAVAILABLE":
             _log_photo_refusal(face_verdict["reason"], face_verdict.get("checks"))
