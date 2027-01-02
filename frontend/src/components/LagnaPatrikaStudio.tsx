@@ -337,7 +337,7 @@ export default function LagnaPatrikaStudio() {
             <label className="block">
               <span className="mb-1 block text-xs font-bold text-gray-700">{te ? "ప్రార్థనా శ్లోకం" : "Invocation"}</span>
               <textarea
-                rows={2}
+                rows={4}
                 value={sloka}
                 onChange={(event) => setSloka(event.target.value)}
                 placeholder={te ? DEFAULT_SLOKA_TE : DEFAULT_SLOKA_EN}

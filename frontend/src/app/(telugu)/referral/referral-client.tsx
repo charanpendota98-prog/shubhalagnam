@@ -417,10 +417,10 @@ export default function ReferralPage() {
               <span className="text-xs font-bold text-amber-200"><Search aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "పాత లింక్ లేదా ప్రొఫైల్ వెతకండి:" : "Lookup Existing Code:"}</span>
               <input aria-label={te ? "10 అంకెల ఫోన్ లేదా TSAP ID" : "10-digit Phone or TSAP ID"}
                 type="text"
-                placeholder={te ? "10 అంకెల ఫోన్ లేదా TSAP ID" : "10-digit Phone or TSAP ID"}
+                placeholder={te ? "ఫోన్ లేదా TSAP ID" : "Phone or TSAP ID"}
                 value={phoneSearch}
                 onChange={(e) => setPhoneSearch(e.target.value)}
-                className="px-3.5 py-1.5 rounded-xl bg-white/15 border border-white/30 text-white placeholder-white/60 text-xs outline-none focus:bg-white/25 w-52"
+                className="px-3.5 py-1.5 rounded-xl bg-white/15 border border-white/30 text-white placeholder-white/60 text-xs outline-none focus:bg-white/25 w-52 sm:w-72"
               />
               <button
                 type="submit"
