@@ -192,7 +192,19 @@ if os.path.exists(guide):
           [k for k in ("docker compose", ".env.production", "backup", "rollback", "no-go")
            if k not in guide_lower])
 nc = src_page("frontend/next.config.mjs")
-check("D6 api proxy", "BACKEND_URL" in nc and "/api/:path*" in nc)
+proxy_src = src_page("frontend/src/proxy.ts")
+origin_src = src_page("frontend/src/lib/backend-origin.mjs")
+# The API proxy is resolved when the front starts, not when it is built: a rewrite destination
+# is fixed at build time and shipped the CI runner's own backend port (BACKEND_PORT 8018),
+# which is wrong on every box and wrong again at every colour flip.
+check("D6 api proxy is resolved at run time",
+      "backendPathFor" in proxy_src and "backendOrigin" in proxy_src
+      and "/api" in origin_src and "BACKEND_URL" in origin_src,
+      [name for name, ok in (("proxy.ts maps paths", "backendPathFor" in proxy_src),
+                             ("proxy.ts reads the origin", "backendOrigin" in proxy_src),
+                             ("origin module names BACKEND_URL", "BACKEND_URL" in origin_src)) if not ok])
+check("D6 no build-time api rewrite", "/api/:path*" not in nc,
+      "next.config.mjs carries a build-time /api rewrite again")
 
 # ===========================================================================
 # D7 - deployment wiring (configuration only; not external availability)

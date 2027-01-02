@@ -288,6 +288,37 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // THE HOME PAGE'S OWN DATA CALLS. Home fetches these six on mount, and until now this
+  // fixture answered every one of them 404 - so in CI the home page has never had a
+  // spotlight, daily matches, stories, a vendor strip or a support-bot config, and the two
+  // specs that wait for networkidle on home were green on a page with none of it. On main
+  // that was invisible: the baked origin had nothing listening, and a connection error
+  // finishes a request. With the origin resolved per request (fix/runtime-backend-origin)
+  // the 404s arrive as real responses instead, and a response whose body the page never
+  // reads stays in flight, so networkidle never fires and those specs fail.
+  //
+  // These payloads are minimal and well formed - empty lists - so every section renders its
+  // empty state and none pretends to have data. A spec that wants real data intercepts these
+  // paths itself, and its own route wins over this fixture.
+  //
+  // support-bot/config answers enabled: true, not false. The component reads
+  // `if (j && j.enabled !== true) setAvailable(false)`, so false would HIDE the launcher,
+  // where the 404 it replaces left it visible; a fixture that quietly changes the header's
+  // default state is the same kind of hidden variable this file exists to remove.
+  const homeData = {
+    "/api/spotlight/active": { items: [] },
+    "/api/daily-matches": { success: true, featured_profiles: [] },
+    "/api/stories": { success: true, stories: [] },
+    "/api/vendors/packages": { success: true, packages: [] },
+    "/api/vendors": { success: true, vendors: [], total: 0 },
+    "/api/support-bot/config": { enabled: true },
+  };
+  if (homeData[path]) {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify(homeData[path]));
+    return;
+  }
+
   console.log(`[control-test-verifier] ${req.method} ${path} -> 404`);
   res.writeHead(404, { "content-type": "application/json" });
   res.end(JSON.stringify({ success: false, detail: "Not Found" }));

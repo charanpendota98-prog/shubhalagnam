@@ -5,6 +5,7 @@ import {hasEnglishRoute,localeHref} from "@/lib/locale-path";
 import {restrictedRoutePolicy,restrictedRouteLoginPath} from "@/lib/restricted-routes";
 import {casteRouteMissing} from "@/lib/caste-route-404";
 import {ENTITY_MISS_TTL_MS,INTERNAL_ENTITY_PREFIX,PROBE_TIMEOUT_MS,PROFILE_NOT_FOUND,VENDOR_NOT_FOUND,classifyEntityStatus,entityProbePath} from "@/lib/entity-miss.mjs";
+import {backendOrigin,backendPathFor} from "@/lib/backend-origin.mjs";
 
 const BACKEND_URL=(process.env.BACKEND_URL||"http://127.0.0.1:8000").replace(/\/$/,"");
 /** Same rule the search page applies to its own probe: a 404 that does not name a
@@ -41,6 +42,42 @@ const entityMisses=new Map<string,number>();
 //                                     the retired console only ever forwarded there.
 export async function proxy(request:NextRequest){
  const p=request.nextUrl.pathname;
+ /* THE BACKEND ORIGIN IS RESOLVED HERE, PER REQUEST, FROM THIS PROCESS'S ENVIRONMENT.
+  *
+  * These paths used to be rewrites in next.config.mjs, which meant the backend origin was
+  * decided by the BUILD and written into .next/routes-manifest.json. The artefact is built on
+  * a CI runner against a backend on the runner's own port, so the shipped artefact named a
+  * port that exists nowhere else, and the port that is right today is wrong the first time
+  * the colours flip. lib/backend-origin.mjs carries the full account; this is the one place
+  * the answer is used.
+  *
+  * The rewrite hands the request to Next's own proxy - the same code the build-time rewrite
+  * used - so nothing about the request changes on the way out: method, body, cookies and the
+  * headers the backend reads for rate limiting arrive exactly as they did. backend/hardening.py
+  * classifies our own renders as loopback-with-no-X-Forwarded-For and a forwarded visitor by
+  * the edge's X-Forwarded-For; neither of those facts is produced or removed here.
+  *
+  * The paths themselves are unchanged: /api carries the JSON API, /docs and /openapi.json the
+  * API docs, /cards /photos /voice the media the backend serves, /metrics the operator scrape
+  * that stays behind the backend's own token gate.
+  */
+ const upstream=backendPathFor(p);
+ if(upstream){
+  let origin="";
+  try{origin=backendOrigin();}catch(error){
+   /* Unreachable in a healthy process: src/instrumentation.ts refuses to start without an
+    * origin. Kept as the per-request answer anyway, because a 503 that names the cause beats
+    * a connection error to a made-up address if that guard is ever bypassed. */
+   console.error("[backend-origin]",(error as Error)?.message||error);
+  }
+  if(!origin){
+   return NextResponse.json(
+    {detail:"The service is not reachable from this server right now.",code:"backend_origin_unset"},
+    {status:503,headers:{"cache-control":"no-store, max-age=0, must-revalidate"}},
+   );
+  }
+  return NextResponse.rewrite(new URL(`${origin}${upstream}${request.nextUrl.search}`));
+ }
  const policy=restrictedRoutePolicy(p);
  if(policy){
   const login=new URL(restrictedRouteLoginPath(p),request.url);

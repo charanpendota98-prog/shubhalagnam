@@ -82,12 +82,22 @@ function pageRoutes(dir, base = "") {
 }
 
 
-// A production build without BACKEND_URL bakes the fallback below
-// (http://localhost:8000) into routes-manifest.json, so every /api, /docs,
-// /openapi.json, /cards, /photos, /voice and /metrics proxy in the shipped
-// artifact points at a backend that is not there. That failure is silent: the
-// site builds, deploys, and then returns 500s on every API call. Fail the build
-// loudly instead. `next dev` keeps the local default untouched.
+// A production build needs a backend to prerender against.
+//
+// The API origin itself is no longer baked into the artifact: /api, /docs, /openapi.json,
+// /cards, /photos, /voice and /metrics are proxied by src/proxy.ts, which resolves
+// BACKEND_URL when the server process starts (src/lib/backend-origin.mjs), so one artifact
+// can be started against any colour. That change removed the old reason for this guard -
+// a build-time constant written into routes-manifest.json - but not the need for a value
+// here: the pages that read the backend while they prerender (caste hubs, vendors, pricing,
+// the safety pages) still do, and with nothing set they would fall back to
+// http://localhost:8000, catch the connection error and bake an empty list into the HTML.
+// On 2026-12-19 that is exactly what shipped: a /safety page with an empty <select> in
+// 104KB of HTML, live for 9h45m, because ISR only re-renders on the first request after
+// expiry. A build that cannot reach the backend it was told about is stopped by
+// deploy/ci/wait-backend.sh; a build that was told nothing is stopped here.
+//
+// `next dev` keeps the local default untouched.
 const backendUrl = (process.env.BACKEND_URL || "").trim();
 if (process.env.NODE_ENV === "production" && !backendUrl) {
   throw new Error(
@@ -95,12 +105,17 @@ if (process.env.NODE_ENV === "production" && !backendUrl) {
       "",
       "BUILD STOPPED: BACKEND_URL is not set.",
       "",
-      "A production build needs the backend origin because next.config rewrites",
-      "/api, /docs, /openapi.json, /cards, /photos, /voice and /metrics to it at",
-      "build time. Without it they would all point at http://localhost:8000.",
+      "A production build prerenders pages that read the backend (caste hubs,",
+      "vendors, pricing, the safety pages). With no origin they fall back to",
+      "http://localhost:8000, catch the connection error, and bake an empty list",
+      "into the HTML that ships.",
+      "",
+      "The API proxy itself is resolved at run time (src/proxy.ts, so the artifact",
+      "is not tied to the build's port), but this build still needs a live backend",
+      "to prerender against.",
       "",
       "Set it and build again, for example:",
-      "  BACKEND_URL=https://api.example.com npm run build",
+      "  BACKEND_URL=http://127.0.0.1:8018 npm run build",
       "",
       "Local development is unaffected: `next dev` still defaults to",
       "http://localhost:8000.",
@@ -192,23 +207,17 @@ const nextConfig = {
   // Type errors must fail production builds; silently shipping broken UI is unsafe.
   typescript: { ignoreBuildErrors: false },
 
-  // /api/* ni backend ki proxy — browser localhost ni touch cheyyadu (CORS + docker friendly)
-  // Docker: BACKEND_URL=http://backend:8000 · Local/sandbox: http://localhost:8000
-  async rewrites() {
-    const backend = backendUrl || 'http://localhost:8000';
-    return [
-      { source: '/api/:path*', destination: `${backend}/api/:path*` },
-      { source: '/docs', destination: `${backend}/docs` },
-      { source: '/openapi.json', destination: `${backend}/openapi.json` },
-      { source: '/cards/:path*', destination: `${backend}/cards/:path*` },
-      { source: '/photos/:path*', destination: `${backend}/photos/:path*` },
-      { source: '/voice/:path*', destination: `${backend}/voice/:path*` },
-      // Metrics stay disabled unless the backend receives the operator token;
-      // proxying the path lets an internal OCI/Prometheus scrape work through
-      // the same private frontend boundary without publishing port 8000.
-      { source: '/metrics', destination: `${backend}/metrics` },
-    ];
-  },
+  // /api, /docs, /openapi.json, /cards, /photos, /voice and /metrics are NOT rewrites here
+  // any more. A rewrite's destination is fixed when the artifact is built, and the artifact
+  // is built on a runner against a backend on the runner's own port, so the destination was
+  // wrong on every box and wrong again at every colour flip. They are proxied by
+  // src/proxy.ts instead, which reads BACKEND_URL from the serving process's environment
+  // (src/lib/backend-origin.mjs): same paths, same upstream, resolved at run time. Do not
+  // reintroduce a rewrite for them - a build-time constant is the defect this replaced.
+  //
+  // Metrics stay disabled unless the backend receives the operator token; proxying the path
+  // lets an internal OCI/Prometheus scrape work through the same private frontend boundary
+  // without publishing port 8000.
 
   // R14 FIX: /remarriage పాత client-side hack (component render + JS router.replace)
   // తీసేసి config-level 308 permanent redirect పెట్టాం — ఇది edge/server layer లోనే
