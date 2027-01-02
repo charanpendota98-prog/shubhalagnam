@@ -70,7 +70,7 @@ class RestoreVisibilityTests(unittest.TestCase):
     def _hide(self, tsap_id: str, token: str):
         return self.client.post(
             "/api/user/delete-account",
-            json={"tsap_id": tsap_id, "reason": "pausing_search"},
+            json={"tsap_id": tsap_id, "reason": "pausing_search", "intent": "hide"},
             headers={"X-Tsap-Token": token},
         )
 

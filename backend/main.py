@@ -8349,7 +8349,16 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
     # at, so their session survives. "delete" is the destructive path and ends every
     # session. The default is hide, because that is the only action the account page
     # offers today.
-    intent = str((payload or {}).get("intent") or "hide").strip().lower()
+    # This route is destructive, so it does not guess which action was asked for. It used
+    # to default to "hide", which meant a caller that lost the field was quietly given the
+    # gentler action - and a hide writes status "deleted", so the row then read as deleted
+    # to every operator and every report while the person was still entirely there. That is
+    # the same reasoning as the erasure_not_enabled refusal below: a caller who asked for
+    # one action must not be given the other. Both callers in the product say which they
+    # mean, and so must anyone else.
+    intent = str((payload or {}).get("intent") or "").strip().lower()
+    if not intent:
+        raise HTTPException(400, "intent is required: hide or delete. Nothing was changed.")
     if intent not in {"hide", "delete"}:
         raise HTTPException(400, "intent must be hide or delete")
     if intent == "delete" and not _destructive_delete_enabled():
@@ -8361,6 +8370,14 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
             "message_en": "Deleting an account is not available yet. Your account was not changed.",
             "message_telugu": "\u0c16\u0c3e\u0c24\u0c3e \u0c24\u0c4a\u0c32\u0c17\u0c3f\u0c02\u0c2a\u0c41 \u0c07\u0c02\u0c15\u0c3e \u0c05\u0c02\u0c26\u0c41\u0c2c\u0c3e\u0c1f\u0c41\u0c32\u0c4b \u0c32\u0c47\u0c26\u0c41. \u0c2e\u0c40 \u0c16\u0c3e\u0c24\u0c3e\u0c32\u0c4b \u0c0f\u0c2e\u0c40 \u0c2e\u0c3e\u0c30\u0c32\u0c47\u0c26\u0c41.",
         })
+    # WHICH ACTION CLOSED THIS ACCOUNT, recorded on both branches and read by one surface.
+    # A hide and a delete both write status "deleted", so after the fact the row cannot say
+    # which one happened - a live store was found holding a hide that read exactly like a
+    # failed erasure. This field is additive on purpose: status stays the load-bearing word it
+    # is, and the distinction lives beside it. ABSENT MEANS UNKNOWN, not "hide" and not
+    # "delete": rows closed before this field existed cannot be classified after the event,
+    # only described.
+    user["closed_action"] = intent
     ends_session = intent == "delete"
 
     # A close with no reason used to fall back to "married_via_manavivaha", which
@@ -18722,8 +18739,15 @@ def control_member_audit(request: Request, tsap_id: str, limit: int = 100):
         current = "removed"
     else:
         current = "active"
+    # The one deliberate reader of closed_action. A hide and a delete both leave status
+    # "deleted", so this summary could not say which one happened; it now can, for rows closed
+    # since the field existed. Absent is reported as "unknown" rather than guessed: a row
+    # closed before the field was written cannot be told apart after the event.
+    subject = _find_user(str(tsap_id or "").strip().upper()) or {}
+    closed_action = str(subject.get("closed_action") or "").strip().lower()
     summary = {
         "current_state": current,
+        "closed_action": closed_action if closed_action in {"hide", "delete"} else "unknown",
         "removed_at": str((removal or {}).get("at") or ""),
         "removed_by": _who(removal),
         "restored_at": str((restored or {}).get("at") or ""),

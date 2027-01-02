@@ -106,7 +106,7 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
 
     print("=== 1. A member hides and restores themselves ===")
     hidden = client.post("/api/user/delete-account",
-                         json={"tsap_id": A, "reason": "privacy_other"}, headers=auth(A))
+                         json={"tsap_id": A, "reason": "privacy_other", "intent": "hide"}, headers=auth(A))
     check("the member's own hide succeeds", hidden.status_code == 200, hidden.text[:200])
     rows = MEMBER_AUDIT.trail(A)
     check("one row is written", len(rows) == 1, rows)
@@ -292,7 +292,8 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
     good_path = os.environ.get("MANA_VIVAHA_MEMBER_AUDIT_FILE", "")
     os.environ["MANA_VIVAHA_MEMBER_AUDIT_FILE"] = "/proc/member-audit-not-writable/trail.jsonl"
     try:
-        again = client.post("/api/user/delete-account", json={"tsap_id": A, "reason": "privacy_other"},
+        again = client.post("/api/user/delete-account",
+                            json={"tsap_id": A, "reason": "privacy_other", "intent": "hide"},
                             headers=auth(A))
         check("the member's hide still succeeds when the trail cannot be written",
               again.status_code == 200, again.text[:200])

@@ -246,7 +246,7 @@ def test_deletion_revokes_accepted_contact_grants_and_persists_revoked_interest(
 
     deleted = CLIENT.post(
         "/api/user/delete-account",
-        json={"tsap_id": owner["tsap_id"], "reason": "other"},
+        json={"tsap_id": owner["tsap_id"], "reason": "other", "intent": "hide"},
         headers=owner_headers,
     )
     assert deleted.status_code == 200
@@ -281,7 +281,7 @@ def test_deletion_rolls_back_when_core_checkpoint_fails(monkeypatch) -> None:
     monkeypatch.setattr(M, "_persist_core_state", lambda: False)
     failed = CLIENT.post(
         "/api/user/delete-account",
-        json={"tsap_id": owner["tsap_id"], "reason": "other"},
+        json={"tsap_id": owner["tsap_id"], "reason": "other", "intent": "hide"},
         headers=owner_headers,
     )
     assert failed.status_code == 503
