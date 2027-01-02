@@ -207,15 +207,15 @@ export default function TermsPage() {
           {te ? (
             <>
               <li>నిబంధనలు ఉల్లంఘించడం, fake వివరాలు, మోసం ఫిర్యాదులు, పదేపదే complaints → warning → <b>hide</b> → <b>ban</b>.</li>
-              <li>Banned accounts&apos; remaining credits refund అవ్వవు (fraud cases లో).</li>
-              <li>Ban తప్పు అని అనిపిస్తే — <Link href="/safety" className="underline font-bold">{te ? "భద్రతా కేంద్రం" : "Safety Center"}</Link> లోని Safety Center నుంచి appeal చేయవచ్చు, లేదా <Link href={SUPPORT_ROUTE} className="underline font-bold">సహాయ కేంద్రంలో ticket</Link> పెట్టవచ్చు. మేము మళ్లీ review చేస్తాం (స్పందన సమయాలు §11 లో ఉన్నాయి).</li>
+              <li>Ban అయిన ఖాతాల్లో మిగిలిన క్రెడిట్లు తిరిగి ఇవ్వము (మోసం కేసుల్లో).</li>
+              <li>Ban తప్పు అని అనిపిస్తే, <Link href="/safety" className="underline font-bold">భద్రతా కేంద్రం</Link> నుంచి appeal చేయవచ్చు, లేదా <Link href={SUPPORT_ROUTE} className="underline font-bold">సహాయ కేంద్రంలో ticket</Link> పెట్టవచ్చు. మేము మళ్లీ review చేస్తాం (స్పందన సమయాలు §11 లో ఉన్నాయి).</li>
               <li>మీ ఖాతా పేజీలో రెండు వేరే పనులు ఉన్నాయి: <b>Hide profile</b> (ప్రొఫైల్ దాచు — రికార్డ్ ఉంటుంది, మళ్లీ చూపించుకోవచ్చు) మరియు <b>Delete my account</b> (డేటా శాశ్వతంగా తొలగింపు — 14 రోజుల తర్వాత, ఆ తేది ముందే చెబుతాం). Delete చేసినప్పుడు credits డబ్బుగా ఇవ్వబడవు; Hide లో బ్యాలెన్స్ ఖాతాతోనే ఉంటుంది, తిరిగి వచ్చినప్పుడు అలాగే ఉంటుంది. వివరాలు /data-deletion లో.</li>
             </>
           ) : (
             <>
               <li>Terms violations, fake details, fraud reports, repeated complaints → warning → <b>hide</b> → <b>ban</b>.</li>
               <li>Banned accounts&apos; remaining credits are not refunded (in fraud cases).</li>
-              <li>If you think a ban was a mistake, you can appeal from the Safety Center at <Link href="/safety" className="underline font-bold">{te ? "భద్రతా కేంద్రం" : "Safety Center"}</Link>, or <Link href={SUPPORT_ROUTE} className="underline font-bold">raise a ticket in the Help centre</Link>. We review it again (response times are in section 11).</li>
+              <li>If you think a ban was a mistake, you can appeal from the <Link href="/safety" className="underline font-bold">Safety Center</Link>, or <Link href={SUPPORT_ROUTE} className="underline font-bold">raise a ticket in the Help centre</Link>. We review it again (response times are in section 11).</li>
               <li>Your account page has two different actions: <b>Hide profile</b> (the record stays and you can show the profile again) and <b>Delete my account</b> (your data is erased, 14 days after you confirm, and we state that date before you confirm). Deleting does not pay out credits in cash; after a hide the balance stays on the account and is there when you come back. Details are on /data-deletion.</li>
             </>
           )}

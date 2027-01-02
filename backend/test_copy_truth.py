@@ -98,7 +98,9 @@ PINNED_OFFER_COPY = {
         "free matrimony registration",),
     "frontend/src/lib/metadata-i18n.ts": ('title: "Pricing & plans"',),
     "frontend/src/lib/faq-facts.mjs": (
-        "paid checkout has not opened yet", "చెల్లింపు ఇంకా తెరవలేదు"),
+        "payment is not open yet", "చెల్లింపు ఇంకా తెరవలేదు"),
+    "frontend/src/app/(telugu)/requests/page-client.tsx": (
+        "Payment is not open yet, so no plan can be bought today",),
     "frontend/src/lib/page-faq.mjs": (
         "where the checkout is not open yet", "priced separately from plans"),
     "backend/main.py": (
@@ -377,11 +379,17 @@ class CopyTruthTests(unittest.TestCase):
                 with self.subTest(scope="pinned", path=rel, phrase=phrase):
                     self.assertIn(phrase, text)
 
-    def test_reference_only_forms_and_qualifying_rules_are_kept(self) -> None:
-        """The honest forms stay: reference pricing on the credits page, and the
-        referral and refund rules that name which past payment qualifies."""
+    def test_closed_checkout_form_and_qualifying_rules_are_kept(self) -> None:
+        """The honest forms stay: the closed checkout stated on the credits page, and
+        the referral and refund rules that name which past payment qualifies.
+
+        The credits page said "shown for reference only" until 27 December. That is
+        jargon a member has to decode, and it became the sentence the pricing page and
+        the plan cards use: payment is not open yet, so no plan can be bought today.
+        The claim the pin protects is unchanged - a reader can find out that the price
+        cannot be paid today - so the pin follows the sentence, not the wording."""
         requests_page = (ROOT / "frontend/src/app/(telugu)/requests/page-client.tsx").read_text(encoding="utf-8")
-        self.assertIn("Paid checkout has not opened yet, so the price is shown for reference only", requests_page)
+        self.assertIn("Payment is not open yet, so no plan can be bought today", requests_page)
         self.assertIn("at least ₹99", (
             ROOT / "frontend/src/app/(telugu)/referral/referral-client.tsx").read_text(encoding="utf-8"))
         self.assertIn("paid ₹99 or more", (
