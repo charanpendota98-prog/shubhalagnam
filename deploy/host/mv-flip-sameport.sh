@@ -409,6 +409,34 @@ assert_order(){ # <dry-run-log>
   return "$fail"
 }
 
+# ── THE DUMP KEEPS ONLY WHAT IS RUNNING ─────────────────────────────────────────────────────
+# pm2 resurrect does NOT look at an entry's status: it reads the dump, takes the names already in
+# the running list, and starts every dump name that is not in it (pm2 7.0.4, lib/API/Startup.js,
+# the `tostart` filter). On a fresh boot the running list is empty, so every entry starts. A dump
+# carrying stopped colours therefore resurrects them all, onto the same two ports, and
+# autorestart=true turns each port loser into a restart loop. Measured on this box 2027-01-02: the
+# dump held five colour pairs, so a reboot would have started ten processes; resurrecting that
+# dump in a throwaway PM2_HOME started both members of every pair and the front logged EADDRINUSE
+# on 127.0.0.1:3048 within seconds. So the dump is pruned to the online entries after pm2 writes it.
+# The pure part is separate from the writer so the selftest can exercise it without root or a flip.
+dump_online_only(){ # <dump-path> -> the online entries as a JSON array on stdout
+  jq '[ .[] | select(.status == "online") ]' "${1:-}" 2>/dev/null
+}
+
+prune_dump_path(){ # <dump-path> -> 0 when the dump now carries only online entries
+  local d="${1:-}" n
+  [ -f "$d" ] || { say "dump prune: no dump at $d, left alone"; return 1; }
+  n=$(dump_online_only "$d" | jq 'length' 2>/dev/null)
+  case "${n:-}" in
+    ''|0) say "dump prune: $d has no online entry, left alone"; return 1 ;;
+  esac
+  dump_online_only "$d" | priv "cat > '$d.new'" || { say "dump prune: could not stage $d.new"; return 1; }
+  priv "chmod --reference='$d' '$d.new' && chown --reference='$d' '$d.new' && mv -f '$d.new' '$d'" \
+    || { say "dump prune: could not replace $d"; return 1; }
+  say "dump prune: $d now carries $(priv "jq 'length' '$d'" 2>/dev/null) online entry(ies), so a resurrect starts that many"
+  return 0
+}
+
 # ── SELFTEST ──────────────────────────────────────────────────────────────────────────────────
 # Every pure piece above is exercised here against a fixture, including the red cases. A gate
 # nobody has seen fail is a gate nobody tested, and this one is wired into CI.
@@ -553,6 +581,16 @@ GATESTUB
   assert_order "$bad" >/dev/null; expect 1 $? "a step out of order fails the assertion"
   : > "$R/order-empty.log"
   assert_order "$R/order-empty.log" >/dev/null; expect 1 $? "an empty dry-run log fails the assertion"
+
+  # the dump: only online entries survive, a stopped colour is dropped, and an unreadable or
+  # all-stopped dump is left alone rather than emptied - an empty dump resurrects nothing.
+  printf '%s' '[{"name":"front-live","status":"online"},{"name":"back-live","status":"online"},{"name":"front-old","status":"stopped"},{"name":"back-old","status":"stopped"}]' > "$R/dump-fixture.json"
+  expect 2 "$(dump_online_only "$R/dump-fixture.json" | jq 'length')" "the dump keeps two entries from a four-entry dump"
+  expect "front-live back-live" "$(dump_online_only "$R/dump-fixture.json" | jq -r '[.[].name]|join(" ")')" "the dump keeps the online pair and drops both stopped colours"
+  printf '%s' '[{"name":"front-old","status":"stopped"}]' > "$R/dump-all-stopped.json"
+  expect 0 "$(dump_online_only "$R/dump-all-stopped.json" | jq 'length')" "an all-stopped dump yields no online entry"
+  printf '%s' 'not json' > "$R/dump-broken.json"
+  expect '' "$(dump_online_only "$R/dump-broken.json")" "an unreadable dump yields nothing rather than a wrong list"
 
   [ "$fail" = 0 ] && { echo "SELFTEST PASSED"; exit 0; } || { echo "SELFTEST FAILED ($fail)"; exit 1; }
 fi
@@ -724,7 +762,7 @@ if [ "${MV_SAMEPORT_DRY_RUN:-0}" = "1" ]; then
   d "page gate: python3 $MV_PAGE_GATE --base http://127.0.0.1:$F_PORT --next-dir <new tree>/.next --baseline $MV_PAGE_BASELINE, exit 0 with routes only, and a red gate rolls back inline"
   d "public identity: ${MV_PUBLIC_URL}/healthz and /api/health report $EXPECT within ${MV_PUBLIC_TIMEOUT_S}s"
   d "stop the poller and compute downtime from $DTLOG"
-  d "store proof post, pm2 save, Caddyfile hash compared against the pre-run hash"
+  d "store proof post, pm2 save, the dump pruned to the online entries, Caddyfile hash compared against the pre-run hash"
   if assert_order "$DRY"; then echo "DRY RUN PASSED"; exit 0; else echo "DRY RUN FAILED"; exit 1; fi
 fi
 
@@ -943,6 +981,11 @@ if [ "${CD_SHA_BEFORE:-x}" != "${CD_SHA_AFTER:-y}" ]; then
 fi
 
 pm2do save >/dev/null 2>&1; say "pm2 save rc=$?"
+# pm2 save writes the whole list, stopped colours included, and resurrect starts every name it
+# finds. Prune it to what is running so a reboot brings back this release and nothing else. A
+# failure here does not roll back a verified release; it is said out loud and the dump stays as
+# pm2 wrote it.
+prune_dump_path "${PM2_HOME}/dump.pm2" || say "dump prune did not complete: the dump keeps every entry pm2 saved, which a resurrect will start"
 say "pm2 entries: $(pm2do jlist 2>/dev/null | python3 -c 'import sys,json;[print(a["name"]+"="+a["pm2_env"]["status"],end=" ") for a in json.load(sys.stdin)]' 2>/dev/null)"
 STORE_PROOF_POST=$(store_proof post)
 say "flipped and verified: buildId=$pub api=$api downtime=$DT_RESULT"
