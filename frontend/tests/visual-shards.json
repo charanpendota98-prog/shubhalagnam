@@ -27,7 +27,8 @@
   "register-summary-census.spec.ts",
   "register-picker-listbox.spec.ts",
   "entity-404-token.spec.ts",
-  "console-queue-stays.spec.ts"
+  "console-queue-stays.spec.ts",
+  "console-hidden-hold.spec.ts"
  ],
  "file_seconds": {
   "a11y.spec.ts": 16.3,
@@ -264,7 +265,8 @@
   "privacy-erasure-copy.spec.ts": 1.0,
   "photo-upload-unchanged-note.spec.ts": 3.0,
   "register-picker-listbox.spec.ts": 20.0,
-  "console-queue-stays.spec.ts": 15.0
+  "console-queue-stays.spec.ts": 15.0,
+  "console-hidden-hold.spec.ts": 20.0
  },
  "declared_seconds": {
   "1": 539.5,
@@ -273,7 +275,7 @@
   "4": 536.4,
   "5": 531.4,
   "6": 578.3,
-  "7": 529.3,
+  "7": 549.3,
   "8": 540.7
  },
  "buckets": {
@@ -494,7 +496,8 @@
    "saved-search-read-integrity.spec.ts",
    "selfie-review-state.spec.ts",
    "support-ticket-feedback.spec.ts",
-   "verification-review-feedback.spec.ts"
+   "verification-review-feedback.spec.ts",
+   "console-hidden-hold.spec.ts"
   ],
   "8": [
    "account-content-icons.spec.ts",

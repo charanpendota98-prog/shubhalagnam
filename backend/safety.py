@@ -16,11 +16,127 @@ Ee module pure logic — DB lists main.py nunchi istham (test lo in-memory).
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Dict, List, Optional, Tuple
 
 DB_REPORTS: List[Dict] = []
 DB_BLOCKS: List[Dict] = []          # {"owner": tsap, "blocked": tsap, "at": iso, "reason": ""}
+
+# One hidden state, whichever path hides a member: the member's own control, a staff
+# decision on a report, or the automatic multi-reporter flag. The read mask in
+# interest.py and the restore route in main.py both key on that state, so a second
+# shape would be a second definition of "hidden" - masked on one path and neither
+# masked nor restorable on another. That is exactly the gap a staff hide left: the
+# member kept a live session, was still named in another member's inbox, was never
+# told, and had no way back.
+HIDDEN_BY_MEMBER = "member"
+HIDDEN_BY_STAFF = "staff"
+HIDDEN_BY_REPORT_REVIEW = "report_review"
+HOLD_BY = frozenset({HIDDEN_BY_STAFF, HIDDEN_BY_REPORT_REVIEW})
+_CLOSED_BY_OWNER = frozenset({"deleted", "married_fixed"})
+
+
+def is_hold(user: Optional[Dict]) -> bool:
+    """True when the site team hid this member, not the member themselves.
+
+    A hold is not the member's to lift: the restore route refuses it, and the account page
+    reads the same field to offer a support ticket instead of an undo button. One field,
+    one answer, so the page cannot promise a control the route will refuse.
+    """
+    if not isinstance(user, dict):
+        return False
+    return str(user.get("hidden_by") or "").strip().lower() in HOLD_BY
+
+
+def hidden_prior_state(user: Optional[Dict]) -> Tuple[str, bool]:
+    """The state a hidden record says it came from, and whether that state was listed.
+
+    Written by whichever path hid the member, so every path that takes a record out of the
+    hidden state lands on the same answer instead of guessing.
+    """
+    if not isinstance(user, dict):
+        return "", False
+    prior_status = str(user.get("hidden_from_status") or "").strip().lower()
+    prior_approved = user.get("hidden_from_is_approved")
+    prior_approved_flag = user.get("hidden_from_approved")
+    lands_listed = (
+        prior_status in {"active", "approved"}
+        and prior_approved is not False
+        and prior_approved_flag is not False
+    )
+    return prior_status, lands_listed
+
+
+def clear_hidden_state(user: Optional[Dict]) -> bool:
+    """Take a record out of the hidden state and put it where its hide recorded.
+
+    One implementation, because the member's own restore, a staff release of a hold and a
+    moderator reinstating an appealed report-review hold must not land in three places.
+    Returns whether the record is listed again; a record with no recorded prior state lands
+    in the review queue rather than silently returning to public search.
+    """
+    if not isinstance(user, dict):
+        return False
+    prior_status, lands_listed = hidden_prior_state(user)
+    user["is_active"] = True
+    if lands_listed:
+        user["status"] = prior_status if prior_status in {"active", "approved"} else "active"
+        user["is_approved"] = True
+        user["approved"] = True
+        user.pop("deleted_at", None)
+    else:
+        user["status"] = "pending"
+        user["is_approved"] = False
+        user["approved"] = False
+    for key in ("hidden_from_status", "hidden_from_is_approved", "hidden_from_approved",
+                "hidden_by", "hidden_at", "hidden_reason"):
+        # The reason a member was held is popped with the rest of the hold: a note explaining
+        # why someone was hidden, left on a record that says they are not hidden, is a latent
+        # answer to a question the record no longer asks.
+        user.pop(key, None)
+    return lands_listed
+
+
+def mark_hidden(user: Optional[Dict], by: str, note: str = "") -> bool:
+    """Write the shared hidden state, and say who hid the member.
+
+    `status` becomes "hidden" and the state it had before is remembered, because the
+    restore route lands on that recorded state and the read mask keys on the status.
+    The status is deliberately not "deleted": that word means the member closed their
+    own account, and other code reads it that way (the retention job and the admin
+    approve guard both treat it as a closed record).
+
+    A record its owner already closed is left alone. Turning a closed record into a
+    restorable hide would quietly undo the closure and give a later restore a target
+    that was never the member's choice.
+    """
+    if not isinstance(user, dict):
+        return False
+    prior = str(user.get("status") or "").strip().lower()
+    if prior in _CLOSED_BY_OWNER:
+        return False
+    if prior != "hidden":
+        # Written once, never overwritten by a later hide on an already-hidden record:
+        # the second hide would otherwise record "hidden" as the state to restore to.
+        recorded = user.get("status")
+        if not str(recorded or "").strip():
+            # Records created before the status key existed are the normal shape here,
+            # and the queue reads them from the approval flag. Restore should land on
+            # the same answer rather than sending a live member to review.
+            recorded = "approved" if user.get("is_approved") else "pending"
+        user["hidden_from_status"] = recorded
+        user["hidden_from_is_approved"] = user.get("is_approved")
+        user["hidden_from_approved"] = user.get("approved")
+    user["status"] = "hidden"
+    user["is_approved"] = False
+    user["is_active"] = False
+    # Zoned, like every other timestamp this tree writes: a naive utcnow() in a stored record
+    # cannot be told from a local time by anything that reads it later.
+    user["hidden_at"] = datetime.now(timezone.utc).isoformat()
+    user["hidden_by"] = by
+    if note:
+        user["hidden_reason"] = note
+    return True
 
 REPORT_CATEGORIES = {
     "fake_profile": {"en": "Fake profile", "te": "నకిలీ ప్రొఫైల్", "severity": "high",
@@ -83,11 +199,9 @@ def submit_report(reporter_id: str, target_id: str, category: str, detail: str =
         rec["auto_action"] = "profile_hidden_for_review"
         tgt = next((u for u in users if u.get("tsap_id") == target_id), None)
         if tgt is not None:
-            tgt["is_approved"] = False
-            tgt["hidden_reason"] = "auto_flag: %d reports from %d distinct reporters (high: %d)" % (
-                len(open_mine), distinct_reporters, distinct_high_reporters
-            )
-            tgt["hidden_at"] = datetime.utcnow().isoformat()
+            mark_hidden(tgt, HIDDEN_BY_REPORT_REVIEW,
+                        "auto_flag: %d reports from %d distinct reporters (high: %d)" % (
+                            len(open_mine), distinct_reporters, distinct_high_reporters))
     return True, "new_report", rec
 
 
@@ -282,8 +396,10 @@ def resolve_report(report_id: str, action: str, note: str = "",
     tgt = next((u for u in (users or []) if target_id and u.get("tsap_id") == target_id), None)
     if tgt is not None:
         if action == "hide":
-            tgt["is_approved"] = False
-            tgt["hidden_reason"] = "admin: " + note[:120]
+            # The member's own hide and this one write the same state, so one mask covers
+            # both and the member has the same undo. Only the reason and who hid them
+            # differ, and the account page reads the category, never this staff note.
+            mark_hidden(tgt, HIDDEN_BY_STAFF, "admin: " + note[:120])
         elif action == "ban":
             tgt["is_approved"] = False
             tgt["is_banned"] = True

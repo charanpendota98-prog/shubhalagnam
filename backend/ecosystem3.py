@@ -28,6 +28,10 @@ import re
 import secrets
 import threading
 import time
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import safety  # noqa: E402  (same directory; imported after sys.path is set)
 from datetime import datetime, timedelta
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
@@ -690,8 +694,14 @@ def _appeal_restore_blocked(user: Optional[Dict[str, Any]]) -> bool:
     # deletion, permanent ban, or a separate registration rejection.
     if user is None or user.get("is_banned"):
         return True
-    if str(user.get("status") or "").strip().lower() in {"pending", "rejected", "deleted", "married_fixed", "banned", "inactive", "hidden"}:
+    status = str(user.get("status") or "").strip().lower()
+    if status in {"pending", "rejected", "deleted", "married_fixed", "banned", "inactive"}:
         return True
+    if status == "hidden":
+        # A report-review hold is exactly what an appeal exists to lift: the reports put the
+        # member there and a moderator's decision takes them out. A site-team hold is a staff
+        # decision, cleared by the staff who made it, not through the member's appeal.
+        return str(user.get("hidden_by") or "").strip().lower() != "report_review"
     active = user.get("is_active")
     return active is not None and str(active).strip().lower() not in {"1", "true", "yes", "on", "active", "approved"}
 
@@ -723,6 +733,10 @@ def resolve_appeal(
         rec.update(status="resolved", resolution=out, reviewer=reviewer,
                    resolution_note=note, resolved_at=_utc_iso())
         if out == "reinstated":
+            if user is not None and str(user.get("status") or "").strip().lower() == "hidden":
+                # The record left search through the report-review hold, so the reinstatement
+                # takes it out through the same landing rule every other path uses.
+                safety.clear_hidden_state(user)
             user["is_approved"] = True
             user.pop("hidden_reason", None)
             user["reinstated_at"] = rec["resolved_at"]
