@@ -58,7 +58,20 @@ concurrency:
   # (6e6c9c71: shards 2, 4 and 5 cancelled, aggregate red, every completed shard green). That is
   # now accepted on pull requests only, and it is harmless there: the red lands on a run whose
   # head has already been replaced, and the run that decides is the new head's.
-  group: quality-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  # TWO GROUPS ON A PULL REQUEST: a code run and a meta run, and they must never share one.
+  #
+  # `edited` is a trigger because a base-branch change re-targets the whole diff, and a green
+  # earned against the old base describes a diff nobody is merging. But the same trigger fires
+  # for a body or title edit, which changes no code - and with one group per ref, that meta run
+  # shares a cancel group with the real gate on the same head. So a body edit could cancel the
+  # run it was never about: a wasted machine costs minutes, a cancelled gate costs a re-gate,
+  # and it has already cost gates twice in one day.
+  #
+  # Splitting the group is the surgical fix: it changes nothing about what gets tested and
+  # nothing about the superseded-head rule inside the code group, where a new push must still
+  # cancel the older push on the same head (that is what correctly killed 5ff82e26 when the
+  # branch moved to 710f58c3). A meta run can now only supersede another meta run.
+  group: quality-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}-${{ github.event.action == 'edited' && 'meta' || 'code' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
