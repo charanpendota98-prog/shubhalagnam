@@ -1,3 +1,12 @@
+# Python 3.11 or newer. CI (.github/workflows/ci.yml), the release build
+# (release-artifact.yml and backend/Dockerfile) and the box all run 3.11, and
+# .python-version at the repository root names it for uv and pyenv.
+#
+# On 3.10 this file stops at Pillow with "Could not find a version that
+# satisfies the requirement Pillow==13.0.0 ... No matching distribution found".
+# That is the interpreter talking, not a missing package: Pillow 13.0.0 is on
+# the index, marked Requires-Python >=3.11, with no build below it. Read the
+# interpreter out of that error before treating a pin as missing.
 fastapi==0.142.2
 starlette==1.7.0
 # FastAPI telemetry pulls this transitively; 1.46.0 breaks get_logger() in FastAPI 0.142.2 (CI 2026-12-04). Last known-good: 1.45.3.
@@ -11,7 +20,15 @@ python-dotenv==1.2.2
 aiogram==3.31.0
 aiohttp==3.14.4
 pywebpush==2.5.0
+# pywebpush requires py-vapid>=1.7.0 but does not pin it, and
+# backend/advanced11.py imports it directly, so it is named here at the version
+# that resolves today.
+py-vapid==1.9.6
 razorpay==1.4.1
+# razorpay and pywebpush both require requests unpinned, and backend/paypro.py
+# imports it directly (lazily, inside the payment calls). Named here so the
+# gate cannot drift onto a newer one unnoticed.
+requests==2.34.2
 httpx==0.27.0
 # Prometheus metrics are opt-in at the HTTP boundary and never include PII.
 prometheus-client==0.26.0
