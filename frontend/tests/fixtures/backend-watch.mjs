@@ -82,6 +82,10 @@ export function matchesDeclaration(target, pattern) {
  * nothing: a declaration is a claim, and a claim that no longer covers anything
  * is a stale exemption that should fail rather than sit there looking careful.
  */
+/**
+ * @param {Array<{url?: string, status?: number}>} records
+ * @param {{ appOrigin?: string, declared?: string[] }} [options]
+ */
 export function summarise(records, { appOrigin, declared = [] } = {}) {
   const calls = [];
   const failures = [];
