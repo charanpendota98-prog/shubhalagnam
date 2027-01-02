@@ -487,7 +487,10 @@ ABUSE: Dict[str, Any] = {
     "rate_limited": 0, "rate_limit_by_route": {}, "otp_locked": 0, "otp_sent": 0,
     "webhook_rejected": 0, "webhook_replay": 0, "auth_denied": 0, "admin_denied": 0,
     "validation_errors": 0, "validation_by_field": {}, "blocked_interest": 0,
-    "duplicate_phone_registers": 0, "sanitized_inputs": 0, "events": deque(maxlen=200),
+    "duplicate_phone_registers": 0, "sanitized_inputs": 0,
+    # A request that looks like a browser but classified as our own server: the
+    # signature of the edge having stopped adding X-Forwarded-For.
+    "server_class_visitor_shaped": 0, "events": deque(maxlen=200),
 }
 _RL_BUCKETS: Dict[str, Deque[float]] = {}
 _RL_INFLIGHT: Dict[str, int] = {}  # reserved-not-yet-charged success slots per identity
@@ -513,6 +516,19 @@ def _trusted_proxy_networks() -> Tuple[Any, ...]:
 
 
 _TRUSTED_PROXY_NETWORKS = _trusted_proxy_networks()
+
+
+def trusted_proxy_posture() -> Dict[str, Any]:
+    """Whether the visitor's forwarded address is usable at all.
+
+    TRUSTED_PROXY_CIDRS is the only thing that lets client_ip() believe the
+    X-Forwarded-For the edge sends. Unset, every request behind Caddy buckets on
+    the proxy's own address, so the anonymous allowance becomes one shared bucket
+    for the whole site - a limit that is far too tight rather than one that does
+    not bind. Nothing refuses a boot without it, so the health payload reports it
+    rather than leaving it to be discovered by a page that renders wrong.
+    """
+    return {"configured": bool(_TRUSTED_PROXY_NETWORKS), "count": len(_TRUSTED_PROXY_NETWORKS)}
 
 
 # Read routes that carry member data (/api/search, /api/search/{id}).
@@ -646,7 +662,61 @@ def server_side_request(request: Request) -> bool:
         forwarded = (request.headers.get("x-forwarded-for") or "").strip()
     except Exception:
         forwarded = ""
-    return not forwarded
+    if forwarded:
+        return False
+    # Classified as ours. If it nevertheless looks like a browser, the edge has
+    # stopped adding the header and every visitor is now sharing the server
+    # allowance. Nothing here changes the classification - failing closed would
+    # key every visitor on 127.0.0.1 and collapse the site into one bucket, which
+    # is the outage this class exists to end. It counts instead, so the change is
+    # visible in abuse_snapshot() and in the health payload within a minute.
+    if visitor_shaped_request(request):
+        abuse_count("server_class_visitor_shaped")
+        _log_visitor_shaped_once(request)
+    return True
+
+
+# Browser-shaped means a User-Agent a browser would send, or any cookie. Our own
+# Next render sends neither a browser UA nor a visitor's session cookie; a person
+# on the site sends both.
+_BROWSER_UA_HINTS = ("mozilla/", "chrome/", "safari/", "firefox/", "edg/", "opera/")
+
+
+def visitor_shaped_request(request: Any) -> bool:
+    """True when the request carries the marks of a person's browser, not our render."""
+    try:
+        ua = str(request.headers.get("user-agent") or "").strip().lower()
+    except Exception:
+        ua = ""
+    if ua and any(hint in ua for hint in _BROWSER_UA_HINTS):
+        return True
+    try:
+        cookie = str(request.headers.get("cookie") or "").strip()
+    except Exception:
+        cookie = ""
+    return bool(cookie)
+
+
+_VISITOR_SHAPED_LAST_LOG = [0.0]
+
+
+def _log_visitor_shaped_once(request: Any) -> None:
+    """One line a minute, not one a request: this fires on every page view when it fires."""
+    import time as _time
+
+    now = _time.time()
+    if now - _VISITOR_SHAPED_LAST_LOG[0] < 60:
+        return
+    _VISITOR_SHAPED_LAST_LOG[0] = now
+    try:
+        where = str(getattr(request, "url", "") or "")[:200]
+    except Exception:
+        where = ""
+    abuse_log(
+        "server_class_visitor_shaped",
+        where,
+        {"note": "a browser-shaped request arrived on loopback with no X-Forwarded-For - the edge may have stopped adding the header"},
+    )
 
 
 def network_limit_messages(retry_after: int, subject_en: str = "requests",
@@ -851,6 +921,10 @@ def abuse_snapshot() -> Dict[str, Any]:
         # looping or a page went back onto a visitor's budget. Operator-visible, because
         # a counter nobody reads is the same as no counter.
         "server_side_search_tripped": int(ABUSE.get("server_side_search_tripped", 0)),
+        # Zero in a healthy deployment. Non-zero means visitor traffic is being
+        # classified as our own server, which silently lifts the anonymous
+        # allowance; see server_side_request().
+        "server_class_visitor_shaped": int(ABUSE.get("server_class_visitor_shaped", 0)),
     }
 
 

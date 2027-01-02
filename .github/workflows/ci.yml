@@ -336,6 +336,14 @@ jobs:
         # arithmetic behind its downtime, forecast and marker decision. No pm2, no sudo, no port.
         if: always()
         run: bash deploy/host/test-mv-flip-sameport.sh
+      - name: The edge still tells the application who the visitor is
+        # backend/hardening.py's server rate class reads the ABSENCE of X-Forwarded-For as proof
+        # a request came from our own render. A Caddyfile that stops adding the header turns
+        # every visitor into the server class, which silently lifts the anonymous allowance to
+        # 600 a minute. This guards the candidates in the repository; mv-caddy-install.sh guards
+        # the file that actually loads.
+        if: always()
+        run: bash deploy/ci/check-edge-forwarding.sh
 
 
   frontend:
