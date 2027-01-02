@@ -75,17 +75,29 @@ def check(name, ok, detail=""):
     print(("PASS " if ok else "FAIL ") + name + (f"  [{detail}]" if detail and not ok else ""))
 
 
-def rewrite_sources():
-    config = Path(__file__).resolve().parents[1] / "frontend" / "next.config.mjs"
-    text = config.read_text(encoding="utf-8")
-    block = text.split("async rewrites()", 1)[1].split("async redirects()", 1)[0]
-    return re.findall(r"source:\s*'([^']+)'", block)
+def forwarded_paths():
+    """The paths the front hands to the backend.
+
+    These used to be rewrites in frontend/next.config.mjs, and this test read that block.
+    The block is gone - the proxy resolves the backend per process now - so the list is read
+    from the module that owns it, frontend/src/lib/backend-origin.mjs. Same claim as before:
+    an internal probe path must never be forwarded to the backend by the front.
+    """
+    source = Path(__file__).resolve().parents[1] / "frontend" / "src" / "lib" / "backend-origin.mjs"
+    text = source.read_text(encoding="utf-8")
+
+    def names(const):
+        found = re.search(const + r"\s*=\s*\[(.*?)\]", text, re.S)
+        return re.findall(r'"([^"]+)"', found.group(1)) if found else []
+
+    return names("BACKEND_PROXIED_EXACT_PATHS"), names("BACKEND_PROXIED_PREFIXES")
 
 
-def rewrite_matches(source, path):
-    if source.endswith("/:path*"):
-        return path.startswith(source[: -len(":path*")])
-    return path == source or path.startswith(source.rstrip("/") + "/")
+def forwards(exact, prefixes, path):
+    """Mirrors backendPathFor() in the same module: exact match, or a whole-segment prefix."""
+    if path in exact:
+        return True
+    return any(path == p or path.startswith(p + "/") for p in prefixes)
 
 
 def add_profile():
@@ -97,11 +109,14 @@ def drop_profile():
 
 
 with TestClient(M.app, raise_server_exceptions=False) as c:
-    sources = rewrite_sources()
-    check("rewrites() declares its sources", bool(sources), str(sources))
+    exact, prefixes = forwarded_paths()
+    check("the proxied path list is declared", bool(exact) and bool(prefixes), f"{exact} {prefixes}")
     for target in (PATH, "/internal/probe"):
-        for source in sources:
-            check(f"edge does not forward {target} via {source}", not rewrite_matches(source, target))
+        check(f"the front does not forward {target}", not forwards(exact, prefixes, target))
+        check(f"the front does not forward {target}/…", not forwards(exact, prefixes, target + "/anything"))
+    # Positive controls: a list that matched nothing would pass every check above.
+    check("the front does forward /api/health", forwards(exact, prefixes, "/api/health"))
+    check("the front does forward /cards/1.png", forwards(exact, prefixes, "/cards/1.png"))
 
     drop_profile()
     empty = c.get(PATH, params={"caste": "Kapu", "gender": "Bride"})
