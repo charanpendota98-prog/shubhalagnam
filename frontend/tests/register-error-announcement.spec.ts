@@ -41,16 +41,21 @@ test('an empty submit is announced, focused, and every invalid field carries its
   const wiring = await page.evaluate(() => {
     const invalid = Array.from(document.querySelectorAll<HTMLElement>('[aria-invalid="true"]'));
     const rows = invalid.map((el) => {
+      /* EVERY id the attribute names, not the whole string as one id. A gated picker names
+         its error and its prerequisite, so document.getElementById("a b") finds nothing and a
+         correctly wired control read as unwired. */
       const describedBy = (el.getAttribute('aria-describedby') || '').trim();
-      const target = describedBy ? document.getElementById(describedBy) : null;
+      const targets = describedBy.split(/\s+/).filter(Boolean)
+        .map((id) => document.getElementById(id)).filter((node): node is HTMLElement => Boolean(node));
       const controlId = el.id || null;
       // The message must come after its control in reading order, not merely exist.
-      const after = target && el.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING ? true : false;
+      const after = targets.length > 0 && targets.every((target) =>
+        el.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING ? true : false);
       return {
         controlId,
         describedBy,
-        resolves: Boolean(target),
-        text: (target?.textContent || '').trim(),
+        resolves: targets.length === describedBy.split(/\s+/).filter(Boolean).length,
+        text: targets.map((target) => (target.textContent || '').trim()).join(' '),
         after,
       };
     });
@@ -70,8 +75,8 @@ test('an empty submit is announced, focused, and every invalid field carries its
 
   // Each wired field points at a distinct message: one message shared by many
   // fields would technically resolve and still tell a member nothing specific.
-  const ids = wiring.rows.map((row) => row.describedBy);
-  expect(new Set(ids).size).toBe(ids.length);
+  const ids = wiring.rows.map((row) => row.text);
+  expect(new Set(ids).size, 'each wired field must point at its own message').toBe(ids.length);
 });
 
 test('the fields carry their own message text, not the whole summary', async ({page}) => {
@@ -81,10 +86,16 @@ test('the fields carry their own message text, not the whole summary', async ({p
 
   const pairs = await page.evaluate(() => {
     return Array.from(document.querySelectorAll<HTMLElement>('[aria-invalid="true"]')).map((el) => {
-      const id = el.getAttribute('aria-describedby') || '';
+      // Every id, because a gated picker names its error and its prerequisite.
+      const ids = (el.getAttribute('aria-describedby') || '').trim().split(/\s+/).filter(Boolean);
+      const message = ids
+        .map((id) => document.getElementById(id))
+        .filter((node): node is HTMLElement => Boolean(node))
+        .map((node) => (node.textContent || '').trim())
+        .join(' ');
       return {
         field: el.getAttribute('aria-label') || el.id || el.tagName,
-        message: (id ? document.getElementById(id)?.textContent || '' : '').trim(),
+        message,
       };
     });
   });
