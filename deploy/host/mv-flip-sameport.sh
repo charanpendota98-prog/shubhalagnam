@@ -59,6 +59,12 @@ PM2_HOME="${PM2_HOME:-/home/manavivaha/.pm2}"; export PM2_HOME
 #   ports         the SAME two ports both colours use; refused if equal or if a listener is on them
 #                 after the stop, because a port still bound means the old colour did not die
 #
+#   mv-backup.service is a precondition, not a detail. It waits for the hourly backup to be idle
+#   for MV_BACKUP_QUIET_MIN minutes (default 10, up to MV_BACKUP_WAIT_S=900 of waiting) and then
+#   refuses NAMING THE BACKUP AND ITS NEXT TIMER, because the backup's copy-out swaps the live
+#   pair out (2027-01-02 00:19Z: front 66,908 kB, backend 97,924 kB of swap, same pids, minimum
+#   223 MB inside the window) and a flip started there reads that footprint as the release's.
+#
 # ── exit codes ────────────────────────────────────────────────────────────────────────────────
 #   0  flipped and verified             5  refused after the static checks, nothing stopped
 #   1  rolled back after a real failure 6  the new colour never came up, rolled back
@@ -115,6 +121,181 @@ require_safety_inputs(){
     return 2
   fi
   return 0
+}
+
+# ── THE BACKUP WINDOW: A FLIP DOES NOT START INSIDE IT, AND A REFUSAL NAMES IT ────────────────
+# mv-backup.sh copies state, sqlite, media and the runtime config and encrypts them, and its
+# footprint pushes the LIVE pair into swap. Measured on 2027-01-02: the 00:19:20Z run left the
+# front at 66,908 kB and the backend at 97,924 kB of swap with the SAME pids and restart_time 0,
+# SwapFree fell by about 149 MB, and the box's own minimum inside that window was 223 MB. A flip
+# that starts there reads the backup's footprint as if it were the release's, and then a refusal
+# names a build that is fine - which is exactly what cost a day on 2027-01-01. So: wait for the
+# window to clear, and when it cannot wait, refuse NAMING THE BACKUP AND ITS NEXT RUN.
+MV_BACKUP_UNIT="${MV_BACKUP_UNIT:-mv-backup.service}"
+MV_BACKUP_TIMER="${MV_BACKUP_TIMER:-mv-backup.timer}"
+MV_BACKUP_QUIET_MIN="${MV_BACKUP_QUIET_MIN:-10}"
+MV_BACKUP_WAIT_S="${MV_BACKUP_WAIT_S:-900}"
+
+# The decision, as a pure function of what systemd reports and how long this run has waited.
+#   refuse-running      the unit is running now: its footprint is live
+#   wait <seconds>      it finished inside the quiet window and the wait budget has room
+#   refuse-window <age> it finished inside the quiet window and the budget is spent
+#   clear <age>         it is idle and outside the window (age in seconds, or "unknown")
+backup_window_decision(){ # <active_state> <last_finish_epoch> <now_epoch> <quiet_min> <waited_s> <wait_max_s>
+  local st="${1:-unknown}" fin="${2:-0}" now="${3:-0}" quiet="${4:-10}" waited="${5:-0}" wmax="${6:-900}"
+  case "$st" in
+    active|activating|reloading|deactivating) printf 'refuse-running\n'; return 0 ;;
+  esac
+  case "$fin" in ''|*[!0-9]*) fin=0 ;; esac
+  if [ "$fin" -gt 0 ]; then
+    local age=$(( now - fin ))
+    if [ "$age" -lt $(( quiet * 60 )) ]; then
+      if [ "$waited" -lt "$wmax" ]; then printf 'wait %s\n' "$(( quiet * 60 - age ))"; return 0; fi
+      printf 'refuse-window %s\n' "$age"; return 0
+    fi
+    printf 'clear %s\n' "$age"; return 0
+  fi
+  printf 'clear unknown\n'
+}
+
+backup_last_finish_epoch(){ # epoch the unit last exited, or 0 when it has never run
+  local s
+  s=$(systemctl show "$MV_BACKUP_UNIT" -p InactiveExitTimestamp --value 2>/dev/null)
+  case "${s:-}" in ''|n/a) echo 0; return 0 ;; esac
+  date -u -d "$s" +%s 2>/dev/null || echo 0
+}
+backup_next_run(){ # the timer's next elapse, as systemd prints it, or "unknown"
+  local s
+  s=$(systemctl show "$MV_BACKUP_TIMER" -p NextElapseUSecRealtime --value 2>/dev/null)
+  case "${s:-}" in ''|n/a) echo unknown ;; *) echo "$s" ;; esac
+}
+
+# The actor. Prints why it waited or refused, and returns 5 (nothing stopped) when it refuses.
+await_backup_window(){
+  local waited=0 st fin now dec rem age
+  while :; do
+    st=$(systemctl is-active "$MV_BACKUP_UNIT" 2>/dev/null || true)
+    fin=$(backup_last_finish_epoch); now=$(date +%s)
+    dec=$(backup_window_decision "$st" "$fin" "$now" "$MV_BACKUP_QUIET_MIN" "$waited" "$MV_BACKUP_WAIT_S")
+    case "$dec" in
+      clear\ *)
+        age="${dec#clear }"
+        if [ "$age" = "unknown" ]; then
+          say "backup window: clear (${MV_BACKUP_UNIT} has never run on this box; nothing to wait for)"
+        else
+          say "backup window: clear (${MV_BACKUP_UNIT} idle, last exit $(( age / 60 )) min ago, quiet window ${MV_BACKUP_QUIET_MIN} min)"
+        fi
+        return 0 ;;
+      wait\ *)
+        rem="${dec#wait }"
+        say "backup window: WAITING ${rem}s - ${MV_BACKUP_UNIT} exited $(( (now - fin) / 60 )) min ago and the quiet window is ${MV_BACKUP_QUIET_MIN} min. Its copy-out swaps the live pair out (measured 2027-01-02 00:19Z: front 66,908 kB, backend 97,924 kB, same pids), so a flip started now would read the backup's footprint instead of the release's. Waited ${waited}s of ${MV_BACKUP_WAIT_S}s; next timer $(backup_next_run)"
+        sleep 15; waited=$(( waited + 15 )); continue ;;
+      refuse-running)
+        say "REFUSED: ${MV_BACKUP_UNIT} is running now (state ${st}). This is the BACKUP, not the release: its copy-out pushes the live pair into swap and the box's minimum falls to about 223 MB inside the window (measured 2027-01-02 00:19Z), so any memory number read now is the backup's footprint. Wait for it to finish, then start the flip. Next timer: $(backup_next_run). Nothing stopped, site untouched"
+        return 5 ;;
+      refuse-window\ *)
+        age="${dec#refuse-window }"
+        say "REFUSED: ${MV_BACKUP_UNIT} exited $(( age / 60 )) min ago, inside the ${MV_BACKUP_QUIET_MIN}-minute quiet window, and this run has already waited ${waited}s of its ${MV_BACKUP_WAIT_S}s budget. This is the BACKUP, not the release: its footprint swaps the live pair out (measured 2027-01-02 00:19Z: front 66,908 kB, backend 97,924 kB of swap, same pids) and the box's minimum fell to about 223 MB inside that window. Re-run once the window has cleared, or raise MV_BACKUP_WAIT_S deliberately. Next timer: $(backup_next_run). Nothing stopped, site untouched"
+        return 5 ;;
+    esac
+  done
+}
+
+# ── THE PAGE GATE, ON THE RELEASE PATH ──────────────────────────────────────────────────────
+# The gate existed, was installed, was selftested, and nothing on the path that ships releases
+# called it: on 2027-01-02 a release went live and its only page cover was a person remembering to
+# run S12 by hand. A gate on a checklist is not on the path. So the flip runs it itself, and a red
+# gate drives the same inline rollback as any other failure.
+#
+# WHY AFTER THE SWAP AND NOT BEFORE: this variant stops the old colour before starting the new one,
+# because the box cannot hold two colours - that is why the variant exists. A pre-swap gate would
+# either gate the OLD build, which proves nothing about the new one, or need a second colour the box
+# cannot hold. And the gate's own founding defect - a page that bakes its empty state because the
+# backend was not ready when it rendered - can only be seen once the new front is answering.
+#
+# WHAT IT COSTS: about 45-60s added to "flip is done" while the release is live and unchecked, and
+# on a red gate a SECOND outage (the rollback) on top of the swap's. That is the price of the check.
+MV_PAGE_GATE="${MV_PAGE_GATE:-/home/ubuntu/bin/mv-postflip-pages.py}"
+MV_PAGE_BASELINE="${MV_PAGE_BASELINE:-/home/ubuntu/bin/mv-postflip-pages-baseline.json}"
+MV_PAGE_GATE_TIMEOUT_S="${MV_PAGE_GATE_TIMEOUT_S:-300}"
+
+# The decision, as a pure function of the gate's exit code and how many routes it enumerated.
+#   0 with routes   pass
+#   0 with none     FAIL: a pass over an empty set is not a pass (the gate exits 2 for this, but a
+#                   stub or a future edit could return 0 and mean nothing)
+#   1               a route failed
+#   2               no routes enumerated
+#   3               usage or IO
+#   124             the wall-clock bound was hit
+page_gate_decision(){ # <exit-code> <route-count>
+  local rc="${1:-}" routes="${2:-0}"
+  case "$rc" in
+    0) if [ "${routes:-0}" -gt 0 ] 2>/dev/null; then printf 'pass\n'; else printf 'fail the gate enumerated no routes\n'; fi ;;
+    1) printf 'fail a route failed the gate\n' ;;
+    2) printf 'fail the gate enumerated no routes\n' ;;
+    3) printf 'fail the gate refused on usage or IO\n' ;;
+    124) printf 'fail the gate exceeded its %ss bound\n' "$MV_PAGE_GATE_TIMEOUT_S" ;;
+    *) printf 'fail the gate exited %s\n' "${rc:-nothing}" ;;
+  esac
+}
+
+baseline_field(){ # <path> <field>
+  python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2],""))' "$1" "$2" 2>/dev/null
+}
+
+# Which release is the baseline's record ABOUT? A sha cannot be ordered without git on this box, so
+# this does not pretend to know which is "newer": it says what it can see, and the flip proceeds on
+# anything that is not this release's own record - a record one release behind is legitimate and
+# expected, because a baseline is recorded AFTER a flip and ratified after that. What it refuses on
+# is a baseline it cannot read at all: fail closed, because a gate with no record fails every route
+# and a silent pass is worse than a loud refusal.
+baseline_freshness(){ # <baseline-build> <expected> <previous>
+  local b="${1:-}" e="${2:-}" p="${3:-}"
+  if [ -z "$b" ]; then printf 'unreadable\n'; return 0; fi
+  if [ "$b" = "$e" ]; then printf 'same-release\n'; return 0; fi
+  if [ "$b" = "$p" ]; then printf 'previous-release\n'; return 0; fi
+  printf 'other-release\n'
+}
+
+PG_RESULT=""; PG_RC=""; PG_ROUTES=""; PG_OUT=""; PG_NEXT_DIR=""
+run_page_gate(){
+  PG_RESULT=""; PG_RC=""; PG_ROUTES=""; PG_OUT=""; PG_NEXT_DIR=""
+  # Derived from the eco, never a glob: a glob can pick the PREVIOUS release's tree and the gate
+  # would then enumerate routes that are not the ones being shipped.
+  PG_NEXT_DIR="$(app_cwd "$NF_ECO")/.next"
+  local bbuild bmeas fresh
+  bbuild="$(baseline_field "$MV_PAGE_BASELINE" build)"
+  bmeas="$(baseline_field "$MV_PAGE_BASELINE" measured_at)"
+  fresh="$(baseline_freshness "$bbuild" "$EXPECT" "$PREV")"
+  if [ ! -d "$PG_NEXT_DIR" ]; then
+    PG_RESULT="fail the new tree has no .next at $PG_NEXT_DIR"
+  elif [ ! -f "$MV_PAGE_BASELINE" ]; then
+    PG_RESULT="fail no baseline at $MV_PAGE_BASELINE"
+  elif [ "$fresh" = "unreadable" ]; then
+    PG_RESULT="fail the baseline at $MV_PAGE_BASELINE carries no build field, so no route has a usable record"
+  else
+    # NEVER RETRIED. The gate asserts the FIRST response of every route, and a second pass would
+    # request a stale ISR page, heal it, and turn a red into a green.
+    PG_OUT=$(timeout -s KILL "${MV_PAGE_GATE_TIMEOUT_S}s" python3 "$MV_PAGE_GATE" \
+               --base "http://127.0.0.1:$F_PORT" --next-dir "$PG_NEXT_DIR" --baseline "$MV_PAGE_BASELINE" 2>&1)
+    PG_RC=$?
+    PG_ROUTES=$(printf '%s\n' "$PG_OUT" | sed -n 's/^routes enumerated: \([0-9][0-9]*\).*/\1/p' | head -1)
+    PG_RESULT=$(page_gate_decision "$PG_RC" "${PG_ROUTES:-0}")
+  fi
+  # ONE LINE, EVERY RUN, GREEN OR RED: the exit code, the route count, which release the baseline's
+  # record is about, and the tree that was actually enumerated. Without the last two a red gate is
+  # unattributable and a green one proves less than it looks.
+  say "page gate: exit=${PG_RC:-none} routes=${PG_ROUTES:-none} baseline_build=${bbuild:-none} baseline_measured_at=${bmeas:-none} record=${fresh} next-dir=${PG_NEXT_DIR} -> ${PG_RESULT}"
+  return 0
+}
+
+page_gate_or_rollback(){
+  run_page_gate
+  case "$PG_RESULT" in
+    pass) say "page gate: PASS on ${PG_ROUTES} route(s) against the ${EXPECT:0:8} record"; return 0 ;;
+  esac
+  printf '%s\n' "$PG_OUT" | tail -25 | while IFS= read -r l; do say "  gate| $l"; done
+  rollback "the page gate failed: ${PG_RESULT#fail } (baseline build $(baseline_field "$MV_PAGE_BASELINE" build), measured_at $(baseline_field "$MV_PAGE_BASELINE" measured_at), next-dir ${PG_NEXT_DIR}, exit ${PG_RC:-none})"
 }
 
 # ── THE PURE PIECES, DEFINED BEFORE ANY ARGUMENT IS READ SO THE SELFTEST NEEDS NO FLIP ────────
@@ -188,6 +369,9 @@ for part in sys.argv[2].split('.'):
 print(cur)
 PY
 }
+# Defined here, beside eco_field, because the SELFTEST runs before the run section and a page gate
+# that derives its tree from an eco must be testable without a flip.
+app_cwd(){ eco_field "$1" apps.0.cwd; }
 
 eco_port(){ # <eco-json> -> the port its env carries, or empty
   local f="${1:-}"
@@ -213,8 +397,8 @@ PY
 assert_order(){ # <dry-run-log>
   local log="${1:-}" pat last=0 n=0 fail=0 line
   [ -s "$log" ] || { echo "ORDER FAIL: no dry-run log"; return 1; }
-  for pat in "forecast before the stop" "start the public poller" "stop the old front" "post-stop store snapshot" \
-             "readiness reads before the front" "start the new front" "public identity" "stop the poller and compute downtime"; do
+  for pat in "backup window" "forecast before the stop" "start the public poller" "stop the old front" "post-stop store snapshot" \
+             "readiness reads before the front" "start the new front" "page gate" "public identity" "stop the poller and compute downtime"; do
     line=$(grep -n "$pat" "$log" | head -1 | cut -d: -f1)
     n=$((n+1))
     if [ -z "$line" ]; then echo "ORDER FAIL: '$pat' is not in the dry run"; fail=1; continue; fi
@@ -223,6 +407,34 @@ assert_order(){ # <dry-run-log>
   done
   [ "$fail" = "0" ] && echo "DRY RUN ORDER OK: $(printf '%s' "$n") steps, in the contract's order"
   return "$fail"
+}
+
+# ── THE DUMP KEEPS ONLY WHAT IS RUNNING ─────────────────────────────────────────────────────
+# pm2 resurrect does NOT look at an entry's status: it reads the dump, takes the names already in
+# the running list, and starts every dump name that is not in it (pm2 7.0.4, lib/API/Startup.js,
+# the `tostart` filter). On a fresh boot the running list is empty, so every entry starts. A dump
+# carrying stopped colours therefore resurrects them all, onto the same two ports, and
+# autorestart=true turns each port loser into a restart loop. Measured on this box 2027-01-02: the
+# dump held five colour pairs, so a reboot would have started ten processes; resurrecting that
+# dump in a throwaway PM2_HOME started both members of every pair and the front logged EADDRINUSE
+# on 127.0.0.1:3048 within seconds. So the dump is pruned to the online entries after pm2 writes it.
+# The pure part is separate from the writer so the selftest can exercise it without root or a flip.
+dump_online_only(){ # <dump-path> -> the online entries as a JSON array on stdout
+  jq '[ .[] | select(.status == "online") ]' "${1:-}" 2>/dev/null
+}
+
+prune_dump_path(){ # <dump-path> -> 0 when the dump now carries only online entries
+  local d="${1:-}" n
+  [ -f "$d" ] || { say "dump prune: no dump at $d, left alone"; return 1; }
+  n=$(dump_online_only "$d" | jq 'length' 2>/dev/null)
+  case "${n:-}" in
+    ''|0) say "dump prune: $d has no online entry, left alone"; return 1 ;;
+  esac
+  dump_online_only "$d" | priv "cat > '$d.new'" || { say "dump prune: could not stage $d.new"; return 1; }
+  priv "chmod --reference='$d' '$d.new' && chown --reference='$d' '$d.new' && mv -f '$d.new' '$d'" \
+    || { say "dump prune: could not replace $d"; return 1; }
+  say "dump prune: $d now carries $(priv "jq 'length' '$d'" 2>/dev/null) online entry(ies), so a resurrect starts that many"
+  return 0
 }
 
 # ── SELFTEST ──────────────────────────────────────────────────────────────────────────────────
@@ -267,15 +479,118 @@ if [ "${MV_SAMEPORT_SELFTEST:-0}" = "1" ]; then
   printf '{"pid":999999}\n' > "$m"
   expect "takeover 999999 0" "$(marker_decision "$m" 0 "$(date +%s)" 1800)" "a dead pid's marker is taken over"
 
+  # THE BACKUP WINDOW, INCLUDING THE RED DIRECTION. A guard nobody has seen refuse is the thing
+  # this board spent a night deleting, so every branch here is asserted, in both directions.
+  expect "refuse-running" "$(backup_window_decision active 1798837169 1798837300 10 0 900)" "a backup running now refuses"
+  expect "refuse-running" "$(backup_window_decision activating 0 1798837300 10 0 900)" "a backup still activating refuses"
+  expect "wait 480" "$(backup_window_decision inactive 1798837180 1798837300 10 0 900)" "two minutes after a backup the flip waits for the rest of the quiet window"
+  expect "refuse-window 120" "$(backup_window_decision inactive 1798837180 1798837300 10 900 900)" "inside the window with the budget spent, it refuses and the age is reported"
+  expect "clear 1800" "$(backup_window_decision inactive 1798835500 1798837300 10 0 900)" "thirty minutes after a backup the flip proceeds"
+  expect "clear unknown" "$(backup_window_decision inactive 0 1798837300 10 0 900)" "a unit that never ran is not a window"
+  expect "clear 660" "$(backup_window_decision failed 1798836640 1798837300 10 0 900)" "a failed run eleven minutes old is outside the window"
+  expect "wait 30" "$(backup_window_decision inactive 1798837270 1798837300 1 0 900)" "a one-minute quiet window waits the remaining 30s, not ten minutes"
+  expect "clear 60" "$(backup_window_decision inactive 1798837240 1798837300 1 0 900)" "at exactly the quiet-window edge the flip proceeds"
+
+  # THE ACTOR, NOT ONLY THE ARITHMETIC: a stub systemctl, so the guard is seen refusing and seen
+  # passing on the same code path a flip would take. Red first.
+  stub="$R/stub"; mkdir -p "$stub"
+  cat > "$stub/systemctl" <<'STUBEOF'
+#!/bin/bash
+case "$*" in
+  *is-active*)            echo "${STUB_STATE:-inactive}" ;;
+  *InactiveExitTimestamp*) echo "${STUB_FIN:-n/a}" ;;
+  *NextElapseUSecRealtime*) echo "Sat 2027-01-02 01:19:39 UTC" ;;
+  *)                      echo "" ;;
+esac
+STUBEOF
+  chmod +x "$stub/systemctl"
+  run_guard(){ # <state> <finish-human> <budget> <outfile>
+    ( PATH="$stub:$PATH" STUB_STATE="$1" STUB_FIN="$2" MV_BACKUP_WAIT_S="$3" \
+      MV_SAMEPORT_LOG="$R/guard.log" MV_BACKUP_UNIT=mv-backup.service MV_BACKUP_QUIET_MIN=10 \
+      await_backup_window ) > "$4" 2>&1
+  }
+  fin_recent=$(date -u -d '-2 minutes' '+%Y-%m-%d %H:%M:%S UTC')
+  fin_old=$(date -u -d '-30 minutes' '+%Y-%m-%d %H:%M:%S UTC')
+  run_guard active "$fin_old" 0 "$R/bw-run.log";  expect 5 $? "RED: a running backup refuses the flip"
+  grep -q "REFUSED: mv-backup.service is running now" "$R/bw-run.log"; expect 0 $? "the running refusal names the backup unit"
+  grep -q "Next timer: Sat 2027-01-02 01:19:39 UTC" "$R/bw-run.log"; expect 0 $? "the refusal names the next timer"
+  grep -q "not the release" "$R/bw-run.log"; expect 0 $? "the refusal says it is the backup and not the release"
+  run_guard inactive "$fin_recent" 0 "$R/bw-win.log"; expect 5 $? "RED: a backup two minutes old with no budget refuses the flip"
+  grep -q "exited 2 min ago, inside the 10-minute quiet window" "$R/bw-win.log"; expect 0 $? "the window refusal names the age and the window"
+  run_guard inactive "$fin_old" 0 "$R/bw-ok.log"; expect 0 $? "GREEN: a backup thirty minutes old lets the flip proceed"
+  grep -q "backup window: clear" "$R/bw-ok.log"; expect 0 $? "the passing direction says clear and why"
+  run_guard inactive "n/a" 0 "$R/bw-never.log"; expect 0 $? "GREEN: a box whose backup has never run is not blocked"
+
+  # THE PAGE GATE'S DECISION, IN BOTH DIRECTIONS, including the exit code that must never read as
+  # green: 2 means the gate enumerated NO ROUTES, and a pass over an empty set is the quietest
+  # failure there is. A gate nobody has seen fail is a gate nobody tested.
+  expect "pass" "$(page_gate_decision 0 130)" "GREEN: exit 0 with routes is a pass"
+  expect "fail the gate enumerated no routes" "$(page_gate_decision 0 0)" "RED: exit 0 with NO routes is not a pass"
+  expect "fail a route failed the gate" "$(page_gate_decision 1 128)" "RED: exit 1 fails the flip"
+  expect "fail the gate enumerated no routes" "$(page_gate_decision 2 0)" "RED: exit 2 fails the flip"
+  expect "fail the gate refused on usage or IO" "$(page_gate_decision 3 0)" "RED: exit 3 fails the flip"
+  expect "fail the gate exceeded its 300s bound" "$(page_gate_decision 124 0)" "RED: a wall-clock timeout is a failure"
+  expect "fail the gate exited 9" "$(page_gate_decision 9 130)" "RED: an unknown exit is a failure, not a pass"
+
+  # THE BASELINE'S RECORD, classified rather than ordered: a sha cannot be ordered without git on
+  # this box, so the flip says which release the record is about and refuses only when it cannot
+  # read one at all.
+  expect "same-release" "$(baseline_freshness bb bb cc)" "a record for THIS release is recognised"
+  expect "previous-release" "$(baseline_freshness cc bb cc)" "a record one release behind is recognised, and the flip proceeds"
+  expect "other-release" "$(baseline_freshness aa bb cc)" "a record for another release is named as such"
+  expect "unreadable" "$(baseline_freshness "" bb cc)" "a baseline with no build field is unreadable, which fails closed"
+
+  # THE ACTOR, NOT ONLY THE ARITHMETIC: a stub gate driven through the REAL call site, green then
+  # red. rollback() is replaced inside the subshell so the assertion is about the call site and the
+  # reason it carries - pm2 is not touched, and nothing here can flip anything.
+  mkdir -p "$R/fixture-front/.next"
+  e2="$R/eco-gate.json"
+  printf '{"apps":[{"name":"app-front","cwd":"%s","env":{"PORT":"3048"}}]}\n' "$R/fixture-front" > "$e2"
+  printf '{"build":"bb","measured_at":"2027-01-02T00:00:00Z","routes":{"/":1}}\n' > "$R/baseline-fixture.json"
+  gate_stub="$R/stub-gate.py"
+  cat > "$gate_stub" <<'GATESTUB'
+import os, sys
+print("routes enumerated: 130 (128 prerendered HTML, 2 non-HTML artefacts)")
+sys.exit(int(os.environ.get("STUB_GATE_RC", "0")))
+GATESTUB
+  gate_run(){ # <stub-exit-code> ; prints what the call site said, exits with what the call site exited with
+    (
+      rollback(){ echo "ROLLBACK-CALLED $*"; exit 6; }
+      MV_PAGE_GATE="$gate_stub"; MV_PAGE_BASELINE="$R/baseline-fixture.json"
+      MV_SAMEPORT_LOG="$R/gate.log"; NF_ECO="$e2"; EXPECT=bb; PREV=cc; F_PORT=3048
+      STUB_GATE_RC="$1"; export MV_PAGE_GATE MV_PAGE_BASELINE MV_SAMEPORT_LOG STUB_GATE_RC
+      page_gate_or_rollback
+    ) 2>&1
+  }
+  out_green=$(gate_run 0); expect 0 $? "GREEN: a passing gate lets the flip continue"
+  printf '%s' "$out_green" | grep -q "page gate: PASS on 130 route" ; expect 0 $? "the passing direction names PASS and the route count"
+  printf '%s' "$out_green" | grep -q "baseline_build=bb" ; expect 0 $? "the passing direction prints the baseline's build on the record"
+  out_red=$(gate_run 1); expect 6 $? "RED: a gate returning 1 drives the inline rollback, exit 6"
+  printf '%s' "$out_red" | grep -q "ROLLBACK-CALLED the page gate failed: a route failed the gate" ; expect 0 $? "the red path carries the gate's own reason into the rollback"
+  printf '%s' "$out_red" | grep -q "baseline build bb" ; expect 0 $? "the red path names the baseline's build"
+  printf '%s' "$out_red" | grep -q "next-dir $R/fixture-front/.next" ; expect 0 $? "the red path names the tree it gated, derived from the eco"
+  out_none=$(gate_run 2); expect 6 $? "RED: exit 2, no routes enumerated, also drives the rollback"
+  out_timeout=$(gate_run 124); expect 6 $? "RED: a wall-clock timeout drives the rollback"
+
   # order assertions: the contract's order passes, a swap of two steps fails
   good="$R/order-good.log"
-  printf 'x\nforecast before the stop\ny\nstart the public poller\nz\nstop the old front\npost-stop store snapshot\nreadiness reads before the front\nstart the new front\npublic identity\nstop the poller and compute downtime\n' > "$good"
+  printf 'x\nbackup window\nforecast before the stop\ny\nstart the public poller\nz\nstop the old front\npost-stop store snapshot\nreadiness reads before the front\nstart the new front\npage gate\npublic identity\nstop the poller and compute downtime\n' > "$good"
   assert_order "$good" >/dev/null; expect 0 $? "a correct order passes the assertion"
   bad="$R/order-bad.log"
-  printf 'x\nforecast before the stop\nstart the new front\nstart the public poller\nstop the old front\npost-stop store snapshot\nreadiness reads before the front\npublic identity\nstop the poller and compute downtime\n' > "$bad"
+  printf 'x\nbackup window\nforecast before the stop\nstart the new front\nstart the public poller\nstop the old front\npost-stop store snapshot\nreadiness reads before the front\npublic identity\nstop the poller and compute downtime\n' > "$bad"
   assert_order "$bad" >/dev/null; expect 1 $? "a step out of order fails the assertion"
   : > "$R/order-empty.log"
   assert_order "$R/order-empty.log" >/dev/null; expect 1 $? "an empty dry-run log fails the assertion"
+
+  # the dump: only online entries survive, a stopped colour is dropped, and an unreadable or
+  # all-stopped dump is left alone rather than emptied - an empty dump resurrects nothing.
+  printf '%s' '[{"name":"front-live","status":"online"},{"name":"back-live","status":"online"},{"name":"front-old","status":"stopped"},{"name":"back-old","status":"stopped"}]' > "$R/dump-fixture.json"
+  expect 2 "$(dump_online_only "$R/dump-fixture.json" | jq 'length')" "the dump keeps two entries from a four-entry dump"
+  expect "front-live back-live" "$(dump_online_only "$R/dump-fixture.json" | jq -r '[.[].name]|join(" ")')" "the dump keeps the online pair and drops both stopped colours"
+  printf '%s' '[{"name":"front-old","status":"stopped"}]' > "$R/dump-all-stopped.json"
+  expect 0 "$(dump_online_only "$R/dump-all-stopped.json" | jq 'length')" "an all-stopped dump yields no online entry"
+  printf '%s' 'not json' > "$R/dump-broken.json"
+  expect '' "$(dump_online_only "$R/dump-broken.json")" "an unreadable dump yields nothing rather than a wrong list"
 
   [ "$fail" = 0 ] && { echo "SELFTEST PASSED"; exit 0; } || { echo "SELFTEST FAILED ($fail)"; exit 1; }
 fi
@@ -318,7 +633,6 @@ PM2="/home/ubuntu/bin/mv-pm2.sh"
 [ -x "$PM2" ] || PM2="pm2"
 pm2do(){ sudo -u manavivaha env PM2_HOME="$PM2_HOME" "$PM2" "$@"; }
 app_name(){ eco_field "$1" apps.0.name; }
-app_cwd(){ eco_field "$1" apps.0.cwd; }
 
 mem_available_mb(){ awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo; }
 swapfree_kb(){ awk '/SwapFree/{print $2}' /proc/meminfo; }
@@ -433,6 +747,7 @@ rollback(){
 if [ "${MV_SAMEPORT_DRY_RUN:-0}" = "1" ]; then
   DRY="$R/dry.log"; : > "$DRY"
   d(){ printf '%s\n' "$*" >> "$DRY"; echo "  DRY OK  $*"; }
+  d "backup window: wait until $MV_BACKUP_UNIT has been idle for ${MV_BACKUP_QUIET_MIN} min (up to ${MV_BACKUP_WAIT_S}s), or refuse naming the backup and its next timer - before the poller"
   d "forecast before the stop: MemAvailable + the old pair's RSS, printed before anything stops"
   d "start the public poller at ${MV_PUBLIC_URL}/healthz once a second into $DTLOG"
   d "stop the old front ($(app_name "$RB_F_ECO"))"
@@ -444,9 +759,10 @@ if [ "${MV_SAMEPORT_DRY_RUN:-0}" = "1" ]; then
   d "readiness reads before the front: $(readiness_reads | cut -d'|' -f1,2 | tr '\n' ' ')"
   d "swap gate: pswpout rise <= ${MV_MAX_SWAPOUT_PAGES} pages and MemAvailable >= ${MV_MIN_AVAILABLE_MB_AFTER}MB"
   d "start the new front ($(app_name "$NF_ECO")) on $F_PORT and wait for buildId $EXPECT (a wait, not a failure)"
+  d "page gate: python3 $MV_PAGE_GATE --base http://127.0.0.1:$F_PORT --next-dir <new tree>/.next --baseline $MV_PAGE_BASELINE, exit 0 with routes only, and a red gate rolls back inline"
   d "public identity: ${MV_PUBLIC_URL}/healthz and /api/health report $EXPECT within ${MV_PUBLIC_TIMEOUT_S}s"
   d "stop the poller and compute downtime from $DTLOG"
-  d "store proof post, pm2 save, Caddyfile hash compared against the pre-run hash"
+  d "store proof post, pm2 save, the dump pruned to the online entries, Caddyfile hash compared against the pre-run hash"
   if assert_order "$DRY"; then echo "DRY RUN PASSED"; exit 0; else echo "DRY RUN FAILED"; exit 1; fi
 fi
 
@@ -508,6 +824,13 @@ if ! require_safety_inputs; then
   result "did_not_start" "a safety input was missing or malformed; nothing stopped" "" 2
 fi
 
+# THE BACKUP WINDOW, BEFORE THE POLLER AND BEFORE ANYTHING STOPS. A flip started inside
+# mv-backup.service's footprint reads the backup's memory as the release's, which is how a
+# healthy build got blamed on 2027-01-01. Wait for it, or refuse naming it.
+if ! await_backup_window; then
+  result "did_not_start" "mv-backup.service was running or inside its ${MV_BACKUP_QUIET_MIN}-minute quiet window; that footprint is the backup's, not the release's; nothing stopped" "" 5
+fi
+
 # ── (2) THE POLLER STARTS BEFORE ANYTHING IS STOPPED ────────────────────────────────────────
 # One request a second for the whole window. It has to be running before the stop, or the last 200
 # before the gap is not in the log and the downtime comes back UNMEASURED.
@@ -559,6 +882,7 @@ M1=$(mem_available_mb); SW1=$(swapfree_kb)
 say "memory after the stop: MemAvailable=${M1}MB (forecast was $(forecast_after_stop "$M0" "$FRSS" "$BRSS")MB) SwapFree=${SW1}kB"
 if [ "$M1" -lt "$MV_MIN_AVAILABLE_MB" ]; then
   say "MEMORY GATE [after-stop]: MemAvailable ${M1}MB is below the ${MV_MIN_AVAILABLE_MB}MB before-start bar -> starting the old pair again instead of a colour that cannot boot"
+  say "MEMORY GATE [after-stop]: the backup last exited $(( ( $(date +%s) - $(backup_last_finish_epoch) ) / 60 )) min ago; a recent mv-backup run swaps the live pair out and lowers this number, so read the timer before reading this as a build problem"
   rollback "MemAvailable ${M1}MB after the stop is below the ${MV_MIN_AVAILABLE_MB}MB before-start bar"
 fi
 say "MEMORY GATE [after-stop]: MemAvailable ${M1}MB >= ${MV_MIN_AVAILABLE_MB}MB"
@@ -605,7 +929,7 @@ d=$(( PS1 - PS0 ))
 say "swap gate: pswpout baseline=$PS0 now=$PS1 delta=$d pages (bound ${MV_MAX_SWAPOUT_PAGES}), MemAvailable=${M2}MB (floor ${MV_MIN_AVAILABLE_MB_AFTER}MB), oom events ${OOM0}->${OOM1}"
 if [ "$OOM1" -gt "$OOM0" ]; then rollback "the OOM killer fired during the start"; fi
 if [ "$d" -gt "$MV_MAX_SWAPOUT_PAGES" ]; then rollback "$d pages swapped out since the baseline, over the ${MV_MAX_SWAPOUT_PAGES}-page bound"; fi
-if [ "$M2" -lt "$MV_MIN_AVAILABLE_MB_AFTER" ]; then rollback "MemAvailable ${M2}MB is below the ${MV_MIN_AVAILABLE_MB_AFTER}MB floor with the new backend up"; fi
+if [ "$M2" -lt "$MV_MIN_AVAILABLE_MB_AFTER" ]; then rollback "MemAvailable ${M2}MB is below the ${MV_MIN_AVAILABLE_MB_AFTER}MB floor with the new backend up (mv-backup.service last exited $(( ( $(date +%s) - $(backup_last_finish_epoch) ) / 60 )) min ago: a recent backup lowers this number without the release being at fault)"; fi
 say "swap gate: PASS"
 
 # ── START THE NEW FRONT. A "not yet" is a WAIT; only a timeout is a failure ─────────────────
@@ -627,6 +951,10 @@ for i in $(seq 1 "$MV_READY_TIMEOUT_S"); do
   sleep 1
 done
 [ "$f_ok" = "1" ] || rollback "the front on $F_PORT did not serve $EXPECT within ${MV_READY_TIMEOUT_S}s (last: '${seen:-none}')"
+
+# ── THE PAGE GATE, ON THE RELEASE PATH. A red gate rolls back here, before the public identity
+#    check and before anything is called verified. ────────────────────────────────────────────
+page_gate_or_rollback
 
 # ── PUBLIC IDENTITY, AND THE DOWNTIME THE VISITOR SAW ───────────────────────────────────────
 write_marker "verifying"
@@ -653,6 +981,11 @@ if [ "${CD_SHA_BEFORE:-x}" != "${CD_SHA_AFTER:-y}" ]; then
 fi
 
 pm2do save >/dev/null 2>&1; say "pm2 save rc=$?"
+# pm2 save writes the whole list, stopped colours included, and resurrect starts every name it
+# finds. Prune it to what is running so a reboot brings back this release and nothing else. A
+# failure here does not roll back a verified release; it is said out loud and the dump stays as
+# pm2 wrote it.
+prune_dump_path "${PM2_HOME}/dump.pm2" || say "dump prune did not complete: the dump keeps every entry pm2 saved, which a resurrect will start"
 say "pm2 entries: $(pm2do jlist 2>/dev/null | python3 -c 'import sys,json;[print(a["name"]+"="+a["pm2_env"]["status"],end=" ") for a in json.load(sys.stdin)]' 2>/dev/null)"
 STORE_PROOF_POST=$(store_proof post)
 say "flipped and verified: buildId=$pub api=$api downtime=$DT_RESULT"

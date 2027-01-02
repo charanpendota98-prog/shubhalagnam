@@ -302,6 +302,7 @@ r_del = client.post("/api/user/delete-account", json={
     "tsap_id": "MV99999_NON_EXISTENT",
     "phone": "9000000000",
     "reason_code": "MARRIAGE_FIXED_MANA_VIVAHA",
+    "intent": "hide",
     "feedback": "పెళ్లి కుదిరింది, ధన్యవాదాలు!"
 }, headers={"x-csrf-token": _member_csrf} if _member_csrf else None)
 # 200, 400 and 404 were the answers of a caller the route had already let through. This

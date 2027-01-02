@@ -45,6 +45,9 @@ KEEP_FIELDS = {
     "tsap_id",
     # Account lifecycle facts the audit needs.
     "created_at", "deleted_at", "deletion_reason",
+    # Which action closed the account: "hide" or "delete". A lifecycle fact, not a person,
+    # and the erasure must not be the step that loses the distinction between the two.
+    "closed_action",
     "status", "account_status", "is_active", "is_approved", "approved",
     "erasure_state", "erasure_requested_at", "erasure_due_at", "erased_at",
     "erasure_version",

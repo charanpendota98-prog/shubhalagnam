@@ -608,6 +608,45 @@ def _is_approved_profile(profile: Optional[Dict]) -> bool:
     return status == "approved"
 
 
+def _console_bucket(user: Dict[str, Any]) -> str:
+    """The staff console's status bucket for one record.
+
+    "approved" is answered by ``_is_approved_profile`` - the same function every
+    member-facing listing asks - so the console cannot answer that question differently
+    from the site. The console used to answer it twice over: the directory accepted any
+    truthy ``is_approved`` whatever the status said, while the queue read the status
+    alone. Both can disagree with the site, in opposite directions: a record approved and
+    then set back to pending counted as approved in the console and was invisible on the
+    site, and a record whose status says approved but whose flag was cleared counted in
+    the queue and was invisible too.
+
+    A record that claims approval but fails the predicate is not dropped from the
+    console: it is shown under "pending", because a human has to look at it. It just
+    never counts as approved.
+    """
+    if _is_approved_profile(user):
+        return "approved"
+    current = str(user.get("status") or "").strip().lower()
+    if current and current != "approved":
+        return current
+    return "pending"
+def _hidden_prior_state(user: Dict[str, Any]) -> tuple[str, bool]:
+    """The state a hidden record says it came from, and whether that state was listed.
+
+    Implemented in safety.py so the member's own restore, a staff release and an appeal
+    reinstatement all land on the same answer rather than three copies of it.
+    """
+    return safety.hidden_prior_state(user)
+
+
+def _clear_hidden_state(user: Dict[str, Any]) -> bool:
+    """Take a record out of the hidden state and put it where its hide recorded.
+
+    Implemented in safety.clear_hidden_state for the same reason: one landing rule, three
+    callers. Returns whether the record is listed again.
+    """
+    return safety.clear_hidden_state(user)
+
 def _is_public_referral_profile(profile: Optional[Dict]) -> bool:
     """Referral assets are public marketing material only after approval and consent.
 
@@ -930,10 +969,12 @@ def control_summary(request: Request):
 def control_profile_queue(request: Request, status: str = "pending", limit: int = 50, q: str = "", page: int = 1, page_size: Optional[int] = None):
     """Safe operations queue. This endpoint deliberately has no phone/email/payment fields."""
     item = CONTROL_AUTH.require(request)
-    if status not in {"pending", "approved", "rejected", "all"}:
+    if status not in {"pending", "approved", "rejected", "hidden", "all"}:
         raise HTTPException(400, "Invalid queue status")
-    if item["role"] != "owner" and status != "pending":
-        raise HTTPException(403, "Moderation staff can view pending profiles only")
+    # A moderator can clear a hold, so a moderator has to be able to see one. Every other
+    # non-owner role stays on the pending queue it was given.
+    if item["role"] != "owner" and status not in {"pending", "hidden"}:
+        raise HTTPException(403, "Moderation staff can view pending profiles and holds only")
     limit = max(1, min(int(limit), 100))
     size = max(1, min(int(page_size if page_size is not None else limit), 100))
     query = str(q or "").strip().casefold()[:120]
@@ -943,8 +984,10 @@ def control_profile_queue(request: Request, status: str = "pending", limit: int 
     # to begin with, so there is nothing here to label instead. A banned member is kept,
     # the same way the admin review queue keeps one.
     for user in staff_member_list(DB_USERS, exclude_closed=(status == "all")):
-        current = str(user.get("status", "pending"))
-        if status != "all" and current != status:
+        # The bucket, not the raw status: "approved" has to mean what the site means by it,
+        # and a record that claims approval without meeting the predicate stays visible
+        # under pending rather than disappearing from the console.
+        if status != "all" and _console_bucket(user) != status:
             continue
         if query and not any(query in str(user.get(k, "")).casefold() for k in ("tsap_id", "full_name", "district")):
             continue
@@ -972,6 +1015,12 @@ def control_profile_queue(request: Request, status: str = "pending", limit: int 
                      # reviewer sees the disagreement in the queue instead of
                      # discovering it when the approval is refused.
                      "gender_review": _gender_review_block(user),
+                     # Why a hidden row is hidden and who hid it. A hold that staff cannot
+                     # list is a member stuck with no way out, so the queue carries both the
+                     # category and the note the release decision was made from.
+                     "hidden_by": str(user.get("hidden_by") or ""),
+                     "hidden_reason": str(user.get("hidden_reason") or "")[:200],
+                     "hidden_at": str(user.get("hidden_at") or ""),
                      "created_at": user.get("created_at", "")})
     matched = len(rows)
     pages = max(1, (matched + size - 1) // size)
@@ -1144,8 +1193,8 @@ def control_analytics(request: Request):
             return None
 
     total = len(DB_USERS)
-    pending = sum(1 for u in DB_USERS if str(u.get("status", "pending")) == "pending")
-    approved = sum(1 for u in DB_USERS if u.get("is_approved") or str(u.get("status")) == "approved")
+    pending = sum(1 for u in DB_USERS if _console_bucket(u) == "pending")
+    approved = sum(1 for u in DB_USERS if _is_approved_profile(u))
     rejected = sum(1 for u in DB_USERS if str(u.get("status")) == "rejected")
     with_photo = sum(1 for u in DB_USERS if str(u.get("photo_status", "none")) not in {"none", ""})
     recorded_checks = sum(1 for u in DB_USERS if safety.has_verification_evidence(u))
@@ -1206,7 +1255,7 @@ def control_analytics(request: Request):
     photo_ids = {str(u.get("tsap_id", "")).upper() for u in DB_USERS
                  if str(u.get("photo_status", "none")) not in {"none", ""}}
     approved_ids = {str(u.get("tsap_id", "")).upper() for u in DB_USERS
-                    if u.get("is_approved") or str(u.get("status")) == "approved"}
+                    if _is_approved_profile(u)}
     interest_senders = {str(r.get("from_id", "")).upper() for r in DB_INTERESTS}
     funnel = [
         {"step": "registered", "count": total},
@@ -1342,12 +1391,17 @@ def control_profile_action(tsap_id: str, payload: dict, request: Request):
     item = _control_write_guard(request, roles=_CONTROL_WRITE_ROLES)
     action = str((payload or {}).get("action", "")).strip().lower()
     note = str((payload or {}).get("note", ""))[:200]
-    if action not in {"approve", "reject", "pending"}:
-        raise HTTPException(400, "Invalid action — approve / reject / pending")
+    if action not in {"approve", "reject", "pending", "release_hold"}:
+        raise HTTPException(400, "Invalid action — approve / reject / pending / release_hold")
     user = next((u for u in DB_USERS if str(u.get("tsap_id")) == str(tsap_id)), None)
     if not user:
         raise HTTPException(404, "Profile not found")
-    if item["role"] != "owner":
+    if action == "release_hold":
+        # Clearing a hold reverses a moderation decision, so it takes a moderator or an
+        # owner. Hiding is protective and stays open to every control role.
+        if item["role"] not in {"owner", "moderator"}:
+            raise HTTPException(403, "Only an owner or moderator can clear a hold")
+    elif item["role"] != "owner":
         if action not in {"approve", "reject"}:
             raise HTTPException(403, "Moderation staff may only approve or reject pending profiles")
         if str(user.get("status", "pending")) != "pending":
@@ -1360,6 +1414,28 @@ def control_profile_action(tsap_id: str, payload: dict, request: Request):
         _require_gender_confirmed(user)
 
     user_before = copy.deepcopy(user)
+    if action == "release_hold":
+        if not safety.is_hold(user):
+            raise HTTPException(409, {
+                "reason": "NOT_ON_HOLD",
+                "message_en": "This profile is not on a site-team hold, so there is nothing to clear.",
+                "message_te": "ఈ ప్రొఫైల్‌పై సైట్ టీమ్ హోల్డ్ లేదు, తీసేయడానికి ఏమీ లేదు.",
+            })
+        # Captured before the clear, because the clear takes the hold off the record.
+        released_reason = str(user.get("hidden_reason") or "")
+        released_by = str(user.get("hidden_by") or "")
+        listed = _clear_hidden_state(user)
+        if not _persist_core_state():
+            user.clear()
+            user.update(user_before)
+            raise HTTPException(503, "The hold could not be cleared safely. Nothing was changed.")
+        CONTROL_AUTH.audit("control_hold_release", item["username"], request,
+                           tsap_id=tsap_id, listed=bool(listed),
+                           hidden_by=released_by, hidden_reason=released_reason)
+        return {"success": True, "tsap_id": tsap_id, "status": user.get("status"),
+                "listed": bool(listed),
+                "message": ("Hold cleared; the profile is listed again." if listed
+                            else "Hold cleared; the profile is back in the review queue.")}
     publication: dict = {"queued": False, "targets": [], "reason": "not_applicable"}
     if action == "approve" and user.get("is_approved") and str(user.get("status") or "") == "approved":
         # A second approve is a no-op, not a second approval. Re-running it re-queues the
@@ -2454,7 +2530,7 @@ def control_directory(
 
     # 1. Status filter
     if status and status != "all":
-        items = [u for u in items if str(u.get("status", "pending")) == status or (status == "approved" and u.get("is_approved"))]
+        items = [u for u in items if _console_bucket(u) == status]
 
     # 2. Date Range filter
     if date_range == "today":
@@ -8349,7 +8425,16 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
     # at, so their session survives. "delete" is the destructive path and ends every
     # session. The default is hide, because that is the only action the account page
     # offers today.
-    intent = str((payload or {}).get("intent") or "hide").strip().lower()
+    # This route is destructive, so it does not guess which action was asked for. It used
+    # to default to "hide", which meant a caller that lost the field was quietly given the
+    # gentler action - and a hide writes status "deleted", so the row then read as deleted
+    # to every operator and every report while the person was still entirely there. That is
+    # the same reasoning as the erasure_not_enabled refusal below: a caller who asked for
+    # one action must not be given the other. Both callers in the product say which they
+    # mean, and so must anyone else.
+    intent = str((payload or {}).get("intent") or "").strip().lower()
+    if not intent:
+        raise HTTPException(400, "intent is required: hide or delete. Nothing was changed.")
     if intent not in {"hide", "delete"}:
         raise HTTPException(400, "intent must be hide or delete")
     if intent == "delete" and not _destructive_delete_enabled():
@@ -8361,6 +8446,14 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
             "message_en": "Deleting an account is not available yet. Your account was not changed.",
             "message_telugu": "\u0c16\u0c3e\u0c24\u0c3e \u0c24\u0c4a\u0c32\u0c17\u0c3f\u0c02\u0c2a\u0c41 \u0c07\u0c02\u0c15\u0c3e \u0c05\u0c02\u0c26\u0c41\u0c2c\u0c3e\u0c1f\u0c41\u0c32\u0c4b \u0c32\u0c47\u0c26\u0c41. \u0c2e\u0c40 \u0c16\u0c3e\u0c24\u0c3e\u0c32\u0c4b \u0c0f\u0c2e\u0c40 \u0c2e\u0c3e\u0c30\u0c32\u0c47\u0c26\u0c41.",
         })
+    # WHICH ACTION CLOSED THIS ACCOUNT, recorded on both branches and read by one surface.
+    # A hide and a delete both write status "deleted", so after the fact the row cannot say
+    # which one happened - a live store was found holding a hide that read exactly like a
+    # failed erasure. This field is additive on purpose: status stays the load-bearing word it
+    # is, and the distinction lives beside it. ABSENT MEANS UNKNOWN, not "hide" and not
+    # "delete": rows closed before this field existed cannot be classified after the event,
+    # only described.
+    user["closed_action"] = intent
     ends_session = intent == "delete"
 
     # A close with no reason used to fall back to "married_via_manavivaha", which
@@ -8383,10 +8476,17 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
     is_married_offline = intent == "hide" and reason in ("married_elsewhere", "offline_match", "other_portal")
     
     # Record the state this profile had before the member hid it, so "show my
-    # profile again" can restore exactly that instead of guessing.
-    user["hidden_from_status"] = user.get("status")
-    user["hidden_from_is_approved"] = user.get("is_approved")
-    user["hidden_from_approved"] = user.get("approved")
+    # profile again" can restore exactly that instead of guessing. A record the site
+    # team or the report-review flag already hid keeps the state that hide recorded:
+    # writing "hidden" here would leave restore with a hidden target, which it reads
+    # as no target at all and sends the member back to the review queue.
+    if str(user.get("status") or "").strip().lower() != "hidden":
+        user["hidden_from_status"] = user.get("status")
+        user["hidden_from_is_approved"] = user.get("is_approved")
+        user["hidden_from_approved"] = user.get("approved")
+    # Who hid the member decides which reason the account page shows. A member hiding
+    # an already-hidden record does not take the site team's decision over.
+    user.setdefault("hidden_by", safety.HIDDEN_BY_MEMBER)
 
     # Update status to deleted / married_fixed
     user["status"] = "deleted"
@@ -8647,6 +8747,18 @@ def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optiona
     status = str(user.get("status") or "").strip().lower()
     if user.get("is_banned") or status == "banned":
         raise HTTPException(403, "A profile removed by the site team cannot be re-listed from here. Please contact support.")
+    if safety.is_hold(user):
+        # A hold is the site team's decision, so it is not the member's to lift. The account
+        # page branches on the same field and offers a support ticket instead of this undo.
+        raise HTTPException(403, {
+            "reason": "HIDDEN_BY_SITE_TEAM",
+            "message_en": ("Your profile was hidden by the site team, or while a report about it was "
+                           "reviewed, so it cannot be shown again from here. Contact support and they "
+                           "will review it with you."),
+            "message_te": ("మీ ప్రొఫైల్‌ను సైట్ టీమ్ దాచింది, లేదా మీ ప్రొఫైల్ గురించి వచ్చిన ఫిర్యాదు "
+                           "రివ్యూ సమయంలో దాచబడింది. అందుకే ఇక్కడ నుంచి మళ్లీ చూపించలేరు. సపోర్ట్‌ను "
+                           "సంప్రదించండి, వారు మీతో కలిసి రివ్యూ చేస్తారు."),
+        })
     if status not in {"deleted", "married_fixed", "hidden"}:
         raise HTTPException(409, "This profile is not hidden, so there is nothing to restore.")
 
@@ -8676,19 +8788,10 @@ def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optiona
     # the window they were told about, so the erasure must not run.
     erasure_cancelled = ERASURE.cancel(user)
     user["is_active"] = True
+    # One place writes the landing state, because the member's own restore and a
+    # staff release of a hold must land in the same spot; _clear_hidden_state is it.
+    _clear_hidden_state(user)
     user["restored_at"] = datetime.utcnow().isoformat()
-    if restores_to_listing:
-        user["status"] = prior_status if prior_status in {"active", "approved"} else "active"
-        user["is_approved"] = True
-        user["approved"] = True
-        user.pop("deleted_at", None)
-    else:
-        # No recorded prior state: the safe landing place is staff review.
-        user["status"] = "pending"
-        user["is_approved"] = False
-        user["approved"] = False
-    for key in ("hidden_from_status", "hidden_from_is_approved", "hidden_from_approved"):
-        user.pop(key, None)
 
     # Reopen the requests this deletion closed. A member who comes back should not
     # leave the other side holding a dead request and a spent credit for a decision
@@ -9392,6 +9495,26 @@ def creator_campaign_status(identity: str, campaign_id: str, payload: dict, requ
         raise HTTPException(503, "Campaign could not be saved safely")
 
 
+def _linked_member_hidden(tsap_id: str) -> bool:
+    """Only matched member rows can withdraw attribution from a separate record."""
+    member = _find_user(str(tsap_id or "")) if tsap_id else None
+    return member is not None and interest_rules.profile_deactivated(member)
+
+
+def _referral_history_rows(rows: list, *, source_key: str, name_key: str, private_keys=()) -> list:
+    """Suppress display copies, not reward facts or the underlying accounting rows."""
+    return [{**{k: v for k, v in row.items() if k not in private_keys},
+             name_key: interest_rules.UNAVAILABLE_MEMBER}
+            if _linked_member_hidden(row.get(source_key)) else row for row in rows]
+
+
+def _member_referral_wallet(user, *, types=None, limit=100):
+    data = REFERRAL.wallet_statement(user, types=types, limit=limit)
+    data["entries"] = _referral_history_rows(data["entries"], source_key="from", name_key="from_name",
+                                              private_keys=("note",))
+    return data
+
+
 @app.get("/api/referral/{tsap_id}")
 def referral_home(tsap_id: str, request: Request = None):
     """
@@ -9402,6 +9525,9 @@ def referral_home(tsap_id: str, request: Request = None):
     user = _user_or_404(tsap_id)
     require_owner(request, tsap_id)
     d = referral_dashboard(user, DB_USERS)
+    d["recent_registrations"] = _referral_history_rows(
+        d["recent_registrations"], source_key="tsap_id", name_key="name", private_keys=("gender", "caste", "district"))
+    d["ledger"] = _referral_history_rows(d["ledger"], source_key="from", name_key="from_name", private_keys=("note",))
     d["share_kit"] = referral_share_kit(user)
     return d
 
@@ -9413,8 +9539,7 @@ def referral_wallet(tsap_id: str, request: Request = None, types: str = "", limi
     user = _user_or_404(tsap_id)
     require_owner(request, tsap_id)
     parts = [t for t in re.split(r"[^a-z_]+", (types or "").lower()) if t]
-    return REFERRAL.wallet_statement(user, types=parts or None,
-                                     limit=clamp_int(limit, "limit", 1, 500, 100))
+    return _member_referral_wallet(user, types=parts or None, limit=clamp_int(limit, "limit", 1, 500, 100))
 
 
 @app.get("/api/referral/{tsap_id}/rewards-wallet")
@@ -9450,7 +9575,7 @@ def referral_wallet_csv(tsap_id: str, request: Request = None):
 
     user = _user_or_404(tsap_id)
     require_owner(request, tsap_id)
-    data = REFERRAL.wallet_statement(user, types=None, limit=500)
+    data = _member_referral_wallet(user, limit=500)
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow(["date", "type", "description", "amount_inr", "balance_after_inr",
@@ -9483,7 +9608,9 @@ def referral_earnings(tsap_id: str, request: Request = None):
     _require_session_before_lookup(request)
     user = _user_or_404(tsap_id)
     require_owner(request, tsap_id)
-    return REFERRAL.earnings_explainer(user, DB_USERS)
+    data = REFERRAL.earnings_explainer(user, DB_USERS)
+    data["rows"] = _referral_history_rows(data["rows"], source_key="tsap_id", name_key="name")
+    return data
 
 
 @app.get("/api/referral/{tsap_id}/insights")
@@ -10455,6 +10582,14 @@ def admin_approve(tsap_id: str, request: Request):
             "message_te": _photo_gate_text(_photo_gate, "te"),
         })
     user_before = copy.deepcopy(user)
+    # Approving a record the site team hid is an explicit staff decision to publish it, so
+    # the hidden bookkeeping goes with the decision. Left behind, it would leave the record
+    # inactive while marked approved, and give a later restore a stale target.
+    if str(user.get("status") or "").strip().lower() == "hidden":
+        for key in ("hidden_from_status", "hidden_from_is_approved", "hidden_from_approved",
+                    "hidden_by", "hidden_at"):
+            user.pop(key, None)
+        user["is_active"] = True
     # Before the card rebuild below, so the card is built from an approved photo.
     _approve_photo_in_the_same_act(user)
     user["is_approved"] = True
@@ -11768,6 +11903,13 @@ def interest_status(request_id: str, request: Request):
         require_owner(request, rec.get("to_id", ""))
     if _interest_pair_blocked(rec):
         raise HTTPException(403, "Request details are unavailable for this blocked pair")
+    viewer_id = str((token_from_request(request) or {}).get("tsap_id") or "").upper()
+    sender_id, recipient_id = (str(rec.get(key) or "").upper() for key in ("from_id", "to_id"))
+    rec = interest_rules.member_request_view(
+        rec,
+        hide_sender=viewer_id != sender_id and interest_rules.profile_deactivated(_find_user(sender_id)),
+        hide_recipient=viewer_id != recipient_id and interest_rules.profile_deactivated(_find_user(recipient_id)),
+    )
     queue_state = rec.get("notification_queue") if isinstance(rec.get("notification_queue"), dict) else None
     status = str(rec.get("status", "pending"))
     response_done = status in {"accepted", "declined", "expired", "withdrawn"}
@@ -12340,7 +12482,7 @@ def views_for(tsap_id: str, request: Request = None):
         vid = v.get("viewer_id")
         if vid and vid not in [x["tsap_id"] for x in unique_viewers]:
             vu = _find_user(vid)
-            if vu:
+            if not interest_rules.profile_deactivated(vu):
                 unique_viewers.append(vu)
     # A block ends the relationship in both directions (safety.is_blocked is
     # symmetric). Without this, a member who blocked you still appears by name in
@@ -12831,8 +12973,13 @@ def admin_photos_review(payload: dict, request: Request):
         user_before = copy.deepcopy(u)
         te_reason = str(d.get("reason_te", "") or d.get("reason", "")).strip()
         if kind == "photo":
-            previous = {key: u.get(key) for key in ("photo_status", "has_photo", "photo_urls", "photo_reason", "photo_reason_te")}
+            previous = {key: u.get(key) for key in ("photo_status", "has_photo", "photo_urls", "photo_reason", "photo_reason_te", "photo_reviewed_at")}
             u["photo_status"] = decision
+            # When the decision was made. Nothing member-facing read a decision time before
+            # this, so a rejection reached the member undated and an old decision looked
+            # like today's. Zoned, like rejected_at: the member's page renders it in their
+            # own locale, never in the server's.
+            u["photo_reviewed_at"] = datetime.now(timezone.utc).isoformat()
             if decision == "approved":
                 u["has_photo"] = True
                 u["photo_urls"] = [u.get("photo_url", "")] if u.get("photo_url") else []
@@ -16919,7 +17066,14 @@ def _public_story(rec: dict) -> dict:
 @app.get("/api/stories")
 def stories_list(limit: int = 20):
     """Public member-submitted stories that were approved for display; approval is not verification."""
-    rows = [row for row in A11.approved_stories(clamp_int(limit, "limit", 1, 50, 20))
+    def visible_story(row):
+        return not any(_linked_member_hidden(row.get(key)) for key in ("tsap_id", "partner_id"))
+
+    # Main's approval predicate already fails closed for hidden, inactive and banned
+    # members; the stack's linked-member check covers the partner a story names, which
+    # that predicate cannot see. Both are kept, because they answer different questions,
+    # and so is main's own partner check: it was added after this branch was cut.
+    rows = [row for row in A11.approved_stories(clamp_int(limit, "limit", 1, 50, 20), visible=visible_story)
             if _is_approved_profile(_find_user(str(row.get("tsap_id") or "").strip().upper()))
             and not _story_partner_hidden(row)]
     return {"success": True, "count": len(rows), "stories": [_public_story(row) for row in rows],
@@ -18717,8 +18871,15 @@ def control_member_audit(request: Request, tsap_id: str, limit: int = 100):
         current = "removed"
     else:
         current = "active"
+    # The one deliberate reader of closed_action. A hide and a delete both leave status
+    # "deleted", so this summary could not say which one happened; it now can, for rows closed
+    # since the field existed. Absent is reported as "unknown" rather than guessed: a row
+    # closed before the field was written cannot be told apart after the event.
+    subject = _find_user(str(tsap_id or "").strip().upper()) or {}
+    closed_action = str(subject.get("closed_action") or "").strip().lower()
     summary = {
         "current_state": current,
+        "closed_action": closed_action if closed_action in {"hide", "delete"} else "unknown",
         "removed_at": str((removal or {}).get("at") or ""),
         "removed_by": _who(removal),
         "restored_at": str((restored or {}).get("at") or ""),
@@ -19006,8 +19167,8 @@ def api_admin_profiles(
     """
     role = require_admin(request, staff_ok=True)
     status = (status or "pending").strip().lower()
-    if status not in ("pending", "approved", "banned", "all"):
-        raise HTTPException(400, "status: pending/approved/banned/all")
+    if status not in ("pending", "approved", "banned", "hidden", "all"):
+        raise HTTPException(400, "status: pending/approved/banned/hidden/all")
     limit = clamp_int(limit, "limit", 1, 100, 30)
     offset = clamp_int(offset, "offset", 0, 100000, 0)
     items = list(DB_USERS)
@@ -19016,9 +19177,9 @@ def api_admin_profiles(
     # here was `not is_approved and not is_banned`, which is status-blind: a member who had
     # deleted their account appeared in this queue as a row a moderator could act on.
     if status == "pending":
-        items = [u for u in items if _queue_status(u) == "pending" and not is_banned_member(u)]
+        items = [u for u in items if _console_bucket(u) == "pending" and not is_banned_member(u)]
     elif status == "approved":
-        items = [u for u in items if _queue_status(u) == "approved" and not is_banned_member(u)]
+        items = [u for u in items if _is_approved_profile(u) and not is_banned_member(u)]
     elif status == "banned":
         items = [u for u in items if is_banned_member(u)]
     elif status == "all":
@@ -19027,6 +19188,11 @@ def api_admin_profiles(
         # and one click brings a deleted member back. A banned member stays here, because
         # a ban can be appealed and lifted, and that is a decision staff make in this view.
         items = staff_member_list(items)
+    elif status == "hidden":
+        # The records a site-team hold or a report-review flag took out of search. Without
+        # this the only way to find one was the report that produced it, which leaves the
+        # member stuck on a hold nobody can see.
+        items = [u for u in items if _queue_status(u) == "hidden"]
 
     # Paid vs Unpaid filter
     paid_status = (paid_status or "all").strip().lower()
