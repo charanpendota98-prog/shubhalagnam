@@ -1,8 +1,16 @@
+#cloud-config
+# LEGACY SHAPE - NOT WHAT PRODUCTION RUNS.
+# This is the host-prerequisite user-data for a freshly created OCI VM: packages,
+# ufw, the Telugu font and nothing else. The production box is not built this way;
+# deploy/host/REBUILD-A-DEAD-BOX.md is what actually runs on it.
+# Kept because cloud-init ignores a file whose first line is not a directive, so
+# until now this template was not valid user-data at all - it was a YAML document
+# cloud-init would never read.
+#
 # Review and parameterize OPERATOR_CIDR in the OCI NSG before applying.
 # This user-data installs host prerequisites only; it does not clone code, create
 # secrets, start Compose, or open the backend/database ports.
 # Target: Ubuntu 22.04 ARM64 on an OCI Ampere A1 Flex VM.
-#cloud-config
 package_update: true
 package_upgrade: true
 packages:
