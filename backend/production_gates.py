@@ -246,6 +246,33 @@ def validate_core_database(db_path: str) -> dict:
 
 # Deployment path resolution mirrors module defaults. Startup passes its actual
 # module-resolved values; parity tests compare this manifest with that list.
+def inventory_mismatches(storage_paths, gate_paths):
+    """Labels that one storage inventory names and the other does not.
+
+    THE SAME DURABLE PATHS ARE WRITTEN DOWN TWICE. main.py's _production_storage_paths is what the
+    app reports and what the restore path reads; configured_paths below is what the boot gate
+    checks. Two hand-maintained lists drift, and the drift is silent in the direction that matters:
+    a path the GATE does not know about is a path whose loss no boot will refuse, so the protection
+    exists and the code that would defend it does not know it is there.
+
+    That is exactly what happened to the member audit trail. MANA_VIVAHA_MEMBER_AUDIT_FILE was set
+    on the box on 2026-12-26 and pointed into the stores directory, and neither list carried the
+    path until the same day, so a release could have lost the trail of who deleted a member with
+    every check green. This function is the assertion between the two lists; the test that calls it
+    fails on that shape, and was proved to fail by removing the entry again.
+
+    Returns a list of (label, why) pairs, empty when the two agree.
+    """
+    a = {label for label, _path, _is_dir in storage_paths}
+    b = {label for label, _path, _is_dir in gate_paths}
+    out = []
+    for label in sorted(a - b):
+        out.append((label, "named by main.py's storage inventory, unknown to the boot gate"))
+    for label in sorted(b - a):
+        out.append((label, "named by the boot gate, absent from main.py's storage inventory"))
+    return out
+
+
 def configured_paths(env):
     base = os.path.dirname(os.path.abspath(__file__))
     def val(key, default): return env.get(key, default)
@@ -264,7 +291,71 @@ def configured_paths(env):
         # erased must survive a restore, so it belongs in the same inventory the boot
         # gate and the restore path both read. main.py already declared it; this is the
         # same entry on the side that enumerates the paths.
-        ('erasure ledger', os.path.join(state if env.get('MANA_VIVAHA_STATE_DIR', '').strip() else base, 'erasure', 'ledger.jsonl'), False),
+        ('erasure ledger', os.path.abspath(os.path.join(
+            os.path.abspath(env.get('MANA_VIVAHA_ERASURE_LEDGER_DIR', '').strip())
+            if env.get('MANA_VIVAHA_ERASURE_LEDGER_DIR', '').strip()
+            else os.path.join(
+                os.path.abspath(
+                    env.get('MANA_VIVAHA_STATE_DIR', '').strip()
+                    or env.get('MANA_VIVAHA_APP_STATE_DIR', '').strip()
+                    or os.path.join(os.path.expanduser('~'), '.local', 'share', 'manavivaha', 'state')
+                ),
+                'erasure',
+            ),
+            'ledger.jsonl',
+        )), False),
+        # The ledger and the audit log are the same store's two files and both are
+        # enumerated here for the same reason: main.py declares them so a boot that
+        # resolves either inside the code directory is refused, and a store that appears
+        # in one manifest and not the other is a store that refusal cannot see. Each
+        # expression mirrors its module function exactly - erasure_ledger.ledger_dir()'s
+        # three variables for the directory, and the audit log's own variable first -
+        # because an entry that is right only when the operator has set nothing is the
+        # kind of divergence that gets copied forward by whoever reads it next.
+        ('erasure audit log', os.path.abspath(
+            env.get('MANA_VIVAHA_ERASURE_LOG_FILE', '').strip()
+            or os.path.join(
+                os.path.abspath(env.get('MANA_VIVAHA_ERASURE_LEDGER_DIR', '').strip())
+                if env.get('MANA_VIVAHA_ERASURE_LEDGER_DIR', '').strip()
+                else os.path.join(
+                    os.path.abspath(
+                        env.get('MANA_VIVAHA_STATE_DIR', '').strip()
+                        or env.get('MANA_VIVAHA_APP_STATE_DIR', '').strip()
+                        or os.path.join(os.path.expanduser('~'), '.local', 'share', 'manavivaha', 'state')
+                    ),
+                    'erasure',
+                ),
+                'audit.jsonl',
+            )
+        ), False),
+        # The escalation log sits in the same directory as the audit log and is enumerated
+        # for the same reason: main.py declares it so a boot that resolves it inside the code
+        # directory is refused, and a store that appears in one manifest and not the other is
+        # a store that refusal cannot see. The expression mirrors
+        # erasure.escalations_path() exactly - the audit log's own variable first, then the
+        # ledger directory's three, then the filename.
+        ('erasure escalations', os.path.abspath(
+            os.path.join(
+                os.path.dirname(
+                    env.get('MANA_VIVAHA_ERASURE_LOG_FILE', '').strip()
+                    or os.path.join(
+                        os.path.abspath(env.get('MANA_VIVAHA_ERASURE_LEDGER_DIR', '').strip())
+                        if env.get('MANA_VIVAHA_ERASURE_LEDGER_DIR', '').strip()
+                        else os.path.join(
+                            os.path.abspath(
+                                env.get('MANA_VIVAHA_STATE_DIR', '').strip()
+                                or env.get('MANA_VIVAHA_APP_STATE_DIR', '').strip()
+                                or os.path.join(os.path.expanduser('~'), '.local', 'share', 'manavivaha', 'state')
+                            ),
+                            'erasure',
+                        ),
+                        'audit.jsonl',
+                    )
+                )
+                or '.',
+                'escalations.jsonl',
+            )
+        ), False),
         ('saved searches', os.path.join(state, 'saved_searches_state.json'), False),
         ('ecosystem 3.0 state', os.path.abspath(env.get('MANA_VIVAHA_ECOSYSTEM_FILE', '').strip() or os.path.join(state if env.get('MANA_VIVAHA_STATE_DIR', '').strip() else base, 'ecosystem3_state.json')), False),
         ('phase 2 state', os.path.abspath(env.get('MANA_VIVAHA_PHASE2_FILE', '').strip() or os.path.join(state if env.get('MANA_VIVAHA_STATE_DIR', '').strip() else base, 'phase2_state.json')), False),
@@ -288,6 +379,7 @@ PATH_SPECS = [
  ('CMS content','MANA_VIVAHA_CMS_FILE','cms15.json',False),
  ('channel overrides','MANA_VIVAHA_CHANMAP_FILE','chanmap15.json',False),
  ('money audit','MANA_VIVAHA_MONEY_AUDIT_FILE','money_audit26.jsonl',False),
+ ('member audit trail','MANA_VIVAHA_MEMBER_AUDIT_FILE','member_audit.jsonl',False),
  ('publisher log','MANA_VIVAHA_PUBLISH_LOG_FILE','publish_log.jsonl',False),
  ('referrals','MANA_VIVAHA_REFERRAL_FILE','referral_state.json',False),
  ('referral partners','MANA_VIVAHA_REF_PARTNERS_FILE','refpartners19.json',False),

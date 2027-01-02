@@ -45,6 +45,9 @@ KEEP_FIELDS = {
     "tsap_id",
     # Account lifecycle facts the audit needs.
     "created_at", "deleted_at", "deletion_reason",
+    # Which action closed the account: "hide" or "delete". A lifecycle fact, not a person,
+    # and the erasure must not be the step that loses the distinction between the two.
+    "closed_action",
     "status", "account_status", "is_active", "is_approved", "approved",
     "erasure_state", "erasure_requested_at", "erasure_due_at", "erased_at",
     "erasure_version",
@@ -83,10 +86,49 @@ def deadline_from(now: datetime | None = None) -> str:
 
 
 def audit_log_path() -> str:
+    """Where the erasure audit line is appended.
+
+    The fallback used to be next to this module, which is inside the release tree: the
+    first member who completed an erasure wrote their line into the directory the next
+    flip replaces, so the record of the erasure was deleted by the deploy that followed
+    it. The ledger already had this right for the same reason (see erasure_ledger: a
+    subdirectory of the state root is invisible to backup and restore, so it is neither
+    restorable nor deletable by them). The audit line now lives beside the ledger, and
+    main.py names it in the production storage list so a boot that resolves it inside
+    the code directory is refused rather than silently writing there.
+    """
     explicit = os.getenv("MANA_VIVAHA_ERASURE_LOG_FILE", "").strip()
     if explicit:
         return os.path.abspath(explicit)
-    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "erasure_log.jsonl")
+    # Imported here, not at module scope: erasure_ledger is the module that owns the
+    # state-root resolution, and a top-level import would make the two modules' load
+    # order matter for no gain.
+    import erasure_ledger
+    return os.path.join(erasure_ledger.ledger_dir(), "audit.jsonl")
+
+
+def escalations_path() -> str:
+    """Where an erasure that has been outstanding too long is recorded.
+
+    Beside the audit log, which is beside the ledger, so it is neither archived by a backup
+    nor written back by a restore. The escalation is a fact about an erasure that did not
+    finish; a restore must not be able to erase the record of it.
+    """
+    return os.path.join(os.path.dirname(audit_log_path()) or ".", "escalations.jsonl")
+
+
+def write_escalation(record: dict) -> None:
+    """Append one escalation line. Never raises into the sweep that found it."""
+    try:
+        path = escalations_path()
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        line = json.dumps(record, ensure_ascii=True, default=str)
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write(line + "\n")
+            fh.flush()
+            os.fsync(fh.fileno())
+    except Exception as exc:  # pragma: no cover - an alert must not break the retry
+        print("[ERASURE] escalation write failed:", str(exc)[:120])
 
 
 def write_audit(record: dict) -> None:
@@ -101,6 +143,43 @@ def write_audit(record: dict) -> None:
             os.fsync(fh.fileno())
     except Exception as exc:  # pragma: no cover - audit must not break erasure
         print("[ERASURE] audit write failed:", str(exc)[:120])
+
+
+def last_audit(tsap_id: str) -> Optional[dict]:
+    """The newest erasure audit line for one account, or None.
+
+    The audit log is the only place the per-store outcome of an erase survives: the row keeps
+    the NAMES of the steps that are outstanding, and this keeps what each step RETURNED at the
+    moment it ran - counts for the steps that worked, {"error": ...} for the ones that did not.
+    A staff surface reading this is reading a log, not the stores: it says what the erase saw,
+    not what is there now. Nothing re-reads a store after an erasure, which is why the surface
+    cannot answer "is this person still readable from that store".
+
+    A forward scan, last match wins: the log is small and append-only, and the newest line for
+    an id is the erase that counts. A line that cannot be parsed is skipped rather than raising.
+    """
+    tid = str(tsap_id or "").strip().upper()
+    if not tid:
+        return None
+    path = audit_log_path()
+    if not os.path.exists(path):
+        return None
+    found = None
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    row = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(row, dict) and str(row.get("tsap_id") or "").strip().upper() == tid:
+                    found = row
+    except OSError:
+        return None
+    return found
 
 
 def begin(user: dict, now: datetime | None = None) -> dict:

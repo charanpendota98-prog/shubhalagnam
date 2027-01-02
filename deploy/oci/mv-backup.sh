@@ -249,6 +249,128 @@ if [ "${1:-}" = "--self-test" ]; then
   if grep -qx "host/bin/mv-flip.sh" "$listing" && ! grep -q "\.bak" "$listing"; then r=1; else r=0; fi
   check "the live script ships and a stale .bak copy does not" $r
 
+  echo "case W: a state file the script has never heard of, and a subdirectory, both ship"
+  # Self-contained machinery and runtime config: these cases assert on the CONTENTS of the archive, so
+  # they must not depend on whether the host running the self-test has /home/ubuntu/bin or a live env.
+  mkdir -p "$root/w/hostbin" "$root/w/live"
+  printf '#!/bin/sh\n' > "$root/w/hostbin/mv-x.sh"
+  printf 'export SELFTEST=1\n' > "$root/w/live/run-api.env"
+  export HOST_BIN="$root/w/hostbin" HOST_LOCALBIN="$root/w/none" HOST_UNITS="$root/w/none"
+  export LIVE_ROOT="$root/w/live" LIVE_ENV_FILE="$root/w/live/run-api.env"
+  mkdir -p "$root/w/data/state/grants-private" "$root/w/data/media"
+  cp "$root/a/data/state/data_db.json" "$root/w/data/state/data_db.json"
+  printf '{"mode":"MODE_PRIVATE","grants":{"m1":{"birth":false}}}\n' > "$root/w/data/state/profile_grants.json"
+  printf '{"note":"a state file invented after this script was written"}\n' > "$root/w/data/state/a_file_that_did_not_exist_yesterday.json"
+  printf '{"deep":true}\n' > "$root/w/data/state/grants-private/deep.json"
+  printf '{"pairs":{}}\n' > "$root/w/data/state/pw_fails.json"
+  printf 'half' > "$root/w/data/state/scratch.tmp"
+  mkdir -p "$root/w/data/state/erasure" && printf '{"ledger":1}\n' > "$root/w/data/state/erasure/ledger.jsonl"
+  # The three shapes a flat `find | xargs cp -t DIR` staging got wrong, planted here so the archive
+  # listing below has to answer them: a file one level down, two files with the SAME basename in
+  # different subdirectories (which used to collide and lose one), and a half-written .tmp.
+  mkdir -p "$root/w/data/state/erasure/nested" "$root/w/data/state/erasure/a" "$root/w/data/state/erasure/b"
+  printf '{"ledger":2}\n' > "$root/w/data/state/erasure/nested/old-ledger.jsonl"
+  printf 'A\n' > "$root/w/data/state/erasure/a/ledger.jsonl"
+  printf 'B\n' > "$root/w/data/state/erasure/b/ledger.jsonl"
+  printf '{"ledger":3}\n' > "$root/w/data/state/erasure/ledger.jsonl.tmp"
+  # A real database, so the sqlite exclusion is MEASURED rather than asserted: the raw file is left
+  # out of the tar and the backup-API snapshot goes in under the same name.
+  python3 - "$root/w/data/state/proof.sqlite3" <<'PYDB'
+import sqlite3, sys
+con = sqlite3.connect(sys.argv[1])
+con.execute("create table t(x integer, y text)")
+con.executemany("insert into t values(?,?)", [(1, "a"), (2, "b")])
+con.commit(); con.close()
+PYDB
+  printf 'KEY' > "$root/w/outside.key"
+  out=$(DATA="$root/w/data" DEST="$root/w/backups" WORKROOT="$root/w" ENC_KEY_FILE="$root/w/outside.key" "$SELF" 2>&1); rc=$?
+  [ $rc -eq 0 ] && r=1 || r=0
+  check "the backup still succeeds" $r
+  wenc=$(find "$root/w/backups" -name 'data-*.tar.gz.enc' | head -1)
+  if [ -n "$wenc" ] && openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$root/w/outside.key" -in "$wenc" 2>/dev/null | tar -tz 2>/dev/null > "$root/w/listing"; then r=1; else r=0; fi
+  check "the archive can be listed" $r
+  grep -qx "data/state/a_file_that_did_not_exist_yesterday.json" "$root/w/listing" && r=1 || r=0
+  check "a state file created after the script was written is carried" $r
+  grep -qx "data/state/profile_grants.json" "$root/w/listing" && r=1 || r=0
+  check "profile_grants.json is carried" $r
+  grep -qx "data/state/grants-private/deep.json" "$root/w/listing" && r=1 || r=0
+  check "a state SUBDIRECTORY and its contents are carried" $r
+  if grep -qx "data/state/pw_fails.json" "$root/w/listing" || grep -qx "data/state/scratch.tmp" "$root/w/listing"; then r=0; else r=1; fi
+  check "throttle state and tmp scratch are still not carried" $r
+  # INVERTED ON 2026-12-26. This case used to require the ledger to be ABSENT, on the grounds that
+  # the carrier gave it its own copy. The carrier was never installed, so absence meant no copy
+  # anywhere. The case now requires the ledger to be PRESENT, and it is the case that will fail if
+  # somebody reinstates the exclusion without installing the carrier.
+  if grep -qx "data/state/erasure/ledger.jsonl" "$root/w/listing"; then r=1; else r=0; fi
+  check "the erasure ledger is an ARCHIVE MEMBER at data/state/erasure/ledger.jsonl" $r
+  grep -qx "data/state/erasure/nested/old-ledger.jsonl" "$root/w/listing" && r=1 || r=0
+  check "a ledger file one level down keeps its PATH in the archive" $r
+  if grep -qx "data/state/erasure/a/ledger.jsonl" "$root/w/listing" && grep -qx "data/state/erasure/b/ledger.jsonl" "$root/w/listing"; then r=1; else r=0; fi
+  check "two files with the same basename in different subdirectories BOTH survive" $r
+  if grep -qx "data/state/erasure/ledger.jsonl.tmp" "$root/w/listing"; then r=0; else r=1; fi
+  check "a *.tmp under erasure is dropped, which is the behaviour the comment names" $r
+  # THE SQLITE EXCLUSION, MEASURED. It is excluded from the tar because it is snapshotted through the
+  # sqlite backup API further down, and the snapshot lands under the SAME NAME - so a restore reader
+  # gets a consistent database at the path they expect, not a differently named file they must know
+  # about. Both halves are asserted: the member exists, and what comes out of the archive opens and
+  # still holds its rows.
+  if grep -qx "data/state/proof.sqlite3" "$root/w/listing"; then r=1; else r=0; fi
+  check "a sqlite database is carried, under its own name, as a snapshot" $r
+  openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$root/w/outside.key" -in "$wenc" > "$root/w/plain.tar" 2>/dev/null || true
+  tar -xOf "$root/w/plain.tar" data/state/proof.sqlite3 > "$root/w/proof.out" 2>/dev/null || true
+  if python3 - "$root/w/proof.out" <<'PYDB'
+import sqlite3, sys
+c = sqlite3.connect(sys.argv[1])
+assert c.execute("select count(*) from t").fetchone()[0] == 2
+assert c.execute("pragma integrity_check").fetchone()[0] == "ok"
+PYDB
+  then r=1; else r=0; fi
+  check "the sqlite member extracted from the archive opens, integrity ok, rows intact" $r
+  wman=$(manifest_of "$root/w/backups" "$root/w/outside.key")
+  echo "$wman" | grep -qx "state.profile_grants=present" && r=1 || r=0
+  check "the manifest says the grants store was present" $r
+  echo "$wman" | grep -Fqx "state.excluded=pw_fails.json,*.tmp,*.sqlite3,*.db" && r=1 || r=0
+  check "the manifest names every exclusion" $r
+
+  echo "case V: the manifest says absent when no member has ever saved a setting"
+  mkdir -p "$root/v/data/state" "$root/v/data/media"
+  cp "$root/a/data/state/data_db.json" "$root/v/data/state/data_db.json"
+  echo z > "$root/v/data/media/r.jpg"
+  printf 'KEY' > "$root/v/outside.key"
+  out=$(DATA="$root/v/data" DEST="$root/v/backups" WORKROOT="$root/v" ENC_KEY_FILE="$root/v/outside.key" "$SELF" 2>&1); rc=$?
+  vman=$(manifest_of "$root/v/backups" "$root/v/outside.key")
+  [ $rc -eq 0 ] && echo "$vman" | grep -qx "state.profile_grants=absent" && r=1 || r=0
+  check "with no grants file the manifest says absent, not nothing" $r
+
+  echo "case U: the drop guard fires instead of shipping a smaller archive"
+  mkdir -p "$root/u/data/state" "$root/u/data/media"
+  cp "$root/a/data/state/data_db.json" "$root/u/data/state/data_db.json"
+  printf '{"x":1}\n' > "$root/u/data/state/somebody_elses_file.json"
+  echo z > "$root/u/data/media/s.jpg"
+  printf 'KEY' > "$root/u/outside.key"
+  # The hook removes one file from the STAGED copy after staging, which is what a bad exclusion list
+  # would do silently. The run must fail and name the file, and must leave no archive behind.
+  out=$(MV_BACKUP_SELFTEST_DROP=somebody_elses_file.json DATA="$root/u/data" DEST="$root/u/backups" WORKROOT="$root/u" ENC_KEY_FILE="$root/u/outside.key" "$SELF" 2>&1); rc=$?
+  [ $rc -ne 0 ] && echo "$out" | grep -q "would have been dropped: somebody_elses_file.json" && r=1 || r=0
+  check "a dropped state entry fails the run and is named" $r
+  uenc=$(find "$root/u/backups" -name '*.enc' 2>/dev/null | wc -l)
+  [ "$uenc" -eq 0 ] && r=1 || r=0
+  check "the refusal leaves no archive behind" $r
+
+  echo "case AA: a symlink under the erasure directory refuses the run"
+  mkdir -p "$root/aa/data/state/erasure" "$root/aa/data/media"
+  cp "$root/a/data/state/data_db.json" "$root/aa/data/state/data_db.json"
+  printf '{"ledger":1}\n' > "$root/aa/data/state/erasure/ledger.jsonl"
+  ln -s ledger.jsonl "$root/aa/data/state/erasure/ledger-link.jsonl"
+  echo z > "$root/aa/data/media/x.jpg"
+  printf 'KEY' > "$root/aa/outside.key"
+  out=$(DATA="$root/aa/data" DEST="$root/aa/backups" WORKROOT="$root/aa" ENC_KEY_FILE="$root/aa/outside.key" "$SELF" 2>&1); rc=$?
+  [ $rc -ne 0 ] && echo "$out" | grep -q "a symlink exists under" && r=1 || r=0
+  check "a symlinked ledger refuses the backup and says why" $r
+  aenc=$(find "$root/aa/backups" -name '*.enc' 2>/dev/null | wc -l)
+  [ "$aenc" -eq 0 ] && r=1 || r=0
+  check "the symlink refusal leaves no archive behind" $r
+
   set -e
   echo "self-test: $pass passed, $failn failed"
   [ "$failn" -eq 0 ]
@@ -356,12 +478,126 @@ for d in state stores app-state posters runtime-env media; do
   [ -d "$DATA/$d" ] || { echo "skip missing dir: $d"; continue; }
   mkdir -p "$WORK/data/$d"
   if [ "$d" = state ]; then
-    find "$DATA/state" -maxdepth 1 -type f ! -name '*.sqlite3' ! -name '*.db' ! -name '.*.tmp' -print0 \
-      | xargs -0 -r cp -a -t "$WORK/data/state" --
+    # THE STATE DIRECTORY IS TAKEN WHOLE AND RECURSIVELY. DO NOT REPLACE THIS WITH A LIST OF NAMES.
+    # The code creates state files at runtime: profile_grants.json is created the first time any member
+    # saves a birth-visibility setting, with profile_grants_log.jsonl beside it, and the settings inside
+    # it are every member's per-viewer privacy choice. A list written today cannot know about a file the
+    # code has not created yet, and a file missing from a named list is invisible while a file missing
+    # from a directory is not. This version copies the directory, so a file that appears tomorrow is
+    # carried tomorrow. The previous version copied only top-level files (-maxdepth 1 -type f), which
+    # would have dropped anything the code put one level down, silently and for the same reason.
+    #
+    # Excluded here, by name, each with its reason. The guard immediately below is the authority on this
+    # list: if the two ever disagree, the run fails instead of shipping a smaller archive.
+    #   *.sqlite3, *.db   snapshotted through the sqlite backup API further down, not copied raw
+    #   pw_fails.json     login-throttle state: member phone numbers beside the client address that
+    #                     tried each one. No rebuild value, and this archive is the one place it would
+    #                     sit in clear.
+    #   *.tmp             half-written scratch copies
+    #   (nothing else)    the erasure ledger IS carried here, deliberately, since 2026-12-26, and it
+    #                     is the ONLY copy - not a redundant one to be tidied away later.
+    #                     What it used to say: erasure/ was excluded because mv-erasure-ledger-carry.sh
+    #                     gave it "its own encrypted off-box copy with a hash chain". Check that claim
+    #                     before trusting it again. The script lives on branch
+    #                     feat/backup-carries-alert-record (deploy/host/mv-erasure-ledger-carry.sh), is
+    #                     NOT on main, NOT installed on the box, and nothing has ever produced
+    #                     erasure-*.tar.gz.enc. Worse, it has no transport even where it does run: it
+    #                     writes to /home/ubuntu/erasure-carry, on the same disk, with no rclone, no
+    #                     Drive call, no destination and no retry, and its own last line says the object
+    #                     must be copied back by hand before a rebuild. A successful carry there moves
+    #                     the ledger from one path on the dying disk to another path on the same dying
+    #                     disk.
+    #                     So: the ledger was in NO copy at all, a restore lost the record of every
+    #                     erasure after the backup point - the one record that stops erased data coming
+    #                     back - and this archive is now the primary protection. The exclusion may
+    #                     return only when something moves the ledger OFF the box and that has been
+    #                     verified, and the comment then names where the copy lives and what proves it.
+    # WHAT INCLUDING IT OBLIGES, and it is not free: A RESTORE MUST NOT REPLACE THE LEDGER WITH THE
+    # ARCHIVE'S COPY. The union is the only safe direction. An erasure ledger is additive; re-applying
+    # an erasure deletes data we might have been allowed to keep, while un-applying one keeps data we
+    # were obligated to delete and brings the member back with every check green. So a restore merges
+    # the archive's ledger with the box's by stamp, deduplicates by line, and re-verifies the chain
+    # from GENESIS over the merged result before anything is served - a merged chain that does not
+    # verify is a refusal, not a warning, because tamper evidence that covers one file at a time is
+    # not tamper evidence. A member erased and later re-registered is re-erased by the union, which is
+    # the safe side, and the runbook must say so in one sentence. That work is owed now that this
+    # archive carries the ledger.
+    # TWO DECISIONS THE TAR WOULD OTHERWISE MAKE SILENTLY, and both were found by running the staging
+    # on a scratch tree rather than by reading it:
+    #   A SYMLINK UNDER erasure/ REFUSES THE RUN. tar stores a link, not its target, so the archive
+    #   would carry a ledger member that cannot be read while every listing still showed it present.
+    #   Refusing is the only behaviour that cannot be mistaken for a complete backup. The ledger must
+    #   be a regular file. This is checked for erasure/ only: a symlink elsewhere in state is stored
+    #   as a link, which is this script's behaviour before and after this change.
+    #   A *.tmp UNDER erasure/ IS DROPPED, deliberately, by the *.tmp exclusion above. A .tmp is a
+    #   write that has not been renamed into place, so it is not a committed record, and carrying a
+    #   torn line would put a record into the archive that the chain verification must then reject.
+    #   Named here because an unnamed drop is exactly how the erasure exclusion this comment replaced
+    #   began.
+    if [ -d "$DATA/state/erasure" ]; then
+      erasure_links=$(find "$DATA/state/erasure" -type l 2>/dev/null | head -3 | tr '\n' ' ')
+      [ -z "$erasure_links" ] || fail "refusing to back up: a symlink exists under $DATA/state/erasure ($erasure_links); tar would carry the link and not the ledger, and the archive would look complete. Make the ledger a regular file."
+    fi
+    ( cd "$DATA/state" && tar -cf - \
+        --exclude='*.sqlite3' --exclude='*.db' \
+        --exclude='pw_fails.json' --exclude='*.tmp' \
+        . ) | tar -xf - -C "$WORK/data/state"
   else
     cp -a "$DATA/$d/." "$WORK/data/$d/"
   fi
 done
+
+# Self-test hook, and it can only ever cause a REFUSAL, never a silent pass: it removes one named file
+# from the staged copy so case U can prove the drop guard fires. Empty in every real run.
+if [ -n "${MV_BACKUP_SELFTEST_DROP:-}" ]; then
+  rm -f "$WORK/data/state/$MV_BACKUP_SELFTEST_DROP"
+fi
+
+# ---- nothing may be dropped without being named ----
+# Every entry in the live state dir must be either in the staged copy or match an exclusion above.
+# This is the assertion that makes the fix durable rather than a one-off: a state file the code creates
+# later is carried automatically, and a future exclusion cannot be silent, because the run fails naming
+# what it would have dropped. It covers subdirectories as well as files.
+state_missing=$(python3 - "$DATA/state" "$WORK/data/state" <<'PY'
+import os, sys
+live, staged = sys.argv[1], sys.argv[2]
+EXCL_NAMES = {"pw_fails.json"}
+EXCL_SUFFIX = (".tmp", ".sqlite3", ".db")
+EXCL_DIRS = set()  # the erasure ledger is carried since 2026-12-26 and is the only copy; see the staging comment
+
+def excluded(rel, is_dir):
+    base = os.path.basename(rel)
+    if is_dir:
+        return base in EXCL_DIRS
+    return base in EXCL_NAMES or base.endswith(EXCL_SUFFIX)
+
+missing = []
+for root, dirs, files in os.walk(live):
+    rel_root = os.path.relpath(root, live)
+    keep = []
+    for d in sorted(dirs):
+        rel = d if rel_root == "." else os.path.join(rel_root, d)
+        if excluded(rel, True):
+            continue
+        keep.append(d)
+        if not os.path.isdir(os.path.join(staged, rel)):
+            missing.append(rel + "/")
+    dirs[:] = keep
+    for f in sorted(files):
+        rel = f if rel_root == "." else os.path.join(rel_root, f)
+        if excluded(rel, False):
+            continue
+        if not os.path.exists(os.path.join(staged, rel)):
+            missing.append(rel)
+for m in missing:
+    print(m)
+sys.exit(1 if missing else 0)
+PY
+) || true
+if [ -n "$state_missing" ]; then
+  printf '%s\n' "$state_missing" | sed 's/^/  would have been dropped: /' >&2
+  fail "refusing to ship a backup that dropped state entries: each one listed above is in the live state dir, is not in the archive, and is not in the named exclusion list in this script. Add it to the archive, or add it to the exclusion list with its reason."
+fi
 
 # Never staged: the login-throttle state (pw_fails.json) records member phone numbers beside
 # the client address that tried each one, and a *.tmp file is a half-written scratch copy.
@@ -562,22 +798,59 @@ else
   [ "$shipped_env" = yes ] || echo "WARNING: no running backend release had a run-api.env under $LIVE_ROOT; the archive will carry no runtime secrets"
 fi
 
-# Ecosystem files: only for a release that is actually running.
-if compgen -G "$LIVE_ROOT/ecosystem-*.json" > /dev/null; then
-  for f in "$LIVE_ROOT"/ecosystem-*.json; do
-    base=$(basename "$f")
-    id=${base%.json}; id=${id##*-}
-    if [ -z "$live_ids" ]; then
-      echo "skipped ecosystem file: $base (no running release could be determined, so no ecosystem file is trusted)"
-    elif printf '%s\n' $live_ids | grep -qx -- "$id"; then
-      cp -a "$f" "$WORK/env/" || fail "could not copy $f"
-    else
-      echo "skipped stale ecosystem file: $base (release $id is not running)"
-    fi
-  done
-else
-  echo "note: no ecosystem-*.json on this host"
+# Ecosystem files: BOTH naming conventions, the same live-release rule applied to each.
+#
+# WHY BOTH, AND WHY THIS WAS A HOLE RATHER THAN A PREFERENCE. mv-eco.py writes
+# eco-<role>-<sha8>.json, and mv-flip.sh takes four of those paths as positional arguments and reads
+# apps[0].cwd out of two of them. This block used to glob ecosystem-*.json only, and to ship a file
+# only when the token after its last dash was a running release id. The two rules never met: every
+# eco-<role>-<sha8>.json was invisible to the glob, and every ecosystem-*.json on the box belongs to
+# an older colour and was skipped as stale. So the archive recorded env.ecosystem_files=0 and a
+# restore produced a database and an app that could not be started - the flip refuses without an eco.
+# Both patterns ship now, the trailing-token rule is applied identically to both, and every skip says
+# WHY, because the old line read the same whether a file was stale or nothing matched at all.
+# ---- ecosystem selection begin (test-ecosystem-shipped.sh runs this exact text) ----
+eco_index="$WORK/.ecosystem-index"
+: > "$eco_index"
+export MV_ECO_PATTERNS="eco-*.json,ecosystem-*.json"
+eco_found=0; eco_shipped=0; eco_skipped=0
+shopt -s nullglob
+for f in "$LIVE_ROOT"/eco-*.json "$LIVE_ROOT"/ecosystem-*.json; do
+  base=$(basename "$f")
+  eco_found=$((eco_found+1))
+  # role and sha are parsed here, from the name, and recorded in the manifest, so the restore path
+  # never re-derives a role from a filename it might read differently.
+  case "$base" in
+    eco-*-*.json)      rest=${base#eco-}; rest=${rest%.json}; eco_role=${rest%-*}; eco_sha=${rest##*-} ;;
+    ecosystem-*.json)  rest=${base#ecosystem-}; rest=${rest%.json}
+                       case "$rest" in
+                         *-*) eco_role=${rest%-*}; eco_sha=${rest##*-} ;;
+                         *)   eco_role=ecosystem; eco_sha=$rest ;;
+                       esac ;;
+    *) eco_role=unknown; eco_sha="" ;;
+  esac
+  if [ -z "$live_ids" ]; then
+    eco_skipped=$((eco_skipped+1))
+    echo "skipped ecosystem file: $base (reason: no running release could be determined, so no ecosystem file is trusted)"
+  elif [ -n "$eco_sha" ] && printf '%s\n' $live_ids | grep -qx -- "$eco_sha"; then
+    cp -a "$f" "$WORK/env/" || fail "could not copy $f"
+    eco_shipped=$((eco_shipped+1))
+    printf '%s\t%s\t%s\n' "$base" "$eco_role" "$eco_sha" >> "$eco_index"
+    echo "shipped ecosystem file: $base (role=$eco_role sha=$eco_sha, release is running)"
+  else
+    eco_skipped=$((eco_skipped+1))
+    echo "skipped stale ecosystem file: $base (reason: release ${eco_sha:-<unparsed>} is not running; running are: ${live_ids:-none})"
+  fi
+done
+shopt -u nullglob
+export MV_ECO_FOUND="$eco_found" MV_ECO_SHIPPED="$eco_shipped" MV_ECO_SKIPPED="$eco_skipped"
+echo "env: ecosystem candidates=$eco_found shipped=$eco_shipped skipped=$eco_skipped patterns=$MV_ECO_PATTERNS"
+if [ "$eco_found" -eq 0 ]; then
+  echo "WARNING: nothing matched either ecosystem pattern ($MV_ECO_PATTERNS) under $LIVE_ROOT; a restore of this archive would have no ecosystem, and mv-flip.sh cannot start a colour without one"
+elif [ "$eco_shipped" -eq 0 ]; then
+  echo "WARNING: ecosystem candidates were found but none belongs to a running release ($live_ids); a restore of this archive would have no ecosystem for the colour that is actually serving"
 fi
+# ---- ecosystem selection end ----
 [ -f /etc/caddy/Caddyfile ] && cp -a /etc/caddy/Caddyfile "$WORK/env/Caddyfile"
 
 # The pm2 daemon that runs the site is NOT necessarily the one in the live root's home.
@@ -651,12 +924,52 @@ try:
 except Exception:
     env_names = []
 lines.append("env.run_api_env=" + ("present" if "run-api.env" in env_names else "missing"))
-lines.append("env.ecosystem_files=" + str(sum(1 for x in env_names if x.startswith("ecosystem-"))))
+# Ecosystem: the count AND the patterns searched, so a zero says which glob returned nothing instead
+# of reading as a finding. Role and sha come from the index the shell wrote, parsed once, in one place.
+_eco_index = os.path.join(work, ".ecosystem-index")
+_eco_rows = []
+try:
+    with open(_eco_index) as _fh:
+        for _line in _fh:
+            _p = _line.rstrip("\n").split("\t")
+            if len(_p) == 3 and _p[0]:
+                _eco_rows.append(_p)
+except Exception:
+    _eco_rows = []
+lines.append("env.ecosystem_files=" + str(len(_eco_rows)))
+lines.append("env.ecosystem_patterns=" + os.environ.get("MV_ECO_PATTERNS", "unknown"))
+lines.append("env.ecosystem_found=" + os.environ.get("MV_ECO_FOUND", "unknown"))
+lines.append("env.ecosystem_skipped=" + os.environ.get("MV_ECO_SKIPPED", "unknown"))
+for _base, _role, _sha in _eco_rows:
+    lines.append("env.eco=" + _role + ":" + _sha + ":" + _base)
 lines.append("env.files=" + ",".join(env_names))
 lines.append("env.launcher=" + ("present" if "run-api.sh" in env_names else "missing"))
 lines.append("env.pm2_dump=" + ("present" if "dump.pm2" in env_names else "missing"))
 lines.append(f"media_files={n}")
 lines.append(f"media_bytes={total}")
+# The state directory, recorded so a restore can tell "the settings were not there" from "the settings
+# were lost". profile_grants.json holds every member's per-viewer birth-visibility mode and grant; an
+# archive that does not say whether it was present cannot be restored safely, because the default mode
+# is public and a silent default discloses what a member chose to withhold.
+_st = os.path.join(work, "data", "state")
+def _has(name):
+    return os.path.exists(os.path.join(_st, name))
+lines.append("state.profile_grants=" + ("present" if _has("profile_grants.json") else "absent"))
+# The hash, so a restore can prove the bytes it read are the bytes that were backed up rather than a
+# store that parses but says something else.
+_gp = os.path.join(_st, "profile_grants.json")
+if os.path.exists(_gp):
+    with open(_gp, "rb") as _fh:
+        lines.append("state.profile_grants_sha256=" + hashlib.sha256(_fh.read()).hexdigest())
+lines.append("state.profile_grants_log=" + ("present" if _has("profile_grants_log.jsonl") else "absent"))
+_sf = _sd = 0
+for _root, _dirs, _files in os.walk(_st):
+    _sf += len(_files)
+    _sd += len(_dirs)
+lines.append(f"state.files={_sf}")
+lines.append(f"state.dirs={_sd}")
+lines.append("state.excluded=pw_fails.json,*.tmp,*.sqlite3,*.db")
+lines.append("state.erasure=carried: it is IN this archive and is the only copy; the off-box carrier (branch feat/backup-carries-alert-record) is not installed and has no transport off the box")
 try:
     jl = json.load(open(os.path.join(work, "env", "pm2-jlist.json")))
     for app in jl:
@@ -665,6 +978,11 @@ except Exception:
     pass
 with open(os.path.join(work, "MANIFEST.txt"), "w") as fh:
     fh.write("\n".join(lines) + "\n")
+# The index is an input to the manifest, not a thing to ship or to checksum.
+try:
+    os.remove(_eco_index)
+except Exception:
+    pass
 sums = []
 for root, _d, files in os.walk(work):
     for f in sorted(files):

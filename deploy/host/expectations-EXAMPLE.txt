@@ -1,0 +1,14 @@
+# Per-release route expectations, read by mv-capture-routes.sh compare when EXPECT_FILE is set.
+# mv-flip.sh passes $ROUTE_CAPTURE_DIR/expectations-<the sha being deployed>.txt, so copy this file
+# to route-captures/expectations-<sha>.txt on the box for a release that intends to change a page.
+#
+# FORMAT: one route per line, TAB separated: the route, then the reason a reader-visible change on it
+# is intended. Blank lines and lines starting with # are ignored. A route listed with NO reason is
+# treated as undeclared and still fails the flip: an exclusion nobody had to justify is the hole this
+# guard exists to close.
+#
+# A route NOT listed here that changes in visible text FAILS the flip, before the old backend is
+# stopped, with the old colour still fully serving.
+#
+/pricing	the plan block re-renders with live counts and its byte size moves between two fetches on the same colour (130,567 at capture, 130,390 ten minutes later, 2026-12-21), so text equality can never hold. Its own check instead: the flip requires 200, real visible text, and a price marker still present.
+/en/pricing	same page in English; same reason and same check.

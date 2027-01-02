@@ -252,9 +252,20 @@ test("the notice only offers self-service once the server has confirmed it", () 
     /erasureSelfService !== true/.test(privacy),
     "the privacy notice no longer gates the self-service copy on a confirmed answer",
   );
+  // This used to require the literal sentence "self-service erase is switched off".
+  // That sentence was true when the feature was off and false for every member who
+  // had it, because the unknown state renders the off-variant too. The assertion now
+  // holds the rule the literal stood for: the off-variant must not promise the
+  // self-service route, and it must name the way to request erasure instead.
+  const offVariant = (privacy.match(/erasureSelfService !== true \? "((?:[^"\\]|\\.)*)"/) || [])[1] || "";
+  assert.ok(offVariant.length > 0, "the off-variant is not a string this test can read");
   assert.ok(
-    /self-service erasure అందుబాటులో లేదు|Self-service erase is switched off/.test(privacy),
-    "the notice lost the sentence that is true when the feature is off",
+    !/Delete my account/.test(offVariant),
+    "the off-variant promises the self-service route before the capability is confirmed",
+  );
+  assert.ok(
+    /erasure request/.test(offVariant),
+    "the off-variant does not tell the reader how to request erasure",
   );
 });
 

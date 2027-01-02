@@ -59,7 +59,16 @@ SECRET_PATTERNS=(
   "api-key-sk|sk-[A-Za-z0-9]{20,}"
   "github-token|ghp_[A-Za-z0-9]{30,}"
   "private-key-block|-----BEGIN [A-Z ]*PRIVATE KEY-----"
-  "database-url-with-password|(postgres|postgresql|mysql|mongodb|redis):[/][/][^:@/[:space:]]+:[^@[:space:]]+@"
+  # The password segment carries no brace and no dollar: a ${...} reference, and a
+  # :default that follows one, is a name rather than a value. docker-compose.yml:33 is
+  # the line that proved it (entry 46). The cost is that a real password containing a
+  # brace or a dollar goes unreported, which is rarer than the template it protects.
+  # Why it is worth the pattern rather than a note: this scan reads ADDED LINES, so a
+  # false positive here is silent for months and then fires on whoever next edits that
+  # line, a person who did not write it. The first thing that person learns is
+  # MV_ALLOW_SECRET_SCAN, and a guard that teaches its own bypass has cost more than the
+  # finding it produced.
+  'database-url-with-password|(postgres|postgresql|mysql|mongodb|redis):[/][/][^:@/[:space:]]+:[^@[:space:]{}$]+@'
 )
 
 # Where a push starts. git hands the hook the remote's sha; when that is all zeroes (a new
@@ -110,7 +119,7 @@ added_lines() {
 env_files() {
   git diff --name-only --no-color --diff-filter=AM "$1" -- . 2>/dev/null |
     while IFS= read -r f; do
-      case "$(basename "$f")" in
+      case "$(basename "$f" | tr '[:upper:]' '[:lower:]')" in
         .env.example|.env.sample|.env.template) ;;
         .env|.env.*) printf '%s\n' "$f" ;;
       esac
@@ -120,7 +129,18 @@ env_files() {
 FINDINGS=0
 
 scan_range() {
-  local range="$1" file line content spec cls pat f
+  local range="$1" file line content spec cls pat f stream candidates combined
+  # One process per class over the whole stream, not one per line per class. The per-line
+  # loop costs about 6.5ms a line, which made a corpus scan of five real files take eight
+  # seconds, and a check that slow is a check people skip (entry 50). The union of the
+  # patterns is only a pre-filter: a line it does not match cannot match any class, and a
+  # line it does match still goes through the table below one class at a time.
+  combined=""
+  for spec in "${SECRET_PATTERNS[@]}"; do
+    combined="${combined:+$combined|}(${spec#*|})"
+  done
+  stream=$(added_lines "$range")
+  candidates=$(printf '%s\n' "$stream" | grep -E -- "$combined" || true)
   while IFS="$SEP" read -r file line content; do
     [ -z "${file:-}" ] && continue
     for spec in "${SECRET_PATTERNS[@]}"; do
@@ -132,7 +152,7 @@ scan_range() {
         FINDINGS=$((FINDINGS + 1))
       fi
     done
-  done < <(added_lines "$range")
+  done <<< "$candidates"
 
   while IFS= read -r f; do
     [ -z "${f:-}" ] && continue
@@ -208,7 +228,40 @@ if [ "$MODE" = "--self-test" ]; then
   [ "$rc" -eq 0 ] || st_fail "a clean commit was refused ($rc): $out"
   [ -z "$out" ] || st_fail "a clean commit produced output: $out"
 
+  # A placeholder is not a secret: the marker is what a hunt must find, and the value is
+  # not evidence (docs/agent-procedures/027 entry 45). These are the three lines an
+  # entropy-shaped hunt reported as a "confirmed static admin key" on 2026-12-24.
+  printf 'ADMIN_KEY=change-me-admin-random-32chars\nSTAFF_KEY=change-me-staff-random-32chars\nJWT_SECRET=change-me-jwt-random-32chars\n' > "$TMP/placeholders.env"
+  # A template is a template whatever the case of its marker. The name is the marker, so
+  # it is matched without regard to case (entry 45).
+  printf 'ADMIN_KEY=change-me\n' > "$TMP/.env.Example"
+  g add -A && g commit -qm "a placeholder file and a template whose marker differs only in case"
+  out=$(cd "$TMP" && bash "$ROOT/scripts/hooks/secret-scan.sh" --range HEAD~1..HEAD 2>&1)
+  rc=$?
+  [ "$rc" -eq 0 ] || st_fail "reported a placeholder as a secret, or refused a template for its case (exit $rc): $out"
+  [ -z "$out" ] || st_fail "placeholder lines produced output: $out"
+
+  # The corpus: real files from this tree, added in one commit, required to be silent.
+  # A listed path that does not exist is a failure of the corpus, not a skip (entry 53).
+  corpus="$ROOT/scripts/hooks/secret-scan-corpus.txt"
+  [ -f "$corpus" ] || st_fail "no corpus list at $corpus"
+  corpus_added=0
+  while IFS= read -r rel; do
+    case "$rel" in ''|'#'*) continue ;; esac
+    [ -f "$ROOT/$rel" ] || st_fail "the corpus names a file that is not in the tree: $rel"
+    mkdir -p "$TMP/$(dirname "$rel")"
+    cp "$ROOT/$rel" "$TMP/$rel"
+    corpus_added=$((corpus_added + 1))
+  done < "$corpus"
+  [ "$corpus_added" -gt 0 ] || st_fail "the corpus list is empty, which would pass without scanning anything"
+  g add -A && g commit -qm "the corpus"
+  out=$(cd "$TMP" && bash "$ROOT/scripts/hooks/secret-scan.sh" --range HEAD~1..HEAD 2>&1)
+  rc=$?
+  [ "$rc" -eq 0 ] || st_fail "the corpus produced findings (exit $rc): $out"
+  [ -z "$out" ] || st_fail "the corpus produced output: $out"
+
   echo "self-test: every class caught, .env refused, .env.example allowed, no value printed"
+  echo "self-test: placeholders clean, a template allowed whatever its marker's case, $corpus_added corpus file(s) silent"
   exit 0
 fi
 

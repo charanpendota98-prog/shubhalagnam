@@ -11,8 +11,10 @@ import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import ProfileReviewPanel from "@/components/ProfileReviewPanel";
 import { memberVisibility } from "@/lib/member-visibility";
+import { recoveryPromptDismissUntil, recoveryPromptKey, shouldShowRecoveryPrompt } from "@/lib/recovery-email.mjs";
 import TrustBadge from "@/components/TrustBadge";
 import PhotoFlow from "@/components/PhotoFlow";
+import { memberPhotoDecision } from "@/lib/photo-decision.mjs";
 import dynamic from "next/dynamic";
 import Link from "@/components/LocaleLink";
 import Image from "next/image";
@@ -43,6 +45,7 @@ import { useMemberId } from "@/lib/member-id";
 import Tilt3D from "@/components/Tilt3D";
 import SceneStage from "@/components/SceneStage";
 import NotificationPrefs from "@/components/NotificationPrefs";
+import CommunityChannelSharing from "@/components/CommunityChannelSharing";
 import {
   CASTES,
   CASTES_DETAILED,
@@ -95,6 +98,70 @@ const TABS: [Tab, string, string][] = [
 const TAB_ICONS = { preferences: Target, edit: Pencil, family: Users, ledger: CreditCard, privacy: LockKeyhole, devices: KeyRound, support: Ticket, streak: Flame, unlocks: ClipboardList, boost: Zap, voice: Mic, jathakam: Orbit, share: Share2, alerts: Bell };
 function AccountTabLabel({ tab, children }: { tab: Tab; children: React.ReactNode }) { const Icon = TAB_ICONS[tab]; return <span className="flex items-center gap-2"><Icon aria-hidden="true" className="h-4 w-4 shrink-0" /><span>{children}</span></span>; }
 
+/**
+ * One prompt, once, for a member who could not recover a forgotten password.
+ *
+ * A member with no verified address has no way back into their account if they forget the
+ * password: recovery needs an address to send a code to. Until now nothing ever asked anyone
+ * to add one, so the only way to become unrecoverable was to never be asked.
+ *
+ * This asks on the page a member opens about themselves, and then gets out of the way: nothing
+ * for a member with a verified address, nothing for seven days after a dismissal, nothing that
+ * blocks any part of the page. It points at the existing form in the privacy tab rather than
+ * repeating it, so there is one place that handles the credential, not two.
+ */
+function RecoveryEmailPrompt({ myId, te, onOpenEmail }: { myId: string; te: boolean; onOpenEmail: () => void }) {
+  const [show, setShow] = useState(false);
+  const key = recoveryPromptKey(myId);
+  useEffect(() => {
+    let active = true;
+    let dismissedUntil: number | undefined;
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw !== null) dismissedUntil = Number(raw);
+    } catch {
+      /* storage unavailable: read the profile, the prompt is dismissible for this visit */
+    }
+    // A live dismissal saves the profile read; the decision below re-checks it with the profile.
+    if (!shouldShowRecoveryPrompt({ tsap_id: myId }, dismissedUntil, Date.now())) return;
+    void apiGet<Record<string, any>>(`/api/profile/${encodeURIComponent(myId)}`).then((res) => {
+      if (!active) return;
+      const p = res.ok && res.data && res.data.success === true ? res.data.profile : null;
+      setShow(shouldShowRecoveryPrompt(p, dismissedUntil, Date.now()));
+    });
+    return () => {
+      active = false;
+    };
+  }, [myId, key]);
+  if (!show) return null;
+  const dismiss = () => {
+    try {
+      localStorage.setItem(key, String(recoveryPromptDismissUntil(Date.now())));
+    } catch {
+      /* nothing to store; it will simply show again next visit */
+    }
+    setShow(false);
+  };
+  return (
+    <div role="status" className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-stone-800">
+      <p className="font-bold">
+        {te ? "ఈ account కి వెరిఫై చేసిన email లేదు. పాస్‌వర్డ్ గుర్తులేకపోతే account కి తిరిగి రాలేరు." : "You have no verified email. If you forget your password, there is no way back into your account."}
+      </p>
+      <p className="mt-1">
+        {te ? "ఒక email verify చేయండి — అప్పుడు పాస్‌వర్డ్ గుర్తులేకపోయినా తిరిగి రావచ్చు." : "Verify an email so you can get back in if you forget your password."}
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button type="button" onClick={onOpenEmail} className="focus-brand min-h-11 rounded-xl bg-[#7A0C2E] px-4 text-sm font-bold text-white">
+          {te ? "Email verify చేయండి" : "Verify an email"}
+        </button>
+        <button type="button" onClick={dismiss} className="focus-brand min-h-11 rounded-xl border border-stone-300 px-4 text-sm font-bold">
+          {te ? "తర్వాత" : "Later"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function MePage() {
   // A stored profile ID is a convenience, not a session: only a verified one
   // may be presented as this visitor's account.
@@ -118,6 +185,28 @@ export default function MePage() {
   // What the reviewer wrote, and when. Shown verbatim: it is their words, written
   // for the member now that the prompt asks for that, and we do not soften it.
   const [rejectInfo, setRejectInfo] = useState<{ note: string; at: string } | null>(null);
+  // A staff decision on this member's photo, from the same profile read that carries the
+  // profile decision. The reason fields are the staff's words for the member, so the note
+  // is derived in one place (lib/photo-decision.mjs) rather than read off the payload here:
+  // a Telugu reader is answered from the Telugu field, and a note written for a colleague
+  // is never quoted to the member.
+  const [photoDecision, setPhotoDecision] = useState<{ state: string; noteEn: string; noteTe: string; at: string } | null>(null);
+  // The photo card lives behind the edit tab, so a member who reads the decision here has
+  // nowhere to act on it. This opens that tab and lands on the card. The counter, not a
+  // flag, is what re-runs the scroll: a second press while the tab is already open must
+  // move the page again, and a flag would have been cleared by the first press.
+  const [photoScrollTick, setPhotoScrollTick] = useState(0);
+  const openPhotoSection = () => {
+    setTab("edit");
+    setPhotoScrollTick((n) => n + 1);
+  };
+  useEffect(() => {
+    if (!photoScrollTick) return;
+    // Both updates land in one render, so the card is mounted by the time this runs.
+    const card = document.getElementById("me-photo_url");
+    card?.scrollIntoView({ block: "center", behavior: "smooth" });
+    card?.focus({ preventScroll: true });
+  }, [photoScrollTick]);
   const [restoring, setRestoring] = useState(false);
   const [visibilityMsg, setVisibilityMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -161,6 +250,7 @@ export default function MePage() {
       // badge cannot say one thing and the rest of the page another.
       const state = memberVisibility(data.profile);
       setVisibility(state);
+      setPhotoDecision(memberPhotoDecision(data.profile));
       if (state === "rejected") {
         setRejectInfo({
           note: String(data.profile.reject_note || "").trim(),
@@ -211,6 +301,9 @@ export default function MePage() {
         headers: authHeaders(),
         body: JSON.stringify({
           tsap_id: myId,
+          // The route refuses an absent intent rather than guessing, so the close says which
+          // action it is: this screen hides the profile, it does not erase the account.
+          intent: "hide",
           reason: deleteReason,
           partner_name: partnerName,
           partner_id: partnerId,
@@ -416,6 +509,35 @@ export default function MePage() {
               ) : null}
             </div>
           )}
+          {/* A photo decision is a decision the member has already been given: staff wrote
+              it, and the only screen that showed it was the photo card inside the edit tab,
+              so a rejected member waited on an answer they could not see. It belongs beside
+              the profile decision above, on the same profile read - no new channel, no
+              notification, no key, and it works with WhatsApp and Telegram off. */}
+          {photoDecision?.state === "rejected" && (
+            <div className="w-full rounded-2xl border border-rose-200 bg-rose-50 p-3 text-[12px] text-rose-900">
+              <div className="font-bold">
+                {te ? "మరో ఫోటో అవసరం" : "Please choose another photo"}
+              </div>
+              {(te ? photoDecision.noteTe : photoDecision.noteEn) ? (
+                <p className="mt-1 whitespace-pre-wrap break-words">{te ? photoDecision.noteTe : photoDecision.noteEn}</p>
+              ) : null}
+              {photoDecision.at ? (
+                <p className="mt-1 text-[11px] text-rose-800/80">
+                  {new Date(photoDecision.at).toLocaleDateString(te ? "te-IN" : "en-IN", {
+                    day: "2-digit", month: "long", year: "numeric",
+                  })}
+                </p>
+              ) : null}
+              <button
+                type="button"
+                onClick={openPhotoSection}
+                className="mt-2 inline-flex min-h-11 items-center rounded-xl border border-rose-300 bg-white px-3 text-xs font-bold text-rose-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-700 focus-visible:ring-offset-2"
+              >
+                {te ? "మరో ఫోటో అప్‌లోడ్ చేయండి" : "Upload another photo"}
+              </button>
+            </div>
+          )}
           {visibility === "hidden" && (
             <button type="button"
               onClick={() => { void showProfileAgain(); }}
@@ -452,6 +574,11 @@ export default function MePage() {
           {visibilityMsg.text}
         </p>
       )}
+
+      {/* The member's own answer about the community channel, beside the
+          hide-from-search control: the privacy page promises this can be
+          stopped, and this is the control that flag was always waiting for. */}
+      <CommunityChannelSharing />
 
       {myId ? (
         <>
@@ -495,6 +622,7 @@ export default function MePage() {
             {tab === "share" && <SharePanel />}
             {tab === "alerts" && <Phase2MemberWorkspace key={`${myId}:alerts`} myId={myId} mode="alerts" />}
           </div>
+          <RecoveryEmailPrompt myId={myId} te={te} onOpenEmail={() => setTab("privacy")} />
           {/* Outside #account-task-panel: its own load/error state must not leak into the task panel's. */}
           {tab === "privacy" && <AccountEmailPanel key={`${myId}:email`} myId={myId} />}
 
@@ -964,6 +1092,18 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
   // note when the live language has moved on.
   const liveLang = useRef(lang);
   useEffect(() => { liveLang.current = lang; }, [lang]);
+
+  /* A link from the biodata panel arrives as /me#me-<field>. The panel is a viewer,
+     not a form that saves, so the link has to land on the control the member is
+     meant to fill rather than at the top of a long page. */
+  useEffect(() => {
+    const target = String(window.location.hash || "").replace(/^#/, "");
+    if (!target.startsWith("me-")) return;
+    const control = document.getElementById(target);
+    if (!control) return;
+    control.scrollIntoView({ block: "center" });
+    (control as HTMLElement).focus?.();
+  }, []);
   const setMsg = useCallback((m: { ok: boolean; text: string } | null) => { if (m && lang !== liveLang.current) return; setMsgState(m); }, [lang]);
   // This note is composed at event time in whichever language was active then, and /me
   // swaps its document in place on a header toggle. Nothing can restyle the stored text,
@@ -2229,7 +2369,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
             </ul>
             <p className="text-[10px] leading-relaxed text-slate-500">
               {T(
-                "ఇవి ఐచ్ఛికం. నొక్కితే ఆ ఫీల్డ్ దగ్గరికి వెళ్తుంది; మీరు save చేసే వరకు ఏమీ మారదు, ఎవరితోనూ పంచుకోదు.",
+                "ఇవి ఐచ్ఛికం. నొక్కితే ఆ ఫీల్డ్ దగ్గరికి వెళ్తుంది; మీరు సేవ్ చేసే వరకు ఏమీ మారదు, ఎవరితోనూ పంచుకోదు.",
                 "These are optional. Tapping jumps to that field — nothing changes and nothing is shared until you save.",
               )}
             </p>
@@ -2244,7 +2384,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
             {T("నా షార్ట్‌లిస్ట్", "My shortlist")}
           </Link>
           <Link href="/saved-searches" className="inline-flex min-h-11 items-center rounded-full border border-maroon/30 px-4 py-2 text-xs font-bold text-maroon">
-            {T("నా saved searches", "My saved searches")}
+            {T("నా సేవ్ చేసిన వెతుకుడులు", "My saved searches")}
           </Link>
           <Link href="/public-preview" className="inline-flex min-h-11 items-center rounded-full border border-maroon/30 px-4 py-2 text-xs font-bold text-maroon">
             {T("పబ్లిక్ ప్రివ్యూ", "Public preview")}
@@ -2295,7 +2435,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
                 <option value="">{T("ఎంచుకోండి", "Select…")}</option>
                 {HEIGHTS.map((h) => (
                   <option key={h} value={h}>
-                    {heightLabel(h)}
+                    {heightLabel(h, te)}
                   </option>
                 ))}
               </select>
@@ -2412,7 +2552,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
               </select>
             </div>
             <div>
-              <label htmlFor="me-dosham" className="font-bold text-slate-800 block mb-1">{T("కుజ దోషం (సభ్యుడు నమోదు చేసిన reference)", "Manglik / dosham (member-entered reference)")}:</label>
+              <label htmlFor="me-dosham" className="font-bold text-slate-800 block mb-1">{T("కుజ దోషం (సభ్యుడు నమోదు చేసినది)", "Manglik / dosham (member-entered reference)")}:</label>
               <select id={`me-dosham`}
                 value={profile.dosham || ""}
                 onChange={(e) => setField("dosham", e.target.value)}
@@ -2574,6 +2714,96 @@ function EditProfilePanel({ myId }: { myId: string }) {
                 value={profile.sisters ?? ""}
                 onChange={(e) => setField("sisters", e.target.value)}
                 placeholder={T("ఉదా: 1", "e.g. 1")}
+                className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
+              />
+            </div>
+            <div>
+              <label htmlFor="me-house_name" className="font-bold text-slate-800 block mb-1">{T("ఇంటిపేరు", "House / family name")}:</label>
+              <input id={`me-house_name`}
+                type="text"
+                value={profile.house_name ?? ""}
+                onChange={(e) => setField("house_name", e.target.value)}
+                placeholder={T("ఉదా: పెండోట", "e.g. Pendota")}
+                className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
+              />
+            </div>
+            <div>
+              <label htmlFor="me-properties" className="font-bold text-slate-800 block mb-1">{T("స్థిరాస్తులు / భూములు", "Property / land")}:</label>
+              <input id={`me-properties`}
+                type="text"
+                value={profile.properties ?? ""}
+                onChange={(e) => setField("properties", e.target.value)}
+                placeholder={T("ఉదా: 3 ఎకరాలు", "e.g. 3 acres")}
+                className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
+              />
+            </div>
+            <div>
+              <label htmlFor="me-contact_person" className="font-bold text-slate-800 block mb-1">{T("సంప్రదించవలసిన వ్యక్తి", "Contact person")}:</label>
+              <input id={`me-contact_person`}
+                type="text"
+                value={profile.contact_person ?? ""}
+                onChange={(e) => setField("contact_person", e.target.value)}
+                placeholder={T("ఉదా: రామారావు, 98480 00000", "e.g. Rama Rao, 98480 00000")}
+                className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
+              />
+            </div>
+            <div>
+              <label htmlFor="me-address" className="font-bold text-slate-800 block mb-1">{T("చిరునామా", "Address")}:</label>
+              <input id={`me-address`}
+                type="text"
+                value={profile.address ?? ""}
+                onChange={(e) => setField("address", e.target.value)}
+                placeholder={T("ఇంటి నంబర్, వీధి, ఊరు", "Door number, street, town")}
+                className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
+              />
+            </div>
+            <div>
+              <label htmlFor="me-islamic_sect" className="font-bold text-slate-800 block mb-1">{T("శాఖ (సున్నీ, షియా…)", "Sect (Sunni, Shia…)")}:</label>
+              <input id={`me-islamic_sect`}
+                type="text"
+                value={profile.islamic_sect ?? ""}
+                onChange={(e) => setField("islamic_sect", e.target.value)}
+                placeholder={T("ఉదా: సున్నీ", "e.g. Sunni")}
+                className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
+              />
+            </div>
+            <div>
+              <label htmlFor="me-islamic_jamath" className="font-bold text-slate-800 block mb-1">{T("జమాత్", "Jamat")}:</label>
+              <input id={`me-islamic_jamath`}
+                type="text"
+                value={profile.islamic_jamath ?? ""}
+                onChange={(e) => setField("islamic_jamath", e.target.value)}
+                placeholder={T("ఉదా: జమాత్", "e.g. Jamat")}
+                className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
+              />
+            </div>
+            <div>
+              <label htmlFor="me-namaz_status" className="font-bold text-slate-800 block mb-1">{T("నమాజ్ / దీన్ ఆచరణ", "Prayer / faith practice")}:</label>
+              <input id={`me-namaz_status`}
+                type="text"
+                value={profile.namaz_status ?? ""}
+                onChange={(e) => setField("namaz_status", e.target.value)}
+                placeholder={T("ఉదా: రోజుకు ఐదు సార్లు", "e.g. five times daily")}
+                className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
+              />
+            </div>
+            <div>
+              <label htmlFor="me-christian_denomination" className="font-bold text-slate-800 block mb-1">{T("క్రైస్తవ తెగ", "Christian denomination")}:</label>
+              <input id={`me-christian_denomination`}
+                type="text"
+                value={profile.christian_denomination ?? ""}
+                onChange={(e) => setField("christian_denomination", e.target.value)}
+                placeholder={T("ఉదా: లూథరన్", "e.g. Lutheran")}
+                className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
+              />
+            </div>
+            <div>
+              <label htmlFor="me-church_name" className="font-bold text-slate-800 block mb-1">{T("చర్చి పేరు", "Church name")}:</label>
+              <input id={`me-church_name`}
+                type="text"
+                value={profile.church_name ?? ""}
+                onChange={(e) => setField("church_name", e.target.value)}
+                placeholder={T("ఉదా: సెయింట్ పాల్ చర్చి", "e.g. St. Paul's Church")}
                 className="w-full p-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-maroon"
               />
             </div>

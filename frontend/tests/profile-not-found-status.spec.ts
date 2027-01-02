@@ -19,6 +19,7 @@ for (const lang of ['te', 'en']) test(`unknown profile id is a real 404 that ren
   const response = await request.get(path);
   expect(response.status(), `${path} status`).toBe(404);
   expect(response.headers()['content-type'] || '').toContain('text/html');
+  expect(response.headers()['cache-control'] || '', `${path} cache-control`).toContain('no-store');
 
   const context = await browser.newContext();
   const page = await context.newPage();
@@ -59,4 +60,15 @@ for (const lang of ['te', 'en']) test(`unknown CMS page slug is a real 404 that 
 test('a published CMS page is still a 200', async ({request}) => {
   expect((await request.get('/p/fictional-guide')).status()).toBe(200);
   expect((await request.get('/en/p/fictional-guide')).status()).toBe(200);
+});
+
+test('a real page keeps the public cache while a missing profile does not', async ({request}) => {
+  // Both halves on one run: the miss above must not be shareable, and the fix must not
+  // have taken the cache off pages that cannot miss.
+  const home = await request.get('/');
+  expect(home.status()).toBe(200);
+  expect(home.headers()['cache-control'] || '', 'home cache-control').toContain('s-maxage=600');
+  const missing = await request.get('/search/MISSING-PROFILE-404');
+  expect(missing.status()).toBe(404);
+  expect(missing.headers()['cache-control'] || '', 'missing profile cache-control').toContain('no-store');
 });

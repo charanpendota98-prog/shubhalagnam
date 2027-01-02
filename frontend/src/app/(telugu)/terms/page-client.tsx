@@ -36,15 +36,15 @@ export default function TermsPage() {
   const { lang } = useLang();
   const te = lang === "te";
   return (
-    <div className="mv-trust-workspace max-w-3xl mx-auto px-4 py-8 pb-36">
+    <div className="mv-trust-workspace max-w-3xl mx-auto px-4 pt-3 pb-36 sm:pt-8">
       <h1 className="text-2xl md:text-3xl font-extrabold text-[#7A0C2E] telugu">
         {te ? "నిబంధనలు & షరతులు (Terms of Use)" : "Terms of Use"}
       </h1>
-      <div className="text-xs text-gray-500 mt-1">
+      <div className="text-xs text-gray-500 mt-0.5">
         {te ? "చివరిగా అప్‌డేట్ చేసినది" : "Last updated"}: {LAST_UPDATED} • {SITE_CONFIG.legalName} ({SITE_CONFIG.domain})
       </div>
 
-      <p data-testid="policy-payment-fact" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{te ? "పెయిడ్ చెల్లింపు (checkout) ఇంకా తెరవలేదు — ఈరోజు ఇక్కడ ఏదీ కొనలేరు, అది తెరిచే వరకు మన వివాహ క్రెడిట్‌ల కోసం ఎవరికీ డబ్బు పంపవద్దు. ప్లాన్లు, ధరలు సమాచారం కోసం మాత్రమే చూపిస్తున్నాం. మీరు ఇప్పటికే క్రెడిట్‌లకు డబ్బు చెల్లించి ఉంటే, మీ రీఫండ్ మరియు క్రెడిట్ హక్కులకు ఏ మార్పూ లేదు." : "Paid checkout has not opened yet, so there is nothing to buy today, and you should not send money to anyone for Mana Vivaha credits until it does. Plans and prices are shown for information only. If you have already paid for credits, your refund and credit rights are unchanged."}</p>
+      <p data-testid="policy-payment-fact" className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm">{te ? "పెయిడ్ చెల్లింపు (checkout) ఇంకా తెరవలేదు — ఈరోజు ఇక్కడ ఏదీ కొనలేరు, అది తెరిచే వరకు మన వివాహ క్రెడిట్‌ల కోసం ఎవరికీ డబ్బు పంపవద్దు. ప్లాన్లు, ధరలు సమాచారం కోసం మాత్రమే చూపిస్తున్నాం. మీరు ఇప్పటికే క్రెడిట్‌లకు డబ్బు చెల్లించి ఉంటే, మీ రీఫండ్ మరియు క్రెడిట్ హక్కులకు ఏ మార్పూ లేదు." : "Paid checkout has not opened yet, so there is nothing to buy today, and you should not send money to anyone for Mana Vivaha credits until it does. Plans and prices are shown for information only. If you have already paid for credits, your refund and credit rights are unchanged."}</p>
 
       <LegalSectionIndex te={te} items={legalIndexItems(SECTION_TITLES, te)} />
 
@@ -207,15 +207,15 @@ export default function TermsPage() {
           {te ? (
             <>
               <li>నిబంధనలు ఉల్లంఘించడం, fake వివరాలు, మోసం ఫిర్యాదులు, పదేపదే complaints → warning → <b>hide</b> → <b>ban</b>.</li>
-              <li>Banned accounts&apos; remaining credits refund అవ్వవు (fraud cases లో).</li>
-              <li>Ban తప్పు అని అనిపిస్తే — <Link href="/safety" className="underline font-bold">{te ? "భద్రతా కేంద్రం" : "Safety Center"}</Link> లోని Safety Center నుంచి appeal చేయవచ్చు, లేదా <Link href={SUPPORT_ROUTE} className="underline font-bold">సహాయ కేంద్రంలో ticket</Link> పెట్టవచ్చు. మేము మళ్లీ review చేస్తాం (స్పందన సమయాలు §11 లో ఉన్నాయి).</li>
+              <li>Ban అయిన ఖాతాల్లో మిగిలిన క్రెడిట్లు తిరిగి ఇవ్వము (మోసం కేసుల్లో).</li>
+              <li>Ban తప్పు అని అనిపిస్తే, <Link href="/safety" className="underline font-bold">భద్రతా కేంద్రం</Link> నుంచి appeal చేయవచ్చు, లేదా <Link href={SUPPORT_ROUTE} className="underline font-bold">సహాయ కేంద్రంలో ticket</Link> పెట్టవచ్చు. మేము మళ్లీ review చేస్తాం (స్పందన సమయాలు §11 లో ఉన్నాయి).</li>
               <li>మీ ఖాతా పేజీలో రెండు వేరే పనులు ఉన్నాయి: <b>Hide profile</b> (ప్రొఫైల్ దాచు — రికార్డ్ ఉంటుంది, మళ్లీ చూపించుకోవచ్చు) మరియు <b>Delete my account</b> (డేటా శాశ్వతంగా తొలగింపు — 14 రోజుల తర్వాత, ఆ తేది ముందే చెబుతాం). Delete చేసినప్పుడు credits డబ్బుగా ఇవ్వబడవు; Hide లో బ్యాలెన్స్ ఖాతాతోనే ఉంటుంది, తిరిగి వచ్చినప్పుడు అలాగే ఉంటుంది. వివరాలు /data-deletion లో.</li>
             </>
           ) : (
             <>
               <li>Terms violations, fake details, fraud reports, repeated complaints → warning → <b>hide</b> → <b>ban</b>.</li>
               <li>Banned accounts&apos; remaining credits are not refunded (in fraud cases).</li>
-              <li>If you think a ban was a mistake, you can appeal from the Safety Center at <Link href="/safety" className="underline font-bold">{te ? "భద్రతా కేంద్రం" : "Safety Center"}</Link>, or <Link href={SUPPORT_ROUTE} className="underline font-bold">raise a ticket in the Help centre</Link>. We review it again (response times are in section 11).</li>
+              <li>If you think a ban was a mistake, you can appeal from the <Link href="/safety" className="underline font-bold">Safety Center</Link>, or <Link href={SUPPORT_ROUTE} className="underline font-bold">raise a ticket in the Help centre</Link>. We review it again (response times are in section 11).</li>
               <li>Your account page has two different actions: <b>Hide profile</b> (the record stays and you can show the profile again) and <b>Delete my account</b> (your data is erased, 14 days after you confirm, and we state that date before you confirm). Deleting does not pay out credits in cash; after a hide the balance stays on the account and is there when you come back. Details are on /data-deletion.</li>
             </>
           )}
@@ -307,9 +307,9 @@ export default function TermsPage() {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section id={legalSectionId(title)} data-legal-section className="mt-6 scroll-mt-24">
+    <section id={legalSectionId(title)} data-legal-section className="mt-3 scroll-mt-24 sm:mt-6">
       <h2 className="font-bold text-[#7A0C2E] telugu">{title}</h2>
-      <div className="mt-2 text-sm text-gray-700 telugu leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5">
+      <div className="mt-1.5 text-sm text-gray-700 telugu leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5">
         {children}
       </div>
     </section>

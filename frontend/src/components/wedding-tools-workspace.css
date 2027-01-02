@@ -56,3 +56,18 @@
 @media (min-width:820px){.biodata-preview-scaled{transform:none!important;height:auto!important;margin:0 auto}}
 @media print{.biodata-preview-host{overflow:visible!important}
   .biodata-preview-scaled{transform:none!important;width:auto!important;height:auto!important;margin:0 auto!important}}
+
+/* The muhurtham teaser card at the reader's own text size.
+   The panel's padding and the section's gutters are rem, so at the browser's 200%
+   text setting a 390 phone leaves the card 162px and its footer 96px: the Telugu
+   share label (39.2px on one line at 28px type) is clipped to a 28px box and wraps
+   to two lines. The threshold is in em on the wrapper, so it follows the reader's
+   text size rather than the viewport: 390 at 100% text is 22.4em and keeps today's
+   layout, 390 at 200% is 10.2em and hands the padding back, and 1280 at either
+   size (34em and 68em) never reaches it. Do not convert these to pixels. */
+.mv-muhurtham-teaser{container-type:inline-size}
+@container (max-width: 16em){
+  .mv-muhurtham-teaser__panel{padding:.5rem}
+  .mv-muhurtham-teaser__card{padding:.75rem}
+  .mv-muhurtham-teaser__footer{flex-wrap:wrap;justify-content:flex-start}
+}

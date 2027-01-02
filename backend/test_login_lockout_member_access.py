@@ -46,11 +46,13 @@ import main  # noqa: E402
 ATTACKER = "203.0.113.7"      # a stranger, some other network
 ATTACKER2 = "203.0.113.9"     # a second stranger address, for the message checks
 ATTACKER3 = "203.0.113.11"    # a third, for the per-member message checks
+ATTACKER4 = "203.0.113.13"    # a fourth, for the unverified-address member
 MEMBER = "198.51.100.9"       # the real member, their own phone
 BYSTANDER = "192.0.2.44"      # an unrelated member, to prove no collateral
 PHONE = "9876500001"
 OTHER_PHONE = "9876500002"
 EMAIL_PHONE = "9876500004"    # a member who HAS a verified email
+UNVERIFIED_PHONE = "9876500005"  # a member whose address was never verified: the 14-of-21 case
 RIGHT_PASSWORD = "correct horse 7"
 WRONG_PASSWORD = "not the password 1"
 
@@ -103,7 +105,12 @@ def main_run():
     _seed_member(EMAIL_PHONE, "Lakshmi Test", "TSAP-TEST04")
     next(x for x in main.DB_USERS if x["phone"] == EMAIL_PHONE).update(
         {"email": "lakshmi@example.invalid", "email_verified": True})
-    check("three synthetic members seeded in the isolated store", len(main.DB_USERS) == 3, len(main.DB_USERS))
+    # The fourth member is the shape that made recovery circular: an address on the
+    # record that was never verified, so the old rule refused to send a code to it.
+    _seed_member(UNVERIFIED_PHONE, "Anil Test", "TSAP-TEST05")
+    next(x for x in main.DB_USERS if x["phone"] == UNVERIFIED_PHONE).update(
+        {"email": "anil@example.invalid", "email_verified": False})
+    check("four synthetic members seeded in the isolated store", len(main.DB_USERS) == 4, len(main.DB_USERS))
 
     port = _free_port()
     base = f"http://127.0.0.1:{port}"
@@ -197,6 +204,21 @@ def main_run():
         check("a member WITH a verified email IS offered the email reset (English)",
               "email" in mailed_en.lower(), mailed_en)
         check("the two messages differ", plain_te != mailed_te, (plain_te, mailed_te))
+        # 26 Dec: recovery no longer needs the address VERIFIED, so the lockout message
+        # must offer the email route to a member whose address was never verified. The
+        # rule changed here, and so does this test: sending them to Help would send them
+        # to a door that now opens.
+        for _ in range(5):
+            login(UNVERIFIED_PHONE, WRONG_PASSWORD, ATTACKER4)
+        unverified = login(UNVERIFIED_PHONE, RIGHT_PASSWORD, ATTACKER4).json().get("detail")
+        unverified = unverified if isinstance(unverified, dict) else {"message_te": str(unverified or ""), "message_en": ""}
+        unv_te, unv_en = str(unverified.get("message_te") or ""), str(unverified.get("message_en") or "")
+        check("a member with an UNVERIFIED address IS offered the email reset (Telugu)",
+              "ఈమెయిల్" in unv_te, unv_te)
+        check("a member with an UNVERIFIED address IS offered the email reset (English)",
+              "email" in unv_en.lower(), unv_en)
+        check("and is not sent to Help instead",
+              "Help" not in unv_te and "Help" not in unv_en, (unv_te, unv_en))
 
         section("PART 8  flooding the pair table cannot evict a live lock")
         saved_cap = main.PW_FAIL_MAX_PAIRS

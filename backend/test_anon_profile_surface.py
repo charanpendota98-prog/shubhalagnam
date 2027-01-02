@@ -57,7 +57,7 @@ def member(tsap_id: str, **overrides) -> dict:
         "caste": IDENTITY_VALUES["caste"], "sub_caste": "Zzsub Sentinel",
         "education": IDENTITY_VALUES["education"], "job": IDENTITY_VALUES["job"],
         "salary": IDENTITY_VALUES["salary"], "district": "Zzdistrict Sentinel", "state": "TS",
-        "phone": IDENTITY_VALUES["phone"], "status": "approved", "is_approved": True,
+        "phone": IDENTITY_VALUES["phone"], "status": "approved", "public_preview_consent": True, "is_approved": True,
         "is_active": True, "photo_status": "approved", "photo_private": False,
         "privacy_mode": "public", "marital_status": "Never married",
         "created_at": "2026-12-01T10:00:00", "photo_url": "/photos/zzsentinel.jpg",
@@ -155,7 +155,17 @@ class AnonymousProfileSurfaceTests(unittest.TestCase):
                               self.client.get(f"/api/profiles/{DIVORCED_ID}/similar"))
 
     def test_smart_alerts_carry_no_identity(self) -> None:
-        self.assertNoIdentity("/api/smart-alerts", self.client.get("/api/smart-alerts"))
+        # Used to assert 200: the route itself answered an anonymous caller and the
+        # test then checked that the answer carried no identity. The session-before-
+        # lookup prologue now refuses an anonymous caller with 401 before the member
+        # lookup, so 401 is this route's contract for a stranger and no profile row is
+        # built at all. The refusal body is the only body a stranger can get here, so
+        # the no-identity assertion still runs on it.
+        response = self.client.get("/api/smart-alerts")
+        self.assertEqual(response.status_code, 401,
+                         f"/api/smart-alerts answered {response.status_code} to an anonymous caller")
+        for field, value in IDENTITY_VALUES.items():
+            self.assertNotIn(value, response.text, f"/api/smart-alerts leaked the member's {field}")
 
     def test_referral_assets_require_the_owner(self) -> None:
         for path in (f"/api/referral/{APPROVED_ID}/share-kit",

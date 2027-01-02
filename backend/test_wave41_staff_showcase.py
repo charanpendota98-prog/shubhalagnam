@@ -68,12 +68,12 @@ client = TestClient(M.app)
 _now = datetime.utcnow().isoformat()
 SC_CASTE = "Reddy"
 seed = [{"tsap_id": "W41S01", "full_name": "Showcase One", "gender": "Bride", "age": 25, "caste": SC_CASTE,
-         "district": "Nalgonda", "created_at": _now, "is_approved": True, "score": 91,
+         "district": "Nalgonda", "created_at": _now, "is_approved": True, "public_preview_consent": True, "score": 91,
          "phone": "9876543210", "credits": 17, "telegram_chat_id": "-1009876543210"},
         {"tsap_id": "W41S02", "full_name": "Showcase Two", "gender": "Groom", "age": 28, "caste": SC_CASTE,
-         "district": "Khammam", "created_at": _now, "is_approved": True, "score": 88},
+         "district": "Khammam", "created_at": _now, "is_approved": True, "public_preview_consent": True, "score": 88},
         {"tsap_id": "W41K03", "full_name": "Other Caste", "gender": "Groom", "age": 30, "caste": "Kamma",
-         "district": "Guntur", "created_at": _now, "is_approved": True},
+         "district": "Guntur", "created_at": _now, "is_approved": True, "public_preview_consent": True},
         {"tsap_id": "W41H99", "full_name": "Hidden Showcase Candidate", "gender": "Groom", "age": 31,
          "caste": SC_CASTE, "district": "Nalgonda", "created_at": _now, "is_approved": True,
          "is_active": False, "status": "deleted", "phone": "9988776655"}]

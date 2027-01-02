@@ -41,6 +41,7 @@ def build_profile_grants_router(ctx: Dict[str, Callable[..., Any] | Any]) -> API
     is_approved_profile = ctx["is_approved_profile"]
     is_synthetic_profile = ctx["is_synthetic_profile"]
     get_state = ctx["get_state"]
+    require_session = ctx["require_session_before_lookup"]
 
     def _blocks():
         try:
@@ -96,6 +97,7 @@ def build_profile_grants_router(ctx: Dict[str, Callable[..., Any] | Any]) -> API
     @router.get("/api/profile/{tsap_id}/grants")
     def api_list_grants(tsap_id: str, request: Request = None, limit: int = 100):
         """The owner's own settings, grants and access log. Owner only."""
+        require_session(request)
         member = _member_or_404(tsap_id)
         owner_id = str(member.get("tsap_id", "")).strip().upper()
         require_owner(request, owner_id)
@@ -117,6 +119,7 @@ def build_profile_grants_router(ctx: Dict[str, Callable[..., Any] | Any]) -> API
     @router.post("/api/profile/{tsap_id}/grants/settings")
     def api_set_grant_setting(tsap_id: str, payload: dict, request: Request = None):
         """Switch one field between public and per-viewer sharing."""
+        require_session(request)
         member = _member_or_404(tsap_id)
         owner_id = str(member.get("tsap_id", "")).strip().upper()
         require_owner(request, owner_id)
@@ -134,6 +137,7 @@ def build_profile_grants_router(ctx: Dict[str, Callable[..., Any] | Any]) -> API
     @router.post("/api/profile/{tsap_id}/grants")
     def api_create_grant(tsap_id: str, payload: dict, request: Request = None):
         """Let one named viewer see one field of this member's record."""
+        require_session(request)
         member = _member_or_404(tsap_id)
         owner_id = str(member.get("tsap_id", "")).strip().upper()
         require_owner(request, owner_id)
@@ -156,6 +160,7 @@ def build_profile_grants_router(ctx: Dict[str, Callable[..., Any] | Any]) -> API
     @router.post("/api/profile/{tsap_id}/grants/revoke")
     def api_revoke_grant(tsap_id: str, payload: dict, request: Request = None):
         """Take one viewer's access back. Immediate: the next read fails closed."""
+        require_session(request)
         member = _member_or_404(tsap_id)
         owner_id = str(member.get("tsap_id", "")).strip().upper()
         require_owner(request, owner_id)
@@ -192,6 +197,7 @@ def build_profile_grants_router(ctx: Dict[str, Callable[..., Any] | Any]) -> API
         every row. An unknown field name is refused rather than silently returning the
         whole log, because a filter that quietly ignores itself reads as a complete answer.
         """
+        require_session(request)
         member = _member_or_404(tsap_id)
         owner_id = str(member.get("tsap_id", "")).strip().upper()
         require_owner(request, owner_id)
@@ -209,6 +215,7 @@ def build_profile_grants_router(ctx: Dict[str, Callable[..., Any] | Any]) -> API
     @router.get("/api/profile/{tsap_id}/birth-details")
     def api_birth_details(tsap_id: str, request: Request = None):
         """The full birth bundle: the owner always, a viewer only with a live grant."""
+        require_session(request)
         member = _member_or_404(tsap_id)
         owner_id = str(member.get("tsap_id", "")).strip().upper()
         viewer_id = _viewer_id(request)

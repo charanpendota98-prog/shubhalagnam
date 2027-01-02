@@ -29,6 +29,14 @@
 
 export type CommunitySnapshot = {
   total: number;
+  /**
+   * True when the community has members but the site does not publish counts for it.
+   * `total` stays 0 in that case, deliberately: the page is server-rendered, so a real
+   * number passed here would travel to the browser inside the payload and leak the
+   * count the policy withholds. The page needs to know which sentence to print, not
+   * the number behind it.
+   */
+  countsClosed?: boolean;
   preview: Array<{
     age: number | null;
     maritalStatus: string;
@@ -155,6 +163,11 @@ async function fetchSnapshot(
       //   above zero, closed -> the fallback, and the number is never printed.
       //   above zero, open   -> the count.
       if (total === 0) return { total: 0, preview: [] };
+      // Members exist but counts are closed: say so, and never carry the number.
+      // A withheld count is the FALLBACK, not a zero and not a closed flag carrying a zero:
+      // "0 members" is a statement about the site, and an object with countsClosed true and
+      // total 0 is one render away from printing it. The page already has a sentence for
+      // "the count is not available", and null is what reaches it.
       if (!countsPublished) return null;
       const rows = Array.isArray(payload?.preview) ? payload.preview : [];
       return {

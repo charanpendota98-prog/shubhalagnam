@@ -1,10 +1,33 @@
 "use client";
 /** Global Telugu ⇄ English preference shared by every client page. */
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { getLocalizedPageMetadata } from "@/lib/metadata-i18n";
 
 import {baseLocalePath,localeHref,hasEnglishRoute} from "@/lib/locale-path";
+
+/* THE METADATA TABLE IS NOT ON THE FIRST-PAINT PATH ANY MORE.
+ *
+ * src/lib/metadata-i18n.ts is 24,213 bytes of bilingual title and description copy for 101
+ * routes, and it imports articleBySlug from lib/blog, which drags the blog dataset with it. A
+ * module's data initialisation counts as executed bytes, so having it in this chunk made the
+ * provider look like it ran 92 percent of itself before the hero painted.
+ *
+ * It is only needed when the language changes or the route changes on the client. On a cold
+ * load the server has already rendered the right title, description and og tags for the route
+ * group it rendered, so looking them up again re-derives what is already in the document. The
+ * import therefore happens on first use, and the switch awaits it BEFORE moving the language so
+ * the tab, the lang attribute and the text still change together - the invariant this file
+ * already states. A cold load never pays for it; a switch pays one already-warm module fetch. */
+type MetadataModule = { getLocalizedPageMetadata: (path: string, lang: Lang) => { title: string; description: string } | undefined };
+let metadataModule: MetadataModule | null = null;
+let metadataLoading: Promise<MetadataModule> | null = null;
+function loadMetadata(): Promise<MetadataModule> {
+  if (metadataModule) return Promise.resolve(metadataModule);
+  if (!metadataLoading) {
+    metadataLoading = import("@/lib/metadata-i18n").then((m) => { metadataModule = m as unknown as MetadataModule; return metadataModule; });
+  }
+  return metadataLoading;
+}
 export type Lang = "te" | "en";
 const STORE_KEY = "tsap_lang";
 /** The cookie is how the SERVER learns the preference, and the server is the only thing
@@ -95,7 +118,8 @@ function applyDocumentLanguage(lang: Lang) {
  *  title the server gave it: those titles are data, not language. */
 function applyDocumentTitle(lang: Lang, pathname?: string) {
   try {
-    const copy = getLocalizedPageMetadata(baseLocalePath(pathname ?? window.location.pathname), lang);
+    if (!metadataModule) return; // not loaded yet: the server's title is already correct
+    const copy = metadataModule.getLocalizedPageMetadata(baseLocalePath(pathname ?? window.location.pathname), lang);
     if (copy) document.title = copy.title;
   } catch { /* no document, nothing to title */ }
 }
@@ -147,9 +171,19 @@ const LangCtx = createContext<Ctx | null>(null);
 function LocalizedHeadMetadata({ lang }: { lang: Lang }) {
   const pathname = usePathname();
 
+  const first = useRef(true);
   useEffect(() => {
     if (!pathname) return;
-    const copy = getLocalizedPageMetadata(baseLocalePath(pathname), lang);
+    /* The first render of a route is the server's: it already wrote this route's title,
+       description and og tags for the language it rendered. Re-deriving them on mount is what
+       this effect used to do for nothing, and it was what pulled the 24 KB metadata table into
+       the first-paint chunk. It runs from here on a language change or a client-side
+       navigation, which are the only moments the document can be wrong. */
+    if (first.current) { first.current = false; return; }
+    let cancelled = false;
+    void loadMetadata().then((m) => {
+      if (cancelled) return;
+      const copy = m.getLocalizedPageMetadata(baseLocalePath(pathname), lang);
     if (!copy) return; // Preserve profile-specific and other server-generated metadata.
 
     document.title = copy.title;
@@ -168,6 +202,8 @@ function LocalizedHeadMetadata({ lang }: { lang: Lang }) {
     setMeta("property", "og:locale", lang === "en" ? "en_IN" : "te_IN");
     setMeta("name", "twitter:title", copy.title);
     setMeta("name", "twitter:description", copy.description);
+    }).catch(() => { /* the server's metadata stands */ });
+    return () => { cancelled = true; };
   }, [lang, pathname]);
 
   return null;
@@ -251,8 +287,17 @@ export function LangProvider({ children, initialLang = "te" }: { children: React
   }, []);
 
   const repaint = useCallback((next: Lang) => {
-    update(next, true);
-    window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: { lang: next } }));
+    /* The title moves in the same commit as the language, which is the rule this file states:
+       a tab that says one language over a page that reads another is the defect the switch
+       used to cause. So the metadata table is fetched BEFORE the repaint rather than during it.
+       It is one already-cached module on any switch after the first, and a cold load never
+       reaches this path at all. */
+    const go = () => {
+      update(next, true);
+      window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: { lang: next } }));
+    };
+    if (metadataModule) { go(); return; }
+    void loadMetadata().then(go).catch(go);
   }, [update]);
 
   useEffect(() => {

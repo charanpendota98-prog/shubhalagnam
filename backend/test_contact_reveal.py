@@ -167,11 +167,29 @@ def run_suite():
     from fastapi.testclient import TestClient
     import main as M
     import email_channel
+    import safety
     import smart12 as S12
 
     email_channel.send_email = lambda to, subject, text: {"ok": True, "channel": "email", "detail": "mock_sent"}
     email_channel.EMAIL_MODE = "mock"
     c = TestClient(M.app)
+
+    # This suite must be green with member cookie sessions ON and OFF, because
+    # .github/workflows/ci.yml pins MEMBER_COOKIE_SESSIONS=0 only temporarily and the
+    # pin comes out in this same batch. With sessions on, a member write that carries
+    # the session cookie is refused 403 csrf_required unless it also repeats the
+    # double-submit header. Taking the header value out of the client's own cookie jar
+    # keeps every POST below honest in both modes: with sessions off no cookie is ever
+    # set, so this wrapper adds nothing and the request is the one it always was.
+    _client_post = c.post
+
+    def _csrf_post(url, **kw):
+        token = c.cookies.get("mv_member_csrf")
+        if token:
+            kw["headers"] = {**(kw.get("headers") or {}), "x-csrf-token": token}
+        return _client_post(url, **kw)
+
+    c.post = _csrf_post
 
     def register(name, phone, email, dob):
         from testutil_photos import TEST_PROFILE_PHOTO
@@ -203,7 +221,11 @@ def run_suite():
     # Deliberately signed out: the teaser is the payload a stranger gets, and the check
     # is that it carries no contact string. The teaser shape is pinned with it so a
     # future change that quietly starts returning member fields fails here.
-    s = c.get(f"/api/search/{b_id}")
+    # A second, genuinely cookie-free client: a signed-in client is not a stranger,
+    # and the teaser below is only the stranger's payload when the request carries no
+    # session at all. `c` holds the session cookie from the registrations above.
+    anon = TestClient(M.app)
+    s = anon.get(f"/api/search/{b_id}")
     body = s.text
     check("11a. search payload omits raw phone", s.status_code == 200 and "9862222222" not in body, s.status_code)
     _anon = s.json()
@@ -224,7 +246,18 @@ def run_suite():
     d12 = r12b.json() if r12b.headers.get("content-type", "").startswith("application/json") else {}
     check("12a. issue after acceptance -> 200 + token", r12b.status_code == 200 and bool(d12.get("token")),
           (r12b.status_code, r12b.text[:200]))
-    check("12b. bilingual issue copy", bool(d12.get("message_telugu")) and bool(d12.get("message_en")))
+    # 12b. The copy has to come from a real ISSUE. The 403 csrf_required body carries
+    # message_en and message_telugu too, so asking only whether those two keys were
+    # present asserted the bilingual copy of a REFUSAL and passed with the route never
+    # reached. What only a real issue produces is the issued token and its lifetime, so
+    # the check is the issue payload itself: ok, a token, expires_in matching the TTL,
+    # the resolve path, and the copy.
+    check("12b. bilingual issue copy comes from a real issue, not a refusal",
+          r12b.status_code == 200 and d12.get("ok") is True
+          and bool(d12.get("token")) and d12.get("expires_in") == CR.TTL_SECONDS
+          and d12.get("resolve_path") == "/api/contact/resolve"
+          and bool(d12.get("message_en")) and bool(d12.get("message_telugu")),
+          (r12b.status_code, {k: d12.get(k) for k in ("ok", "expires_in", "resolve_path")}))
 
     token = d12.get("token", "")
     r13 = c.post("/api/contact/resolve", json={"token": token})
@@ -237,7 +270,9 @@ def run_suite():
     check("14. wa_link is the only digit carrier, masked field is masked",
           _re.fullmatch(r"https://wa\.me/91\d{10}", str(d13.get("wa_link", ""))) is not None
           and "9862222222" not in str(d13.get("phone_masked", "")), d13)
-    check("14a. issue response has no digits", "9862222222" not in r12b.text)
+    check("14a. a successful issue response carries no digits",
+          r12b.status_code == 200 and bool(d12.get("token")) and "9862222222" not in r12b.text,
+          (r12b.status_code, r12b.text[:200]))
     # /api/unlock must not return raw digits any more
     ru = c.post("/api/unlock", json={"viewer_id": a_id, "target_id": b_id})
     check("14b. /api/unlock accepted -> success, no raw phone",
@@ -253,7 +288,24 @@ def run_suite():
     rb = c.post("/api/block", json={"tsap_id": a_id, "block_id": b_id})
     check("13b. block succeeds", rb.status_code == 200, (rb.status_code, rb.text[:200]))
     r15 = c.post("/api/contact/resolve", json={"token": token2})
-    check("13c. outstanding token revoked by block -> 403/410", r15.status_code in (403, 410), r15.status_code)
+    d15 = r15.json() if r15.headers.get("content-type", "").startswith("application/json") else {}
+    # 13c. The block has to have HAPPENED before the status means anything. A CSRF 403
+    # satisfies any "403 or 410" tuple while the block never ran, which is exactly what
+    # made this check hollow. So the composite is the whole chain: a real token was
+    # issued before the block, the block is in force server-side in both directions, and
+    # the resolve answers with the revocation reason - not merely a status that a
+    # csrf_required refusal also happens to occupy.
+    check("13c. block in force revokes the outstanding token -> 403 revoked",
+          r14.status_code == 200 and bool(token2)
+          and safety.is_blocked(a_id, b_id, M.DB_BLOCKS)
+          and safety.is_blocked(b_id, a_id, M.DB_BLOCKS)
+          and r15.status_code == 403
+          and (d15.get("detail") or {}).get("reason") == "revoked"
+          and "csrf_required" not in r15.text,
+          {"issued_before_block": (r14.status_code, bool(token2)),
+           "block_in_force": (safety.is_blocked(a_id, b_id, M.DB_BLOCKS),
+                              safety.is_blocked(b_id, a_id, M.DB_BLOCKS)),
+           "resolve": (r15.status_code, r15.text[:160])})
     r16 = c.post("/api/contact/token", json={"viewer_id": a_id, "target_id": b_id})
     # CHANGED DELIBERATELY (2026-12-19): this assertion used to read
     #   check("13d. new issue after block -> 403", r16.status_code == 403, r16.status_code)

@@ -205,7 +205,10 @@ check("a matching saved search explains which filter fitted", () => {
   const backend = fs.readFileSync(path.join(BACKEND, "member_intel.py"), "utf8");
   assert.ok(backend.includes("def _filter_breakdown"), "one helper computes the breakdown");
   assert.ok(
-    backend.includes("quality.matches_filters(profile, {key: value})"),
+    // The viewer argument is REQUIRED here, not tolerated: the breakdown must judge with the
+    // same viewer context as search, or it becomes the second opinion this check exists to
+    // prevent. A two-argument call fails this on purpose.
+    /quality\.matches_filters\(profile, \{key: value\},\s*\w+\)/.test(backend),
     "each filter is judged by the same matcher search uses — never a second opinion",
   );
 });

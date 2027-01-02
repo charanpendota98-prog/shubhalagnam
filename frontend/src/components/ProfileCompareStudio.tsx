@@ -81,6 +81,15 @@ function validCompareResponse(value: unknown, requested: string[]): value is Com
   return value.has_saved_expectations === hasChecks;
 }
 
+/** The sign-in requirement, in the words the page already shows above the button. The 401
+ *  alert reuses this sentence rather than the API client's generic 401 fallback, which said
+ *  "sign in again" to visitors who had never signed in and which the English side never showed
+ *  because the server answers in English. One sentence, one source, both languages. */
+const SIGN_IN_TO_COMPARE = {
+  te: "పోల్చడానికి ప్రవేశించాలి; అప్రూవ్ చేసిన రెండు లేదా మూడు సభ్యుల వివరాలను ఎంచుకోండి.",
+  en: "Sign in to compare 2 or 3 approved profiles.",
+} as const;
+
 const EMPTY_IDS = ["", "", ""] as const;
 const ID_PATTERN = /^[A-Z0-9-]{3,32}$/;
 
@@ -252,8 +261,13 @@ export default function ProfileCompareStudio() {
     setLoading(false);
 
     if (!result.ok) {
-      setError((te ? result.errorTelugu || result.error : result.error) || (te ? "సభ్యుల వివరాలను పోల్చలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Unable to compare these profiles. Please try again."));
-      setNeedsLogin(result.needsLogin || result.status === 401);
+      const needsSignIn = result.needsLogin || result.status === 401;
+      setError(
+        needsSignIn
+          ? (te ? SIGN_IN_TO_COMPARE.te : SIGN_IN_TO_COMPARE.en)
+          : (te ? result.errorTelugu || result.error : result.error) || (te ? "సభ్యుల వివరాలను పోల్చలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Unable to compare these profiles. Please try again."),
+      );
+      setNeedsLogin(needsSignIn);
       return;
     }
 
@@ -305,7 +319,7 @@ export default function ProfileCompareStudio() {
                 {te ? "సభ్యత్వ సంఖ్యలను ఎంటర్ చేయండి" : "Enter profile IDs"}
               </h2>
               <p className="mt-1 text-sm text-gray-600">
-                {te ? "పోల్చడానికి ప్రవేశించాలి; అప్రూవ్ చేసిన రెండు లేదా మూడు సభ్యుల వివరాలను ఎంచుకోండి." : "Sign in to compare 2 or 3 approved profiles."}
+                {te ? SIGN_IN_TO_COMPARE.te : SIGN_IN_TO_COMPARE.en}
               </p>
             </div>
             <button

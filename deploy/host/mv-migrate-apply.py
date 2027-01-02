@@ -40,6 +40,13 @@ WHAT IT REFUSES
 WHAT IT DOES NOT DO
   It does not apply a member-store JSON migration (003 and its successors): those keep their
   own explicit runner, and the manifest exempts the ones that are safe to leave unapplied.
+
+RECORD-ONLY MODE
+  `record --store member_store_json --version <version>` records a member-store migration that
+  an operator has already applied during a controlled maintenance window. It validates the version
+  against the release and manifest, writes only the sidecar ledger atomically as `manavivaha`, and
+  never opens the member store. Supply `--release-root` and `--store-path`; `--manifest` defaults
+  to the copy beside this script.
 """
 from __future__ import annotations
 
@@ -51,6 +58,7 @@ import sqlite3
 import subprocess
 import tempfile
 import sys
+from pathlib import Path
 from datetime import datetime, timezone
 
 IDENTITY_DB_NAME = "identity_phase2.sqlite3"
@@ -63,6 +71,136 @@ def now_iso() -> str:
 
 def say(msg: str) -> None:
     print(msg, flush=True)
+
+
+def _member_migration_file(release_root: str, manifest_path: str, store_kind: str, version: str) -> Path:
+    """Validate a member-store version without opening or modifying the member store."""
+    if store_kind != "member_store_json":
+        raise ValueError("record only supports --store member_store_json")
+    if not version or version in (".", "..") or os.path.basename(version) != version or "/" in version or "\\" in version:
+        raise ValueError("version must be a migration version, not a path")
+    root = Path(release_root).resolve()
+    migrations_dir = (root / "backend" / "migrations").resolve()
+    if not migrations_dir.is_dir():
+        raise ValueError("no release migrations directory at %s" % migrations_dir)
+    try:
+        with open(manifest_path, "r", encoding="utf-8") as fh:
+            manifest = json.load(fh)
+    except (OSError, ValueError) as exc:
+        raise ValueError("cannot read manifest %s: %s" % (manifest_path, exc)) from exc
+    if not isinstance(manifest, dict) or not isinstance(manifest.get("migrations"), list):
+        raise ValueError("manifest %s does not contain a migrations list" % manifest_path)
+    matches = [entry for entry in manifest["migrations"]
+               if isinstance(entry, dict)
+               and Path(str(entry.get("file") or "")).stem == version]
+    if len(matches) != 1:
+        raise ValueError("version %s must have exactly one manifest entry" % version)
+    entry = matches[0]
+    if entry.get("store") != "member_store_json":
+        raise ValueError("version %s is not a member_store_json migration" % version)
+    relative = Path(str(entry.get("file") or ""))
+    if relative.is_absolute() or ".." in relative.parts:
+        raise ValueError("manifest path for %s is not a safe relative path" % version)
+    candidate = (root / relative).resolve()
+    try:
+        candidate.relative_to(migrations_dir)
+    except ValueError as exc:
+        raise ValueError("manifest path for %s is outside backend/migrations" % version) from exc
+    if not candidate.is_file() or candidate.stem != version:
+        raise ValueError("version %s is not a file in the release migrations directory" % version)
+    return candidate
+
+
+def _write_member_ledger(ledger: Path, version: str) -> bool:
+    """Append one applied marker using a same-directory atomic replace. Returns whether changed."""
+    import fcntl
+
+    ledger.parent.mkdir(parents=False, exist_ok=True)
+    lock_path = ledger.with_name(ledger.name + ".lock")
+    if lock_path.is_symlink():
+        raise ValueError("member-store ledger lock must not be a symlink")
+    with open(lock_path, "a", encoding="utf-8") as lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        if ledger.is_symlink():
+            raise ValueError("member-store ledger must not be a symlink")
+        if ledger.exists():
+            with open(ledger, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+            if not isinstance(data, dict) or not isinstance(data.get("applied"), list):
+                raise ValueError("existing member-store ledger must contain an applied list")
+            applied = data["applied"]
+            if any(not isinstance(v, str) for v in applied):
+                raise ValueError("existing member-store ledger contains a non-string version")
+        else:
+            data, applied = {}, []
+        if version in applied:
+            return False
+        data = dict(data)
+        data["applied"] = applied + [version]
+        body = json.dumps(data, indent=2) + "\n"
+        fd, tmp_path = tempfile.mkstemp(prefix=ledger.name + ".", suffix=".tmp", dir=str(ledger.parent))
+        try:
+            os.fchmod(fd, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(body)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(tmp_path, ledger)
+            dir_fd = os.open(str(ledger.parent), os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+            try:
+                os.fsync(dir_fd)
+            finally:
+                os.close(dir_fd)
+        finally:
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
+        return True
+
+
+def record_member_store(argv) -> int:
+    ap = argparse.ArgumentParser(prog="mv-migrate-apply.py record")
+    ap.add_argument("--store", required=True, help="must be member_store_json")
+    ap.add_argument("--version", required=True)
+    ap.add_argument("--release-root", required=True)
+    ap.add_argument("--manifest", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "migrations.manifest.json"))
+    ap.add_argument("--store-path", default=os.environ.get("TSAP_DB_FILE", ""),
+                    help="member JSON store path; only its containing directory is used")
+    a = ap.parse_args(argv)
+    try:
+        _member_migration_file(a.release_root, a.manifest, a.store, a.version)
+        if not a.store_path:
+            raise ValueError("give --store-path or set TSAP_DB_FILE")
+        store_path = Path(a.store_path).absolute()
+        ledger = store_path.with_name(MEMBER_LEDGER_NAME)
+        import pwd
+        try:
+            app_uid = pwd.getpwnam("manavivaha").pw_uid
+        except KeyError as exc:
+            raise ValueError("the manavivaha app user does not exist") from exc
+        if os.geteuid() != app_uid:
+            cmd = ["sudo", "-n", "-u", "manavivaha", "--", sys.executable,
+                   os.path.abspath(__file__), "record", "--store", a.store, "--version", a.version,
+                   "--release-root", a.release_root, "--manifest", a.manifest, "--store-path", str(store_path)]
+            try:
+                result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+            except (OSError, subprocess.SubprocessError) as exc:
+                raise ValueError("cannot run record as the app user: %s" % exc) from exc
+            if result.stdout:
+                print(result.stdout, end="")
+            if result.stderr:
+                print(result.stderr, file=sys.stderr, end="")
+            return result.returncode
+        # The production store directory is private to the app account. Check it only after
+        # switching, so an operator without directory access does not misread it as absent.
+        if not store_path.parent.is_dir():
+            raise ValueError("member-store directory does not exist: %s" % store_path.parent)
+        changed = _write_member_ledger(ledger, a.version)
+        say("migrate-apply: %s %s in member-store ledger; member store was not opened or changed" %
+            ("recorded" if changed else "already recorded", a.version))
+        return 0
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        say("migrate-apply: record REFUSED: %s" % exc)
+        return 2
 
 
 def read_env_file(path: str) -> dict:
@@ -347,4 +485,6 @@ def record(a, verdict: str, versions, reasons) -> None:
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "record":
+        sys.exit(record_member_store(sys.argv[2:]))
     sys.exit(main())

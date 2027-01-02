@@ -36,23 +36,31 @@ export default function PrivacyPage() {
   // which is true in both states.
   const erasureSelfService = useErasureSelfService();
   return (
-    <div className="mv-trust-workspace max-w-3xl mx-auto px-4 py-8 pb-36">
+    <div className="mv-trust-workspace max-w-3xl mx-auto px-4 pt-3 pb-36 sm:pt-8">
       <h1 className="text-2xl md:text-3xl font-extrabold text-[#7A0C2E] telugu">
         {te ? "గోప్యతా విధానం (Privacy Policy)" : "Privacy Policy"}
       </h1>
-      <div className="text-xs text-gray-500 mt-1">{te ? "చివరిగా అప్‌డేట్ చేసినది" : "Last updated"}: {LAST_UPDATED} • {SITE_CONFIG.legalName} ({SITE_CONFIG.domain})</div>
+      <div className="text-xs text-gray-500 mt-0.5">{te ? "చివరిగా అప్‌డేట్ చేసినది" : "Last updated"}: {LAST_UPDATED} • {SITE_CONFIG.legalName} ({SITE_CONFIG.domain})</div>
 
-      <div className="mt-5 rounded-2xl bg-[#FFF8E1] border border-[#B8860B]/30 p-4 text-sm telugu text-[#7A0C2E]">
+      {/* The resolved sentence is longer than the one the server renders, so this block
+        used to grow 60px in Telugu and 40px in English when the capability answered,
+        and carried clause one's heading from 732 to 792 - behind the fixed bar at
+        779. The height is reserved instead of rendered twice: a hidden copy of the
+        resolved sentence would put the promise in the served bytes, which is the
+        thing the guards exist to prevent. The numbers are the measured height of the
+        resolved block at the two widths we ship: 294 at 390, 154 from 768 up, where
+        the content column reaches its 768px maximum. Between those widths the
+        reservation is an upper bound rather than an exact one; the test pins both
+        ends and fails if the copy grows past them. */}
+      <div className="mt-3 min-h-[294px] min-[768px]:min-h-[154px] rounded-2xl bg-[#FFF8E1] border border-[#B8860B]/30 px-4 py-3 text-sm telugu text-[#7A0C2E]">
         {te ? (
-          <><b>Short గా:</b> మీ data ని <b>అమ్మము, rent కి ఇవ్వము</b>. Photos private mode తో చూపిస్తాం.
-            Numbers <b>రెండు వైపులా ఒప్పుక తర్వాతే</b> share అవుతాయి. మీ ప్రొఫైల్‌ను ఎప్పుడైనా మూసివేయవచ్చు — మూసివేత మీ ప్రొఫైల్‌ను public search నుంచి, directories నుంచి తీస్తుంది, మళ్లీ sign in చేసి, ప్రొఫైల్‌ను తిరిగి చూపించుకోవచ్చు. మీ రికార్డ్, మీరు అప్‌లోడ్ చేసిన ఫోటో ఫైళ్లు, చెల్లింపు మరియు audit రికార్డులు ఉంచబడతాయి. {erasureSelfService !== true ? "డేటాను పూర్తిగా తొలగించాలంటే క్రింది privacy సంప్రదింపుకు erasure request పంపండి — మా support గుర్తింపు నిర్ధారించి, చట్టం ప్రకారం ప్రాసెస్ చేస్తుంది; తర్వాత వెనక్కి తీసుకోలేరు." : "డేటాను పూర్తిగా తొలగించాలంటే మీ ఖాతా పేజీలో Delete my account వాడండి — 14 రోజుల తర్వాత తొలగింపు జరుగుతుంది, ఆ తేదిని ముందే చెబుతాం; తర్వాత వెనక్కి తీసుకోలేరు. Sign in అవ్వలేకపోతే సహాయ కేంద్రంలో (/help) ticket పెట్టండి — మేము గుర్తింపు నిర్ధారించి, చట్టం ప్రకారం ప్రాసెస్ చేస్తాం."}</>
+          <><b>Short గా:</b> మీ data ని <b>అమ్మము, rent కి ఇవ్వము</b>. Photos private mode తో చూపిస్తాం; numbers <b>రెండు వైపులా ఒప్పుక తర్వాతే</b> share అవుతాయి. ప్రొఫైల్‌ను ఎప్పుడైనా మూసివేయవచ్చు — అది public search, directories నుంచి తీస్తుంది; మళ్లీ sign in చేస్తే తిరిగి కనిపిస్తుంది. మీ రికార్డ్, అప్‌లోడ్ చేసిన ఫోటోలు, చెల్లింపు మరియు audit రికార్డులు ఉంచబడతాయి. {erasureSelfService !== true ? "డేటాను తొలగించాలంటే క్రింది privacy సంప్రదింపుకు erasure request పంపండి — support గుర్తింపు నిర్ధారించి, చట్టం ప్రకారం ప్రాసెస్ చేస్తుంది; తర్వాత వెనక్కి తీసుకోలేరు." : "డేటాను తొలగించాలంటే మీ ఖాతా పేజీలో Delete my account వాడండి — 14 రోజుల తర్వాత తొలగింపు జరుగుతుంది, మీరు confirm చేసే ముందే ఆ తేదీ చెబుతాం; తర్వాత వెనక్కి తీసుకోలేరు. Sign in అవ్వలేకపోతే సహాయ కేంద్రంలో (/help) ticket పెట్టండి — గుర్తింపు నిర్ధారించి, చట్టం ప్రకారం ప్రాసెస్ చేస్తాం."}</>
         ) : (
-          <><b>In short:</b> we <b>never sell or rent</b> your data. Photos show per your private mode.
-            Numbers share only <b>after mutual accept</b>. You can close your profile at any time — closing takes it out of public search and the directories, and you can sign in again and show it again. Your record, the photo files you uploaded, and your payment and audit records are kept. {erasureSelfService !== true ? "To have the data itself erased, send an erasure request to the privacy contact below: our support verifies your identity and processes it under the law, and it cannot be undone afterwards." : "To have the data itself erased, use Delete my account on your account page: the erasure runs 14 days after you confirm, we state that date before you confirm, and it cannot be undone afterwards. If you cannot sign in, raise a ticket in the Help centre (/help) and we will verify your identity and process it under the law."}</>
+          <><b>In short:</b> we <b>never sell or rent</b> your data. Photos show per your private mode; numbers only <b>after mutual accept</b>. Close your profile any time: it leaves public search and the directories, and signing in again shows it again. We keep your record, uploaded photos, and payment and audit records. {erasureSelfService !== true ? "To erase the data, send an erasure request to the privacy contact below: support verifies your identity, processes it under the law, and it cannot be undone." : "To erase the data, use Delete my account on your account page: it runs 14 days after you confirm, we state that date before you confirm, and it cannot be undone. If you cannot sign in, raise a Help centre (/help) ticket: we verify your identity and process it under the law."}</>
         )}
       </div>
 
-      <p data-testid="policy-payment-fact" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{te ? "పెయిడ్ చెల్లింపు (checkout) ఇంకా తెరవలేదు — ఈరోజు ఇక్కడ ఏదీ కొనలేరు, అది తెరిచే వరకు మన వివాహ క్రెడిట్‌ల కోసం ఎవరికీ డబ్బు పంపవద్దు. ప్లాన్లు, ధరలు సమాచారం కోసం మాత్రమే చూపిస్తున్నాం. మీరు ఇప్పటికే క్రెడిట్‌లకు డబ్బు చెల్లించి ఉంటే, మీ రీఫండ్ మరియు క్రెడిట్ హక్కులకు ఏ మార్పూ లేదు." : "Paid checkout has not opened yet, so there is nothing to buy today, and you should not send money to anyone for Mana Vivaha credits until it does. Plans and prices are shown for information only. If you have already paid for credits, your refund and credit rights are unchanged."}</p>
+      <p data-testid="policy-payment-fact" className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm">{te ? "పెయిడ్ చెల్లింపు (checkout) ఇంకా తెరవలేదు — ఈరోజు ఏదీ కొనలేరు; తెరిచే వరకు మన వివాహ క్రెడిట్‌ల కోసం ఎవరికీ డబ్బు పంపవద్దు. ప్లాన్లు, ధరలు సమాచారం మాత్రమే. ఇప్పటికే చెల్లించి ఉంటే, మీ రీఫండ్, క్రెడిట్ హక్కులకు మార్పు లేదు." : "Paid checkout has not opened: nothing is for sale today, and do not send money to anyone for Mana Vivaha credits until it opens. Plans and prices are information only. If you already paid for credits, your refund and credit rights are unchanged."}</p>
 
       <LegalSectionIndex te={te} items={legalIndexItems(SECTION_TITLES, te)} />
 
@@ -209,12 +217,12 @@ export default function PrivacyPage() {
               <li><b>చూడటం / సరిచేయడం:</b> మీ profile ఎప్పుడైనా edit చెయ్యొచ్చు (support తో లేదా admin తో).</li>
               <li><b>మూసివేత:</b> ప్రొఫైల్ మూసివేస్తే అది వెంటనే public search నుంచి, directories నుంచి తొలగిపోతుంది, మీరు పంపిన లేదా అందుకున్న requests వెనక్కి తీసుకోబడతాయి, ఇచ్చిపుచ్చుకున్న సంప్రదింపులు ముగుస్తాయి; మీ రికార్డ్, మీరు అప్‌లోడ్ చేసిన ఫోటో ఫైళ్లు, చెల్లింపు మరియు audit రికార్డులు ఉంచబడతాయి. మళ్లీ sign in చేసి, ప్రొఫైల్‌ను తిరిగి చూపించుకోవచ్చు; ముగిసిన సంప్రదింపులు తిరిగి రావు.</li>
               {erasureSelfService !== true ? (
-                <li><b>Erasure:</b> డేటాను పూర్తిగా తొలగించాలంటే క్రింది privacy సంప్రదింపుకు <b>erasure request</b> పంపండి — మా support గుర్తింపు నిర్ధారించి, చట్టం ప్రకారం ప్రాసెస్ చేస్తుంది. ఇప్పుడు self-service erasure అందుబాటులో లేదు; erasure తర్వాత వెనక్కి తీసుకోలేరు.</li>
+                <li><b>Erasure:</b> డేటాను పూర్తిగా తొలగించాలంటే క్రింది privacy సంప్రదింపుకు <b>erasure request</b> పంపండి — మా support గుర్తింపు నిర్ధారించి, చట్టం ప్రకారం ప్రాసెస్ చేస్తుంది. erasure తర్వాత వెనక్కి తీసుకోలేరు.</li>
               ) : (
                 <li><b>Delete (erasure):</b> మీ ఖాతా పేజీలో <b>Delete my account</b> ఉంది. ఇది డేటాను తొలగిస్తుంది — మూసివేత (Close) లాగా రికార్డ్ ఉంచదు; మూసివేత కంటే ఇది వేరే, శాశ్వతమైన పని. ఏమి తొలగించబడుతుంది, ఏమి ఉంటుంది, మరియు ఏ ఖచ్చితమైన తేది నాడు తొలగింపు జరుగుతుంది (మీరు ఒప్పుకున్న 14 రోజుల తర్వాత) అనేది ఒప్పుకునే ముందే చూపిస్తాం. ఆ తేది వరకు sign in చేసి ఖాతాను తిరిగి పొందవచ్చు; ఆ తర్వాత తొలగింపు జరిగాక ఆ డేటాను తిరిగి పొందడం సాధ్యం కాదు. Sign in అవ్వలేకపోతే క్రింది privacy contact కి <b>erasure request</b> పంపండి — మా support identity verify చేసి, చట్టం ప్రకారం process చేస్తుంది.</li>
               )}
               <li><b>బ్యాకప్‌లు:</b> మీరు తొలగించడానికి ముందు తీసుకున్న బ్యాకప్‌లో మీ డేటా, ఆ బ్యాకప్ మా రిటెన్షన్ నుంచి తొలగించబడే వరకు ఉండవచ్చు. తొలగించిన ఖాతాను మళ్లీ సభ్యుడిగా తీసుకురావడానికి బ్యాకప్‌ను ఎప్పుడూ ఉపయోగించము: బ్యాకప్ నుంచి రీస్టోర్ జరిగితే, తొలగింపు స్వయంచాలకంగా మళ్లీ వర్తించబడుతుంది.</li>
-              <li><b>సమ్మతి వెనక్కి తీసుకోవడం:</b> channels/WhatsApp sharing ఆపించొచ్చు (కానీ అప్పుడు service reach తక్కువ అవుతుంది).</li>
+              <li><b>సమ్మతి వెనక్కి తీసుకోవడం:</b> మీ caste community channel లో profile పోస్ట్ అవ్వడం మీ account page లో ఆపొచ్చు (కానీ అప్పుడు service reach తక్కువ అవుతుంది).</li>
               <li><b>మార్కెటింగ్ మెసేజ్‌లు ఆపేయడం:</b> support కి చెప్పండి — ఆపేస్తాం. ఇప్పుడు automatic keyword ఆప్షన్ లేదు.</li>
             </>
           ) : (
@@ -222,7 +230,7 @@ export default function PrivacyPage() {
               <li><b>View / correct:</b> you can edit your profile anytime (with support or admin help).</li>
               <li><b>Close:</b> closing your profile takes it out of public search and the directories immediately, withdraws requests you had open, and ends contacts you had accepted; your record, the photo files you uploaded, and your payment and audit records are kept. You can sign in again and show your profile again; contacts that were ended do not come back.</li>
               {erasureSelfService !== true ? (
-                <li><b>Erase:</b> to have the data itself erased, send an <b>erasure request</b> to the privacy contact below. Our support verifies your identity and processes it under applicable law, and erasure cannot be undone. Self-service erase is switched off at the moment.</li>
+                <li><b>Erase:</b> to have the data itself erased, send an <b>erasure request</b> to the privacy contact below. Our support verifies your identity and processes it under applicable law, and erasure cannot be undone.</li>
               ) : (
                 <>
                 {/* THE 14-DAY WINDOW IS A PROMISE ONLY TO A MEMBER WHO CAN SIGN IN.
@@ -245,7 +253,7 @@ export default function PrivacyPage() {
                 </>
               )}
               <li><b>Backups:</b> A backup taken before you delete can still contain your data until that backup rotates out of our retention. A backup is never used to bring an erased account back as a member: if a restore from a backup happens, the deletion is applied again automatically.</li>
-              <li><b>Consent withdraw:</b> you can stop channels/WhatsApp sharing (but service reach drops then).</li>
+              <li><b>Consent withdraw:</b> on your account page you can stop your profile being posted in the community channel for your caste (but service reach drops then).</li>
               <li><b>Marketing opt-out:</b> tell support and we stop the messages. There is no automatic keyword opt-out today.</li>
             </>
           )}
@@ -298,9 +306,9 @@ export default function PrivacyPage() {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section id={legalSectionId(title)} data-legal-section className="mt-6 scroll-mt-24">
+    <section id={legalSectionId(title)} data-legal-section className="mt-3 scroll-mt-24 sm:mt-6">
       <h2 className="font-bold text-[#7A0C2E] telugu">{title}</h2>
-      <div className="mt-2 text-sm text-gray-700 telugu leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5">
+      <div className="mt-1.5 text-sm text-gray-700 telugu leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5">
         {children}
       </div>
     </section>

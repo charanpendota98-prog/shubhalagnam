@@ -98,6 +98,32 @@ def test_every_aggregator_always_runs_and_asserts_its_needs():
     assert not offenders, "\n".join(offenders)
 
 
+def test_the_backend_matrix_limit_clears_its_observed_worst_case():
+    """2027-01-02: the backend matrix ran 35 minutes while the account was running the
+    other gates of the same queue, reached a 30-minute limit and concluded CANCELLED.
+    A job that reaches timeout-minutes concludes CANCELLED, which downstream reads the
+    same as a human cancelling a run, so a ceiling that is too tight does not look like
+    a ceiling at all - it looks like someone gave up.
+
+    The limit must clear the observed worst case with room. If 45 is ever reached as
+    well, the answer is serialising the gates rather than raising this number again:
+    the cost is the shared runner, and a bigger ceiling only hides it.
+    """
+    limits = {}
+    for path, document in _workflows():
+        for job in (document.get("jobs") or {}).values():
+            if job.get("name") == "Backend regression matrix":
+                limits[path.name] = _minutes(job.get("timeout-minutes"))
+    assert limits, "no job named 'Backend regression matrix' in any workflow"
+    for workflow, limit in sorted(limits.items()):
+        assert limit is not None, f"{workflow}: the backend matrix has no timeout-minutes"
+        assert limit >= 45, (
+            f"{workflow}: the backend matrix allows {limit}m. 35 minutes was observed on "
+            "2027-01-02 under the queue's own load, and a job that reaches its limit "
+            "concludes CANCELLED, not FAILED. Raise the limit or serialise the gates."
+        )
+
+
 def test_the_browser_jobs_carry_a_bounded_timeout():
     for path, document in _workflows():
         for job_name in ("browser-visual", "browser-axe", "browser-qa"):

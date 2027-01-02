@@ -194,6 +194,10 @@ export default function MatchesPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState(false);
   const [requestError, setRequestError] = useState<boolean>(false);
+  // Which failure this was. The catch below runs for a 429, a 5xx and a dead connection
+  // alike, and only the last of those is about the member's equipment, so only that one
+  // may tell them to check it.
+  const [failureKind, setFailureKind] = useState<"throttled" | "server" | "network">("network");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [savedLoaded, setSavedLoaded] = useState(false);
@@ -673,7 +677,7 @@ export default function MatchesPage() {
     if (filters.height_min || filters.height_max) {
       chips.push({
         key: "height",
-        label: `${filters.height_min ? heightLabel(String(filters.height_min)) : (te ? "ఏదైనా" : "Any")} – ${filters.height_max ? heightLabel(String(filters.height_max)) : (te ? "ఏదైనా" : "Any")}`,
+        label: `${filters.height_min ? heightLabel(String(filters.height_min), te) : (te ? "ఏదైనా" : "Any")} – ${filters.height_max ? heightLabel(String(filters.height_max), te) : (te ? "ఏదైనా" : "Any")}`,
         clear: () => { setF("height_min", ""); setF("height_max", ""); },
       });
     }
@@ -756,6 +760,9 @@ export default function MatchesPage() {
       setNextOffset(0);
     }
 
+    // Set inside the try and read in the catch: a 429, a 5xx and a thrown fetch all land in
+    // the same catch, and the panel must not describe them the same way.
+    let httpFailure: "throttled" | "server" | null = null;
     try {
       const q = new URLSearchParams();
       Object.entries(filters).forEach(([k, v]) => {
@@ -768,7 +775,11 @@ export default function MatchesPage() {
       q.set("offset", String(offset));
 
       const r = await fetch(`/api/search?${q.toString()}`, { headers: authHeaders(), signal: controller.signal });
-      if (!r.ok) throw new Error("Failed to fetch matches");
+      if (!r.ok) {
+        // 429 is the search allowance for this connection, not a broken connection.
+        httpFailure = r.status === 429 ? "throttled" : "server";
+        throw new Error("Failed to fetch matches");
+      }
       const raw = await readApiJson(r);
       // Signed-out visitors get a teaser envelope. It has no member fields, so it
       // cannot go through the strict page parser; the page asks them to sign in.
@@ -803,6 +814,7 @@ export default function MatchesPage() {
           setTotal(0);
           setNextOffset(0);
           setRequestError(true);
+          setFailureKind(httpFailure ?? "network");
         }
       }
     } finally {
@@ -1320,7 +1332,7 @@ export default function MatchesPage() {
         <SceneStage
           scene="detail-shortlist"
           step="01"
-          eyebrow={te ? "మన వివాహ · సంబంధాలు" : "MANA VIVAHA · MATCHES"}
+          eyebrow={te ? "మన వివాహ · జోడీలు" : "MANA VIVAHA · MATCHES"}
           title={te ? "మీకు నచ్చే పరిచయం." : "A thoughtful introduction."}
           lead={te ? "వివరాలు చూడండి. మీకు ముఖ్యమైన వాటితో వెతకండి." : "Explore profiles. Filter by what matters to you."}
         />
@@ -1607,14 +1619,14 @@ export default function MatchesPage() {
                   <span>{te ? "కనిష్ఠ ఎత్తు" : "Min Height"}</span>
                   <select aria-label={te ? "కనిష్ఠ ఎత్తు" : "Min Height"} value={filters.height_min || ""} onChange={(e) => setRangeFilter("height_min", e.target.value)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs">
                     <option value="">{te ? "ఏదైనా" : "Any"}</option>
-                    {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height)}</option>)}
+                    {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height, te)}</option>)}
                   </select>
                 </label>
                 <label className="block space-y-1 text-[11px] font-bold text-slate-700">
                   <span>{te ? "గరిష్ఠ ఎత్తు" : "Max Height"}</span>
                   <select aria-label={te ? "గరిష్ఠ ఎత్తు" : "Max Height"} value={filters.height_max || ""} onChange={(e) => setRangeFilter("height_max", e.target.value)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs">
                     <option value="">{te ? "ఏదైనా" : "Any"}</option>
-                    {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height)}</option>)}
+                    {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height, te)}</option>)}
                   </select>
                 </label>
                 {heightAdjusted && <p role="status" className="text-xs leading-relaxed text-amber-900 col-span-2">{te ? "కనిష్ఠ ఎత్తు Max Heightను మించకూడదు. రెండు పరిమితులను సమానంగా మార్చాం." : "Minimum height cannot exceed maximum height. Both limits have been set to the selected height."}</p>}
@@ -1960,7 +1972,11 @@ export default function MatchesPage() {
               <div role="alert" className="mv-surface mv-surface__body space-y-3 text-center">
                 <div className="text-4xl"><Search aria-hidden="true" className="mx-auto h-10 w-10" /></div>
                 <h3 className="text-base font-black text-slate-900">{te ? "సంబంధాలను లోడ్ చేయడంలో సమస్య" : "We couldn't load profiles"}</h3>
-                <p className="text-xs text-slate-600">{te ? "మీ కనెక్షన్‌ను చెక్ చేసి మళ్లీ ప్రయత్నించండి." : "Check your connection and try again."}</p>
+                <p className="text-xs text-slate-600">{failureKind === "throttled"
+                  ? (te ? "ఈ ఇంటర్నెట్ కనెక్షన్ నుంచి గత నిమిషంలో చాలా ప్రొఫైళ్లు తెరిచారు. దయచేసి ఒక నిమిషం ఆగి మళ్లీ ప్రయత్నించండి." : "This internet connection has opened a lot of profiles in the last minute. Please wait about a minute and try again.")
+                  : failureKind === "server"
+                    ? (te ? "సర్వర్ సమస్య వల్ల ప్రొఫైళ్లు రాలేదు. కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి." : "The server could not answer just now. Please try again in a moment.")
+                    : (te ? "మీ కనెక్షన్‌ను చెక్ చేసి మళ్లీ ప్రయత్నించండి." : "Check your connection and try again.")}</p>
                 <button type="button" onClick={() => void fetchMatches()} className="px-5 py-2.5 rounded-xl maroon-gradient text-white text-xs font-bold shadow-md">
                   {te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}
                 </button>
@@ -2452,7 +2468,7 @@ export default function MatchesPage() {
                         className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium"
                       >
                         <option value="">{te ? "ఏదైనా" : "Any"}</option>
-                        {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height)}</option>)}
+                        {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height, te)}</option>)}
                       </select>
                     </label>
                     <label className="block space-y-1 text-xs font-bold text-slate-800">
@@ -2463,7 +2479,7 @@ export default function MatchesPage() {
                         className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium"
                       >
                         <option value="">{te ? "ఏదైనా" : "Any"}</option>
-                        {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height)}</option>)}
+                        {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height, te)}</option>)}
                       </select>
                     </label>
                     {heightAdjusted && <p role="status" className="text-xs leading-relaxed text-amber-900 sm:col-span-2">{te ? "కనిష్ఠ ఎత్తు Max Heightను మించకూడదు. రెండు పరిమితులను సమానంగా మార్చాం." : "Minimum height cannot exceed maximum height. Both limits have been set to the selected height."}</p>}

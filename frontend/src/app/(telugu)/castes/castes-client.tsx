@@ -232,6 +232,18 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
   const hasActiveFilters = Boolean(search.trim()) || selectedLetter !== "ALL"
     || (directoryMode === "HUBS" && (selectedCat !== "ALL" || selectedLink !== "ALL"));
 
+  /* The registration list is the only view that covers every tradition, so the empty state
+     has to be able to say how many communities each one holds. Counted from the collection
+     the cards render, never typed: a number in copy drifts the moment a community is added,
+     and this page has already been caught doing exactly that once. */
+  const registrationCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const community of REGISTRATION_COMMUNITIES) {
+      counts[community.religion] = (counts[community.religion] || 0) + 1;
+    }
+    return counts;
+  }, []);
+
   const changeDirectoryMode = (mode: DirectoryMode) => {
     setDirectoryMode(mode);
     setSelectedLetter("ALL");
@@ -297,7 +309,7 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
                 id="community-directory-search"
                 type="search"
                 autoComplete="off"
-                placeholder={te ? "🔍 సమాజం / ఉపసమాజం పేరు" : "🔍 Search hubs, options, or sub-communities"}
+                placeholder={te ? "🔍 సమాజం / ఉపసమాజం పేరు" : "🔍 Search hubs or communities"}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="min-h-12 min-w-0 flex-1 rounded-2xl border border-white/30 bg-white/15 px-4 py-3 text-sm text-white placeholder:text-white/70 shadow-inner transition focus:bg-white/25 focus:outline-none focus:ring-2 focus:ring-gold"
@@ -486,20 +498,32 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
                     entry carries the name, how many registration sub-communities the
                     hub has, and the two hub links. The Telegram / WhatsApp destinations,
                     the category badge and the matches CTA live on the hub page itself. */}
-                <article className={`flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-white px-4 py-3 shadow-sm transition hover:border-amber-400 hover:shadow-md ${layout === "COMPACT" ? "" : ""}`}>
-                  <div className="min-w-0">
+                <div className="castes-hub-card-box">
+                <article className={`castes-hub-card flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-white px-4 py-3 shadow-sm transition hover:border-amber-400 hover:shadow-md ${layout === "COMPACT" ? "" : ""}`}>
+                  <div className="castes-hub-card__text min-w-0">
                     {/* Wraps rather than truncates: at 320 a clipped community name
                         is the one thing the entry cannot afford to lose. */}
                     <h3 lang={te ? "te-IN" : "en-IN"} className={`break-words text-sm font-black leading-snug text-[#7A0C2E] ${te ? "telugu" : ""}`}>
                       {te ? c.teluguName : c.englishName}
                     </h3>
-                    <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-500">
+                    {/* No clamp: the count is what the card exists to carry, so it wraps to
+                        as many lines as it needs. A two-line clamp still cut the word at the
+                        text-size setting (200%: "8 sub-commun..." at 1280, and at 390 the
+                        column fell to zero width and the label vanished), so the card now
+                        wraps its own row instead: the text keeps a readable floor of
+                        min(9rem, 100%) and the two hub links drop below it when they no
+                        longer fit beside it. */}
+                    {/* text-[11px] is intent, not what renders: community-workspace.css line 2
+                        lifts every small arbitrary size to 0.875rem for readability, so this
+                        label is 14px and is rem, which is why it doubles at the reader's 200%
+                        text setting. Do not size the card against the class name. */}
+                    <p className="mt-0.5 text-[11px] font-semibold leading-snug text-slate-500">
                       {c.subcastes.length
                         ? (te ? `${c.subcastes.length} ఉపసమాజ ఎంపికలు` : `${c.subcastes.length} sub-community options`)
                         : (te ? "స్వయంగా పేరు చెప్పుకోవచ్చు" : "Self-described name supported")}
                     </p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
+                  <div className="castes-hub-card__links flex shrink-0 items-center gap-1.5">
                     <Link href={`/castes/${buildSlug(c.key, "bride")}`} className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-gradient-to-r from-[#7A0C2E] to-[#A0143A] px-3 text-[11px] font-extrabold text-white shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon">
                       {te ? "వధువులు" : "Brides"}
                     </Link>
@@ -508,6 +532,7 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
                     </Link>
                   </div>
                 </article>
+                </div>
               </Reveal>
             );
           })}
@@ -534,7 +559,9 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
                       <h3 lang={te ? "te-IN" : "en-IN"} className={`truncate text-sm font-black leading-snug text-[#7A0C2E] ${te ? "telugu" : ""}`}>
                         {te ? community.te : community.en}
                       </h3>
-                      <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-500">
+                      {/* The same two-line rule as the hub card above: the religion and the
+                          count are the card's whole subtitle, and one line clips both. */}
+                      <p className="mt-0.5 line-clamp-2 text-[11px] font-semibold leading-snug text-slate-500">
                         {te ? (RELIGION_TELUGU[community.religion] || community.religion) : community.religion}
                         {" · "}
                         {community.subcastes.length
@@ -581,7 +608,12 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
           </>
         ) : null}
 
-        {/* Empty state */}
+        {/* Empty state. It has to say what THIS view holds and point at the view that holds
+            more, because the two views on this page cover different ground: the hub list is
+            the communities that have a channel, and the registration list covers Hindu,
+            Muslim and Christian communities. The old copy told every visitor to register as
+            "Other / self-described", which is wrong for a Muslim or Christian visitor whose
+            own community is one click away in the other view. */}
         {resultCount === 0 && (
           <div className="mt-10 text-center p-10 bg-white rounded-3xl border border-gray-200 card-shadow">
             <div className="text-4xl">🔍</div>
@@ -589,11 +621,27 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
               {te ? "ఈ వడపోతలకు సరిపడే సమాజాలు లేవు" : "No communities match these filters"}
             </div>
             <p className={`text-xs text-gray-500 mt-1 max-w-md mx-auto ${te ? "telugu" : ""}`}>
-              {te ? "పేరు కనిపించకపోతే ఉచిత రిజిస్ట్రేషన్లో ‘ఇతర / మీరే రాసుకున్నది’ ఎంపికను ఎంచుకుని మీ సమాజం పేరును ఎంటర్ చేయండి." : "If you do not see a match, choose ‘Other / self-described’ during free registration and enter your community name."}
+              {directoryMode === "HUBS"
+                ? (te
+                    ? `ఈ వ్యూలో ఛానల్ ఉన్న ${EXTENDED_COMMUNITIES.length} సమాజాలు మాత్రమే ఉన్నాయి. నమోదు జాబితాలో హిందూ ${registrationCounts.Hindu || 0}, ముస్లిం ${registrationCounts.Muslim || 0}, క్రైస్తవ ${registrationCounts.Christian || 0} సమాజాలు ఉన్నాయి. మీరు వెతికిన పేరు అక్కడ కూడా ఉండవచ్చు.`
+                    : `This view lists the ${EXTENDED_COMMUNITIES.length} communities that have a channel. The registration list covers Hindu ${registrationCounts.Hindu || 0}, Muslim ${registrationCounts.Muslim || 0} and Christian ${registrationCounts.Christian || 0} communities, and the name you searched may be there.`)
+                : (te
+                    ? `నమోదు జాబితాలో హిందూ ${registrationCounts.Hindu || 0}, ముస్లిం ${registrationCounts.Muslim || 0}, క్రైస్తవ ${registrationCounts.Christian || 0} సమాజాలు ఉన్నాయి. మీ సమాజం ఇందులో లేకపోతే నమోదు సమయంలో ‘ఇతర / మీరే రాసుకున్నది’ ఎంచుకుని మీ సమాజం పేరు రాయండి.`
+                    : `The registration list covers Hindu ${registrationCounts.Hindu || 0}, Muslim ${registrationCounts.Muslim || 0} and Christian ${registrationCounts.Christian || 0} communities. If yours is not among them, choose ‘Other / self-described’ when you register and type its name.`)}
             </p>
-            <Link href="/register" className="inline-block mt-5 maroon-gradient text-white font-bold px-6 py-3 rounded-2xl text-xs shadow-brand hover-lift">
-              {te ? "📝 ఉచిత రిజిస్టర్" : "Register Free"}
-            </Link>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+              {directoryMode === "HUBS" ? (
+                <button type="button" onClick={() => changeDirectoryMode("REGISTRATION")}
+                  className="min-h-10 maroon-gradient text-white font-bold px-6 py-3 rounded-2xl text-xs shadow-brand hover-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon">
+                  {search.trim()
+                    ? (te ? `నమోదు జాబితాలో ‘${search.trim()}’ వెతకండి` : `Search the registration list for “${search.trim()}”`)
+                    : (te ? "నమోదు జాబితా చూడండి" : "Open the registration list")}
+                </button>
+              ) : null}
+              <Link href="/register" className="inline-block bg-white border border-slate-200 text-[#7A0C2E] font-bold px-6 py-3 rounded-2xl text-xs hover-lift">
+                {te ? "📝 ఉచిత రిజిస్టర్" : "Register Free"}
+              </Link>
+            </div>
           </div>
         )}
 

@@ -35,14 +35,14 @@ from fastapi.testclient import TestClient
 
 OWNER, VIEWER = "SYNAST1", "SYNAST2"
 FULL = {"tsap_id": OWNER, "phone": "9333300001", "full_name": "Synthetic Astro", "gender": "Bride",
-        "status": "approved", "is_approved": True, "is_active": True, "age": 28,
+        "status": "approved", "public_preview_consent": True, "is_approved": True, "is_active": True, "age": 28,
         "dob": "1996-04-12", "birth_time": "04:35 AM", "birth_place": "Warangal",
         "star": "Rohini", "rasi": "Vrishabha", "gothram": "Kashyapa", "dosham": "No",
         "photo_status": "approved", "photo_private": False, "privacy_mode": "public",
         "caste": "Reddy", "education": "B.Tech", "job": "Engineer", "district": "Hyderabad",
         "about_myself": "Synthetic record for a test.", "family_type": "Nuclear"}
 M.DB_USERS[:] = [dict(FULL), {"tsap_id": VIEWER, "phone": "9333300002", "full_name": "Synthetic Viewer",
-                              "gender": "Groom", "status": "approved", "is_approved": True, "is_active": True}]
+                              "gender": "Groom", "status": "approved", "public_preview_consent": True, "is_approved": True, "is_active": True}]
 assert M._persist_core_state()
 client = TestClient(M.app, raise_server_exceptions=False)
 rows = []
