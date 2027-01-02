@@ -506,6 +506,19 @@ jobs:
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         env:
           BACKEND_URL: http://127.0.0.1:8000
+      # A fetch issued by the Next server carries no visitor address, so it spends the anonymous
+      # bucket every visitor shares (20 requests a minute for the whole site). Until this gate,
+      # nothing enumerated which built chunks do that: the list lived in a markdown file written by
+      # hand against one build, and an edit moving a browser fetch onto the server was invisible
+      # until profiles stopped loading in a busy minute. DEPENDENT on the build - it reads
+      # .next/server - and it exits 2, not 0, when there is no build, so a missing build can never
+      # read as an empty list. The unit test beside it proves the gate red in both directions.
+      - name: Server-side /api/search callers match the committed list
+        id: ssr-callers
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          node --test scripts/ssr-search-callers.test.mjs
+          node scripts/ssr-search-callers.mjs --check
       # A document must not carry two robots directives that disagree. Three 404s shipped
       # "noindex" next to "index, follow" before this test existed, and the reason it was
       # never run was that no job had a server. This job now builds one, so it starts the
