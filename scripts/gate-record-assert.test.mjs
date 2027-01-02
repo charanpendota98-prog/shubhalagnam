@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { inspect, verifyRecord } from "./gate-record-assert.mjs";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { classify, inspect, summarise, verifyRecord } from "./gate-record-assert.mjs";
 
 const SHA = "a".repeat(40);
 const TREE = "b".repeat(40);
@@ -163,4 +166,41 @@ test("the runs query does not filter by event", () => {
     `the runs query filters by event (${runsCall}), so a push-gated main commit is invisible to this check`,
   );
   assert.ok(runsCall.includes(`head_sha=${SHA}`), "it must still match the head sha");
+});
+
+// THE THREE STATES WERE TWO. A head with no gate and a head whose gate is still running are
+// opposite situations: one means start a gate, the other means wait. On 2027-01-01 against
+// b07c4acb the quality-gates run existed from 13:49:49Z and had not concluded at 15:24:25Z,
+// and the check said the head had no gate at all.
+
+test("a gate that exists and has not finished is not called ungated", () => {
+  const pending = classify({ status: "pending", detail: "quality-gates run 7 is in_progress" }, false);
+  const absent = classify({ status: "ungated", detail: "no run" }, false);
+  assert.equal(pending, "not-finished");
+  assert.equal(absent, "ungated");
+  assert.notEqual(pending, absent, "an in-flight gate and an absent gate must not share an outcome");
+});
+
+test("a fresh pull request still gets the soft outcome, so a new PR is not alarmed", () => {
+  assert.equal(classify({ status: "pending", detail: "x" }, true), "soft");
+  assert.equal(classify({ status: "ungated", detail: "x" }, true), "soft");
+  assert.equal(classify({ status: "recorded", detail: "x" }, true), "recorded");
+});
+
+test("a red gate is still the loud case, not a wait", () => {
+  assert.equal(classify({ status: "red", detail: "concluded cancelled" }, false), "ungated");
+});
+
+test("the step summary names the sha that was checked, not the branch the workflow ran from", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gate-record-summary-"));
+  const file = path.join(dir, "summary.md");
+  const sha = "c".repeat(40);
+  summarise(sha, { status: "pending", detail: "quality-gates run 7 is in_progress" }, "not-finished", file);
+  const text = fs.readFileSync(file, "utf8");
+  assert.match(text, new RegExp(sha), "the summary must carry the full sha it looked at");
+  assert.match(text, /not-finished/);
+});
+
+test("no summary file means no crash and no change of verdict", () => {
+  summarise("d".repeat(40), { status: "recorded", detail: "run 1" }, "recorded", "");
 });
