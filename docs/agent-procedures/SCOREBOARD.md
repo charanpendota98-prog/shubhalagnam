@@ -18,6 +18,7 @@ to a person.
 | Date | Escaped bugs | First-try success | Chatbot eval accuracy | Chatbot hallucinations | Guards executed | Procedures | Commits (24h) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-21 | UNKNOWN | UNKNOWN | 100.0% | 0 | 14/54 | 37 entries, 8 with a check | 108 |
+| 2027-01-02 | UNKNOWN | UNKNOWN | 100.0% | 0 | 41/94 | 135 entries, 41 with a check | 32 |
 <!-- scoreboard:end -->
 
 ## What each column is

@@ -1,0 +1,51 @@
+{
+  "date": "2027-01-02",
+  "generated_at": "2027-01-02T01:43:05.344Z",
+  "commit": "0e318f30",
+  "parity": {
+    "ok": true,
+    "static_test_files": 131,
+    "browser_specs": 238,
+    "guard_scripts": 94,
+    "guards_executed": 41,
+    "test_files_listed": 5,
+    "guards_listed": 58
+  },
+  "procedures": {
+    "ok": true,
+    "entries": 135,
+    "highest": 136,
+    "enforced_by_a_check": 41,
+    "enforced_by_attention": 95
+  },
+  "routes": {
+    "ok": true,
+    "backend_routes": 554,
+    "frontend_routes": 139
+  },
+  "chatbot": {
+    "ok": true,
+    "accuracy": 1,
+    "hallucinations": 0,
+    "known_gaps": 2,
+    "scored": 39
+  },
+  "git": {
+    "ok": true,
+    "commits_24h": 32,
+    "merges_24h": 0,
+    "reverts_24h": 0
+  },
+  "escaped_bugs": {
+    "value": "UNKNOWN",
+    "reason": "nothing records a defect found after a task was called done; the record would have to be a filed issue with the label escaped-bug"
+  },
+  "first_try_success": {
+    "value": "UNKNOWN",
+    "reason": "nothing records rework rounds per task; the record would have to be PRs reopened or amended after review"
+  },
+  "repeat_mistakes": {
+    "value": "UNKNOWN",
+    "reason": "a repeat is a judgement about two entries in 027; counting it needs a person, not a regex"
+  }
+}
