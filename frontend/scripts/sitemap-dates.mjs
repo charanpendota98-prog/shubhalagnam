@@ -21,6 +21,38 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' });
+
+// WHERE THIS CAN AND CANNOT RUN.
+//
+// The dates come from git history, so a shallow clone cannot answer: every path
+// looks last-changed at the tip and every route gets the same date. The gate's own
+// step unshallows first; this refuses rather than inventing dates, because one
+// shared date is the defect this file exists to remove.
+//
+// A container build has no git at all and no .git in the context. There the file is
+// generated before the build and copied in, so this keeps what is already there
+// instead of failing a build that cannot answer.
+const targetFile = path.join(root, 'src/lib/sitemap-dates.json');
+function gitAnswers() {
+  try {
+    execFileSync('git', ['-C', root, 'rev-parse', '--git-dir'], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+if (!gitAnswers()) {
+  if (fs.existsSync(targetFile)) {
+    console.log('no git in this build context; keeping the route dates generated before the build');
+    process.exit(0);
+  }
+  console.error('no git in this build context and no src/lib/sitemap-dates.json: the route dates cannot be generated here');
+  process.exit(1);
+}
+if (execFileSync('git', ['-C', root, 'rev-parse', '--is-shallow-repository'], { encoding: 'utf8' }).trim() === 'true') {
+  console.error('shallow clone: the route dates need full history. Run git fetch --unshallow first (the gate does this in its own step).');
+  process.exit(1);
+}
 const sitemapSource = fs.readFileSync(path.join(root, 'src/app/sitemap.ts'), 'utf8');
 const COPY_FILE = 'src/lib/metadata-i18n.ts';
 

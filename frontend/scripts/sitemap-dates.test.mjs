@@ -82,3 +82,16 @@ test('the dates file is generated, never committed', () => {
   assert.match(workflow, /Sitemap dates are generated for every route/, 'the gate step must say it generates the file');
   assert.match(workflow, /node scripts\/sitemap-dates\.mjs --check/, 'the gate must still run the generator');
 });
+
+test('the generator refuses a history it cannot read, and keeps the file where it cannot run', () => {
+  const script = fs.readFileSync(new URL('./sitemap-dates.mjs', import.meta.url), 'utf8');
+  // A shallow clone dates every route from the tip, which is the defect this file
+  // exists to remove, so it must refuse rather than invent. The gate's own step
+  // unshallows first; test:static runs after it for exactly this reason.
+  assert.match(script, /is-shallow-repository/, 'the generator must check whether the clone is shallow');
+  assert.match(script, /shallow clone: the route dates need full history/, 'a shallow clone must be refused, not guessed at');
+  // A container build has no git and no .git: there the file is generated before the
+  // build and copied in, so the generator keeps it instead of failing a build that
+  // cannot answer.
+  assert.match(script, /keeping the route dates generated before the build/, 'a build context with no git must keep the generated file');
+});

@@ -422,29 +422,12 @@ jobs:
       # The static guards get their own named step rather than riding inside
       # `npm run lint`, which chains eslint, check:links and test:security: a red
       # eslint would otherwise mask whether the guards ran at all.
-      - name: Static guards (test:static)
-        # Needs node_modules only. THE step that hid lint, tsc and the build on 5de78049.
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: npm run test:static
-      # copy-string-sweep.py and copy-pins-gate.mjs were both tested and neither was
-      # invoked: test:static ran the guard's test, so this job was green whether or not
-      # the guard ever looked at the product. This runs the sweep over the change, from
-      # the repository root, and the gate fails (exit 2) when it cannot resolve a base
-      # instead of reporting clean after comparing nothing.
-      - name: Copy pins gate (removed copy must not stay pinned in a test)
-        # Needs node_modules only; independent of the static guards above.
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: npm run check:copy-pins
-      # 0.22s and 251 assertions over 17 page files: at that price there is no argument
-      # for leaving it to whoever remembers to run it.
-      - name: Copy truth pins (the same pins, without the backend stack)
-        # Needs node_modules and python3; independent of the gates above.
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: npm run check:copy-truth
-      # sitemap-dates.json is generated from git history, and nothing regenerated it
-      # for four days: the served sitemap dated /bureau 2026-12-18 while #975 changed
-      # the page on 27 Dec, and only the nightly ever noticed. The check already
-      # existed and already failed correctly; a merge simply never ran it.
+      # BEFORE THE STATIC GUARDS, DELIBERATELY. test:static reads the generated dates
+      # (sitemap-dates.test.mjs asserts they are per route, sitemap-coverage.test.mjs
+      # asserts every route has one), and this step is the only one that unshallows
+      # first. Run after the guards, it let them read a file generated from a shallow
+      # history - every route dated from the tip, which is the defect the file exists
+      # to remove. It went red that way on 2027-01-02.
       - name: Sitemap dates are generated for every route (a build artefact, not a committed file)
         # THIS STEP GENERATES THE FILE; IT NO LONGER COMPARES ONE.
         #
@@ -474,6 +457,29 @@ jobs:
             }
           fi
           node scripts/sitemap-dates.mjs --check
+      - name: Static guards (test:static)
+        # Needs node_modules only. THE step that hid lint, tsc and the build on 5de78049.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm run test:static
+      # copy-string-sweep.py and copy-pins-gate.mjs were both tested and neither was
+      # invoked: test:static ran the guard's test, so this job was green whether or not
+      # the guard ever looked at the product. This runs the sweep over the change, from
+      # the repository root, and the gate fails (exit 2) when it cannot resolve a base
+      # instead of reporting clean after comparing nothing.
+      - name: Copy pins gate (removed copy must not stay pinned in a test)
+        # Needs node_modules only; independent of the static guards above.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm run check:copy-pins
+      # 0.22s and 251 assertions over 17 page files: at that price there is no argument
+      # for leaving it to whoever remembers to run it.
+      - name: Copy truth pins (the same pins, without the backend stack)
+        # Needs node_modules and python3; independent of the gates above.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm run check:copy-truth
+      # sitemap-dates.json is generated from git history, and nothing regenerated it
+      # for four days: the served sitemap dated /bureau 2026-12-18 while #975 changed
+      # the page on 27 Dec, and only the nightly ever noticed. The check already
+      # existed and already failed correctly; a merge simply never ran it.
       - run: npm run lint
         # Needs node_modules only; independent of every guard above it.
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
@@ -1281,6 +1287,17 @@ jobs:
         # Independent: builds from the repo with docker; needs no earlier output.
         if: always()
         run: docker build --file backend/Dockerfile --target prod --tag mana-vivaha-ci-backend:sha-${GITHUB_SHA} backend
+      - name: Generate the route dates the image bakes in
+        # The frontend build reads src/lib/sitemap-dates.json, which is a build
+        # artefact and not committed. Inside the image there is no git and no .git,
+        # so the generator cannot run there: it is run here, in the checkout that has
+        # the history, and the file goes into the build context with COPY . .
+        run: |
+          set -euo pipefail
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+            git fetch --unshallow --no-tags --quiet origin '+refs/heads/*:refs/remotes/origin/*'
+          fi
+          node frontend/scripts/sitemap-dates.mjs
       - name: Build frontend standalone runtime target
         id: frontend-image
         # Independent: builds from the repo with docker; independent of the backend image and of the compose validation.
