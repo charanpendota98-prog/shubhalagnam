@@ -133,7 +133,7 @@ function memberStateWord(state: string, te: boolean): string {
   switch (state) {
     case "departed": return te ? "ఖాతా మూసివేయబడింది" : "Departed — account closed";
     case "banned": return te ? "నిషేధం — అప్పీల్ చేయవచ్చు" : "Banned — can be appealed";
-    case "pending": return te ? "సమీక్ష కోసం వేచి ఉంది" : "Awaiting review";
+    case "pending": return te ? "రివ్యూ కోసం వేచి ఉంది" : "Awaiting review";
     case "active": return te ? "క్రియాశీలం" : "Active";
     default: return state;
   }
