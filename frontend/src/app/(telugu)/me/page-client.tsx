@@ -14,6 +14,7 @@ import { memberVisibility } from "@/lib/member-visibility";
 import { recoveryPromptDismissUntil, recoveryPromptKey, shouldShowRecoveryPrompt } from "@/lib/recovery-email.mjs";
 import TrustBadge from "@/components/TrustBadge";
 import PhotoFlow from "@/components/PhotoFlow";
+import { memberPhotoDecision } from "@/lib/photo-decision.mjs";
 import dynamic from "next/dynamic";
 import Link from "@/components/LocaleLink";
 import Image from "next/image";
@@ -184,6 +185,28 @@ export default function MePage() {
   // What the reviewer wrote, and when. Shown verbatim: it is their words, written
   // for the member now that the prompt asks for that, and we do not soften it.
   const [rejectInfo, setRejectInfo] = useState<{ note: string; at: string } | null>(null);
+  // A staff decision on this member's photo, from the same profile read that carries the
+  // profile decision. The reason fields are the staff's words for the member, so the note
+  // is derived in one place (lib/photo-decision.mjs) rather than read off the payload here:
+  // a Telugu reader is answered from the Telugu field, and a note written for a colleague
+  // is never quoted to the member.
+  const [photoDecision, setPhotoDecision] = useState<{ state: string; noteEn: string; noteTe: string; at: string } | null>(null);
+  // The photo card lives behind the edit tab, so a member who reads the decision here has
+  // nowhere to act on it. This opens that tab and lands on the card. The counter, not a
+  // flag, is what re-runs the scroll: a second press while the tab is already open must
+  // move the page again, and a flag would have been cleared by the first press.
+  const [photoScrollTick, setPhotoScrollTick] = useState(0);
+  const openPhotoSection = () => {
+    setTab("edit");
+    setPhotoScrollTick((n) => n + 1);
+  };
+  useEffect(() => {
+    if (!photoScrollTick) return;
+    // Both updates land in one render, so the card is mounted by the time this runs.
+    const card = document.getElementById("me-photo_url");
+    card?.scrollIntoView({ block: "center", behavior: "smooth" });
+    card?.focus({ preventScroll: true });
+  }, [photoScrollTick]);
   const [restoring, setRestoring] = useState(false);
   const [visibilityMsg, setVisibilityMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -227,6 +250,7 @@ export default function MePage() {
       // badge cannot say one thing and the rest of the page another.
       const state = memberVisibility(data.profile);
       setVisibility(state);
+      setPhotoDecision(memberPhotoDecision(data.profile));
       if (state === "rejected") {
         setRejectInfo({
           note: String(data.profile.reject_note || "").trim(),
@@ -480,6 +504,35 @@ export default function MePage() {
                   })}
                 </p>
               ) : null}
+            </div>
+          )}
+          {/* A photo decision is a decision the member has already been given: staff wrote
+              it, and the only screen that showed it was the photo card inside the edit tab,
+              so a rejected member waited on an answer they could not see. It belongs beside
+              the profile decision above, on the same profile read - no new channel, no
+              notification, no key, and it works with WhatsApp and Telegram off. */}
+          {photoDecision?.state === "rejected" && (
+            <div className="w-full rounded-2xl border border-rose-200 bg-rose-50 p-3 text-[12px] text-rose-900">
+              <div className="font-bold">
+                {te ? "మరో ఫోటో అవసరం" : "Please choose another photo"}
+              </div>
+              {(te ? photoDecision.noteTe : photoDecision.noteEn) ? (
+                <p className="mt-1 whitespace-pre-wrap break-words">{te ? photoDecision.noteTe : photoDecision.noteEn}</p>
+              ) : null}
+              {photoDecision.at ? (
+                <p className="mt-1 text-[11px] text-rose-800/80">
+                  {new Date(photoDecision.at).toLocaleDateString(te ? "te-IN" : "en-IN", {
+                    day: "2-digit", month: "long", year: "numeric",
+                  })}
+                </p>
+              ) : null}
+              <button
+                type="button"
+                onClick={openPhotoSection}
+                className="mt-2 inline-flex min-h-11 items-center rounded-xl border border-rose-300 bg-white px-3 text-xs font-bold text-rose-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-700 focus-visible:ring-offset-2"
+              >
+                {te ? "మరో ఫోటో అప్‌లోడ్ చేయండి" : "Upload another photo"}
+              </button>
             </div>
           )}
           {visibility === "hidden" && (
