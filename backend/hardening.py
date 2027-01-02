@@ -487,7 +487,10 @@ ABUSE: Dict[str, Any] = {
     "rate_limited": 0, "rate_limit_by_route": {}, "otp_locked": 0, "otp_sent": 0,
     "webhook_rejected": 0, "webhook_replay": 0, "auth_denied": 0, "admin_denied": 0,
     "validation_errors": 0, "validation_by_field": {}, "blocked_interest": 0,
-    "duplicate_phone_registers": 0, "sanitized_inputs": 0, "events": deque(maxlen=200),
+    "duplicate_phone_registers": 0, "sanitized_inputs": 0,
+    # A request that looks like a browser but classified as our own server: the
+    # signature of the edge having stopped adding X-Forwarded-For.
+    "server_class_visitor_shaped": 0, "events": deque(maxlen=200),
 }
 _RL_BUCKETS: Dict[str, Deque[float]] = {}
 _RL_INFLIGHT: Dict[str, int] = {}  # reserved-not-yet-charged success slots per identity
@@ -515,13 +518,38 @@ def _trusted_proxy_networks() -> Tuple[Any, ...]:
 _TRUSTED_PROXY_NETWORKS = _trusted_proxy_networks()
 
 
+def trusted_proxy_posture() -> Dict[str, Any]:
+    """Whether the visitor's forwarded address is usable at all.
+
+    TRUSTED_PROXY_CIDRS is the only thing that lets client_ip() believe the
+    X-Forwarded-For the edge sends. Unset, every request behind Caddy buckets on
+    the proxy's own address, so the anonymous allowance becomes one shared bucket
+    for the whole site - a limit that is far too tight rather than one that does
+    not bind. Nothing refuses a boot without it, so the health payload reports it
+    rather than leaving it to be discovered by a page that renders wrong.
+    """
+    return {"configured": bool(_TRUSTED_PROXY_NETWORKS), "count": len(_TRUSTED_PROXY_NETWORKS)}
+
+
 # Read routes that carry member data (/api/search, /api/search/{id}).
 # The generic rate_limit_hit() keys its bucket on the raw request path, so a
 # dynamic-id route would give every id a fresh bucket and a walk would never
 # trip it. These limits are therefore applied by the search routes themselves,
 # keyed on the client IP, from this one table so there is still a single place
 # to tune them.
-SEARCH_READ_LIMITS: Dict[str, Tuple[int, int]] = {"anonymous": (20, 60), "member": (120, 60)}
+#
+# The third class is our own server. A page render issued by the Next server reaches
+# the API over loopback with no forwarding header, so it has no visitor to bucket; see
+# server_side_request() below. Charging those reads to the anonymous class gave the
+# whole site ONE bucket of 20 a minute - about ten profile page views - after which
+# every profile page rendered without its metadata. This allowance is a tripwire, not
+# a visitor control: ten times the anonymous one, above anything ordinary traffic
+# does, so a runaway render loop reaches it, is counted in
+# abuse_snapshot()["server_side_search_tripped"], and is logged. The anonymous and
+# member allowances are unchanged.
+SEARCH_READ_LIMITS: Dict[str, Tuple[int, int]] = {
+    "anonymous": (20, 60), "member": (120, 60), "server": (600, 60),
+}
 
 RL_RULES: Dict[str, Tuple[int, int]] = {          # route-prefix → (max hits, window seconds)
     "POST /api/otp/send": (5, 300),
@@ -604,6 +632,116 @@ def client_ip(request: Request) -> str:
         return "unknown"
 
 
+LOOPBACK_ADDRESSES = frozenset({"127.0.0.1", "::1", "::ffff:127.0.0.1"})
+
+
+def server_side_request(request: Request) -> bool:
+    """True when this request was issued by a process on this box, not by a visitor.
+
+    Two conditions, both required:
+
+      * the immediate peer is a loopback address. Nothing outside this machine can
+        connect from one, and no header can change a peer address; and
+      * no X-Forwarded-For arrived. Caddy adds that header to every request it
+        forwards, so a request that carries one came through the edge and belongs to a
+        visitor. A request without one was made straight at the loopback listener,
+        which in this deployment is our own Next server rendering a page.
+
+    Deliberately NOT "client_ip() returned a loopback address": client_ip() also
+    returns the peer when a forwarding header names only trusted proxies, and that
+    shape is reachable through a misconfigured edge. This function cannot be satisfied
+    by any header at all - only by the absence of one, from a loopback peer.
+    """
+    try:
+        peer = str(request.client.host if request and request.client else "").strip()
+    except Exception:
+        return False
+    if peer not in LOOPBACK_ADDRESSES:
+        return False
+    try:
+        forwarded = (request.headers.get("x-forwarded-for") or "").strip()
+    except Exception:
+        forwarded = ""
+    if forwarded:
+        return False
+    # Classified as ours. If it nevertheless looks like a browser, the edge has
+    # stopped adding the header and every visitor is now sharing the server
+    # allowance. Nothing here changes the classification - failing closed would
+    # key every visitor on 127.0.0.1 and collapse the site into one bucket, which
+    # is the outage this class exists to end. It counts instead, so the change is
+    # visible in abuse_snapshot() and in the health payload within a minute.
+    if visitor_shaped_request(request):
+        abuse_count("server_class_visitor_shaped")
+        _log_visitor_shaped_once(request)
+    return True
+
+
+# Browser-shaped means a User-Agent a browser would send, or any cookie. Our own
+# Next render sends neither a browser UA nor a visitor's session cookie; a person
+# on the site sends both.
+_BROWSER_UA_HINTS = ("mozilla/", "chrome/", "safari/", "firefox/", "edg/", "opera/")
+
+
+def visitor_shaped_request(request: Any) -> bool:
+    """True when the request carries the marks of a person's browser, not our render."""
+    try:
+        ua = str(request.headers.get("user-agent") or "").strip().lower()
+    except Exception:
+        ua = ""
+    if ua and any(hint in ua for hint in _BROWSER_UA_HINTS):
+        return True
+    try:
+        cookie = str(request.headers.get("cookie") or "").strip()
+    except Exception:
+        cookie = ""
+    return bool(cookie)
+
+
+_VISITOR_SHAPED_LAST_LOG = [0.0]
+
+
+def _log_visitor_shaped_once(request: Any) -> None:
+    """One line a minute, not one a request: this fires on every page view when it fires."""
+    import time as _time
+
+    now = _time.time()
+    if now - _VISITOR_SHAPED_LAST_LOG[0] < 60:
+        return
+    _VISITOR_SHAPED_LAST_LOG[0] = now
+    try:
+        where = str(getattr(request, "url", "") or "")[:200]
+    except Exception:
+        where = ""
+    abuse_log(
+        "server_class_visitor_shaped",
+        where,
+        {"note": "a browser-shaped request arrived on loopback with no X-Forwarded-For - the edge may have stopped adding the header"},
+    )
+
+
+def network_limit_messages(retry_after: int, subject_en: str = "requests",
+                           subject_te: str = "రిక్వెస్ట్‌లు") -> Dict[str, str]:
+    """The 429 sentence for a bucket keyed on the client ADDRESS.
+
+    One public IPv4 is shared in India: a family, an office, a hostel, and every
+    subscriber a carrier's CGNAT puts behind the same address. The reader may have
+    made one request while someone else on that address spent the budget, so the
+    sentence says the limit is shared, the same shape as the registration quota's
+    "from this network this hour", instead of telling the reader they were the one
+    going too fast. Only an address-keyed bucket may use it: viewer_rate_limit_hit()
+    is keyed on the member and is not shared, so it must not borrow this sentence.
+    """
+    seconds = int(retry_after)
+    return {
+        "message_en": (f"Too many {subject_en} from this network right now. This limit is shared by "
+                       f"everyone on the same internet connection, so someone else may have used it. "
+                       f"Try again in {seconds} seconds."),
+        "message_telugu": (f"ఈ నెట్‌వర్క్ నుంచి ఇప్పుడు {subject_te} చాలా ఎక్కువగా వెళ్తున్నాయి. "
+                           f"ఈ పరిమితి ఒకే ఇంటర్నెట్ కనెక్షన్ వాడే అందరికీ కలిపి ఉంటుంది. "
+                           f"మీరు కాకుండా మరొకరు వాడి ఉండొచ్చు. {seconds} సెకన్ల తర్వాత మళ్లీ ప్రయత్నించండి."),
+    }
+
+
 def rate_limit_hit(request: Request, extra_key: str = "") -> Optional[Dict[str, Any]]:
     """Sliding window. Limit cross అయితే dict return (caller 429 isthadu), else None."""
     if RL_DISABLED or dev_mode():
@@ -643,7 +781,7 @@ def rate_limit_hit(request: Request, extra_key: str = "") -> Optional[Dict[str, 
             ABUSE["rate_limit_by_route"][rule_key] = ABUSE["rate_limit_by_route"].get(rule_key, 0) + 1
             abuse_log("rate_limit", f"{request.method} {safe_request_path(request)}", {"ip": identity, "retry_after": retry})
             return {"limit": max_hits, "window_seconds": window, "retry_after": retry,
-                    "message_telugu": f"చాలా fast గా try చేస్తున్నారు — {retry} sec తర్వాత మళ్లీ try చెయ్యండి"}
+                    **network_limit_messages(retry)}
         bucket.append(now)
     return None
 
@@ -779,6 +917,14 @@ def abuse_snapshot() -> Dict[str, Any]:
         "validation_errors": ABUSE["validation_errors"], "validation_by_field": dict(ABUSE["validation_by_field"]),
         "blocked_interest": ABUSE["blocked_interest"], "duplicate_phone_registers": ABUSE["duplicate_phone_registers"],
         "sanitized_inputs": ABUSE["sanitized_inputs"], "recent": list(ABUSE["events"])[-25:],
+        # A server-side search caller that trips its allowance means our own render is
+        # looping or a page went back onto a visitor's budget. Operator-visible, because
+        # a counter nobody reads is the same as no counter.
+        "server_side_search_tripped": int(ABUSE.get("server_side_search_tripped", 0)),
+        # Zero in a healthy deployment. Non-zero means visitor traffic is being
+        # classified as our own server, which silently lifts the anonymous
+        # allowance; see server_side_request().
+        "server_class_visitor_shaped": int(ABUSE.get("server_class_visitor_shaped", 0)),
     }
 
 
@@ -948,7 +1094,18 @@ def require_owner(request: Request, tsap_id: str) -> None:
             "message_en": "This record belongs to another account. You are signed in, but you cannot act on it.",
             "message_te": "ఈ record వేరే ఖాతాకు చెందినది. మీరు లాగిన్ అయ్యారు, కానీ దీనిపై మీరు చర్య తీసుకోలేరు.",
         })
-    raise HTTPException(401, "🔒 మీ account కి login చెయ్యండి — ఫోన్ నంబర్ మరియు పాస్‌వర్డ్ (OTP ఉపయోగించబడదు). Token లేకపోతే ఈ data చూడలేరు.")
+    # The Telugu below is the sentence this guard already wrote; it was sitting in an unlabelled
+    # `detail`, where the client rejects it in BOTH locales - Telugu because an unlabelled field
+    # containing Latin letters is refused, English because any text containing Telugu is refused.
+    # Labelling it puts the sentence the server already wrote in front of the Telugu visitor, and
+    # gives the English visitor the same fact instead of a generic line. `en` is the key the
+    # English extractor reads inside an object (it reads `detail_en` only at the top level of a
+    # body, which an HTTPException detail is not).
+    raise HTTPException(401, {
+        "detail_te": "🔒 మీ account కి login చెయ్యండి — ఫోన్ నంబర్ మరియు పాస్‌వర్డ్ (OTP ఉపయోగించబడదు). Token లేకపోతే ఈ data చూడలేరు.",
+        "detail_en": "Sign in to your account with your phone number and password (OTP is not used). Without a token this data is not visible.",
+        "en": "Sign in to your account with your phone number and password (OTP is not used). Without a token this data is not visible.",
+    })
 
 
 def require_admin(request: Request, staff_ok: bool = False) -> str:
@@ -1012,9 +1169,17 @@ def apply_security_headers(headers) -> None:
 
 
 def too_many(limit_info: Dict[str, Any]) -> JSONResponse:
+    """The one 429 body. Whatever the limiter decided travels in limit_info.
+
+    A limiter that knows why it refused adds message_en and message_telugu, and the
+    client shows the sentence in the member's language. Without message_en an English
+    member was shown the bare error code (rate_limited) as the sentence, which says
+    nothing about what happened or what to do.
+    """
     return JSONResponse(status_code=429, content={
         "success": False, "error": "rate_limited", **limit_info,
-        "help_telugu": "Anti-spam protection — కొంచెం ఆగి మళ్లీ try చెయ్యండి."},
+        "help_telugu": "స్పామ్ ఆపడానికి ఇది పెట్టాం — కొంచెం ఆగి మళ్లీ ప్రయత్నించండి.",
+        "help_en": "This is anti-spam protection. Wait a moment and try again."},
         headers={"Retry-After": str(limit_info.get("retry_after", 60))})
 
 

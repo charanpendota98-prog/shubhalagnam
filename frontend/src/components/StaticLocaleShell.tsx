@@ -2,10 +2,12 @@ import type { Metadata, Viewport } from "next";
 import "@/app/globals.css";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import { BUILD_YEAR } from "@/lib/build-year";
 import StickyCTA from "@/components/StickyCTA";
 import PWA from "@/components/PWA";
 import SupportWidget from "@/components/SupportWidget";
 import SupportBot from "@/components/SupportBot";
+import SupportBotProvider from "@/components/SupportBotProvider";
 import BackToTop from "@/components/BackToTop";
 import RouteFrame from "@/components/RouteFrame";
 import SiteAmbience from "@/components/SiteAmbience";
@@ -149,16 +151,18 @@ export default function SiteShell({
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(SITE_JSON_LD) }}
         />
         <LangProvider initialLang={initialLang}>
+          <SupportBotProvider>
           <LocaleAnchor href="#main-content" className="skip-link">{initialLang === "te" ? "ప్రధాన విషయానికి వెళ్లండి" : "Skip to main content"}</LocaleAnchor>
           <SiteAmbience />
           <SiteHeader />
           <main id="main-content" className="flex-1" tabIndex={-1}><RouteFrame>{children}</RouteFrame></main>
           <SupportWidget />
-          <SiteFooter />
+          <SiteFooter buildYear={BUILD_YEAR} />
           <SupportBot />
           <StickyCTA />
           <PWA />
           <BackToTop />
+          </SupportBotProvider>
         </LangProvider>
       </body>
     </html>

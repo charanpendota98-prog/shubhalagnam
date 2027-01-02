@@ -20,6 +20,7 @@ def _endpoint(religion="Hindu", prefs=None):
     saves = []
     scope = {"datetime": datetime, "Request": object, "HTTPException": HTTPException,
              "_find_user": lambda ident: user, "require_owner": lambda *a: None,
+             "_require_session_before_lookup": lambda *a, **k: None,
              "_match_fit_enabled": lambda: False, "_MF": __import__("match_fit"),
              "DBSTORE": SimpleNamespace(save=lambda *a, **k: saves.append(k) or True,
                                         snapshot=lambda *a: {}),

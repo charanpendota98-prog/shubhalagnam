@@ -13,6 +13,151 @@ PM2_HOME="${PM2_HOME:-/home/manavivaha/.pm2}"; export PM2_HOME
 #                   <expected_build> <previous_build> <old_front_app> <old_back_app> \
 #                   <new_front_port> <new_back_port> <old_front_port> <old_back_port>
 set -u
+
+# The readiness probe and its selftest are defined before any argument is read, so the selftest can
+# run with no flip arguments at all (and with none of the flip's side effects).
+R="${MV_FLIP_SCRATCH:-/tmp/mv-flip-scratch-$$}"
+mkdir -p "$R" || { echo "cannot create scratch $R" >&2; exit 2; }
+_probe_say(){ if declare -F say >/dev/null 2>&1; then say "$@"; else echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*"; fi; }
+
+
+# ── THE READINESS READS: what the PRERENDER needs, not what the port answers ──────────────────
+# A LISTENING BACKEND IS NOT A BACKEND THAT ANSWERS THE READS THE PRERENDER MAKES. Measured on
+# dd05420d: the front began serving at 03:35:14 and the new backend answered /api/health at
+# 03:35:09. The first /safety prerender landed in that gap, its read timed out at 800ms, and the
+# page baked an empty select - one option list with zero entries in 104KB of HTML - and sat wrong
+# for 9h45m because ISR only re-renders on the first request after expiry.
+#
+# THAT WAS ONE ROUTE. This is the generalisation: every read the prerender makes, each against the
+# budget its own page allows, and each asserted on WHAT THE PAGE NEEDS rather than on a 200 - a 200
+# carrying an empty body is exactly the failure this exists to catch.
+#
+#   path                          budget   page that gives up at that budget
+#   /api/safety/tips              800ms    /safety, /en/safety (the page's own fetch timeout)
+#   /internal/community-snapshot  4000ms   the caste pages and their indexability metadata
+#                                          (AbortSignal.timeout, default 4000)
+#
+# NOT COVERED, and it says so rather than implying coverage: the parameterised routes that read the
+# backend per request (vendors/[id], p/[slug], r/[code], org/[slug]) cannot be probed at flip time
+# without inventing a slug, so a green probe says nothing about them; and every client-side fetch
+# happens after the page is served. Adding a row here is how a new prerender read gets covered.
+readiness_reads(){
+  cat <<'ROWS'
+/api/safety/tips|800|nonempty|/safety, /en/safety
+/internal/community-snapshot|4000|nonempty|the caste pages and their indexability metadata
+ROWS
+}
+
+# 0 when every read answered with a body the page can select from, inside that page's budget.
+# 2 when one did not; the reason is printed and the CALLER decides what to do about it, so this is
+# testable with no pm2 and no live colour.
+probe_real_reads(){ # <base-url> [attempts]
+  local base="$1" attempts="${2:-30}" entry path budget need who i out last_code last_ms ok
+  while IFS='|' read -r path budget need who; do
+    [ -n "${path:-}" ] || continue
+    ok=0; last_code=000; last_ms=0
+    for i in $(seq 1 "$attempts"); do
+      out=$(curl -s -m 5 -o "$R/realread.json" -w '%{http_code} %{time_total}' "${base}${path}" 2>/dev/null || echo "000 0")
+      last_code=${out%% *}
+      last_ms=$(python3 -c "print(int(float('${out##* }' or 0)*1000))" 2>/dev/null || echo 0)
+      if [ "$last_code" = "200" ] && [ "$last_ms" -le "$budget" ] \
+         && python3 -c "import json,sys;d=json.load(open(sys.argv[1]));sys.exit(0 if d else 1)" "$R/realread.json" 2>/dev/null; then
+        ok=1; break
+      fi
+      sleep 2
+    done
+    if [ "$ok" != "1" ]; then
+      _probe_say "READINESS READ FAILED: ${path} did not answer with a non-empty body inside the ${budget}ms its page allows (last: HTTP ${last_code} in ${last_ms}ms); ${who} would bake an empty page"
+      return 2
+    fi
+    _probe_say "readiness read ${path} answered in ${last_ms}ms (budget ${budget}ms, page: ${who})"
+  done < <(readiness_reads)
+  return 0
+}
+
+# ── SELFTEST: red against a deliberately not-ready backend, green against a ready one, and red
+# against a 200 that carries an empty body. A gate nobody has seen fail is a gate nobody tested.
+require_safety_inputs(){
+  local v val bad=0
+  for v in MV_MIN_AVAILABLE_MB MV_MIN_AVAILABLE_MB_AFTER MV_MAX_SWAPOUT_PAGES; do
+    eval "val=\${$v:-}"
+    if ! printf '%s' "${val:-}" | grep -Eq '^[0-9]+$'; then
+      echo "REFUSING: $v is unset or not a whole number (got '${val:-}')." >&2
+      bad=1
+    fi
+  done
+  if [ "$bad" = 1 ]; then
+    echo "  All three are safety inputs with no permissive default, because a default looser than" >&2
+    echo "  the rule is a silent hazard: typing nothing must never be less safe than typing the" >&2
+    echo "  right thing. The values the box runs, as printed in FLIP-RUNBOOK.md step 5:" >&2
+    echo "    MV_MIN_AVAILABLE_MB=330        the box's pre-start bar" >&2
+    echo "    MV_MIN_AVAILABLE_MB_AFTER=250  floor 150 + margin 100, the rule derived 2026-12-27" >&2
+    echo "    MV_MAX_SWAPOUT_PAGES=16384     2.4x the 6,673 pages measured on attempt 4" >&2
+    echo "  Pass all three on the command line; see FLIP-RUNBOOK.md." >&2
+    return 2
+  fi
+  return 0
+}
+
+if [ "${MV_FLIP_SELFTEST_MEMINPUTS:-0}" = "1" ]; then
+  m_fail=0
+  m_expect(){ local want="$1" got="$2" label="$3"; if [ "$want" = "$got" ]; then echo "PASS $label"; else echo "FAIL $label (want rc=$want got rc=$got)"; m_fail=$((m_fail+1)); fi; }
+  ( MV_MIN_AVAILABLE_MB=""; MV_MIN_AVAILABLE_MB_AFTER=""; MV_MAX_SWAPOUT_PAGES="" ; require_safety_inputs ) >/dev/null 2>&1; m_expect 2 $? "no inputs at all is refused"
+  ( MV_MIN_AVAILABLE_MB=330; MV_MIN_AVAILABLE_MB_AFTER=""; MV_MAX_SWAPOUT_PAGES=16384 ; require_safety_inputs ) >/dev/null 2>&1; m_expect 2 $? "a missing floor is refused"
+  ( MV_MIN_AVAILABLE_MB=330; MV_MIN_AVAILABLE_MB_AFTER="lots"; MV_MAX_SWAPOUT_PAGES=16384 ; require_safety_inputs ) >/dev/null 2>&1; m_expect 2 $? "a non-numeric floor is refused"
+  ( MV_MIN_AVAILABLE_MB=330; MV_MIN_AVAILABLE_MB_AFTER=250; MV_MAX_SWAPOUT_PAGES="" ; require_safety_inputs ) >/dev/null 2>&1; m_expect 2 $? "a missing swap bound is refused"
+  ( MV_MIN_AVAILABLE_MB=330; MV_MIN_AVAILABLE_MB_AFTER=250; MV_MAX_SWAPOUT_PAGES=16384 ; require_safety_inputs ) >/dev/null 2>&1; m_expect 0 $? "the rule's own three numbers pass"
+  [ "$m_fail" = 0 ] && { echo "SELFTEST PASSED"; exit 0; } || { echo "SELFTEST FAILED"; exit 1; }
+fi
+
+if [ "${MV_FLIP_SELFTEST_READINESS:-0}" = "1" ]; then
+  st_fail=0
+  st_expect(){ local want="$1" got="$2" label="$3"; if [ "$want" = "$got" ]; then echo "PASS $label"; else echo "FAIL $label (want rc=$want got rc=$got)"; st_fail=$((st_fail+1)); fi; }
+  # A FRESH PORT PER RUN, AND A CONTROL REQUEST BEFORE THE VERDICT. The first version reused one
+  # port across three runs: the second bind failed in TIME_WAIT, every probe got connection
+  # refused, and both red cases "passed" because the fixture was not there - a red for the wrong
+  # reason is the same defect as a green for the wrong reason. The control request makes "the
+  # fixture answered" a fact the verdict depends on rather than an assumption.
+  st_run(){
+    local mode="$1"
+    ST_PORT=$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1]);s.close()')
+    FIXTURE_MODE="$mode" python3 -c '
+import http.server, json, os, sys, time
+mode = os.environ["FIXTURE_MODE"]
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        if mode == "slow":
+            time.sleep(1.2)
+        body = b"" if mode == "empty" else json.dumps({"items": [1, 2, 3]}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+    def log_message(self, *a):
+        pass
+http.server.HTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
+' "$ST_PORT" &
+    local pid=$! up=0 i
+    for i in $(seq 1 20); do
+      if curl -s -m 3 -o /dev/null -w '%{http_code}' "http://127.0.0.1:${ST_PORT}/api/safety/tips" 2>/dev/null | grep -q 200; then up=1; break; fi
+      sleep 0.2
+    done
+    if [ "$up" != "1" ]; then
+      kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
+      echo "FIXTURE NOT UP (${mode}) - the verdict below would be meaningless"
+      return 99
+    fi
+    probe_real_reads "http://127.0.0.1:${ST_PORT}" 1 >/dev/null 2>&1
+    local rc=$?
+    kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
+    return $rc
+  }
+  st_run empty; st_expect 2 $? "a 200 with an empty body is refused"
+  st_run slow;  st_expect 2 $? "a body slower than the page budget is refused"
+  st_run ready; st_expect 0 $? "a ready backend passes"
+  [ "$st_fail" = 0 ] && { echo "SELFTEST PASSED"; exit 0; } || { echo "SELFTEST FAILED"; exit 1; }
+fi
 # WHAT THIS PROVES AND WHAT IT CANNOT SEE: deploy/FLIP-PROOF.md. Read it before you
 # trust a green flip: it names the routes and the classes of failure this script does not
 # look at, and the two claims a green flip does not make.
@@ -21,6 +166,13 @@ if [ "${1:-}" = "--dry-run" ]; then MV_FLIP_DRY_RUN=1; shift; fi
 SHA="$1"; NF_ECO="$2"; NB_ECO="$3"; RF_ECO="$4"; RB_ECO="$5"; EXPECT="$6"; PREV="$7"
 OLD_F="$8"; OLD_B="$9"; NF_PORT="${10}"; NB_PORT="${11}"; OF_PORT="${12}"; OB_PORT="${13}"
 OUT="/home/ubuntu/flip-result-${SHA}.json"; LOG="/home/ubuntu/flip-${SHA}.log"
+# ROUTE TEXT COMPARISON. The capture is the OLD colour's visible text, the compare is the NEW
+# colour's, and the expectations file is keyed by the release being deployed because the decision to
+# change a page belongs to the release rather than to the flip.
+ROUTE_CAPTURE_DIR="${MV_ROUTE_CAPTURE_DIR:-/home/ubuntu/route-captures}"
+ROUTE_SET="${MV_ROUTE_SET:-/ /en /terms /en/terms /privacy /en/privacy /safety /en/safety /pricing /en/pricing}"
+PRICE_ROUTES="${MV_PRICE_ROUTES:-/pricing /en/pricing}"
+ROUTE_EXPECT_FILE="${MV_ROUTE_EXPECT_FILE:-$ROUTE_CAPTURE_DIR/expectations-${SHA}.txt}"
 
 # SCRATCH DIR FOR THE REAL-READ PROBE. It was defined only inside dry_run() as `local R`, and the
 # real path at the probe used it anyway: under set -u every attempt died on "R: unbound variable"
@@ -37,6 +189,17 @@ dry(){ local d="$1"; shift; DRY_N=$((DRY_N+1))
 dry_print(){ DRY_N=$((DRY_N+1)); printf "  DRY OK   [%02d] %s (would run, not run)\n" "$DRY_N" "$1"; }
 dry_run(){
   local R=/tmp/mv-flip-dryrun
+  # THE MEMBER-STORE SNAPSHOT NEVER GOES IN /tmp. It used to: a full copy of the live store was
+  # written to /tmp/mv-flip-dryrun/varlib/pre.json and left there after the run, which is exactly
+  # the exposure mv-plaintext-sweep.service exists to catch - on 2026-12-24 01:38Z it found that
+  # file as a REAL hit, 244,659 bytes, 21 member records. The Caddy copy and the count markers stay
+  # in /tmp because the deploy user has to read them and they carry no member data; the store copy
+  # goes in a root-only directory under /var/lib/manavivaha and is removed on exit, INCLUDING on
+  # failure, so a failed dry run cannot leave it behind either.
+  local SD
+  SD=$(priv "mktemp -d /var/lib/manavivaha/flip-dryrun-store.XXXXXXXX") || return 1
+  priv "chmod 700 '$SD'" || return 1
+  DRY_STORE="$SD"; trap 'sudo -n rm -rf "$DRY_STORE"' EXIT INT TERM
   rm -rf "$R"; mkdir -p "$R/varlib" "$R/caddy" || return 1
   echo "DRY RUN: scratch root $R; live Caddyfile, live store and every process are READ ONLY"
   local lbf lbp st
@@ -55,8 +218,8 @@ dry_run(){
   dry "mkdir the store-report directory (scratch, root-owned 700 to mirror /var/lib/manavivaha)" priv "mkdir -p '$R/varlib' && chmod 700 '$R/varlib'"
   dry "store count 1 with the redirect INSIDE sudo" priv "python3 /home/ubuntu/bin/mv-store-count.py --store '$st' > '$R/varlib/pre.txt' 2>/dev/null"
   dry "store count 2 the same way" priv "python3 /home/ubuntu/bin/mv-store-count.py --store '$st' > '$R/varlib/post.txt' 2>/dev/null"
-  dry "store snapshot cp into a root-owned directory" priv "cp '$st' '$R/varlib/pre.json'"
-  dry "chmod 600 the snapshot" priv "chmod 600 '$R/varlib/pre.json'"
+  dry "store snapshot cp into a root-only directory outside /tmp" priv "cp '$st' '$SD/pre.json'"
+  dry "chmod 600 the snapshot" priv "chmod 600 '$SD/pre.json'"
   dry "marker write (scratch, same tee idiom)" sh -c "printf '{\"pid\":1}' | sudo -n tee '$R/FLIP-IN-PROGRESS' >/dev/null"
   dry "marker clear (scratch)" priv "rm -f '$R/FLIP-IN-PROGRESS'"
   dry "copy the live Caddyfile to a scratch backup" priv "cp /etc/caddy/Caddyfile '$R/caddy/Caddyfile.bak'"
@@ -64,16 +227,35 @@ dry_run(){
   dry "caddy validate the scratch copy" priv "caddy validate --config '$R/caddy/Caddyfile'"
   dry "postflip caddy-ports against the MOVED scratch copy" env CADDYFILE="$R/caddy/Caddyfile" bash /home/ubuntu/bin/mv-postflip-checks.sh caddy-ports "$NF_PORT" "$NB_PORT"
   dry "restore the scratch copy from its backup" priv "cp '$R/caddy/Caddyfile.bak' '$R/caddy/Caddyfile'"
-  dry "store subset compare against the snapshot" priv "python3 /home/ubuntu/bin/store_subset.py '$R/varlib/pre.json' '$st'"
+  dry "store subset compare against the snapshot" priv "python3 /home/ubuntu/bin/store_subset.py '$SD/pre.json' '$st'"
   dry "pm2 jlist read as the app user" sudo -u manavivaha pm2 jlist
   dry "pm2 pid read as the app user" sudo -u manavivaha pm2 pid manavivaha-backend-8c5b5978
   dry "git rev-list read as the repo owner" sudo -u ubuntu git -C /home/ubuntu/shubhalagnam rev-list --count HEAD..HEAD
   dry "liveness check on a pid" sudo kill -0 "$lbp"
   dry_print "pm2 start a colour"
+  # THE ORDER IS THE CHECK. A future edit that puts the page gate back after the stop leaves every
+  # operation still passing while the flip goes back to aborting with a dead backend, so the order is
+  # asserted on the printed output below rather than trusted to the code above staying in this shape.
+  dry_print "route text capture against the OLD colour, before anything stops"
+  dry_print "tree integrity and postflip page gate on the new front port"
+  dry_print "route text compare and the prices check against the new colour"
+  dry_print "stop the OLD backend and reload the new store"
   dry_print "pm2 delete a colour"
   dry_print "pm2 save"
   dry_print "systemctl reload caddy"
   dry_print "caddy reload"
+  if awk '/DRY OK   \[[0-9]+\] tree integrity and postflip page gate/{g=NR} /DRY OK   \[[0-9]+\] stop the OLD backend and reload/{s=NR} END{exit !(g && s && g < s)}' "$LOG"; then
+    echo "DRY RUN ORDER OK: the page gate precedes the old-backend stop"
+  else
+    echo "DRY RUN ORDER FAIL: the page gate does not precede the old-backend stop"
+    DRY_FAIL=$((DRY_FAIL+1))
+  fi
+  if awk '/DRY OK   \[[0-9]+\] route text capture against the OLD colour/{c=NR} /DRY OK   \[[0-9]+\] route text compare and the prices check/{m=NR} /DRY OK   \[[0-9]+\] stop the OLD backend and reload/{s=NR} END{exit !(c && m && s && c < s && m < s)}' "$LOG"; then
+    echo "DRY RUN ORDER OK: capture and compare both precede the old-backend stop"
+  else
+    echo "DRY RUN ORDER FAIL: the route comparison is not reached before the old-backend stop"
+    DRY_FAIL=$((DRY_FAIL+1))
+  fi
   echo "DRY RUN: $DRY_N operations, $DRY_FAIL failed"
   [ "$DRY_FAIL" = "0" ]
 }
@@ -99,13 +281,21 @@ priv(){ sudo -n sh -c "$1"; }
 # note in the log: on the day nobody remembers which branch ran, and the two cost very different
 # amounts of downtime. Recorded on every outcome, including the ones that never got that far.
 # >>> preflight-gates: two assertions that come from measurement rather than judgement
-MV_MIN_AVAILABLE_MB="${MV_MIN_AVAILABLE_MB:-300}"
+# SAFETY INPUTS DO NOT DEFAULT TO SOMETHING LOOSER THAN THE RULE.
+# These two used to default to 300 and 150 while the box runs 330 and 250. Omitting a variable
+# therefore produced a flip that PROCEEDED on a margin nobody chose, and every signal said it
+# worked - the same shape as the BACK_PORT=8027 defect: a default looser than the rule reads as
+# healthy. Typing nothing must not be less safe than typing the right thing, so there is no
+# permissive fallback any more: absent, empty or non-numeric REFUSES with a message that names the
+# rule's own numbers. A flip that cannot state its memory floor does not start.
+
+MV_MIN_AVAILABLE_MB="${MV_MIN_AVAILABLE_MB:-}"
 # Main's ruling 2026-12-22 09:00 IST: the 450MB before-start number was a heuristic standing in for
 # conditions that now actually exist and are enforced - the 150MB floor, the 2048-page swap bound and
 # the OOM check, all of which run through the start and the swap. The before-start gate only has to
 # answer one question: is there room to boot a colour whose measured peak is 135MB and 190MB. 300MB
 # answers that with margin. It is not to go below 300MB without main.
-MV_MIN_AVAILABLE_MB_AFTER="${MV_MIN_AVAILABLE_MB_AFTER:-150}"
+MV_MIN_AVAILABLE_MB_AFTER="${MV_MIN_AVAILABLE_MB_AFTER:-}"
 MV_MEM_WAIT_S="${MV_MEM_WAIT_S:-300}"
 mem_available_mb(){ awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo; }
 
@@ -155,8 +345,10 @@ mem_after_ok(){
 # actually available measures the thing that matters.
 #
 # Four conditions, all enforced here, all printed in the flip record:
-#   1. pswpout delta from the baseline at most MV_MAX_SWAPOUT_PAGES (2048 pages = 8MB).
-#   2. MemAvailable at least MV_MIN_AVAILABLE_MB_AFTER (150MB) at every checkpoint, not only the end.
+#   1. pswpout delta from the baseline at most MV_MAX_SWAPOUT_PAGES (16384 pages, 2.4x the 6,673
+#      pages measured on attempt 4 - passed in, no default; see the note under the assignment).
+#   2. MemAvailable at least MV_MIN_AVAILABLE_MB_AFTER (250MB, the rule of 2026-12-27: floor 150 +
+#      margin 100) at every checkpoint, not only the end.
 #   3. No OOM killer event in dmesg since the baseline.
 #   4. If any of the three fails, refuse and roll back exactly as before.
 # Anything above the bound is a real pressure signal and is still a refusal. It is not to be widened
@@ -169,7 +361,19 @@ mem_after_ok(){
 # of swap that exists to be used. The bound is now 2.4x the measured cost. This number is calibrated
 # from that measurement and is not a free parameter: the next person must not quietly raise it again,
 # and the floor, the OOM comparison and the refusal-with-rollback all stay exactly as they are.
-MV_MAX_SWAPOUT_PAGES="${MV_MAX_SWAPOUT_PAGES:-16384}"
+#
+# NO DEFAULT ANY MORE, AND THE 2048 IN THE OLDER COMMENTS WAS STALE. 16384 is the derived bound (2.4x
+# the 6,673 pages attempt 4 measured) and it is what every flip has actually run: the live flip's own
+# log line reads "bound 16384 pages", as do the 2026-12-24 and 2026-12-25 flips. The "2048 pages = 8MB"
+# in the file header and in this block's condition 1 was a comment that stopped matching the code when
+# the bound was recalibrated on 2026-12-22, and it has already misled twice: it went into
+# memory-gate-evidence.md on 2026-12-27 as "the swap bound stays 2048", and from there into a plan to
+# pass 2048 at the invocation. On 2026-12-27 09:0x the stale comments here were corrected to 16384 and
+# the default was removed, so the number is passed in and cannot drift from what the operator read.
+# A 2048 bound would not have been conservative: real flips have swapped out 4,434, 7,684 and 9,250
+# pages and PASSED, and the swap gate runs AFTER Caddy moves, so a bound below them buys a rollback and
+# the 34-76 s API gap rather than safety.
+MV_MAX_SWAPOUT_PAGES="${MV_MAX_SWAPOUT_PAGES:-}"
 swap_state(){ echo "$(awk '/^pswpout/{print $2}' /proc/vmstat) $(awk '/^SwapFree/{print $2}' /proc/meminfo)"; }
 # awk, not grep -c: awk always exits 0, so a zero count cannot masquerade as a failed check.
 oom_count(){ sudo dmesg 2>/dev/null | awk '/[Oo]ut of memory|oom-kill|Killed process/{n++} END{print n+0}'; }
@@ -186,8 +390,8 @@ check_swap_since_baseline(){
     say "SWAP GATE: the OOM killer fired $(( om - ${OOM_BASE:-0} )) time(s) since the baseline (dmesg) - a real pressure signal, refusing"
     return 1
   fi
-  if [ "${a:-0}" -lt "${MV_MIN_AVAILABLE_MB_AFTER:-150}" ]; then
-    say "SWAP GATE: MemAvailable ${a}MB is below the ${MV_MIN_AVAILABLE_MB_AFTER:-150}MB floor at this checkpoint - refusing"
+  if [ "${a:-0}" -lt "${MV_MIN_AVAILABLE_MB_AFTER}" ]; then
+    say "SWAP GATE: MemAvailable ${a}MB is below the ${MV_MIN_AVAILABLE_MB_AFTER}MB floor at this checkpoint - refusing"
     return 1
   fi
   if [ "$d" -gt "$MV_MAX_SWAPOUT_PAGES" ]; then
@@ -206,7 +410,7 @@ check_swap_since_baseline(){
     say "SWAP GATE: swap in use rose by ${rise_kb}kB (${rise_pages} pages), over the ${MV_MAX_SWAPOUT_PAGES}-page bound - refusing"
     return 1
   fi
-  SWAP_VERDICT="pswpout delta ${d}/${MV_MAX_SWAPOUT_PAGES} pages (bounded), swap in use rose ${rise_pages}/${MV_MAX_SWAPOUT_PAGES} pages (same quantity, same bound), MemAvailable ${a}MB >= ${MV_MIN_AVAILABLE_MB_AFTER:-150}MB floor, no OOM event (${OOM_BASE} before, ${om} now)"
+  SWAP_VERDICT="pswpout delta ${d}/${MV_MAX_SWAPOUT_PAGES} pages (bounded), swap in use rose ${rise_pages}/${MV_MAX_SWAPOUT_PAGES} pages (same quantity, same bound), MemAvailable ${a}MB >= ${MV_MIN_AVAILABLE_MB_AFTER}MB floor, no OOM event (${OOM_BASE} before, ${om} now)"
   say "SWAP GATE: PASS - $SWAP_VERDICT"
   return 0
 }
@@ -368,6 +572,7 @@ if [ -f "$MARKER" ]; then
   say "stale flip marker from pid $other_pid (${other_age}s old) - taking it over"
 fi
 say "flip start sha=$SHA new=$NF_PORT/$NB_PORT old=$OF_PORT/$OB_PORT expect=$EXPECT prev=$PREV"
+require_safety_inputs || exit 2
 if [ "${MV_FLIP_DRY_RUN:-0}" = "1" ]; then
   echo "=== DRY RUN $(date -u +%Y-%m-%dT%H:%M:%SZ) ==="
   if dry_run; then echo "DRY RUN PASSED"; exit 0; else echo "DRY RUN FAILED"; exit 1; fi
@@ -442,7 +647,7 @@ say "migration apply: every migration the release carries is recorded or exempt,
 
 # -- MIGRATION GATE, before anything is started ----------------------------------------------
 # Nothing in this script runs a migration. This checks that every migration the release carries is
-# either recorded by the store it applies to, or exempt in deploy/migrations.manifest.json with a
+# either recorded by the store it applies to, or exempt in deploy/host/migrations.manifest.json with a
 # stated reason. It sits HERE, after the cold-tree identity check and before the static preflight,
 # so a refusal happens while the old colour is still serving: nothing started, nothing stopped,
 # Caddy untouched, no public gap. A gate that ran later could only refuse into a 502.
@@ -523,25 +728,15 @@ start_new_colour(){
   # /api/health is not that read: it answers before the store, the queues and the community
   # snapshot are warm. So the front does not start until the real read answers INSIDE the page's
   # own budget, and a backend that never manages it fails the flip instead of baking a bad page.
-  REAL_READ_PATH="/api/safety/tips"
-  REAL_READ_BUDGET_MS=800
-  NB_READ_MS=""
-  local last_code=000 last_ms=0
-  for i in $(seq 1 30); do
-    out=$(curl -s -m 5 -o "$R/realread.json" -w '%{http_code} %{time_total}'           "http://127.0.0.1:${NB_PORT}${REAL_READ_PATH}" 2>/dev/null || echo "000 0")
-    last_code=${out%% *}; last_ms=$(python3 -c "print(int(float('${out##* }' or 0)*1000))" 2>/dev/null || echo 0)
-    if [ "$last_code" = "200" ] && [ "$last_ms" -le "$REAL_READ_BUDGET_MS" ] &&        python3 -c "import json,sys;d=json.load(open(sys.argv[1]));sys.exit(0 if d else 1)" "$R/realread.json" 2>/dev/null; then
-      NB_READ_MS=$last_ms
-      break
-    fi
-    sleep 2
-  done
-  if [ -z "${NB_READ_MS:-}" ]; then
-    say "the new backend answered /api/health but ${REAL_READ_PATH} never answered inside the ${REAL_READ_BUDGET_MS}ms the /safety prerender allows (last: HTTP ${last_code} in ${last_ms}ms over 60s); the new front was never started and the old colour is untouched"
+  # Every prerender read, not just /safety's: readiness_reads() above carries the list, the budgets
+  # and what is deliberately not covered. A refusal here deletes the new colour and returns before
+  # the front is started, so nothing has served and the old colour is untouched.
+  if ! probe_real_reads "http://127.0.0.1:${NB_PORT}"; then
+    say "the new front was never started and the old colour is untouched"
     $PM2 delete "$NB_APP" >/dev/null 2>&1
     return 2
   fi
-  say "real read ${REAL_READ_PATH} answered in ${NB_READ_MS}ms on $NB_PORT after ${NB_READY_S}s (the /safety prerender budget is ${REAL_READ_BUDGET_MS}ms); now starting the new frontend on $NF_PORT"
+  say "all readiness reads answered inside their page budgets after ${NB_READY_S}s; now starting the new frontend on $NF_PORT"
   $PM2 start "$NF_ECO" >/dev/null 2>&1
   return 0
 }
@@ -640,7 +835,7 @@ fi
 if ! start_new_colour; then
   rc=$?
   if [ "$rc" = "2" ]; then
-    result "did_not_flip" "the new backend answered /api/health on $NB_PORT but its real read /api/safety/tips never answered inside the 800ms the /safety prerender allows; the new front was never started, so no page was baked empty, the old colour is serving, Caddy untouched" ""
+    result "did_not_flip" "the new backend answered /api/health on $NB_PORT but a read the prerender makes did not answer with a non-empty body inside its page budget (see the READINESS READ FAILED line above for which); the new front was never started, so no page was baked empty, the old colour is serving, Caddy untouched" ""
   else
     result "did_not_flip" "the new backend never answered on $NB_PORT; the new front was never started, the old colour is serving, Caddy untouched" ""
   fi
@@ -778,6 +973,104 @@ if ! mem_after_ok || ! check_swap_since_baseline; then
   result "did_not_flip" "with the new colour up, MemAvailable or swap failed the pre-flight (MemAvailable must stay >= ${MV_MIN_AVAILABLE_MB_AFTER}MB, no swap-out, swap in use not rising); old backend left serving, new colour removed, Caddy untouched" "$seen"
   exit 1
 fi
+# ---------------------------------------------------------------------------------------------
+# ROUTE TEXT CAPTURE, AGAINST THE OLD COLOUR, WHILE IT IS STILL WHOLE.
+#
+# WHY HERE, AND NOT "JUST BEFORE THE CADDY MOVE". The capture has to be of the OLD site as a reader
+# sees it, which means the old front AND the old backend both alive. The old backend is stopped a few
+# lines below the page gate, so a capture taken when the Caddy move is imminent would render the old
+# colour's pages against a dead backend and record errors instead of the old site.
+#
+# WHY IT IS IN THE SCRIPT AT ALL. On 2026-12-25 the comparison had not run since 2026-12-24 08:46:
+# two releases went live with no text comparison at all, because the step lived in a person. A guard
+# that lives in a person works exactly as long as that person remembers, and it cannot fail closed.
+say "route capture: reading the OLD colour's visible text on $OF_PORT for $PREV, before anything stops"
+if ! CAPTURE_DIR="$ROUTE_CAPTURE_DIR" bash /home/ubuntu/bin/mv-capture-routes.sh capture "http://127.0.0.1:$OF_PORT" "$PREV" $ROUTE_SET; then
+  refuse_route_capture_prestop "$seen"
+fi
+
+# ---------------------------------------------------------------------------------------------
+# TREE INTEGRITY AND THE PAGE GATE, BEFORE THE OLD BACKEND IS STOPPED.
+#
+# WHY HERE AND NOT AFTER THE START. Both checks read the NEW colour on its own port and touch
+# nothing on the old one, so neither needs the old backend to be dead. Running them after the stop
+# put a 26-second gate (measured 2026-12-24) between the old backend's death and the Caddy move, and
+# if that gate refused, the site was already broken: old colour live, its backend gone, Caddy not yet
+# moved. Before the stop, a refusal is a clean abort with the old colour fully serving. The placement
+# is part of the guard, not an optimisation.
+#
+# THE ORDER THAT MUST NOT CHANGE, and it is not the same for both checks. mv-verify-tree.sh --strict
+# is exact set equality against the tree as unpacked, and ONE driven pass over the routes adds files
+# to .next/server (measured: 805 on 2026-12-22). The page gate IS such a pass. So the strict check
+# runs BEFORE anything drives a route and must never be moved after the gate - it would then fail on
+# the gate's own output and read as a corrupted tree. The post-start manifest check is NON-STRICT
+# (sha256sum -c over the listed files) and tolerates those extra files, so the two are not
+# interchangeable even though both are "the tree matches its manifest".
+#
+# WHAT THE GATE CANNOT SEE HERE: the new backend holds the store as it was at BOOT, before the old
+# colour's flush and before the reload below. A page that rendered a COUNT from the store would be
+# checked against data about to be replaced. The gate's assertions are structural - no <title>, no
+# <h1>, a <select> with zero <option> - and a one-flush difference cannot move any of them. Anyone
+# adding a data assertion to the gate has to know it runs against a pre-flush snapshot.
+# ---------------------------------------------------------------------------------------------
+# TREE INTEGRITY. The tree this flip is about to start was verified against MANIFEST.sha256 when it
+# was unpacked, and not since. On 2026-12-22 that gap was thirty minutes (unpack check 09:31:42Z,
+# flip 10:01:28Z), and nothing else in this script looks at the tree's contents - only at the
+# buildId it serves - so a file edited in place in that window would have flipped clean. The check
+# is the same sha256sum -c over the manifest the tarball carried that build-release.sh runs, so
+# there is one definition of "the tree is the tree", and it refuses before Caddy moves.
+# The backend tree carries no MANIFEST.sha256, so this covers the front tree only; that limit is
+# named here rather than left to be discovered.
+NEW_FRONT_TREE=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['apps'][0].get('cwd',''))" "$NF_ECO" 2>/dev/null)
+if ! /home/ubuntu/bin/mv-verify-tree.sh "${NEW_FRONT_TREE:-/nonexistent-tree}"; then
+  # NOTHING HAS BEEN STOPPED AT THIS POINT, so the pre-stop refusal is the right one: it deletes the
+  # new colour, asserts the old backend still answers, and says in the log that the abort happened
+  # before anything was stopped. The post-stop refuse_tree_integrity restores the old backend from
+  # its eco, which here would start a second one against a port that already has one.
+  refuse_tree_integrity_prestop "$seen"
+fi
+
+# ---------------------------------------------------------------------------------------------
+# POST-FLIP PAGE GATE. Every prerendered route is requested ONCE on the new front's own port, and
+# the FIRST response body is asserted, before Caddy moves. Requesting a stale ISR route triggers a
+# background re-render, so a second request would heal the very defect being looked for: this pass
+# never retries a route. A page that baked an empty state (no <title>, no <h1>, or a <select> with
+# zero <option>) aborts the flip while the old colour is still serving, which it can now do because
+# this pass runs BEFORE the old backend is stopped. The loading WORD is NOT a
+# rule: on 2026-12-22 it matched 21 healthy pages whose policy prose contains it. The pass itself is
+# committed in the repo at deploy/host/mv-postflip-pages.py; the copy here is the one that runs.
+NEW_FRONT=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['apps'][0].get('cwd',''))" "$NF_ECO" 2>/dev/null)
+if [ -z "$NEW_FRONT" ] || [ ! -d "$NEW_FRONT/.next" ]; then
+  refuse_page_gate_no_next_prestop "$seen" "$NEW_FRONT"
+fi
+if ! python3 /home/ubuntu/bin/mv-postflip-pages.py --base "http://127.0.0.1:$NF_PORT" --next-dir "$NEW_FRONT/.next"; then
+  refuse_page_gate_red_prestop "$seen"
+fi
+say "postflip page gate: every prerendered route first response was clean"
+
+# ---------------------------------------------------------------------------------------------
+# ROUTE TEXT COMPARE AND THE PRICES CHECK, BEFORE THE OLD BACKEND IS STOPPED.
+#
+# The capture above is the OLD colour; this reads the NEW colour on its own port and compares what a
+# reader sees. A route that changed without being declared in
+# $ROUTE_CAPTURE_DIR/expectations-<new build>.txt fails the flip HERE, while the old colour is still
+# fully serving, so the abort costs nothing.
+#
+# /pricing IS DECLARED AND STILL CHECKED. Its plan block re-renders with live counts - 130,567 bytes
+# at capture and 130,390 ten minutes later on the SAME colour on 2026-12-21 - so text equality can
+# never pass there. It is declared in the expectations file with that reason and given a check of its
+# own instead of a silent exclusion: 200, real visible text, and a price marker still present. An
+# exclusion with no check of its own is the hole this guard would otherwise leave.
+say "route compare: the NEW colour's visible text against the capture for $PREV (expectations: $ROUTE_EXPECT_FILE)"
+if ! CAPTURE_DIR="$ROUTE_CAPTURE_DIR" EXPECT_FILE="$ROUTE_EXPECT_FILE" bash /home/ubuntu/bin/mv-capture-routes.sh compare "http://127.0.0.1:$NF_PORT" "$PREV" $ROUTE_SET; then
+  refuse_route_compare_prestop "$seen"
+fi
+say "prices check: $PRICE_ROUTES must still render with prices"
+if ! bash /home/ubuntu/bin/mv-capture-routes.sh prices "http://127.0.0.1:$NF_PORT" $PRICE_ROUTES; then
+  refuse_route_compare_prestop "$seen"
+fi
+say "route comparison: no undeclared visible-text change on any captured route, and the price pages still carry prices"
+
 write_marker stopping-old-backend false
 OLD_B_PID=$(sudo ss -lptnH "sport = :$OB_PORT" 2>/dev/null | grep -oE 'pid=[0-9]+' | head -1 | cut -d= -f2)
 say "stopping the OLD backend $OLD_B (pid ${OLD_B_PID:-unknown}) BEFORE the Caddy move, so its flush lands while the new colour is still off-traffic"
@@ -841,7 +1134,11 @@ v=d.get("file_mtime", d.get("mtime"))
 print("" if v is None else v)' 2>/dev/null)
   if [ -n "${stamp:-}" ]; then
     if python3 -c "import sys; sys.exit(0 if float(sys.argv[1]) >= float(sys.argv[2]) - 2 else 1)" "$stamp" "$OLD_B_EXIT_EPOCH" 2>/dev/null; then
-      say "reload read a store stamped ${stamp} (at or after the old backend's exit ${OLD_B_EXIT_EPOCH})"
+      # The test above allows the store stamp to be up to 2 seconds EARLIER than the exit, because a
+      # flush and a clock read are not the same instant. The old sentence claimed "at or after" and
+      # printed itself on a stamp 0.77s BEFORE the exit: a claim its own numbers refuted. Print the
+      # comparison and the tolerance rather than an assertion the reader has to check by hand.
+      say "reload read a store stamped ${stamp} against the old backend's exit ${OLD_B_EXIT_EPOCH}: $(python3 -c "import sys;a,b=float(sys.argv[1]),float(sys.argv[2]);print(('%.2fs AFTER the exit' % (a-b)) if a>=b else ('%.2fs BEFORE the exit, inside the 2s tolerance' % (b-a)))" "$stamp" "$OLD_B_EXIT_EPOCH" 2>/dev/null || echo 'comparison unavailable')"
     else
       say "WARN reload read a store stamped ${stamp}, BEFORE the old backend exited (${OLD_B_EXIT_EPOCH}); expected only if its flush was skipped, and the superset compare decides whether a write was lost"
     fi
@@ -882,7 +1179,16 @@ reload_path(){
   t0=$(date +%s%3N)
   if reload_route; then
     t1=$(date +%s%3N); GAP_MS=$((t1 - t0)); STORE_PATH_USED="reload"
-    say "store reloaded through the route in ${GAP_MS}ms (old backend already stopped, so this IS the API gap)"
+    # TWO DIFFERENT QUANTITIES, LABELLED APART ON PURPOSE. This is the round-trip of the POST to
+    # /api/admin/store/reload on the NEW backend, which can only be issued once that backend already
+    # answers on $NB_PORT - so the public gap has closed before this timer starts. It used to be
+    # printed as "the API gap", and on every reload-path flip that understated the gap by an order of
+    # magnitude: 1,074ms reported against 30,000ms real on 2026-12-24. The public API gap is measured
+    # from OLD_B_EXIT_EPOCH to the first public 200 and printed after the Caddy move. Do not collapse
+    # them back into one field: the restart path's GAP_MS really is stop-to-answer, which is how one
+    # field came to mean two things.
+    say "store path cost: ${GAP_MS}ms (reload route round-trip on $NB_PORT; NOT the public API gap)"
+    say "store path t0_epoch=$((t0/1000)) t1_epoch=$((t1/1000)) (${t0}ms ${t1}ms)"
     return 0
   fi
   GAP_MS=0
@@ -931,38 +1237,6 @@ fi
 
   say "new colour: build $seen, backend on $NB_PORT, caste hub 200 twice"
 
-# ---------------------------------------------------------------------------------------------
-# TREE INTEGRITY. The tree this flip is about to start was verified against MANIFEST.sha256 when it
-# was unpacked, and not since. On 2026-12-22 that gap was thirty minutes (unpack check 09:31:42Z,
-# flip 10:01:28Z), and nothing else in this script looks at the tree's contents - only at the
-# buildId it serves - so a file edited in place in that window would have flipped clean. The check
-# is the same sha256sum -c over the manifest the tarball carried that build-release.sh runs, so
-# there is one definition of "the tree is the tree", and it refuses before Caddy moves.
-# The backend tree carries no MANIFEST.sha256, so this covers the front tree only; that limit is
-# named here rather than left to be discovered.
-NEW_FRONT_TREE=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['apps'][0].get('cwd',''))" "$NF_ECO" 2>/dev/null)
-if ! /home/ubuntu/bin/mv-verify-tree.sh "${NEW_FRONT_TREE:-/nonexistent-tree}"; then
-  # The old backend is already stopped at this point. refuse_tree_integrity restores it and writes
-  # the outcome into the detail string; the body lives in mv-flip-refusals.sh so the test can run it.
-  refuse_tree_integrity "$seen"
-fi
-
-# ---------------------------------------------------------------------------------------------
-# POST-FLIP PAGE GATE. Every prerendered route is requested ONCE on the new front's own port, and
-# the FIRST response body is asserted, before Caddy moves. Requesting a stale ISR route triggers a
-# background re-render, so a second request would heal the very defect being looked for: this pass
-# never retries a route. A page that baked an empty state (no <title>, no <h1>, or a <select> with
-# zero <option>) refuses the flip while the old colour is still serving. The loading WORD is NOT a
-# rule: on 2026-12-22 it matched 21 healthy pages whose policy prose contains it. The pass itself is
-# committed in the repo at deploy/host/mv-postflip-pages.py; the copy here is the one that runs.
-NEW_FRONT=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['apps'][0].get('cwd',''))" "$NF_ECO" 2>/dev/null)
-if [ -z "$NEW_FRONT" ] || [ ! -d "$NEW_FRONT/.next" ]; then
-  refuse_page_gate_no_next "$seen" "$NEW_FRONT"
-fi
-if ! python3 /home/ubuntu/bin/mv-postflip-pages.py --base "http://127.0.0.1:$NF_PORT" --next-dir "$NEW_FRONT/.next"; then
-  refuse_page_gate_red "$seen"
-fi
-say "postflip page gate: every prerendered route first response was clean"
 else
   say "new colour FAILED on $NF_PORT (saw '$seen' expected '$EXPECT') -> nothing flipped, old colour untouched"
   $PM2 delete "$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['apps'][0]['name'])" "$NF_ECO")" >/dev/null 2>&1
@@ -1074,11 +1348,18 @@ fi
 printf '%s\n' "$BAK" > "/home/ubuntu/flip-caddy-backup-${SHA}.path"
 if [ "${MV_HOLD_OLD:-0}" = "1" ] && [ "$pub" = "$EXPECT" ] && [ -n "$api_pub" ]; then
   say "HOLD: public gate passed; old FRONTEND still running on $OF_PORT, old BACKEND already stopped on $OB_PORT before the Caddy move. ROLLBACK FROM HERE = restore Caddy, then restart the old backend from $RB_ECO: a few seconds of API 502, and nothing lost."
-  result "held_awaiting_gates" "public buildId $pub and public /api/health ok on $NF_PORT/$NB_PORT; old frontend still running on $OF_PORT; old backend already stopped before the Caddy move, so a rollback is restore Caddy plus restart $RB_ECO, a few seconds of API 502; store path $STORE_PATH_USED (gap ${GAP_MS}ms); caddy backup $BAK; finish with mv-flip-finish.sh" "$pub"
+  result "held_awaiting_gates" "public buildId $pub and public /api/health ok on $NF_PORT/$NB_PORT; old frontend still running on $OF_PORT; old backend already stopped before the Caddy move, so a rollback is restore Caddy plus restart $RB_ECO, a few seconds of API 502; store path $STORE_PATH_USED (store path cost ${GAP_MS}ms; public API gap ${PUBLIC_GAP_MS:-not measured}ms); caddy backup $BAK; finish with mv-flip-finish.sh" "$pub"
   exit 0
 fi
 if [ "$pub" = "$EXPECT" ] && [ -n "$api_pub" ]; then
-  say "public buildId and an API path both answer through Caddy -> stopping old colour"
+  # THE PUBLIC API GAP is the number a visitor experiences: from the old backend's exit to the first
+# answer through Caddy. It is NOT GAP_MS, which on the reload path is the store route's round-trip;
+# see the note in reload_path. Both are printed, separately labelled, so a reader never has to know
+# which branch ran to know what a number means.
+PUBLIC_FIRST_EPOCH=$(date +%s)
+PUBLIC_GAP_MS=$(( (PUBLIC_FIRST_EPOCH - OLD_B_EXIT_EPOCH) * 1000 ))
+say "public API gap: ${PUBLIC_GAP_MS}ms from the old backend's exit (${OLD_B_EXIT_EPOCH}) to the first public answer (${PUBLIC_FIRST_EPOCH})"
+say "public buildId and an API path both answer through Caddy -> stopping old colour"
   $PM2 delete "$OLD_F" >/dev/null 2>&1
   $PM2 delete "$OLD_B" >/dev/null 2>&1
   $PM2 save >/dev/null 2>&1

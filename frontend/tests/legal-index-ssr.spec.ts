@@ -26,8 +26,16 @@ for (const lang of locales) {
       expect(response.status()).toBe(200);
       const html = await response.text();
 
-      const nav = html.match(/<nav[^>]*class="mt-5[^"]*"[^>]*>([\s\S]*?)<\/nav>/);
+      const nav = html.match(/<details[^>]*data-legal-index[^>]*>([\s\S]*?)<\/details>/);
       expect(nav, "the contents index is in the served HTML, not added after hydration").not.toBeNull();
+      // The disclosure is open in the markup so desktop gets the full index, and a script
+      // inside it closes it before first paint on a phone. Both halves are pinned here,
+      // because either one missing is a different bug.
+      // React renders a bare boolean attribute as open="", so the pattern has to accept the
+      // ="" form as well as a bare open. Written against the served bytes, not against how
+      // the JSX reads.
+      expect(nav![0], "the index ships open for desktop").toMatch(/^<details[^>]*\sopen(?:\s*=\s*"[^"]*")?[\s>]/);
+      expect(nav![0], "the pre-paint collapse for phones is in the markup").toContain("max-width:639px");
 
       const navIds = [...nav![1].matchAll(/href="#(sec-[^"]+)"/g)].map((m) => m[1]);
       const sectionIds = [...html.matchAll(/id="(sec-[^"]+)" data-legal-section/g)].map((m) => m[1]);
@@ -47,4 +55,32 @@ for (const lang of locales) {
       }
     });
   }
+}
+
+/**
+ * The default state is part of the fix, so it is asserted rather than left to the stylesheet:
+ * a phone must land on the terms, not on a 482px table of contents, and a laptop must still
+ * see the whole index without opening anything.
+ */
+for (const lang of locales) {
+  test(`legal contents index default state ${lang}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.route("**/api/**", (r) => r.fulfill({ json: { success: true } }));
+    await page.goto(localeHref("/terms", lang));
+    const index = page.locator("details[data-legal-index]").first();
+    await expect(index).toHaveCount(1);
+    await expect(index, "the index is collapsed on a phone").not.toHaveAttribute("open", /.*/);
+    const height = await index.evaluate((el) => el.getBoundingClientRect().height);
+    expect(height, "a collapsed index is one row, not half the screen").toBeLessThan(120);
+    // The links are still in the DOM, just not shown: find-in-page and crawlers keep them.
+    await expect(page.locator("details[data-legal-index] a").first()).toHaveCount(1);
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(localeHref("/terms", lang));
+    const wide = page.locator("details[data-legal-index]").first();
+    await expect(wide, "the index is open on a laptop").toHaveAttribute("open", /.*/);
+    const wideHeight = await wide.evaluate((el) => el.getBoundingClientRect().height);
+    expect(wideHeight, "the open index is the full list again").toBeGreaterThan(200);
+    console.log(`MEASURED index ${lang}: phone ${Math.round(height)}px collapsed, laptop ${Math.round(wideHeight)}px open`);
+  });
 }

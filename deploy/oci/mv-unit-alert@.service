@@ -1,0 +1,9 @@
+[Unit]
+Description=Record the failure of %i somewhere durable
+# Wired to the units that matter with OnFailure=mv-unit-alert@%n.service in each of them.
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+ExecStart=/home/ubuntu/bin/mv-unit-alert.sh %i

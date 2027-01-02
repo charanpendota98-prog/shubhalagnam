@@ -27,13 +27,13 @@ export default function RefundPage() {
   const { lang } = useLang();
   const te = lang === "te";
   return (
-    <div className="mv-trust-workspace max-w-3xl mx-auto px-4 py-8 pb-36">
+    <div className="mv-trust-workspace max-w-3xl mx-auto px-4 pt-3 pb-36 sm:pt-8">
       <h1 className="text-2xl md:text-3xl font-extrabold text-[#7A0C2E] telugu">
         {te ? "రీఫండ్ & రద్దు విధానం (Refund & Cancellation Policy)" : "Refund & Cancellation Policy"}
       </h1>
-      <div className="text-xs text-gray-500 mt-1">{te ? "చివరిగా అప్‌డేట్ చేసినది" : "Last updated"}: {LAST_UPDATED} • {SITE_CONFIG.legalName} ({SITE_CONFIG.domain})</div>
+      <div className="text-xs text-gray-500 mt-0.5">{te ? "చివరిగా అప్‌డేట్ చేసినది" : "Last updated"}: {LAST_UPDATED} • {SITE_CONFIG.legalName} ({SITE_CONFIG.domain})</div>
 
-      <div className="mt-5 rounded-2xl bg-[#FFF8E1] border border-[#B8860B]/30 p-4 text-sm telugu text-[#7A0C2E]">
+      <div className="mt-3 rounded-2xl bg-[#FFF8E1] border border-[#B8860B]/30 px-4 py-3 text-sm telugu text-[#7A0C2E]">
         {te ? (
           <><b>Short గా:</b> మీరు pay చేసిన amount కి <b>profile credits</b> వస్తాయి. ఈ credits
             వాడలేదు అంటే — 7 రోజుల్లో full refund అడగొచ్చు. వాడిన తర్వాత మిగిలిన credits కి refund ఇవ్వము
@@ -45,7 +45,7 @@ export default function RefundPage() {
         )}
       </div>
 
-      <p data-testid="policy-payment-fact" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{te ? "పెయిడ్ చెల్లింపు (checkout) ఇంకా తెరవలేదు — ఈరోజు ఇక్కడ ఏదీ కొనలేరు, అది తెరిచే వరకు మన వివాహ క్రెడిట్‌ల కోసం ఎవరికీ డబ్బు పంపవద్దు. ప్లాన్లు, ధరలు సమాచారం కోసం మాత్రమే చూపిస్తున్నాం. మీరు ఇప్పటికే క్రెడిట్‌లకు డబ్బు చెల్లించి ఉంటే, మీ రీఫండ్ మరియు క్రెడిట్ హక్కులకు ఏ మార్పూ లేదు." : "Paid checkout has not opened yet, so there is nothing to buy today, and you should not send money to anyone for Mana Vivaha credits until it does. Plans and prices are shown for information only. If you have already paid for credits, your refund and credit rights are unchanged."}</p>
+      <p data-testid="policy-payment-fact" className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm">{te ? "పెయిడ్ చెల్లింపు (checkout) ఇంకా తెరవలేదు — ఈరోజు ఇక్కడ ఏదీ కొనలేరు, అది తెరిచే వరకు మన వివాహ క్రెడిట్‌ల కోసం ఎవరికీ డబ్బు పంపవద్దు. ప్లాన్లు, ధరలు సమాచారం కోసం మాత్రమే చూపిస్తున్నాం. మీరు ఇప్పటికే క్రెడిట్‌లకు డబ్బు చెల్లించి ఉంటే, మీ రీఫండ్ మరియు క్రెడిట్ హక్కులకు ఏ మార్పూ లేదు." : "Paid checkout has not opened yet, so there is nothing to buy today, and you should not send money to anyone for Mana Vivaha credits until it does. Plans and prices are shown for information only. If you have already paid for credits, your refund and credit rights are unchanged."}</p>
 
       <LegalSectionIndex te={te} items={legalIndexItems(SECTION_TITLES, te)} />
 
@@ -145,13 +145,13 @@ export default function RefundPage() {
         <ul>
           {te ? (
             <>
-              <li>ప్రతి చెల్లింపుకీ రసీదు ఇమెయిల్/WhatsApp లో వస్తుంది.</li>
+              <li>ప్రతి చెల్లింపుకీ రసీదు ఇమెయిల్ లో వస్తుంది.</li>
               <li><b>GST invoice</b> కావాలంటే payment తర్వాత 24 గంటల్లో అడగండి (GSTIN ఉంటే పంపండి) — మా team పంపిస్తుంది.</li>
               <li>ధరలన్నీ INR లో, పన్నులతో సహా (చూపించిన ధరే చివరి ధర).</li>
             </>
           ) : (
             <>
-              <li>Receipt for every payment comes on email/WhatsApp.</li>
+              <li>Receipt for every payment comes on email.</li>
               <li>Need a <b>GST invoice</b>? Ask within 24 hours of payment (send GSTIN if you have one) — our team sends it.</li>
               <li>All prices in INR, inclusive of taxes (shown price is final).</li>
             </>
@@ -202,9 +202,9 @@ export default function RefundPage() {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section id={legalSectionId(title)} data-legal-section className="mt-6 scroll-mt-24">
+    <section id={legalSectionId(title)} data-legal-section className="mt-3 scroll-mt-24 sm:mt-6">
       <h2 className="font-bold text-[#7A0C2E] telugu">{title}</h2>
-      <div className="mt-2 text-sm text-gray-700 telugu leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-1.5">
+      <div className="mt-1.5 text-sm text-gray-700 telugu leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-1.5">
         {children}
       </div>
     </section>

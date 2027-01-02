@@ -123,6 +123,7 @@ type QueueItem = {
   // The raw status string carries eight-plus values and "deleted" does not say whether an
   // erasure is pending or done, so every surface labels from this and only falls back to
   // the raw status when a row predates the field.
+  // Sent by /api/control/profile-queue through the staff serialiser; undeclared until now.
   member_state?: string;
 };
 
@@ -151,7 +152,11 @@ type ReportItem = {
   report_id?: string; id?: string; target_id?: string; reporter_id?: string;
   category?: string; category_telugu?: string; category_en?: string; detail?: string; detail_en?: string; status?: string;
   severity?: string; reports_on_target?: number; suggested_action?: string; at?: string;
-  target?: { tsap_id?: string; full_name?: string; district?: string; is_approved?: boolean; verification?: string } | null;
+  // A report's target is a staff member row, so it carries the state pair the backend's
+  // staff serialiser sends: `status` is the literal word, `member_state` the derived
+  // four-state answer. Both were sent and undeclared, which is a silent mismatch until a
+  // screen reads one - see scripts/member-state-contract.test.mjs.
+  target?: { tsap_id?: string; full_name?: string; district?: string; is_approved?: boolean; verification?: string; status?: string; member_state?: string } | null;
 };
 type SpotlightItem = {
   promo_id: string; tsap_id: string; full_name: string; gender: string; age?: number;

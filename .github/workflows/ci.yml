@@ -4,11 +4,21 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
-    # Not 'labeled': a label change used to start a run in which every job
-    # skipped, and a skipped required check reads as satisfied. With no label
-    # event there is nothing to skip.
-    types: [opened, synchronize, reopened]
+    # No `branches: [main]` filter. A pull request whose base is another branch ran no
+    # gate at all, and the check it needed was the one nobody saw missing: the run simply
+    # did not exist, so no red appeared and the absence read as nothing to report. A gate
+    # that can be skipped by choosing a different base is not a gate.
+    #
+    # `edited` is in the list because editing a pull request can change what is being
+    # merged into: a base-branch change re-targets every file in the diff, and the green
+    # earned against the old base says nothing about the new one. The body and title edits
+    # that also arrive with `edited` cost a run and are worth it - the alternative is a
+    # green that describes a diff nobody is merging.
+    #
+    # Not `labeled`: a label change used to start a run in which every job skipped, and a
+    # skipped required check reads as satisfied. `edited` does not have that problem - the
+    # jobs' own conditions decide, and a skipped job still fails gate-completeness.
+    types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
     inputs:
       # Diagnosis only. A narrowed run is NOT a gate: merge decisions are only
@@ -24,47 +34,93 @@ permissions:
   contents: read
 
 concurrency:
-  # One group per PR head or per main commit, and a new push QUEUES behind a run that is
-  # still in flight instead of cancelling it.
+  # One group per workflow and ref, and THE ASYMMETRY BELOW IS DELIBERATE. Do not make these
+  # two lines consistent: on a pull request a superseded run must be cancelled, and on main it
+  # must not, because the two runs prove different things.
   #
-  # It used to cancel on every non-main ref. That reads as a saving of CI minutes, but it
-  # cancels in the middle of the eight browser shards, and the QA aggregate then refuses to
-  # call a cancelled shard a success, correctly. So a superseding push manufactured a red
-  # aggregate that had nothing to do with the code, on the run that was already halfway
-  # through answering the question. Seen on 6e6c9c71: shards 2, 4 and 5 cancelled and the
-  # aggregate red while every completed shard was green.
-  # Cancelling on purpose is a separate, explicit decision; it should not be the accidental
-  # consequence of pushing.
+  # On a pull request, a superseded head's gate is worthless by definition. The head is gone -
+  # re-merging a branch onto a new main replaces it, and the verdict for the old one describes a
+  # tree no branch carries. Cancelling it is not losing information, it is refusing to spend a
+  # machine producing an answer nobody can use. On 2027-01-01 one superseded gate took the only
+  # available machine for a full cycle while the real gate for the same pull request queued
+  # behind it, and every re-merge that night orphaned another one.
+  #
+  # On main, do NOT cancel. The post-merge run is the only thing that proves what actually
+  # landed, and it is what caught a merge that slipped through on a green which had not seen its
+  # main (#1015, 2027-01-01: merged one behind, and the post-merge run on the merged tree was
+  # the proof after the fact). Cancel that and a slipped merge leaves no record at all. If two
+  # merges land close together the second run covers the accumulated tree, which is weaker but
+  # still a proof; a cancelled run is no proof.
+  #
+  # The cost that used to be the argument for never cancelling: cancelling in flight kills the
+  # eight browser shards, and the QA aggregate refuses to call a cancelled shard a success, so a
+  # superseding push manufactured a red aggregate on a run that was halfway to answering
+  # (6e6c9c71: shards 2, 4 and 5 cancelled, aggregate red, every completed shard green). That is
+  # now accepted on pull requests only, and it is harmless there: the red lands on a run whose
+  # head has already been replaced, and the run that decides is the new head's.
   group: quality-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+# ---------------------------------------------------------------------------
+# EVERY STEP THAT DOES NOT NEED AN EARLIER STEP'S OUTPUT RUNS AFTER A FAILURE.
+#
+# A failed step skips every step after it, so the job's one red word names the first
+# failure and says nothing about the work behind it. On #970's red at 5de78049 the
+# frontend job's static guard failed and `npm run lint`, `npx tsc --noEmit` and the
+# production build never ran at all; the annotation said "Process completed with exit
+# code 1". The checks were missing and nothing said so.
+#
+# Two shapes. A step takes the first one it qualifies for, and says why in a comment:
+#
+#   if: always()
+#       The step reads the repository and its own inputs and needs nothing an earlier
+#       step produced, so a red here is a verdict about the code and not about a missing
+#       file. The checkout is the one prerequisite every step shares and is not written
+#       into these conditions: a failed checkout fails step one, the job is already dead,
+#       and there is no later verdict left to protect from the noise.
+#
+#   if: ${{ !cancelled() && steps.<id>.outcome == 'success' }}
+#       The step needs an artefact an earlier step produced: node_modules, the pip
+#       install, a .next build, a docker image. It still runs after an UNRELATED failure,
+#       which is the whole point, and it stays skipped when its own prerequisite is
+#       missing, because its red would then name a missing file instead of a defect.
+#       `id:` exists on those producers only so a condition can name them.
+#
+# A step that is a POST-CONDITION on the steps before it, asserting what they did,
+# keeps its default condition: with no work done there is nothing to assert and running
+# it anyway would report a false green.
+#
+# Adding a step: decide which shape it is and write the reason. Copying the syntax
+# without the reason is how a step ends up running against a directory nobody built.
+#
+# Two jobs are deliberately left alone. browser-qa's first step IS its verdict and
+# everything behind it reads the shard artefacts that a failed leg may not have
+# produced; gate-record's steps are one conditional chain whose only job is to write a
+# record when the gate passed. Neither has an independent check hidden behind a red.
+# ---------------------------------------------------------------------------
   backend:
     name: Backend regression matrix
     # Pinned LTS, not ubuntu-latest: the voice-validation step needs ffmpeg, and
     # the image ubuntu-latest resolved to had no ffmpeg package in its sources,
     # which failed the job with exit 100 before a single test ran.
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    # MEMBER COOKIE SESSIONS OFF FOR THIS JOB, TEMPORARILY, AND THIS LINE IS THE EXPIRY.
+    # 45, NOT 30. On 2027-01-02 this job ran 35 minutes while sharing the account with
+    # the other gates in the queue, reached a 30-minute limit, and concluded CANCELLED -
+    # which reads downstream as "a human cancelled this", not "it did not finish". The
+    # ceiling has to clear the observed worst case with room and still surface a genuinely
+    # stuck job inside an hour. If 45 is ever reached as well, the answer is serialising
+    # the gates, not a bigger number here: the cost is the shared runner, and a larger
+    # ceiling only hides it.
+    timeout-minutes: 45
+    # MEMBER COOKIE SESSIONS ARE ON FOR THIS JOB, THE SAME AS PRODUCTION.
     #
-    # b53b11e turned member cookie sessions on in every environment, not only in
-    # production, which is right for staging and preview builds: they used to issue
-    # no session cookie at all and so looked signed out wherever production looked
-    # signed in. This backend suite was written against the legacy header mode, so a
-    # script that registers or logs in and then performs a member write now carries
-    # mv_member_session and is refused 403 csrf_required unless it also sends the
-    # double-submit header. Nineteen harnesses state their mode explicitly; the rest
-    # inherit it, and adapting all of them is a batch of its own rather than an edit
-    # that rides a release.
-    #
-    # So CI is pinned to the legacy mode for one cycle. THE FOLLOW-UP BATCH DELETES
-    # THIS BLOCK: it restores the default, adapts the harnesses (including a
-    # genuinely cookie-free client for the anonymous assertions), and adds the
-    # aggregating loop from #451 so the next discovery names every failing script in
-    # one run instead of one per gate cycle.
+    # The pin that held this job on the legacy header mode is gone: the harnesses it
+    # was hiding are fixed (the welcome-pack resend sends the double-submit header, and
+    # the anonymous legs in test_audit_remediations.py use a genuinely cookie-free
+    # client instead of one that had already signed in), so every member write in this
+    # suite now runs the way it runs for a member.
     env:
-      MEMBER_COOKIE_SESSIONS: "0"
       # The boot gate refuses to start a process that cannot say what kind of
       # deployment it is, which is the point of it. CI is a test box, so it says so.
       # "test" and not "ci": the isolated payment-fixture path accepts only an empty
@@ -74,8 +130,36 @@ jobs:
       # before it asserts anything.
       APP_ENV: "test"
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      # The release path's own guards, run here because this job works from the repository root and
+      # is a required leg. Both need nothing but bash and a temporary directory: one builds a
+      # release tree and changes one permission at a time, the other generates the launcher the
+      # build writes and proves it refuses to start without its environment. A guard nobody has
+      # seen fail is not known to be a guard, so the cases run where a merge waits for them.
+      - name: The app-user guard refuses a tree the app user cannot read
+        # Independent: reads the repo and a temp dir of its own; needs nothing an earlier step made.
+        if: always()
+        run: bash deploy/build/test-env-permission-guard.sh
+      - name: The generated launcher refuses to start without its environment
+        # Independent: reads the repo and generates its launcher into a temp dir; no earlier output.
+        if: always()
+        run: bash deploy/build/test-launcher-env-guard.sh
+      - name: The backend port is carried forward, never defaulted
+        # Independent: reads the release scripts and a temp tree; no earlier output.
+        if: always()
+        run: bash deploy/build/test-release-port-guard.sh
+      - name: The build names the release that is running, or refuses
+        run: BUILD_RELEASE_SHA256=$(cd deploy/build && sha256sum build-release.sh | cut -d' ' -f1) bash deploy/build/test-build-release-prev.sh
+      - name: The app pm2 starts is the app the release wrote
+        # Independent: reads the release scripts and a temp tree; no earlier output.
+        if: always()
+        run: bash deploy/build/test-release-identity-guard.sh
+      - name: The front tree's runtime directories are writable by the app user
+        # Independent: reads the repo and a temp tree; no earlier output.
+        if: always()
+        run: bash deploy/build/test-front-tree-writable.sh
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        id: python
         with:
           python-version: "3.11"
           cache: pip
@@ -87,6 +171,9 @@ jobs:
       # in this workflow, which is why no packages.microsoft.com line exists here to
       # remove: pinning apt to the Ubuntu source is the fix, not deleting a repo.
       - name: Install bounded voice-validation runtime
+        id: ffmpeg
+        # Independent: installs a system package and asserts it; reads no step output.
+        if: always()
         run: |
           set -euo pipefail
           if command -v ffmpeg >/dev/null 2>&1; then
@@ -115,13 +202,33 @@ jobs:
           command -v ffmpeg
           ffmpeg -version | head -1
       - name: Install pinned test dependencies
+        id: deps
+        # Needs the interpreter setup-python provides, and nothing else. It is the one
+        # producer of site-packages, so it is gated on python alone, never on itself.
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
         run: python -m pip install -r backend/requirements-test.txt
       - name: Compile application and tests
+        # Needs only the interpreter, NOT the installed dependencies: a red pip install must not hide a syntax error.
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
         run: python -m py_compile backend/main.py backend/*.py
       - name: Run every backend test script in an isolated process
+        id: scripts
+        # Needs the installed dependencies and the ffmpeg runtime; independent of the pytest step below.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && steps.ffmpeg.outcome == 'success' }}
         working-directory: backend
         shell: bash
-        run: bash ../scripts/run-backend-scripts.sh
+        # WRAPPED IN `timeout` SO A STALL CONCLUDES FAILURE, NOT CANCELLED.
+        #
+        # A job that reaches its timeout-minutes concludes CANCELLED, and "cancelled" is
+        # indistinguishable in the word from a superseded run. On 2026-12-25 shard 3 hit
+        # exactly this: it ran 37 minutes, listed 578 tests, reported 0, and made the gate
+        # unpassable for hours while people fixed tests that were not the problem.
+        #
+        # A step-level `timeout` exits 124 and the job concludes FAILURE, which is the true
+        # word: the run did not finish. 900s is 15 minutes, inside the job's 30, and the
+        # phase it died in is the step's own name. The per-file cap inside the script stays
+        # where it is; this is the deadline for the step as a whole.
+        run: timeout 900 bash ../scripts/run-backend-scripts.sh
       # Every tests/test_*.py runs here, one process each, so this loop is the gate
       # for the member-endpoint guard suite (tests/test_member_endpoint_guards.py):
       # it fails the PR if any member-scoped route answers a stranger, or if a
@@ -130,20 +237,65 @@ jobs:
       # The browser spec for the same work (frontend/tests/request-safety-actions.spec.ts)
       # is in the frontend `test:visual` list, which the browser-visual job runs.
       - name: Run pytest suites in isolated processes
+        id: pytest
+        # Needs the installed dependencies and the ffmpeg runtime, and NOT the script loop above: this is the half that used to be skipped whenever that loop failed, and every pytest-only file went unexercised in silence.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && steps.ffmpeg.outcome == 'success' }}
         working-directory: backend
         shell: bash
+        # Same reason as the step above: a step that hits its own deadline exits 124 and
+        # the job concludes FAILURE rather than CANCELLED. 600s is 10 minutes, and the two
+        # backend steps together (15 + 10) sit inside the job's 30-minute cap with the
+        # setup steps' measured few minutes to spare.
         run: |
-          set -euo pipefail
-          passed=0
-          for test_file in tests/test_*.py; do
-            echo "=== ${test_file} ==="
-            python -m pytest "${test_file}" -q
-            passed=$((passed + 1))
-          done
-          echo "${passed} pytest suites passed"
+          timeout 600 bash -c '
+            set -uo pipefail
+            passed=0
+            failed_files=()
+            failed_tests=()
+            for test_file in tests/test_*.py; do
+              echo "=== ${test_file} ==="
+              out=$(mktemp)
+              if python -m pytest "${test_file}" -q >"$out" 2>&1; then
+                cat "$out"
+                passed=$((passed + 1))
+              else
+                cat "$out"
+                failed_files+=("${test_file}")
+                # Name the TEST, not only the file. A matrix that says "this file failed" sends
+                # the reader into a 900-line log to find which assertion; pytest already printed
+                # the id on a FAILED line, so it is carried out to the annotation.
+                while IFS= read -r failed_line; do
+                  failed_tests+=("${failed_line#FAILED }")
+                done < <(grep -E "^FAILED " "$out" | sed "s/ - .*//" || true)
+              fi
+              rm -f "$out"
+            done
+            echo "${passed} pytest suites passed"
+            if [ "${#failed_files[@]}" -gt 0 ]; then
+              named=""
+              if [ "${#failed_tests[@]}" -gt 0 ]; then
+                named=$(printf "%s; " "${failed_tests[@]:0:20}")
+              fi
+              echo "::error title=Backend pytest::${#failed_files[@]} suite(s) failed of $(( passed + ${#failed_files[@]} )). Failing tests: ${named:-none named - the failure was not a test assertion (collection error, import error or a crash), see the log above}"
+              echo "=== ${#failed_files[@]} SUITE(S) FAILED"
+              printf "  %s\n" "${failed_files[@]}"
+              [ "${#failed_tests[@]}" -eq 0 ] || { echo "=== failing tests"; printf "  %s\n" "${failed_tests[@]}"; }
+              exit 1
+            fi
+          '
       - name: Verify tests did not mutate tracked runtime fixtures
+        # Dependent on the two test steps and on NOTHING else: this is their post-condition.
+        # Both steps allow themselves to run after an unrelated earlier failure (their `if:`
+        # is !cancelled() plus their setup outcomes, not success()), so plain success() skips
+        # this check in exactly the runs where the tests ran anyway and could have mutated a
+        # fixture unobserved. `outcome != 'skipped'` says "the tests ran", which is this
+        # assertion's only precondition. A failed test run is included on purpose: a failure
+        # that left a mutated fixture is worth reporting as two facts, not one.
+        if: ${{ !cancelled() && (steps.scripts.outcome != 'skipped' || steps.pytest.outcome != 'skipped') }}
         run: git diff --exit-code -- backend/weekly_showcase.json
       - name: Run the backup script's self-test (fail-closed on a missing key)
+        # Independent: builds its own fixtures under /tmp and reads the repo; no earlier output.
+        if: always()
         # The script refuses to ship a backup with no operating machinery, which is right on the
         # box and wrong on a runner that has no /home/ubuntu/bin: without the three host
         # directories fifteen of its forty-two cases fail for the runner's sake, not the code's.
@@ -157,6 +309,8 @@ jobs:
           HOST_BIN=/tmp/hostbin HOST_LOCALBIN=/tmp/hostlocal HOST_UNITS=/tmp/hostunits \
             bash deploy/oci/mv-backup.sh --self-test
       - name: The backup script's self-test still fails closed on a missing key
+        # Independent: builds its own fixtures and a temp data root; independent of the self-test above.
+        if: always()
         # The HOST_* fixtures above must not turn the key check into a pass. Prove the refusal
         # survives them: a run with no ENC_KEY_FILE has to exit non-zero and leave no archive.
         run: |
@@ -176,6 +330,33 @@ jobs:
           found=$(find "$root" -name '*.tar.gz' -o -name '*.enc' | wc -l)
           [ "$found" -eq 0 ] || { echo "FAIL: a refused run left $found archive(s)"; exit 1; }
           echo "OK: refused without a key and left no archive"
+      - name: Run the migration gate's self-test
+        # Independent: runs the script's own fixtures; needs nothing an earlier step produced.
+        if: always()
+        run: bash deploy/host/test_migration_gate.sh
+      - name: Run the flip-abort self-test
+        # Independent: runs the script's own fixtures; needs nothing an earlier step produced.
+        if: always()
+        run: bash deploy/host/test-mv-flip-abort.sh
+      - name: Run the same-port flip self-test
+        # The planned-window variant: its refusals, its dry-run order assertions and the pure
+        # arithmetic behind its downtime, forecast and marker decision. No pm2, no sudo, no port.
+        if: always()
+        run: bash deploy/host/test-mv-flip-sameport.sh
+      - name: The edge still tells the application who the visitor is
+        # backend/hardening.py's server rate class reads the ABSENCE of X-Forwarded-For as proof
+        # a request came from our own render. A Caddyfile that stops adding the header turns
+        # every visitor into the server class, which silently lifts the anonymous allowance to
+        # 600 a minute. This guards the candidates in the repository; mv-caddy-install.sh guards
+        # the file that actually loads.
+        if: always()
+        run: bash deploy/ci/check-edge-forwarding.sh
+      - name: Run the deploy-lane pass self-test
+        # Independent: runs the script's own fixtures; no box, no sudo, no pm2, no network.
+        # A real pass needs pm2, the running build and the real reader, and a merge gate has
+        # none of them; its --selftest needs nothing, which is why this one can be a gate.
+        if: always()
+        run: bash deploy/host/mv-deploy-lane-pass.sh --selftest
 
 
   frontend:
@@ -186,7 +367,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        id: checkout
         with:
           # Two commits, not one: the copy-pins gate below takes HEAD^ as its base on a
           # push to main, and a depth-1 checkout has no parent to diff against. A pull
@@ -194,16 +376,96 @@ jobs:
           # history between the branches; that cost is paid by the step that needs it
           # rather than by every job in the workflow.
           fetch-depth: 2
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        id: node
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
+        id: deps
+      # A PATH TWO BRANCHES CREATE IS REFUSED BEFORE ANYTHING ELSE RUNS.
+      #
+      # Two same-path collisions in one day - docs/telugu-term-decisions.json and
+      # frontend/tests/fixed-element-text-cover.spec.ts - and both were caught by a tool
+      # refusing rather than by a review. The second branch to merge does not conflict: it
+      # overwrites the first one's file and git reports success, so the gate licenses a
+      # tree in which one branch's work is simply gone.
+      #
+      # FAIL-CLOSED ON PURPOSE. If the open branches cannot be listed, this step fails
+      # rather than passing: a check that cannot run must not read as a check that passed.
+      # The message says which half could not run so the reader is not sent to the script.
+      # The merge gate is a script with exit codes, and a script nobody runs is a print.
+      # This step proves the refusal itself: clean passes, a behind head is refused, a head
+      # that deletes files main has is refused, both together is refused, and an override
+      # without a written reason is refused. Pure git, no network, no box.
+      - name: The merge gate refuses a behind or deleting branch
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        working-directory: .
+        run: deploy/host/mv-merge-check-selftest.sh
+
+      - name: A path two branches create is refused
+        # Needs the repo, git and gh, and NOT node_modules: it runs a plain .mjs.
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --quiet origin '+refs/heads/*:refs/remotes/origin/*'
+          base="origin/${{ github.base_ref || 'main' }}"
+          others_raw=$(gh pr list --state open --limit 200 --json headRefName --jq '.[].headRefName') || {
+            echo "::error title=Created path gate::could not list open pull requests, so the created-path gate did not run"
+            exit 1
+          }
+          args=()
+          for b in ${others_raw}; do
+            [ "${b}" = "${{ github.head_ref }}" ] && continue
+            git rev-parse --verify --quiet "origin/${b}" >/dev/null || continue
+            args+=(--other "origin/${b}")
+          done
+          node frontend/scripts/created-path-collision.mjs --base "${base}" --head HEAD "${args[@]}"
       # The static guards get their own named step rather than riding inside
       # `npm run lint`, which chains eslint, check:links and test:security: a red
       # eslint would otherwise mask whether the guards ran at all.
+      # BEFORE THE STATIC GUARDS, DELIBERATELY. test:static reads the generated dates
+      # (sitemap-dates.test.mjs asserts they are per route, sitemap-coverage.test.mjs
+      # asserts every route has one), and this step is the only one that unshallows
+      # first. Run after the guards, it let them read a file generated from a shallow
+      # history - every route dated from the tip, which is the defect the file exists
+      # to remove. It went red that way on 2027-01-02.
+      - name: Sitemap dates are generated for every route (a build artefact, not a committed file)
+        # THIS STEP GENERATES THE FILE; IT NO LONGER COMPARES ONE.
+        #
+        # src/lib/sitemap-dates.json used to be committed and this step compared its
+        # bytes against what git history says. That comparison could never settle: the
+        # dates come from `git log -1 -- <path>` and a squash merge rewrites those
+        # commit dates, so every page-touching merge made main's own copy stale by
+        # construction - it reddened main on 21dc924f after a clean branch, and no
+        # re-run could clear a deterministic mismatch. The file is now a build
+        # artefact: generated here, before the build, before test:static and before
+        # dev, and never committed.
+        #
+        # What is still asserted is the property that matters: the generator runs and
+        # every route in the sitemap table gets a date. A route with no date fails.
+        #
+        # Needs node_modules, git and the FULL history: the script dates each route
+        # from `git log -1 -- <files>`, and this checkout is depth 2. On a shallow
+        # clone every path looks untouched or last-changed at the tip, so the step
+        # unshallows first and fails closed rather than generating dates from nothing.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+            git fetch --unshallow --no-tags --quiet origin '+refs/heads/*:refs/remotes/origin/*' || {
+              echo "::error title=Sitemap dates gate::could not unshallow this checkout, so the sitemap dates were not generated"
+              exit 1
+            }
+          fi
+          node scripts/sitemap-dates.mjs --check
       - name: Static guards (test:static)
+        # Needs node_modules only. THE step that hid lint, tsc and the build on 5de78049.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run test:static
       # copy-string-sweep.py and copy-pins-gate.mjs were both tested and neither was
       # invoked: test:static ran the guard's test, so this job was green whether or not
@@ -211,20 +473,37 @@ jobs:
       # the repository root, and the gate fails (exit 2) when it cannot resolve a base
       # instead of reporting clean after comparing nothing.
       - name: Copy pins gate (removed copy must not stay pinned in a test)
+        # Needs node_modules only; independent of the static guards above.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run check:copy-pins
       # 0.22s and 251 assertions over 17 page files: at that price there is no argument
       # for leaving it to whoever remembers to run it.
       - name: Copy truth pins (the same pins, without the backend stack)
+        # Needs node_modules and python3; independent of the gates above.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run check:copy-truth
+      # sitemap-dates.json is generated from git history, and nothing regenerated it
+      # for four days: the served sitemap dated /bureau 2026-12-18 while #975 changed
+      # the page on 27 Dec, and only the nightly ever noticed. The check already
+      # existed and already failed correctly; a merge simply never ran it.
       - run: npm run lint
+        # Needs node_modules only; independent of every guard above it.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
       - run: npx tsc --noEmit
+        # Needs node_modules only; independent of lint and of every guard above it.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
       # A single hung test is invisible from outside a running job: GitHub will not
       # serve a running log. This keeps the per-test ceiling explicit and low.
       - name: Per-test timeout budget
+        # Runs a plain node script over the spec files; needs node_modules, not the build.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: node scripts/timeout-budget.mjs
       # The build guard fails a production build with no BACKEND_URL, because the
       # fallback would be baked into the artifact. CI has no backend, so state one.
       - run: npm run build
+        id: build
+        # Needs node_modules only; independent of every guard, lint and tsc above it, and the producer the two served checks below wait for.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         env:
           BACKEND_URL: http://127.0.0.1:8000
       # A document must not carry two robots directives that disagree. Three 404s shipped
@@ -235,6 +514,8 @@ jobs:
       # the shell and the static routes; the not-found families are covered with the API
       # intercepted by tests/robots-single-directive.spec.ts in the browser job.
       - name: One robots directive per response (served)
+        # DEPENDENT on the build: it starts `next start` over the .next that step made. A red build leaves this unreachable, and running it would report a server that never came up.
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           set -euo pipefail
           # set -m so the server is its own process group: killing the group on the way out
@@ -257,9 +538,26 @@ jobs:
             exit 1
           fi
           BASE_URL=http://127.0.0.1:3100 node --test scripts/robots-single-directive.test.mjs
+      # A community page that says nobody is there must not ask to be indexed, and a page
+      # that has somebody must. Both directions, in served bytes, because the sentence and
+      # the robots directive only exist together in the response. The stub gives one
+      # community a listing so the second direction has something to check; without it the
+      # guard would pass while proving only half of what it exists for.
+      - name: Community pages are indexable only when they have something
+        # DEPENDENT on the same build, for the same reason as the robots step above.
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          node scripts/fixtures/caste-indexability-stub-backend.mjs &
+          BACKEND_URL=http://127.0.0.1:8000 npx next start -p 3101 &
+          for _ in $(seq 1 40); do
+            if curl -fsS -o /dev/null http://127.0.0.1:3101/robots.txt; then break; fi
+            sleep 1
+          done
+          BASE_URL=http://127.0.0.1:3101 npm run check:caste-indexability
 
   browser-visual:
-    name: Responsive viewport checks (shard ${{ matrix.shard }} of 4)
+    name: Responsive viewport checks (shard ${{ matrix.shard }} of 8)
     # Heavy gate, split into four shards. Runs on every push, every PR open and
     # every push to a PR branch. It used to wait for a qa-final label, and a PR
     # without that label skipped all three browser jobs while the required check
@@ -302,19 +600,24 @@ jobs:
       # Every shard must finish so the four required contexts are all produced.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     defaults:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        id: checkout
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        id: node
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
+        id: deps
       - name: Drop the Microsoft apt source the runner image adds
+        # Independent: edits the runner's apt sources; reads nothing an earlier step produced.
+        if: always()
         # ubuntu-latest moved to 26.04 "resolute", and the packages.microsoft.com
         # feed the image adds answers 403 for that release, so any apt-get update
         # fails and the browser install dies with exit 100 before a test runs.
@@ -323,13 +626,84 @@ jobs:
           sudo rm -f /etc/apt/sources.list.d/microsoft*.list \
                     /etc/apt/sources.list.d/azure*.list
           sudo apt-get update
+      - name: Restore the cached apt archives
+        # The stall this fixes was apt, not the browser: on 2026-12-22 shard 8 spent
+        # seventeen minutes fetching fonts from azure.archive.ubuntu.com and three
+        # seconds downloading Chromium. Most of the libraries are already on the image;
+        # the fonts are not, and they are what took the time.
+        #
+        # Cached to a writable path and copied in, because the post-job cache save runs
+        # as the runner user and cannot write into /var/cache/apt.
+        uses: actions/cache@v6
+        with:
+          path: /tmp/apt-archives
+          key: apt-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+      - name: Restore the cached Chromium build
+        # The browser download is fast when it happens (three seconds), so this is the
+        # smaller half of the fix; it is kept because it is free once the key exists.
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+      - name: Bound apt's patience and seed its archive
+        # A per-fetch timeout of 180 seconds separates a stall from a slow fetch using
+        # this repository's own measurements: fonts-tlwg-loma-otf (106 kB) took 4m22s,
+        # while every fetch that succeeded finished in under 3m. Three retries, so one
+        # bad mirror hop costs seconds rather than the step.
+        run: |
+          set -euo pipefail
+          echo 'Acquire::http::Timeout "180"; Acquire::Retries "3";' \
+            | sudo tee /etc/apt/apt.conf.d/99-ci-acquire >/dev/null
+          mkdir -p /tmp/apt-archives
+          if compgen -G "/tmp/apt-archives/*.deb" >/dev/null; then
+            sudo cp -n /tmp/apt-archives/*.deb /var/cache/apt/archives/ 2>/dev/null || true
+            echo "seeded $(find /tmp/apt-archives -name '*.deb' | wc -l) cached .deb files into the apt archive"
+          else
+            echo "no cached .deb files; apt will fetch"
+          fi
       - name: Install Chromium for strict browser tests
-        run: npx playwright install --with-deps chromium
+        id: browser
+        # Needs node_modules for npx playwright; independent of the build.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        timeout-minutes: 30
+        # Thirty, not eight and not forty. A backstop has to sit above the worst
+        # success actually observed or it is a tripwire: shard 8 spent twenty-four
+        # minutes here on 2026-12-22 and finished successfully. Thirty keeps ten
+        # minutes of headroom under the job cap the guard suite requires, and still
+        # turns a generic job-cap death into a named step failure with its own log.
+        run: |
+          set -euo pipefail
+          if find "$HOME/.cache/ms-playwright" -maxdepth 1 -name 'chromium-*' 2>/dev/null | grep -q .; then
+            echo "cached Chromium present; installing system packages only"
+            npx playwright install-deps chromium
+          else
+            echo "no cached Chromium; full install"
+            npx playwright install --with-deps chromium
+          fi
+          sudo cp -n /var/cache/apt/archives/*.deb /tmp/apt-archives/ 2>/dev/null || true
+          echo "apt archive cache now holds $(find /tmp/apt-archives -name '*.deb' | wc -l) .deb files"
+      - name: Route dates need full history, so get it before the build
+        # src/lib/sitemap-dates.json is a build artefact and the dates come from git
+        # history. This checkout is depth 1, so the generator refuses rather than
+        # dating every route from the tip; unshallow here and generate once, and the
+        # build that follows keeps the file.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+            git fetch --unshallow --no-tags --quiet origin '+refs/heads/*:refs/remotes/origin/*'
+          fi
+          node scripts/sitemap-dates.mjs
       - name: Build and verify delayed server pricing snapshots
+        id: build
+        # Needs node_modules only; independent of the chromium install, so a failed browser download no longer hides a broken build.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run build && node scripts/pricing-browser.mjs
         env:
           BACKEND_URL: http://127.0.0.1:8000
       - name: Count the tests this shard is responsible for
+        # Lists the specs through node_modules; needs neither the build nor a browser.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         # A shard that silently runs nothing must fail here, not pass quietly. Both
         # numbers are derived in this run from the same file list the run uses; no
         # expected count is hardcoded, so adding a spec cannot make this stale.
@@ -339,12 +713,14 @@ jobs:
         run: |
           set -euo pipefail
           total=$(npm run --silent test:visual -- --list 2>/dev/null | grep -oE 'Total: [0-9]+ test' | grep -oE '[0-9]+' | tail -1)
-          shard=$(npm run --silent test:visual -- --list --shard=${{ matrix.shard }}/4 2>/dev/null | grep -oE 'Total: [0-9]+ test' | grep -oE '[0-9]+' | tail -1)
+          shard=$(npm run --silent test:visual -- --list --shard=${{ matrix.shard }}/8 2>/dev/null | grep -oE 'Total: [0-9]+ test' | grep -oE '[0-9]+' | tail -1)
           echo "the suite lists ${total} tests; this shard lists ${shard}"
           test -n "${total}" && test "${total}" -gt 0
           test -n "${shard}" && test "${shard}" -gt 0
           echo "SHARD_EXPECTED=${shard}" >> "$GITHUB_ENV"
       - name: Run responsive viewport checks
+        # Needs node_modules, a browser and the .next build; independent of the two steps above that do not produce those.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && steps.browser.outcome == 'success' && steps.build.outcome == 'success' }}
         id: visual
         # Below the job's 40-minute cap on purpose: the step times out first and
         # the failure diagnostics below still run, so a stall names itself.
@@ -363,9 +739,16 @@ jobs:
           VISUAL_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.only || '' }}
         run: |
           mkdir -p artifacts
-          npm run test:visual -- --shard=${{ matrix.shard }}/4
+          npm run test:visual -- --shard=${{ matrix.shard }}/8
       - name: Assert the shard ran every test it listed
         if: always()
+        # EXECUTED AND SKIPPED ARE TWO NUMBERS, NOT ONE (2027-01-02).
+        # This step used to add "skipped" to the same total as "expected" and call the sum
+        # "ran", so a shard that skipped a test counted it as coverage and a shard that
+        # skipped everything would still have printed a full number. Nothing else in the
+        # gate looked at skips either: the job named "Gate completeness (no silent skips)"
+        # only ever read needs.*.result. The skip count is printed, written to the job
+        # summary with each title, and a shard whose every test skipped fails here.
         run: |
           python3 - <<'PY'
           import json
@@ -377,43 +760,117 @@ jobs:
           if not report.exists():
               print("::error title=Responsive QA shard::Playwright did not produce a JSON report, so this shard's coverage is unknown")
               raise SystemExit(1)
-          stats = json.loads(report.read_text()).get("stats", {})
-          ran = sum(int(stats.get(key, 0) or 0) for key in ("expected", "unexpected", "flaky", "skipped"))
-          print(f"this shard listed {expected} tests and reported {ran}")
+
+          data = json.loads(report.read_text())
+          stats = data.get("stats", {})
+          executed = sum(int(stats.get(key, 0) or 0) for key in ("expected", "unexpected", "flaky"))
+          skipped = int(stats.get("skipped", 0) or 0)
+          listed = executed + skipped
+          print(f"this shard listed {expected} tests: {executed} executed, {skipped} skipped")
+
+          skipped_titles = []
+
+          def walk(suite, trail=()):
+              for spec in suite.get("specs", []) or []:
+                  tests = spec.get("tests", []) or []
+                  if tests and all(test.get("status") == "skipped" for test in tests):
+                      titles = spec.get("titlePath") or []
+                      skipped_titles.append(" > ".join([*trail, *titles, spec.get("title", "")]).strip(" > "))
+              for child in suite.get("suites", []) or []:
+                  walk(child, (*trail, *(child.get("titlePath") or [])))
+
+          for suite in data.get("suites", []) or []:
+              walk(suite, tuple(suite.get("titlePath") or []))
+
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as handle:
+                  handle.write("\n### Shard coverage\n\n")
+                  handle.write("| listed | executed | skipped |\n| --- | --- | --- |\n")
+                  handle.write(f"| {expected} | {executed} | {skipped} |\n")
+                  for title in skipped_titles:
+                      handle.write(f"\n- skipped: {title}\n")
+
           if expected < 1:
               print("::error title=Responsive QA shard::This shard listed no tests, which means the split is wrong")
               raise SystemExit(1)
-          if ran != expected:
-              print(f"::error title=Responsive QA shard::This shard listed {expected} tests but reported {ran}; tests were dropped or duplicated")
+          if listed != expected:
+              print(f"::error title=Responsive QA shard::This shard listed {expected} tests but reported {listed}; tests were dropped or duplicated")
+              raise SystemExit(1)
+          if executed < 1:
+              print("::error title=Responsive QA shard::Every test this shard listed was skipped. A shard that executes nothing is not coverage, whatever the skip reasons say.")
               raise SystemExit(1)
           PY
       - name: Surface responsive failure diagnostics
+        # The report nests one suite per file and one more per describe block, so a test
+        # inside a describe sits two levels down. This step used to walk only the top
+        # level, which found the top-level tests and reported nothing for the rest: shard
+        # 3 of run 53089236167 printed "1 failed" under a step that said no test had
+        # failed, while the failing test sat in the same file under
+        # register-summary-census.spec.ts > quick mode. So the walk covers every level,
+        # and when it still cannot name a test it says the runner failed and this file
+        # did not explain it, with the counts and errors the file does carry.
         if: ${{ always() && steps.visual.outcome == 'failure' }}
         run: |
           python3 - <<'PY'
           import json
           from pathlib import Path
 
+          FAILED = {"unexpected", "flaky", "interrupted"}
           report = Path("artifacts/visual-results.json")
+
+
+          def annotate(title, message):
+              print(f"::error title=Responsive QA::{title}: {message}")
+
+
+          def failed_tests(suite, trail=()):
+              chain = [*trail, str(suite.get("title") or "").strip()]
+              for spec in suite.get("specs") or []:
+                  for test in spec.get("tests") or []:
+                      if test.get("status") in FAILED:
+                          yield chain, spec, test
+              for child in suite.get("suites") or []:
+                  yield from failed_tests(child, chain)
+
+
           if not report.exists():
-              print("::error title=Responsive QA::Playwright did not produce a JSON report")
+              annotate(
+                  "no JSON report",
+                  "the visual step failed and wrote no artifacts/visual-results.json, so no test can be named from it",
+              )
               raise SystemExit(0)
-          data = json.loads(report.read_text())
+
+          try:
+              data = json.loads(report.read_text())
+          except ValueError as error:
+              annotate(
+                  "unreadable JSON report",
+                  f"artifacts/visual-results.json is not JSON ({error}), so no test can be named from it",
+              )
+              raise SystemExit(0)
+
           emitted = 0
-          for suite in data.get("suites", []):
-              for spec in suite.get("specs", []):
-                  for test in spec.get("tests", []):
-                      if test.get("status") not in {"unexpected", "flaky", "interrupted"}:
-                          continue
-                      title = " > ".join([*suite.get("titlePath", []), spec.get("title", "")]).strip(" >")
-                      results = test.get("results", [])
-                      errors = results[-1].get("errors", []) if results else []
-                      message = " ".join(str(error.get("message", "")) for error in errors).replace("\n", " ").strip()
-                      message = message[:3500] or "No Playwright error message was recorded"
-                      print(f"::error title=Responsive QA::{title}: {message}")
-                      emitted += 1
+          for suite in data.get("suites") or []:
+              for chain, spec, test in failed_tests(suite):
+                  title = " > ".join([part for part in [*chain, str(spec.get("title") or "")] if part])
+                  where = f"{spec.get('file') or 'unknown file'}:{spec.get('line') or '?'}"
+                  results = test.get("results") or []
+                  errors = (results[-1].get("errors") or []) if results else []
+                  message = " ".join(str(error.get("message") or "") for error in errors).replace("\n", " ").strip()
+                  annotate(where, f"{title}: {message[:3500] or 'No Playwright error message was recorded'}")
+                  emitted += 1
+
           if emitted == 0:
-              print("::error title=Responsive QA::The visual suite failed without a serialised test failure")
+              stats = data.get("stats") or {}
+              counts = ", ".join(f"{key} {stats.get(key, 0)}" for key in ("expected", "unexpected", "flaky", "skipped"))
+              top = " | ".join(
+                  str(error.get("message") or "").replace("\n", " ")[:500] for error in data.get("errors") or []
+              ) or "none recorded"
+              annotate(
+                  "the report does not explain the failure",
+                  f"the runner reported a failure and visual-results.json names no failed test (stats: {counts}; top-level errors: {top})",
+              )
           PY
       - name: Print this shard's per-file durations
         # Calibration for the follow-up commit that pins explicit file lists per shard.
@@ -462,7 +919,7 @@ jobs:
         # below so the aggregate job does not download four hundred megabytes to read four
         # numbers. Missing here is an error: it means the run produced no report at all.
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: browser-qa-${{ github.sha }}-shard-${{ matrix.shard }}-report
           path: frontend/artifacts/visual-results.json
@@ -470,7 +927,7 @@ jobs:
           retention-days: 3
       - name: Upload shard diagnostics
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: browser-qa-${{ github.sha }}-shard-${{ matrix.shard }}
           path: frontend/artifacts
@@ -488,14 +945,19 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        id: checkout
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        id: node
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
+        id: deps
       - name: Drop the Microsoft apt source the runner image adds
+        # Independent: edits the runner's apt sources; reads nothing an earlier step produced.
+        if: always()
         # ubuntu-latest moved to 26.04 "resolute", and the packages.microsoft.com
         # feed the image adds answers 403 for that release, so any apt-get update
         # fails and the browser install dies with exit 100 before a test runs.
@@ -504,13 +966,84 @@ jobs:
           sudo rm -f /etc/apt/sources.list.d/microsoft*.list \
                     /etc/apt/sources.list.d/azure*.list
           sudo apt-get update
+      - name: Restore the cached apt archives
+        # The stall this fixes was apt, not the browser: on 2026-12-22 shard 8 spent
+        # seventeen minutes fetching fonts from azure.archive.ubuntu.com and three
+        # seconds downloading Chromium. Most of the libraries are already on the image;
+        # the fonts are not, and they are what took the time.
+        #
+        # Cached to a writable path and copied in, because the post-job cache save runs
+        # as the runner user and cannot write into /var/cache/apt.
+        uses: actions/cache@v6
+        with:
+          path: /tmp/apt-archives
+          key: apt-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+      - name: Restore the cached Chromium build
+        # The browser download is fast when it happens (three seconds), so this is the
+        # smaller half of the fix; it is kept because it is free once the key exists.
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+      - name: Bound apt's patience and seed its archive
+        # A per-fetch timeout of 180 seconds separates a stall from a slow fetch using
+        # this repository's own measurements: fonts-tlwg-loma-otf (106 kB) took 4m22s,
+        # while every fetch that succeeded finished in under 3m. Three retries, so one
+        # bad mirror hop costs seconds rather than the step.
+        run: |
+          set -euo pipefail
+          echo 'Acquire::http::Timeout "180"; Acquire::Retries "3";' \
+            | sudo tee /etc/apt/apt.conf.d/99-ci-acquire >/dev/null
+          mkdir -p /tmp/apt-archives
+          if compgen -G "/tmp/apt-archives/*.deb" >/dev/null; then
+            sudo cp -n /tmp/apt-archives/*.deb /var/cache/apt/archives/ 2>/dev/null || true
+            echo "seeded $(find /tmp/apt-archives -name '*.deb' | wc -l) cached .deb files into the apt archive"
+          else
+            echo "no cached .deb files; apt will fetch"
+          fi
       - name: Install Chromium for strict browser tests
-        run: npx playwright install --with-deps chromium
+        id: browser
+        # Needs node_modules for npx playwright; independent of the build.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        timeout-minutes: 30
+        # Thirty, not eight and not forty. A backstop has to sit above the worst
+        # success actually observed or it is a tripwire: shard 8 spent twenty-four
+        # minutes here on 2026-12-22 and finished successfully. Thirty keeps ten
+        # minutes of headroom under the job cap the guard suite requires, and still
+        # turns a generic job-cap death into a named step failure with its own log.
+        run: |
+          set -euo pipefail
+          if find "$HOME/.cache/ms-playwright" -maxdepth 1 -name 'chromium-*' 2>/dev/null | grep -q .; then
+            echo "cached Chromium present; installing system packages only"
+            npx playwright install-deps chromium
+          else
+            echo "no cached Chromium; full install"
+            npx playwright install --with-deps chromium
+          fi
+          sudo cp -n /var/cache/apt/archives/*.deb /tmp/apt-archives/ 2>/dev/null || true
+          echo "apt archive cache now holds $(find /tmp/apt-archives -name '*.deb' | wc -l) .deb files"
+      - name: Route dates need full history, so get it before the build
+        # src/lib/sitemap-dates.json is a build artefact and the dates come from git
+        # history. This checkout is depth 1, so the generator refuses rather than
+        # dating every route from the tip; unshallow here and generate once, and the
+        # build that follows keeps the file.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+            git fetch --unshallow --no-tags --quiet origin '+refs/heads/*:refs/remotes/origin/*'
+          fi
+          node scripts/sitemap-dates.mjs
       - name: Build and verify delayed server pricing snapshots
+        id: build
+        # Needs node_modules only; independent of the chromium install.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run build && node scripts/pricing-browser.mjs
         env:
           BACKEND_URL: http://127.0.0.1:8000
       - name: Run rendered WCAG and keyboard-focus checks
+        # Needs node_modules, a browser and the .next build, and nothing else.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && steps.browser.outcome == 'success' && steps.build.outcome == 'success' }}
         id: axe
         timeout-minutes: 20
         env:
@@ -522,36 +1055,77 @@ jobs:
           mkdir -p artifacts
           npm run test:axe
       - name: Surface accessibility failure diagnostics
+        # The same walk as the responsive diagnostics step, for the same reason: the report
+        # nests one suite per file and one more per describe block, so a test inside a
+        # describe sits two levels down and a top-level-only read reports nothing. This job
+        # runs one spec that has no describe blocks today, which is why the blindness was
+        # latent here rather than live: the first describe added to tests/a11y.spec.ts
+        # would have made it silent in exactly the way shard 3 of run 53089236167 was.
         if: ${{ always() && steps.axe.outcome == 'failure' }}
         run: |
           python3 - <<'PY'
           import json
           from pathlib import Path
 
+          FAILED = {"unexpected", "flaky", "interrupted"}
           report = Path("artifacts/axe-results.json")
+
+
+          def annotate(title, message):
+              print(f"::error title=Accessibility QA::{title}: {message}")
+
+
+          def failed_tests(suite, trail=()):
+              chain = [*trail, str(suite.get("title") or "").strip()]
+              for spec in suite.get("specs") or []:
+                  for test in spec.get("tests") or []:
+                      if test.get("status") in FAILED:
+                          yield chain, spec, test
+              for child in suite.get("suites") or []:
+                  yield from failed_tests(child, chain)
+
+
           if not report.exists():
-              print("::error title=Accessibility QA::Playwright did not produce a JSON report")
+              annotate(
+                  "no JSON report",
+                  "the axe step failed and wrote no artifacts/axe-results.json, so no test can be named from it",
+              )
               raise SystemExit(0)
-          data = json.loads(report.read_text())
+
+          try:
+              data = json.loads(report.read_text())
+          except ValueError as error:
+              annotate(
+                  "unreadable JSON report",
+                  f"artifacts/axe-results.json is not JSON ({error}), so no test can be named from it",
+              )
+              raise SystemExit(0)
+
           emitted = 0
-          for suite in data.get("suites", []):
-              for spec in suite.get("specs", []):
-                  for test in spec.get("tests", []):
-                      if test.get("status") not in {"unexpected", "flaky", "interrupted"}:
-                          continue
-                      title = " > ".join([*suite.get("titlePath", []), spec.get("title", "")]).strip(" >")
-                      results = test.get("results", [])
-                      errors = results[-1].get("errors", []) if results else []
-                      message = " ".join(str(error.get("message", "")) for error in errors).replace("\n", " ").strip()
-                      message = message[:3500] or "No Playwright error message was recorded"
-                      print(f"::error title=Accessibility QA::{title}: {message}")
-                      emitted += 1
+          for suite in data.get("suites") or []:
+              for chain, spec, test in failed_tests(suite):
+                  title = " > ".join([part for part in [*chain, str(spec.get("title") or "")] if part])
+                  where = f"{spec.get('file') or 'unknown file'}:{spec.get('line') or '?'}"
+                  results = test.get("results") or []
+                  errors = (results[-1].get("errors") or []) if results else []
+                  message = " ".join(str(error.get("message") or "") for error in errors).replace("\n", " ").strip()
+                  annotate(where, f"{title}: {message[:3500] or 'No Playwright error message was recorded'}")
+                  emitted += 1
+
           if emitted == 0:
-              print("::error title=Accessibility QA::The axe suite failed without a serialised test failure")
+              stats = data.get("stats") or {}
+              counts = ", ".join(f"{key} {stats.get(key, 0)}" for key in ("expected", "unexpected", "flaky", "skipped"))
+              top = " | ".join(
+                  str(error.get("message") or "").replace("\n", " ")[:500] for error in data.get("errors") or []
+              ) or "none recorded"
+              annotate(
+                  "the report does not explain the failure",
+                  f"the runner reported a failure and axe-results.json names no failed test (stats: {counts}; top-level errors: {top})",
+              )
           PY
       - name: Upload accessibility diagnostics
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: browser-qa-${{ github.sha }}-axe
           path: frontend/artifacts
@@ -571,8 +1145,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
           cache: npm
@@ -589,7 +1163,7 @@ jobs:
         # only. A non-run action resolves its path against the workspace root, so the target
         # is named in full here: the check below runs in frontend/ and reads shard-reports
         # from there. Naming it in full keeps the two in step if the default ever changes.
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: browser-qa-${{ github.sha }}-shard-*-report
           path: ${{ github.workspace }}/frontend/shard-reports
@@ -689,8 +1263,19 @@ jobs:
           PY
 
       - name: The shards must be balanced
-        # Count-based sharding balances by test count, not by time, and a shard
-        # handed twice the work of another is how a 22-minute stall stays hidden.
+        # Balance is judged against the MANIFEST, not against what the runners did.
+        #
+        # The old check compared test COUNTS across the reports and failed above 2x. That
+        # was the right principle - a shard handed twice the work of another is how a
+        # 22-minute stall hides - but the wrong metric twice over: a duration-balanced split
+        # legitimately has unequal counts (161 against 423 here), and asserting observed
+        # time instead would fail the gate for a slow runner rather than for the code.
+        #
+        # So it reads the declared per-shard seconds out of tests/visual-shards.json, which
+        # are the sums of the measured per-file durations the split was built from, and
+        # fails if one shard's DECLARED total is more than 2x another's. Deterministic, and a
+        # rebalanced manifest passes by construction. Observed skew is printed as a number so
+        # a real drift is visible without being a verdict.
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -698,27 +1283,47 @@ jobs:
           import json
           import os
 
-          counts = {}
+          manifest = json.load(open("tests/visual-shards.json", encoding="utf-8"))
+          declared = {int(k): float(v) for k, v in (manifest.get("declared_seconds") or {}).items()}
+          if len(declared) < 2:
+              raise SystemExit("the manifest declares no per-shard seconds, so balance cannot be judged")
+
+          observed_counts, observed_seconds = {}, {}
           for path in glob.glob(os.path.join("shard-reports", "**", "visual-results.json"), recursive=True):
               artifact = path.split(os.sep)[1]
-              stats = json.load(open(path)).get("stats", {})
-              counts[artifact] = sum(
+              report = json.load(open(path))
+              stats = report.get("stats", {})
+              observed_counts[artifact] = sum(
                   int(stats.get(key, 0) or 0)
                   for key in ("expected", "unexpected", "flaky", "skipped")
               )
-          if len(counts) < 2:
-              raise SystemExit(f"cannot judge balance from {len(counts)} shard report(s)")
-          biggest = max(counts.values())
-          smallest = min(counts.values())
-          print(counts)
+              total = 0
+              def walk(suites):
+                  global total
+                  for suite in suites:
+                      for spec in suite.get("specs", []):
+                          for test in spec.get("tests", []):
+                              for result in test.get("results", []):
+                                  total += int(result.get("duration", 0) or 0)
+                      walk(suite.get("suites", []))
+              walk(report.get("suites", []))
+              observed_seconds[artifact] = total / 1000.0
+
+          print("declared seconds per shard:", dict(sorted(declared.items())))
+          if observed_seconds:
+              print("observed seconds per shard:", {k: round(v) for k, v in sorted(observed_seconds.items())})
+              print("observed test counts per shard:", dict(sorted(observed_counts.items())))
+
+          biggest = max(declared.values())
+          smallest = min(declared.values())
           if smallest < 1:
-              raise SystemExit("a shard reported no tests, so balance cannot be judged")
+              raise SystemExit("a shard declares no seconds, so balance cannot be judged")
           ratio = biggest / smallest
-          print(f"largest {biggest} / smallest {smallest} = {ratio:.2f}")
+          print(f"declared largest {biggest:.0f}s / smallest {smallest:.0f}s = {ratio:.2f}")
           if ratio > 2:
               raise SystemExit(
-                  f"one shard carries {ratio:.1f}x the tests of another; "
-                  "re-split by measured duration, not by test count"
+                  f"one shard declares {ratio:.1f}x the work of another; "
+                  "rebalance tests/visual-shards.json from measured per-file durations"
               )
           PY
 
@@ -727,8 +1332,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        id: checkout
       - name: Create non-production interpolation values
+        id: env
         run: |
           cat > ci.compose.env <<'EOF'
           TSAP_API_KEY=ci-only-api-key
@@ -740,14 +1347,35 @@ jobs:
           PUBLIC_SITE_URL=https://ci.example.invalid
           EOF
       - name: Validate production Compose targets
+        # DEPENDENT on the env file written above: docker compose needs --env-file to exist.
+        if: ${{ !cancelled() && steps.env.outcome == 'success' }}
         run: docker compose --env-file ci.compose.env -f docker-compose.prod.yml config --quiet
       - name: Build backend production target
+        id: backend-image
+        # Independent: builds from the repo with docker; needs no earlier output.
+        if: always()
         run: docker build --file backend/Dockerfile --target prod --tag mana-vivaha-ci-backend:sha-${GITHUB_SHA} backend
+      - name: Generate the route dates the image bakes in
+        # The frontend build reads src/lib/sitemap-dates.json, which is a build
+        # artefact and not committed. Inside the image there is no git and no .git,
+        # so the generator cannot run there: it is run here, in the checkout that has
+        # the history, and the file goes into the build context with COPY . .
+        run: |
+          set -euo pipefail
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+            git fetch --unshallow --no-tags --quiet origin '+refs/heads/*:refs/remotes/origin/*'
+          fi
+          node frontend/scripts/sitemap-dates.mjs
       - name: Build frontend standalone runtime target
+        id: frontend-image
+        # Independent: builds from the repo with docker; independent of the backend image and of the compose validation.
+        if: always()
         # The image has no .git, so the commit identity has to be passed in;
         # without it generateBuildId stops the build rather than inventing an id.
         run: docker build --file frontend/Dockerfile --target runner --build-arg RELEASE_ID=${GITHUB_SHA:0:8} --tag mana-vivaha-ci-frontend:sha-${GITHUB_SHA} frontend
       - name: Verify runtime users are non-root
+        # DEPENDENT on both images: it inspects them. It does NOT depend on the compose validation above, so a red compose file no longer hides the image builds.
+        if: ${{ !cancelled() && steps.backend-image.outcome == 'success' && steps.frontend-image.outcome == 'success' }}
         run: |
           test "$(docker image inspect mana-vivaha-ci-backend:sha-${GITHUB_SHA} --format '{{.Config.User}}')" = app
           test "$(docker image inspect mana-vivaha-ci-frontend:sha-${GITHUB_SHA} --format '{{.Config.User}}')" = nextjs
@@ -760,14 +1388,20 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        id: checkout
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        id: node
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
+        id: deps
       - name: Dependency advisories at high or above fail this job
+        id: audit
+        # Needs node_modules; independent of nothing before it except that install.
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         # This gates. The old step ended in `|| true`, so its name promised a check
         # it could not perform. `npm audit` writes the report before it exits, and
         # the upload below runs even when this step fails, so a red job hands over
@@ -775,7 +1409,7 @@ jobs:
         run: |
           set -euo pipefail
           npm audit --audit-level=high --json > ../npm-audit.json
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: npm-audit-${{ github.sha }}
@@ -783,6 +1417,8 @@ jobs:
           if-no-files-found: error
           retention-days: 3
       - name: Reject committed secret-like material
+        # Independent: greps the checked-out tree; needs no dependency install and no earlier output, so a red npm audit no longer skips the secret scan.
+        if: always()
         working-directory: .
         run: |
           set -euo pipefail
@@ -809,18 +1445,87 @@ jobs:
         run: |
           set -euo pipefail
           failed=""
+          cancelled=""
           for pair in "backend=${BACKEND:-missing}" "frontend=${FRONTEND:-missing}" "browser-visual=${VISUAL:-missing}" "browser-axe=${AXE:-missing}" "browser-qa=${AGGREGATE:-missing}" "containers=${CONTAINERS:-missing}" "supply-chain=${SUPPLY:-missing}"; do
             name=${pair%%=*}
             result=${pair#*=}
             if [ "${result}" != "success" ]; then
               failed="${failed} ${name}=${result}"
+              if [ "${result}" = "cancelled" ]; then
+                cancelled="${cancelled} ${name}"
+              fi
             fi
           done
           if [ -n "${failed}" ]; then
             echo "::error title=Gate completeness::these gate jobs did not pass:${failed}"
+            if [ -n "${cancelled:-}" ]; then
+              # A job that reaches its timeout-minutes concludes CANCELLED, and so does a
+              # run superseded by a newer push. Those are different facts and only one of
+              # them is worth investigating, so say both readings rather than one word.
+              echo "::error title=Gate completeness::cancelled is not failed:${cancelled} - a job that reaches its timeout-minutes concludes CANCELLED, and so does a superseded run. Open the job's own page: a timed-out job shows a duration at its limit, a superseded one shows a newer run on the same head."
+            fi
             exit 1
           fi
           echo "every gate job ran and passed"
+      - name: Collect the shard reports
+        # THE NAME OF THIS JOB IS "no silent skips", AND UNTIL 2027-01-02 NOTHING HERE
+        # MEASURED A SKIP. The only step read needs.*.result, so a skipped test was
+        # invisible in the one place named for it - the same shape as everything else that
+        # week: a check whose name is broader than what it measures, with nothing saying so.
+        # A skip with a recorded reason stays allowed; a skip without one is a green that
+        # describes work nobody did, and it fails below.
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: browser-qa-*-shard-*-report
+          path: shard-reports
+          # NOT merge-multiple: every shard uploads a file called visual-results.json, so
+          # merging would leave one of the eight on disk and this check would vouch for a
+          # single shard while claiming to have read them all.
+      - name: Every skipped test says why
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          reports = sorted(Path("shard-reports").glob("*/*.json"))
+          if not reports:
+              print("::error title=Gate completeness::No shard report was downloaded, so this job cannot vouch for the skips it exists to find")
+              raise SystemExit(1)
+
+          skipped = []
+          unexplained = []
+
+          def walk(suite, trail):
+              for spec in suite.get("specs", []) or []:
+                  tests = spec.get("tests", []) or []
+                  if tests and all(test.get("status") == "skipped" for test in tests):
+                      title = " > ".join([*trail, *(spec.get("titlePath") or []), spec.get("title", "")]).strip(" > ")
+                      skipped.append(title)
+                      reasons = [
+                          str(annotation.get("description") or "").strip()
+                          for test in tests
+                          for annotation in (test.get("annotations") or [])
+                          if str(annotation.get("type")) in {"skip", "fixme"}
+                      ]
+                      if not any(reasons):
+                          unexplained.append(title)
+              for child in suite.get("suites", []) or []:
+                  walk(child, (*trail, *(child.get("titlePath") or [])))
+
+          for path in reports:
+              for suite in json.loads(path.read_text()).get("suites", []) or []:
+                  walk(suite, tuple(suite.get("titlePath") or []))
+
+          print(f"{len(reports)} shard reports, {len(skipped)} skipped tests")
+          for title in skipped:
+              print(f"  skipped: {title}")
+
+          if unexplained:
+              for title in unexplained:
+                  print(f"::error title=Gate completeness::skipped with no recorded reason: {title}")
+              raise SystemExit(1)
+          print("every skipped test carries its reason")
+          PY
   gate-record:
     name: Gate record (tree identity)
     # ADDITIVE, AND DELIBERATELY OUTSIDE THE VERDICT.
@@ -866,16 +1571,18 @@ jobs:
             exit 1
           fi
           echo "gate-completeness succeeded; recording the tree this run gated"
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # The record compares git trees, so the run's head commit has to be present as
           # an object. Full history is the cheap guarantee of that for a merge ref.
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
       - name: The refusals are tested, not just written
-        run: node --test scripts/gate-record.test.mjs
+        run: |
+          node --test scripts/gate-record.test.mjs
+          node --test scripts/gate-record-assert.test.mjs
       - name: A backend test file that runs nothing when executed is caught here
         # The matrix runs every backend/test_*.py as a SCRIPT. A pytest-style file
         # defines its tests and calls none of them, so it passes under pytest and
@@ -911,7 +1618,7 @@ jobs:
             "${{ github.run_id }}" \
             --self-job "Gate record (tree identity)" \
             --out gate-record.json
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: gate-record-${{ github.event.pull_request.head.sha || github.sha }}

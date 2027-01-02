@@ -14,7 +14,7 @@ def endpoint():
     old={'age_min':25,'age_max':35};summary={'ageMin':25};unrelated={'keep':True}
     user={'tsap_id':'FICTIONAL','partner_preferences':old,'exp_filters':summary,'unrelated':unrelated}
     saves=[];owners=[]
-    scope={'datetime':datetime,'Request':object,'HTTPException':HTTPException,'_find_user':lambda ident:user,'require_owner':lambda *a:owners.append(a),'DBSTORE':SimpleNamespace(save=lambda *a,**k:saves.append(k) or True,snapshot=lambda *a:{}),'DB_USERS':[],'DB_INTERESTS':[],'DB_PAYMENTS':[],'DB_OTPS':{},'VERIFIED_PHONES':set(),'DB_VIEWS':[],'DB_SAVES':[],'DB_DIGEST':[],'DB_REPORTS':[],'DB_BLOCKS':[],'_must_have_that_matches_nobody':lambda user,keys:'','_evaluate_partner_preferences_match':lambda user,prefs,c:(False,{}),'safe_user':lambda u:dict(u),'_match_fit_enabled':lambda:False,'_MF':__import__('match_fit'),}
+    scope={'datetime':datetime,'Request':object,'HTTPException':HTTPException,'_find_user':lambda ident:user,'require_owner':lambda *a:owners.append(a),'_require_session_before_lookup':lambda *a,**k:None,'DBSTORE':SimpleNamespace(save=lambda *a,**k:saves.append(k) or True,snapshot=lambda *a:{}),'DB_USERS':[],'DB_INTERESTS':[],'DB_PAYMENTS':[],'DB_OTPS':{},'VERIFIED_PHONES':set(),'DB_VIEWS':[],'DB_SAVES':[],'DB_DIGEST':[],'DB_REPORTS':[],'DB_BLOCKS':[],'_must_have_that_matches_nobody':lambda user,keys:'','_evaluate_partner_preferences_match':lambda user,prefs,c:(False,{}),'safe_user':lambda u:dict(u),'_match_fit_enabled':lambda:False,'_MF':__import__('match_fit'),}
     exec(compile(ast.Module(body=[node],type_ignores=[]),str(source),'exec'),scope)
     return scope,user,old,summary,unrelated,saves,owners
 

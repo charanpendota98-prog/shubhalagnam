@@ -2,10 +2,11 @@ import Page from "@/app/(telugu)/castes/[slug]/page";
 import NotFoundPanel from "@/components/NotFoundPanel";
 import { buildCasteMetadata } from "@/lib/caste-metadata";
 import { parseSlug } from "@/lib/seo-pages";
+import { communityPageIsEmpty } from "@/lib/caste-indexability";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  return buildCasteMetadata(slug, "en");
+  return buildCasteMetadata(slug, "en", await communityPageIsEmpty(slug));
 }
 
 /**

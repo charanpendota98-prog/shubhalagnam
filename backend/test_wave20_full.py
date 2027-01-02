@@ -139,7 +139,11 @@ check("D1 register fires click (register_direct)", "register_direct" in reg and 
 check("D2 sessionStorage dedupe", 'tsap_click_fired' in reg)
 check("D3 localStorage restore", 'tsap_ref_from_link' in reg)
 check("D4 referrer banner with name", "referrer_name" in reg and "Referred by" in reg)
-check("D5 manual code input + live validate", 'aria-label="Referral code"' in reg and "/api/referral/validate/" in reg)
+# The label is a conditional now, so the English literal alone is no longer in the source.
+# Assert the whole expression: both branches must be there, the Telugu one and the English
+# one, because a page that lost the Telugu branch would still pass an English-only check.
+check("D5 manual code input + live validate",
+      'aria-label={te ? "రెఫరల్ కోడ్" : "Referral code"}' in reg and "/api/referral/validate/" in reg)
 
 rp = read("src/app/(telugu)/r/[code]/page.tsx")
 check("D6 /r/ sets dedupe flag", "tsap_click_fired" in rp)

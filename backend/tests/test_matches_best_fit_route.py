@@ -33,6 +33,10 @@ def _build(users, monkeypatch, flag):
         "DB_USERS": users, "QUALITY": QUALITY,
         "_find_user": lambda i: next((u for u in users if u["tsap_id"] == i), None),
         "require_owner": lambda *a: None,
+        # The route opens with the session prologue. The real helper returns on a
+        # None request and every call below passes None, so this stub is equivalent
+        # here rather than merely tolerated.
+        "_require_session_before_lookup": lambda *a, **k: None,
         # eligibility is main.py's own function (covered elsewhere); here: not self
         "_evaluate_partner_preferences_match":
             lambda u, p, c: (c["tsap_id"] != u["tsap_id"], [{"key": "x", "status": "met"}]),
@@ -265,6 +269,10 @@ def _build_real(users, monkeypatch):
         "List": typing.List, "Dict": typing.Dict, "Any": typing.Any,
         "_find_user": lambda i: next((u for u in users if u["tsap_id"] == i), None),
         "require_owner": lambda *a: None,
+        # The route opens with the session prologue. The real helper returns on a
+        # None request and every call below passes None, so this stub is equivalent
+        # here rather than merely tolerated.
+        "_require_session_before_lookup": lambda *a, **k: None,
         "_generate_default_preferences": lambda u: {"age_min": 18, "age_max": 60},
         # the age band corrected to today; stubbed to the stored band here, since
         # this harness is about eligibility and include-hidden

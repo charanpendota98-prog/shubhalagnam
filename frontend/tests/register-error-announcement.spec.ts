@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {waitForRegisterReady} from './helpers/register-ready';
 
 /**
  * A member who submits /register with nothing filled must be told what failed.
@@ -11,10 +12,16 @@ import {test,expect} from '@playwright/test';
  * The assertions are about the live state after a real click, not about the
  * presence of an attribute in the source.
  */
-const SUMMARY_HEADING = /దయచేసి క్రింది వివరాలు సరిచూసుకోండి|Please review the following details/;
+// The summary is located by STRUCTURE, not by copy: it is the alert that carries the
+// per-field links. Its heading states a count and is expected to be reworded; when that
+// happens exactly one test must fail - the wording test in register-summary-links.spec.ts -
+// not every behavioural assertion that mentions the summary.
+const summaryAlert = (page: import('@playwright/test').Page) =>
+  page.getByRole('alert').filter({has: page.locator('[data-summary-field]')});
 
 async function submitEmpty(page: import('@playwright/test').Page) {
   await page.goto('/register', {waitUntil: 'load'});
+  await waitForRegisterReady(page);
   await page.getByRole('button', {name: /నా ప్రొఫైల్ సృష్టించండి|Create my profile/}).first().click();
 }
 
@@ -22,7 +29,7 @@ test('an empty submit is announced, focused, and every invalid field carries its
   await page.route('**/api/**', (route) => route.fulfill({json: {success: true, items: [], plans: [], banners: [], offers: []}}));
   await submitEmpty(page);
 
-  const alert = page.getByRole('alert').filter({hasText: SUMMARY_HEADING});
+  const alert = summaryAlert(page);
   await expect(alert).toBeVisible();
 
   // Focus lands on the announcement, not on the button that was pressed.
@@ -34,16 +41,21 @@ test('an empty submit is announced, focused, and every invalid field carries its
   const wiring = await page.evaluate(() => {
     const invalid = Array.from(document.querySelectorAll<HTMLElement>('[aria-invalid="true"]'));
     const rows = invalid.map((el) => {
+      /* EVERY id the attribute names, not the whole string as one id. A gated picker names
+         its error and its prerequisite, so document.getElementById("a b") finds nothing and a
+         correctly wired control read as unwired. */
       const describedBy = (el.getAttribute('aria-describedby') || '').trim();
-      const target = describedBy ? document.getElementById(describedBy) : null;
+      const targets = describedBy.split(/\s+/).filter(Boolean)
+        .map((id) => document.getElementById(id)).filter((node): node is HTMLElement => Boolean(node));
       const controlId = el.id || null;
       // The message must come after its control in reading order, not merely exist.
-      const after = target && el.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING ? true : false;
+      const after = targets.length > 0 && targets.every((target) =>
+        el.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING ? true : false);
       return {
         controlId,
         describedBy,
-        resolves: Boolean(target),
-        text: (target?.textContent || '').trim(),
+        resolves: targets.length === describedBy.split(/\s+/).filter(Boolean).length,
+        text: targets.map((target) => (target.textContent || '').trim()).join(' '),
         after,
       };
     });
@@ -63,21 +75,27 @@ test('an empty submit is announced, focused, and every invalid field carries its
 
   // Each wired field points at a distinct message: one message shared by many
   // fields would technically resolve and still tell a member nothing specific.
-  const ids = wiring.rows.map((row) => row.describedBy);
-  expect(new Set(ids).size).toBe(ids.length);
+  const ids = wiring.rows.map((row) => row.text);
+  expect(new Set(ids).size, 'each wired field must point at its own message').toBe(ids.length);
 });
 
 test('the fields carry their own message text, not the whole summary', async ({page}) => {
   await page.route('**/api/**', (route) => route.fulfill({json: {success: true, items: [], plans: [], banners: [], offers: []}}));
   await submitEmpty(page);
-  await page.getByRole('alert').filter({hasText: SUMMARY_HEADING}).waitFor();
+  await summaryAlert(page).waitFor();
 
   const pairs = await page.evaluate(() => {
     return Array.from(document.querySelectorAll<HTMLElement>('[aria-invalid="true"]')).map((el) => {
-      const id = el.getAttribute('aria-describedby') || '';
+      // Every id, because a gated picker names its error and its prerequisite.
+      const ids = (el.getAttribute('aria-describedby') || '').trim().split(/\s+/).filter(Boolean);
+      const message = ids
+        .map((id) => document.getElementById(id))
+        .filter((node): node is HTMLElement => Boolean(node))
+        .map((node) => (node.textContent || '').trim())
+        .join(' ');
       return {
         field: el.getAttribute('aria-label') || el.id || el.tagName,
-        message: (id ? document.getElementById(id)?.textContent || '' : '').trim(),
+        message,
       };
     });
   });

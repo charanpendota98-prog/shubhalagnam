@@ -1,0 +1,5 @@
+# Known mismatches, one "repo/path<TAB>reason" per line. Empty on purpose as of 2026-12-26:
+# deploy/host/mv-migrate-apply.py was reconciled on the box side before the 23:19:05Z archive (both
+# sides 490 lines, sha f8d34ab1), so it no longer needs a line, and a line here would pre-excuse a
+# future divergence. deploy/build/build-release.sh is now SKIPPED by the test itself, with the reason
+# on the row, so it does not need a line either.

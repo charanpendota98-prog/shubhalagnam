@@ -260,13 +260,13 @@ def test_phase7_to_12_legal_hold_dr_flags_ai_killswitch_bureau_v2_and_status():
     assert rh.status_code == 200
     hold_id = rh.json()["hold"]["hold_id"]
 
-    r_del_blocked = client.post("/api/profile/P7HOLD01/delete", json={"reason": "other"}, headers=hold_member_hdr)
+    r_del_blocked = client.post("/api/profile/P7HOLD01/delete", json={"reason": "other", "intent": "hide"}, headers=hold_member_hdr)
     assert r_del_blocked.status_code == 423
 
     # Release legal hold -> deletion succeeds
     r_rel = client.post(f"/api/admin/legal-holds/{hold_id}/release", headers=admin_hdr)
     assert r_rel.status_code == 200
-    r_del_ok = client.post("/api/profile/P7HOLD01/delete", json={"reason": "married_elsewhere"}, headers=hold_member_hdr)
+    r_del_ok = client.post("/api/profile/P7HOLD01/delete", json={"reason": "married_elsewhere", "intent": "hide"}, headers=hold_member_hdr)
     assert r_del_ok.status_code == 200
 
     # Phase 7/11: Automated non-destructive DR rehearsal drill

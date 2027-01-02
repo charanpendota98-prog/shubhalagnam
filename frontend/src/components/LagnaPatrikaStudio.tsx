@@ -319,14 +319,14 @@ export default function LagnaPatrikaStudio() {
 
             <fieldset>
               <legend className="mb-2 text-xs font-bold uppercase text-gray-700">{te ? "థీమ్ ఎంచుకోండి" : "Choose a theme"}</legend>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(7rem,100%),1fr))] gap-2">
                 {THEMES.map((candidate) => (
                   <button
                     key={candidate.id}
                     type="button"
                     onClick={() => setTheme(candidate.id)}
                     aria-pressed={theme === candidate.id}
-                    className={`min-h-11 rounded-xl border px-3 py-2 text-left text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon focus-visible:ring-offset-2 ${theme === candidate.id ? "border-maroon bg-maroon/10 text-maroon shadow-sm" : "border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100"}`}
+                    className={`min-h-11 rounded-xl border px-2 py-2 text-left text-sm font-bold transition min-[360px]:px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon focus-visible:ring-offset-2 ${theme === candidate.id ? "border-maroon bg-maroon/10 text-maroon shadow-sm" : "border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100"}`}
                   >
                     {te ? candidate.nameTe : candidate.nameEn}
                   </button>

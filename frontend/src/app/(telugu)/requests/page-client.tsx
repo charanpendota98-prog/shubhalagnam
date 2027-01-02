@@ -29,6 +29,7 @@ import { Duo, duo } from "@/lib/duo";
 import { useLang } from "@/lib/lang";
 import { useSession } from "@/lib/auth";
 import { stateFullName } from "@/lib/telugu-data";
+import { SUPPORT_ROUTE } from "@/lib/policy-facts";
 
 type Plan = { code: string; price: number; profiles: number; label: string; telugu: string; badge: string; perks?: string[] };
 type Addon = { code: string; price: number; label: string; label_en?: string; telugu: string; description_en?: string; kind: string };
@@ -876,7 +877,7 @@ export default function RequestsPage({ initialSession }: { initialSession?: Init
             <SectionHeading eyebrow={duo("Credits", "క్రెడిట్లు")} title={duo("Plans — 1 credit = 1 interest request", "ప్లాన్లు — 1 క్రెడిట్ = 1 ఆసక్తి రిక్వెస్ట్")} subtitle={te ? "ప్లాన్‌ను బట్టి ఆసక్తి రిక్వెస్ట్‌ల సంఖ్య మారుతుంది. డిక్లైన్ చేసినా, లేదా ఏడు రోజుల్లో రిప్లై రాకపోయినా, ఒక రిక్వెస్ట్ క్రెడిట్ ఒకసారి తిరిగి వస్తుంది. క్యాష్ రీఫండ్ కాదు." : "Plans differ in how many interest requests they include. Decline or seven-day no-response expiry returns one request credit once (not a cash refund)."} telugu align="left" />
             {renewal && (
               <div className="mt-3 rounded-2xl bg-cream border border-gold/30 p-3 text-[12px] text-gray-700">
-                {te ? <> <b>Renewal price (పాత customers):</b> <b>{renewal.profiles} interest requests</b> at ₹{renewal.price}. చెల్లింపు ఇంకా తెరవలేదు — ధర సూచన కోసం మాత్రమే.</> : <> <b>Renewal price (existing customers):</b> <b>{renewal.profiles} interest requests</b> at ₹{renewal.price}. Paid checkout has not opened yet, so the price is shown for reference only.</>}
+                {te ? <> <b>Renewal price (పాత customers):</b> <b>{renewal.profiles} interest requests</b> at ₹{renewal.price}. చెల్లింపు ఇంకా తెరవలేదు, ఇప్పుడు ఏ ప్లాన్ కొనలేరు.</> : <> <b>Renewal price (existing customers):</b> <b>{renewal.profiles} interest requests</b> at ₹{renewal.price}. Payment is not open yet, so no plan can be bought today.</>}
                 {myId && <div className="mt-3 max-w-sm"><PayBox planCode={renewal.code} price={renewal.price} label={te ? "ప్లాన్ రిన్యూ చేయండి" : "Renew plan"} tsapId={myId} /></div>}
               </div>
             )}
@@ -960,8 +961,37 @@ export default function RequestsPage({ initialSession }: { initialSession?: Init
  * member they are logged out when they may not be, and a signed-in shell would name an
  * account nobody confirmed. So this says what it is doing, and nothing about who is
  * looking. No ID field, no login link, no member id.
+ *
+ * It also gives the member a way forward rather than leaving them in front of an
+ * empty card: a retry that re-runs the same check, the help centre beside it, and
+ * copy that names the login control the header is already offering. The header
+ * cannot know the session either, so hiding its controls would not help; the card
+ * says what happened and points at the route instead of denying the header.
+ *
+ * The card carries ONE sentence, and it is the only Telugu on the page that no source
+ * has settled: docs/telugu-vocabulary.json lists it under proposed_copy. A second
+ * sentence pointing at the header's login control was written and dropped, because the
+ * retry already lands on the real signed-out shell and a composed hint was a larger
+ * claim than the card needed to make.
  */
 function SessionCheckShell({ te }: { te: boolean }) {
+  const [checking, setChecking] = useState(false);
+  // Re-runs the same check the page ran on load. A definitive answer - a verified
+  // session, or a credential the backend rejected - reloads the page, because the
+  // server has to read the cookie again before it can render either real shell. No
+  // answer at all leaves this card exactly as it is, because that is still the truth.
+  const retry = async () => {
+    if (checking) return;
+    setChecking(true);
+    try {
+      const res = await apiGet<{ valid?: boolean }>("/api/auth/verify");
+      if (res.ok || res.status === 401) {
+        window.location.reload();
+        return;
+      }
+    } catch { /* no answer is still no answer: keep the card */ }
+    setChecking(false);
+  };
   return (
     <div className="mv-requests-workspace min-h-dvh pb-36" data-session-state="unknown">
       <div className="mx-auto max-w-6xl px-4 pt-5">
@@ -972,17 +1002,23 @@ function SessionCheckShell({ te }: { te: boolean }) {
           title={te ? "మీ ఆసక్తి రిక్వెస్ట్‌లు." : "Your interest requests."}
           lead={te ? "ఇక్కడ చాట్ సదుపాయం లేదు. ప్రొఫైల్ యజమాని అప్రూవ్ చేసిన తర్వాతే సంప్రదింపు వివరాలు కనిపిస్తాయి." : "No in-app chat. Contact details follow the profile owner's acceptance."}
         />
-        <div className="mv-surface mv-surface__body mt-4" role="status" aria-live="polite" aria-busy="true">
-          <p className="text-sm font-bold text-maroon">{te ? "మీ సెషన్‌ను చెక్ చేస్తున్నాం…" : "Checking your session…"}</p>
-          <p className={`mt-1 text-[13px] leading-relaxed text-slate-600 ${te ? "telugu" : ""}`}>
-            {te
-              ? "మీ లాగిన్ నిర్ధారణ అయ్యే వరకు ఇక్కడ ఏమీ చూపించము. ఇది మీరు లాగిన్ అవ్వలేదని అర్థం కాదు."
-              : "Nothing is shown here until your sign-in is confirmed. This does not mean you are signed out."}
+        <div className="mv-surface mv-surface__body mt-4" role="status" aria-live="polite" aria-busy={checking ? true : undefined}>
+          <p className="text-sm font-bold text-maroon">
+            {te ? "మీ లాగిన్ ఇప్పుడు నిర్ధారించలేకపోయాం." : "We could not confirm your sign-in just now."}
           </p>
-          <div className="mt-3 space-y-2" aria-hidden="true">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="h-14 animate-pulse rounded-xl border border-slate-200 bg-slate-50" />
-            ))}
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => void retry()}
+              disabled={checking}
+              aria-busy={checking ? true : undefined}
+              className="mv-btn mv-btn--primary min-h-11"
+            >
+              {checking ? (te ? "మళ్లీ ప్రయత్నిస్తోంది…" : "Trying again…") : (te ? "మళ్లీ ప్రయత్నించండి" : "Try again")}
+            </button>
+            <Link href={SUPPORT_ROUTE} className="mv-btn mv-btn--secondary min-h-11">
+              {te ? "సహాయ కేంద్రం" : "Help centre"}
+            </Link>
           </div>
         </div>
       </div>

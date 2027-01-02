@@ -34,6 +34,18 @@ test("healthz reports the baked value and not a start-time variable", () => {
   );
 });
 
+test("healthz refuses to be cached, because a cached answer names the old build", () => {
+  // On 23 December the bare URL returned the previous release for minutes after a real
+  // flip. dynamic = "force-dynamic" keeps it out of the build's own cache; this keeps it
+  // out of anything standing in front, which is where that answer came from.
+  assert.match(
+    route,
+    /"Cache-Control"\s*:\s*"no-store/,
+    "healthz must send Cache-Control: no-store - a cached liveness answer is a failed deploy",
+  );
+  assert.match(route, /force-dynamic/, "healthz must stay dynamic as well");
+});
+
 test("a build with no git still produces a usable answer", () => {
   assert.match(config, /catch\s*\{[\s\S]{0,80}return "";/, "a missing git should fall back quietly rather than fail the build");
   assert.match(route, /\|\|\s*null/, "healthz should report null rather than a made-up release");

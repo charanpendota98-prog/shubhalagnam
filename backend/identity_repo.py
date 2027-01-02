@@ -128,13 +128,13 @@ def ensure_schema() -> str:
     return db_path
 
 
-def upsert_member_from_dict(user: Dict[str, Any], token_ver: int = 0) -> Tuple[bool, str]:
-    """Shadow-write a single member profile + credential state into SQLite."""
-    if not isinstance(user, dict):
-        return False, "invalid_user"
-    tid = str(user.get("tsap_id") or "").strip().upper()
-    if not tid:
-        return False, "missing_tsap_id"
+def _upsert_member_rows(conn: sqlite3.Connection, user: Dict[str, Any], tid: str,
+                        token_ver: int, checksum: str) -> None:
+    """Write one member's identity row and credential row on an open connection.
+
+    Caller owns the transaction. Kept separate so the single-member path and the
+    batched sync write exactly the same two rows through exactly the same SQL.
+    """
     phone = normalize_phone(user.get("phone")) or None
     email = str(user.get("email") or "").strip().lower() or None
     full_name = str(user.get("full_name") or "").strip()
@@ -143,14 +143,54 @@ def upsert_member_from_dict(user: Dict[str, Any], token_ver: int = 0) -> Tuple[b
     account_status = str(user.get("account_status") or "active").strip().lower()
     created_at = str(user.get("created_at") or _utc_now())
     now = _utc_now()
-    checksum = member_identity_checksum(user, token_ver)
     pw_hash = str(user.get("password_hash") or "")
+
+    conn.execute(
+        """
+        INSERT INTO identity_members (
+            tsap_id, normalized_phone, email, full_name, gender,
+            status, account_status, created_at, updated_at, json_checksum
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(tsap_id) DO UPDATE SET
+            normalized_phone = excluded.normalized_phone,
+            email = excluded.email,
+            full_name = excluded.full_name,
+            gender = excluded.gender,
+            status = excluded.status,
+            account_status = excluded.account_status,
+            updated_at = excluded.updated_at,
+            json_checksum = excluded.json_checksum
+        """,
+        (tid, phone, email, full_name, gender, status, account_status, created_at, now, checksum),
+    )
+    conn.execute(
+        """
+        INSERT INTO identity_credentials (tsap_id, password_hash, token_version, updated_at)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(tsap_id) DO UPDATE SET
+            password_hash = excluded.password_hash,
+            token_version = excluded.token_version,
+            updated_at = excluded.updated_at
+        """,
+        (tid, pw_hash, int(token_ver or 0), now),
+    )
+
+
+def upsert_member_from_dict(user: Dict[str, Any], token_ver: int = 0) -> Tuple[bool, str]:
+    """Shadow-write a single member profile + credential state into SQLite."""
+    if not isinstance(user, dict):
+        return False, "invalid_user"
+    tid = str(user.get("tsap_id") or "").strip().upper()
+    if not tid:
+        return False, "missing_tsap_id"
+    checksum = member_identity_checksum(user, token_ver)
 
     ensure_schema()
     with _LOCK:
         conn = _connect()
         try:
             conn.execute("BEGIN IMMEDIATE;")
+            phone = normalize_phone(user.get("phone")) or None
             if phone:
                 clash = conn.execute(
                     "SELECT tsap_id FROM identity_members WHERE normalized_phone = ? AND tsap_id != ?",
@@ -159,36 +199,7 @@ def upsert_member_from_dict(user: Dict[str, Any], token_ver: int = 0) -> Tuple[b
                 if clash:
                     conn.execute("ROLLBACK;")
                     return False, f"duplicate_phone_conflict:{clash['tsap_id']}"
-
-            conn.execute(
-                """
-                INSERT INTO identity_members (
-                    tsap_id, normalized_phone, email, full_name, gender,
-                    status, account_status, created_at, updated_at, json_checksum
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(tsap_id) DO UPDATE SET
-                    normalized_phone = excluded.normalized_phone,
-                    email = excluded.email,
-                    full_name = excluded.full_name,
-                    gender = excluded.gender,
-                    status = excluded.status,
-                    account_status = excluded.account_status,
-                    updated_at = excluded.updated_at,
-                    json_checksum = excluded.json_checksum
-                """,
-                (tid, phone, email, full_name, gender, status, account_status, created_at, now, checksum),
-            )
-            conn.execute(
-                """
-                INSERT INTO identity_credentials (tsap_id, password_hash, token_version, updated_at)
-                VALUES (?, ?, ?, ?)
-                ON CONFLICT(tsap_id) DO UPDATE SET
-                    password_hash = excluded.password_hash,
-                    token_version = excluded.token_version,
-                    updated_at = excluded.updated_at
-                """,
-                (tid, pw_hash, int(token_ver or 0), now),
-            )
+            _upsert_member_rows(conn, user, tid, token_ver, checksum)
             conn.execute("COMMIT;")
             return True, "synced"
         except Exception as exc:
@@ -205,24 +216,97 @@ def sync_from_users(
     users: List[Dict[str, Any]],
     token_version_fn: Optional[Callable[[str], int]] = None,
 ) -> Dict[str, Any]:
-    """Idempotently syncs JSON core users into transactional SQLite without mutating JSON."""
+    """Idempotently syncs JSON core users into transactional SQLite without mutating JSON.
+
+    One transaction for the whole pass, and only members whose identity checksum
+    moved are written.
+
+    Why one transaction: this runs on the registration and money-mutation request
+    paths with the whole member list, and the previous shape opened a connection,
+    a transaction and two writes PER MEMBER - 5,000 statements and about a second
+    at 1,000 members for a single member's edit. A payment syncs every member
+    while nothing about any member has changed, so comparing the stored checksum
+    turns that path from a write storm into one read.
+
+    Why it does NOT roll the whole batch back when one member fails: a single bad
+    row must not stop everybody else being written, and on the registration path
+    that would mean a member cannot register because somebody else's row is
+    malformed. Each member is written inside its own SAVEPOINT, so a failure
+    undoes that member alone, is counted and reported in `conflicts`, and the
+    rest of the batch still commits.
+    """
     ensure_schema()
     synced = 0
+    unchanged = 0
+    skipped_invalid = 0
     conflicts: List[Dict[str, str]] = []
+
+    prepared: List[Tuple[Dict[str, Any], str, int, str]] = []
     for u in users or []:
         if not isinstance(u, dict):
+            skipped_invalid += 1
             continue
         tid = str(u.get("tsap_id") or "").strip().upper()
         if not tid:
+            skipped_invalid += 1
             continue
         tv = int(token_version_fn(tid)) if token_version_fn else 0
-        ok, msg = upsert_member_from_dict(u, token_ver=tv)
-        if ok:
-            synced += 1
-        else:
-            conflicts.append({"tsap_id": tid, "reason": msg})
+        prepared.append((u, tid, tv, member_identity_checksum(u, tv)))
+
+    with _LOCK:
+        conn = _connect()
+        try:
+            existing = {
+                str(row["tsap_id"]): (row["json_checksum"], int(row["token_version"] or 0))
+                for row in conn.execute(
+                    """
+                    SELECT m.tsap_id, m.json_checksum, c.token_version
+                    FROM identity_members m
+                    LEFT JOIN identity_credentials c ON c.tsap_id = m.tsap_id
+                    """
+                ).fetchall()
+            }
+            pending = []
+            for u, tid, tv, checksum in prepared:
+                row = existing.get(tid)
+                if row is not None and row[0] == checksum and row[1] == tv:
+                    unchanged += 1
+                    continue
+                pending.append((u, tid, tv, checksum))
+
+            if pending:
+                conn.execute("BEGIN IMMEDIATE;")
+                try:
+                    for u, tid, tv, checksum in pending:
+                        conn.execute("SAVEPOINT member_sync;")
+                        try:
+                            _upsert_member_rows(conn, u, tid, tv, checksum)
+                            conn.execute("RELEASE member_sync;")
+                            synced += 1
+                        except Exception as exc:
+                            try:
+                                conn.execute("ROLLBACK TO member_sync;")
+                                conn.execute("RELEASE member_sync;")
+                            except Exception:
+                                pass
+                            reason = f"sql_error:{exc}"
+                            if "UNIQUE constraint failed: identity_members.normalized_phone" in str(exc):
+                                reason = "duplicate_phone_conflict"
+                            conflicts.append({"tsap_id": tid, "reason": reason})
+                    conn.execute("COMMIT;")
+                except Exception:
+                    try:
+                        conn.execute("ROLLBACK;")
+                    except Exception:
+                        pass
+                    raise
+        finally:
+            conn.close()
+
     return {
         "synced": synced,
+        "unchanged": unchanged,
+        "skipped_invalid": skipped_invalid,
         "conflict_count": len(conflicts),
         "conflicts": conflicts[:50],
         "at": _utc_now(),

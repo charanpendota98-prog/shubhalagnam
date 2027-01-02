@@ -79,3 +79,48 @@ test("parseArgs refuses a flag with no value instead of sending 'undefined' to G
   assert.throws(() => parseArgs(["--served"]), /needs a value/);
   assert.deepEqual(parseArgs(["--served", "failure", "--repo", "success"]), { served: "failure", repo: "success" });
 });
+
+// --- step independence ---------------------------------------------------------
+//
+// Every check in the nightly must name the setup it actually needs. A step with no
+// `if:` inherits success(), which makes it a post-condition on every earlier step in
+// its job - so a red clocks check SKIPPED the banned-copy check on 2026-12-28, 29, 30
+// and 31, and nothing said so. This guards the class, not that one night: a check step
+// with no `if:` fails here, and so does one that waits on another check rather than on
+// its own toolchain.
+
+function workflowSteps() {
+  const steps = [];
+  let current = null;
+  for (const line of WORKFLOW.split("\n")) {
+    if (/^ {6}- /.test(line)) {
+      if (current) steps.push(current);
+      current = { body: line };
+    } else if (current) {
+      current.body += "\n" + line;
+    }
+  }
+  if (current) steps.push(current);
+  return steps.map((step) => {
+    const named = step.body.match(/^\s*(?:- )?name: (.+)$/m);
+    return { name: named ? named[1].trim() : "(unnamed step)", body: step.body };
+  });
+}
+
+const NIGHTLY_CHECKS = [/legal-clocks-served\.py/, /check-served-copy\.mjs/, /sitemap-dates\.mjs/];
+
+test("no nightly check can hide behind another check's failure", () => {
+  const all = workflowSteps();
+  const checks = all.filter((step) => NIGHTLY_CHECKS.some((re) => re.test(step.body)));
+  for (const re of NIGHTLY_CHECKS) {
+    assert.ok(checks.some((step) => re.test(step.body)), `the nightly no longer runs ${re}`);
+  }
+  for (const step of checks) {
+    assert.match(step.body, /^\s+if: /m, `"${step.name}" has no if:, so an earlier red hides it`);
+    assert.doesNotMatch(
+      step.body,
+      /steps\.(?:grievance|clocks|banned|copy|sitemap)\b/,
+      `"${step.name}" waits on another check, not on its own toolchain`,
+    );
+  }
+});

@@ -124,10 +124,12 @@ _now = datetime.utcnow().isoformat()
 M.DB_USERS[:] = [
     {"tsap_id": "W40D01", "full_name": "Daily Test Fixture One", "gender": "Bride", "age": 26,
      "caste": "Test community A", "district": "Nalgonda", "state": "TS",
-     "status": "approved", "is_approved": True, "created_at": _now},
+     "status": "approved", "is_approved": True, "public_preview_consent": True,
+     "created_at": _now},
     {"tsap_id": "W40D02", "full_name": "Daily Test Fixture Two", "gender": "Groom", "age": 29,
      "caste": "Test community B", "district": "Warangal", "state": "TS",
-     "status": "approved", "is_approved": True, "created_at": _now},
+     "status": "approved", "is_approved": True, "public_preview_consent": True,
+     "created_at": _now},
 ]
 r = client.get("/api/admin/daily-matches/candidates", headers=H_ADMIN)
 check("GET candidates 200 + rows", r.status_code == 200 and isinstance(r.json().get("candidates"), list))

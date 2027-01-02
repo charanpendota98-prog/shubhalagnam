@@ -253,7 +253,8 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
     print("=== 10. A hide is not a deletion: the session survives and can undo it ===")
     hide_auth = auth(BRIDE_ID)
     hide = client.post("/api/user/delete-account",
-                       json={"tsap_id": BRIDE_ID, "reason": "pausing_search"}, headers=hide_auth)
+                       json={"tsap_id": BRIDE_ID, "reason": "pausing_search", "intent": "hide"},
+                       headers=hide_auth)
     hide_body = hide.json()
     check("the hide succeeds", hide.status_code == 200, hide.text[:160])
     check("a hide reports intent hide and does not end the session",

@@ -223,9 +223,18 @@ for path in ("/api/astro/chart/%s", "/api/astro/dosha/%s"):
            "blocked": show(blocked.content)})
     check("6b. %s: the refusal never says blocked" % path, b"block" not in blocked.content.lower(),
           show(blocked.content))
-    public = client.get(path % SAME_GENDER)
-    check("6c. %s: an approved profile is still public, so nothing was tightened by accident" % path,
-          public.status_code == 200, (public.status_code, show(public.content)))
+    # Signed out, an approved profile is one of the arms above and must answer exactly
+    # like an id that does not exist. A signed-in member still gets the placeholder, so
+    # the narrowing took nothing from a caller who has a session.
+    signed_out_approved = client.get(path % SAME_GENDER)
+    check("6c. %s: signed out, an approved profile is the absent refusal too" % path,
+          signed_out_approved.status_code == 404
+          and hashlib.sha256(signed_out_approved.content).hexdigest()
+          == hashlib.sha256(absent.content).hexdigest(),
+          {"approved": show(signed_out_approved.content), "absent": show(absent.content)})
+    signed_in = client.get(path % SAME_GENDER, headers=H[VIEWER])
+    check("6d. %s: a signed-in member still reads an approved profile's evidence" % path,
+          signed_in.status_code == 200, (signed_in.status_code, show(signed_in.content)))
 
 failed = [r for r in rows if not r["pass"]]
 print(json.dumps({"count": len(rows), "pass": len(rows) - len(failed), "fail": failed}, indent=1))

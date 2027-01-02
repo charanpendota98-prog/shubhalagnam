@@ -32,7 +32,7 @@ export default function VivahaMuhurthamTeaser() {
 
   return (
     <section className="max-w-7xl mx-auto px-4 py-6" aria-label={te ? "వివాహ ముహూర్త సూచిక తేదీలు" : "Muhurtham reference dates"}>
-      <div className="relative rounded-[2.5rem] bg-gradient-to-r from-[#7A0C2E] via-[#5c0822] to-[#3b0415] text-white p-6 sm:p-9 shadow-2xl border-2 border-gold/40 overflow-hidden">
+      <div className="mv-muhurtham-teaser__panel relative rounded-[2.5rem] bg-gradient-to-r from-[#7A0C2E] via-[#5c0822] to-[#3b0415] text-white p-6 sm:p-9 shadow-2xl border-2 border-gold/40 overflow-hidden">
         
         {/* Background Ambient Gold Sparkles */}
         <div className="pointer-events-none absolute -top-16 -right-16 w-64 h-64 rounded-full bg-gold/20 blur-3xl" />
@@ -65,11 +65,11 @@ export default function VivahaMuhurthamTeaser() {
         </div>
 
         {/* Muhurtham Cards Grid */}
-        <div className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+        <div className="mv-muhurtham-teaser__grid relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
           {upcomingDates.map((m) => (
             <div
               key={m.date}
-              className="group relative rounded-2xl bg-white/10 hover:bg-white/15 border border-white/20 hover:border-gold/60 p-4 backdrop-blur-md shadow-lg transition-all duration-300 flex flex-col justify-between"
+              className="mv-muhurtham-teaser__card group relative rounded-2xl bg-white/10 hover:bg-white/15 border border-white/20 hover:border-gold/60 p-4 backdrop-blur-md shadow-lg transition-all duration-300 flex flex-col justify-between"
             >
               <div>
                 {/* Month & Season Pill */}
@@ -100,7 +100,7 @@ export default function VivahaMuhurthamTeaser() {
               </div>
 
               {/* Card Footer: WhatsApp Share button */}
-              <div className="mt-4 pt-3 border-t border-white/15 flex items-center justify-between gap-2">
+              <div className="mv-muhurtham-teaser__footer mt-4 pt-3 border-t border-white/15 flex items-center justify-between gap-2">
                 <span className="text-[10px] text-amber-100/90">{te ? "స్థానికంగా కన్ఫర్మ్ చేయండి" : "Confirm locally"}</span>
                 <button
                   type="button"
