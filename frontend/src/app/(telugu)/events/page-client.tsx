@@ -5,7 +5,7 @@ import SceneStage from "@/components/SceneStage";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "@/components/LocaleLink";
-import { authHeaders, readApiJson } from "@/lib/api";
+import { apiDisplayMessage, authHeaders, readApiJson } from "@/lib/api";
 import { useLang } from "@/lib/lang";
 
 export default function EventsPageClient() {
@@ -91,7 +91,7 @@ export default function EventsPageClient() {
         body: JSON.stringify({ tsap_id: myId, attendee_count: count, consent_confirmed: review.consent }),
       });
       const json = await readApiJson<any>(res);
-      if (!res.ok) throw new Error(json?.detail || "RSVP could not be saved.");
+      if (!res.ok) throw new Error(apiDisplayMessage(json, te, "RSVP could not be saved."));
       setToast(json?.status === "already_registered"
         ? (te ? "ఈ ఖాతా‌కు RSVP ఇప్పటికే రికార్డ్ అయింది. కొత్త RSVP సృష్టించలేదు." : "This account already has an RSVP. No new RSVP was created.")
         : (te ? "✅ మీ RSVP నమోదు అయింది." : "✅ Your consented RSVP has been recorded."));
@@ -126,7 +126,7 @@ export default function EventsPageClient() {
         }),
       });
       const json = await readApiJson<any>(res);
-      if (!res.ok) throw new Error(json?.detail || "Could not submit bundle enquiry.");
+      if (!res.ok) throw new Error(apiDisplayMessage(json, te, "Could not submit bundle enquiry."));
       setToast(
         te
           ? `✅ వివాహ బండిల్ ఎంక్వైరీ (${json.enquiry?.enquiry_id}) పంపాం.`
@@ -159,7 +159,7 @@ export default function EventsPageClient() {
         }),
       });
       const json = await readApiJson<any>(res);
-      if (!res.ok) throw new Error(json?.detail || "Ambassador application failed.");
+      if (!res.ok) throw new Error(apiDisplayMessage(json, te, "Ambassador application failed."));
       setToast(
         te
           ? `✅ అంబాసిడర్ దరఖాస్తు (${json.application?.application_id}) రివ్యూలో ఉంది.`

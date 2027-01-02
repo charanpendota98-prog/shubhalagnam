@@ -125,6 +125,7 @@ type QueueItem = {
   // the raw status when a row predates the field.
   // Sent by /api/control/profile-queue through the staff serialiser; undeclared until now.
   member_state?: string;
+  hidden_by?: string; hidden_reason?: string; hidden_at?: string;
 };
 
 /** The word a staff member acts on. Departure and a ban are different things: a ban can
@@ -318,7 +319,7 @@ export default function Dashboard() {
   const [qMatched,setQMatched]=useState<number|null>(null);
   const [queueStates,setQueueStates]=useState<Record<string,string>>({});
   const queueSequences=useRef<Record<string,number>>({});
-  const [qStatus, setQStatus] = useState<"pending" | "approved" | "rejected" | "all">("pending");
+  const [qStatus, setQStatus] = useState<"pending" | "approved" | "rejected" | "hidden" | "all">("pending");
   const [spotlights, setSpotlights] = useState<SpotlightItem[]>([]);
   const [spStatus, setSpStatus] = useState<string>("all");
   const [storyQueue, setStoryQueue] = useState<StoryItem[]>([]);
@@ -507,6 +508,11 @@ export default function Dashboard() {
 
   const owner = me?.role === "owner";
   const financeAccess = owner || me?.role === "finance";
+  // Who may hide a member is the server's call (main._CONTROL_WRITE_ROLES). Everyone who
+  // can hide can see the holds they create - an action with no view of its own consequence
+  // is how the original gap started. Clearing a hold carries a name, so it stays narrower.
+  const canHideMembers = ["owner", "worker", "moderator", "support"].includes(String(me?.role || ""));
+  const canClearHolds = owner || me?.role === "moderator";
   const gotoLogin = useCallback(() => {Object.keys(queueSequences.current).forEach(k=>queueSequences.current[k]++);setMe(null);setAn(null);setQueue([]);setReports([]);setStoryQueue([]);setSpotlights([]);setPayouts([]);router.push("/control/login");}, [router]);
   const resetGrantForm = () => {
     setGrantPlanCode("");
@@ -583,7 +589,7 @@ export default function Dashboard() {
         body: JSON.stringify({ action, note }),
       });
       const d = await readApiJson(r);
-      if (!r.ok) throw new Error(d.detail || "fail");
+      if (!r.ok) throw new Error(apiDisplayMessage(d, te, "fail"));
       flash(d.message || L.done);
       setStoryNotes((current) => ({ ...current, [story.story_id]: "" }));
       loadStories(storyStatus);
@@ -789,7 +795,7 @@ export default function Dashboard() {
         }),
       });
       const d = await readApiJson(r);
-      if (!r.ok) throw new Error(d.detail || "Failed to save note");
+      if (!r.ok) throw new Error(apiDisplayMessage(d, te, "Failed to save note"));
       flash(tr("✅ కౌన్సిలర్ గమనిక సేవ్ అయింది.", "✅ Counsellor note saved."));
       setCounselorModal((prev: any) => prev ? {
         ...prev,
@@ -1032,7 +1038,7 @@ export default function Dashboard() {
         body: JSON.stringify({ action, utr: utr.trim(), reason: reason.trim() }),
       });
       const d = await readApiJson(r);
-      if (!r.ok) throw new Error(d.detail || d.reason || "fail");
+      if (!r.ok) throw new Error(apiDisplayMessage(d, te, "fail"));
       flash(apiDisplayMessage(d, te, te ? L.done : "Payout updated."));
       loadPayouts(pStatus);
       refreshCounts();
@@ -1052,7 +1058,7 @@ export default function Dashboard() {
         body: JSON.stringify({ action, note }),
       });
       const d = await readApiJson(r);
-      if (!r.ok) throw new Error(d.detail || "fail");
+      if (!r.ok) throw new Error(apiDisplayMessage(d, te, "fail"));
       flash(d.message || L.done);
       setQueue((q) => q.filter((x) => x.tsap_id !== id));
       // The row leaves the list from the server's own answer and the counts are re-read. The
@@ -1060,6 +1066,27 @@ export default function Dashboard() {
       // would empty the screen and lose the operator's scroll - the exact cost this fixes.
       refreshCounts();
     } catch { flash(L.failed); }
+    finally { setBusyId(""); }
+  }
+
+  async function releaseHold(id: string) {
+    if (!me) return;
+    if (!window.confirm(te
+      ? `${id} పై ఉన్న హోల్డ్ తీసేయాలా? ప్రొఫైల్ మళ్లీ వెతుకుడులో కనిపిస్తుంది.`
+      : `Clear the hold on ${id}? The profile is listed again.`)) return;
+    setBusyId(id);
+    try {
+      const r = await fetch(`/api/control/profile/${encodeURIComponent(id)}/action`, {
+        method: "POST", credentials: "include",
+        headers: { "Content-Type": "application/json", "X-Control-CSRF": me.csrf },
+        body: JSON.stringify({ action: "release_hold" }),
+      });
+      const d = await readApiJson(r);
+      if (!r.ok) throw new Error(apiDisplayMessage(d, te, "fail"));
+      flash(d.message || L.done);
+      setQueue((q) => q.filter((x) => x.tsap_id !== id));
+      loadCore();
+    } catch (e: any) { flash(e?.message || L.failed); }
     finally { setBusyId(""); }
   }
 
@@ -1076,7 +1103,7 @@ export default function Dashboard() {
         body: JSON.stringify({ action, note }),
       });
       const d = await readApiJson(r);
-      if (!r.ok) throw new Error(d.detail || "Could not resolve report");
+      if (!r.ok) throw new Error(apiDisplayMessage(d, te, "Could not resolve report"));
       flash(d.action || L.done);
       await loadReports();
       refreshCounts();
@@ -1112,7 +1139,7 @@ export default function Dashboard() {
         }),
       });
       const d = await readApiJson(r);
-      if (!r.ok) throw new Error(d.detail || d.message_telugu || "Failed");
+      if (!r.ok) throw new Error(apiDisplayMessage(d, te, "Failed"));
       flash(apiDisplayMessage(d, te, te
         ? `👑 ${id} కి ${d.plan_title || plan} ప్లాన్ యాక్టివేట్ అయింది.`
         : `👑 Plan ${d.plan_title || plan} was activated for ${id}.`));
@@ -1168,7 +1195,7 @@ export default function Dashboard() {
         body: JSON.stringify({ action, days, notes }),
       });
       const d = await readApiJson(r);
-      if (!r.ok) throw new Error(d.detail || "fail");
+      if (!r.ok) throw new Error(apiDisplayMessage(d, te, "fail"));
       flash(d.message || L.done);
       loadSpotlights(spStatus);
       refreshCounts();
@@ -1203,7 +1230,7 @@ export default function Dashboard() {
         body: JSON.stringify({ action, ...extra }),
       });
       const d = await readApiJson(r);
-      if (!r.ok) throw new Error(d.detail || d.message_telugu || "Failed");
+      if (!r.ok) throw new Error(apiDisplayMessage(d, te, "Failed"));
       flash(d.message_telugu || "Action completed!");
       loadAds();
     } catch (err: any) {
@@ -1237,7 +1264,7 @@ export default function Dashboard() {
         body: JSON.stringify({ action, ...(action === "approve" ? { utr } : {}), ...(action === "reject" ? { reason } : {}) }),
       });
       const data = await readApiJson(r);
-      if (!r.ok) throw new Error(data.detail || data.message_telugu || "Vendor review failed");
+      if (!r.ok) throw new Error(apiDisplayMessage(data, te, "Vendor review failed"));
       flash(data.message_telugu || "Vendor listing updated.");
       await Promise.all([loadVendors(), refreshCounts()]);
     } catch (error: any) {
@@ -1262,7 +1289,7 @@ export default function Dashboard() {
         body: JSON.stringify({ level: adDraft.level, days: Number(adDraft.days), districts, slots: adDraft.slots }),
       });
       const data = await readApiJson(r);
-      if (!r.ok || !data.success) throw new Error(data.detail || data.message_telugu || "Unable to calculate quote");
+      if (!r.ok || !data.success) throw new Error(apiDisplayMessage(data, te, "Unable to calculate quote"));
       setAdQuote(data);
     } catch (error: any) {
       flash(error?.message || "Unable to calculate campaign quote");
@@ -1283,7 +1310,7 @@ export default function Dashboard() {
         body: JSON.stringify({ ...adDraft, days: Number(adDraft.days), districts }),
       });
       const data = await readApiJson(r);
-      if (!r.ok) throw new Error(data.detail || data.message_telugu || "Campaign could not be created");
+      if (!r.ok) throw new Error(apiDisplayMessage(data, te, "Campaign could not be created"));
       flash("Campaign request created as pending. It is not live until payment is reviewed and approved.");
       setAdDraft((current) => ({ ...current, title: "", offer: "", image_url: "", link: "" }));
       setAdQuote(null);
@@ -1306,7 +1333,7 @@ export default function Dashboard() {
         body: JSON.stringify(newProf),
       });
       const d = await readApiJson(r);
-      if (!r.ok) throw new Error(d.detail || "Failed to create profile");
+      if (!r.ok) throw new Error(apiDisplayMessage(d, te, "Failed to create profile"));
       flash(`✅ Profile created: ${d.tsap_id}`);
       loadCore();
       setLookupQuery(d.tsap_id);
@@ -2672,7 +2699,10 @@ export default function Dashboard() {
         {tab === "queue" && (
           <div className="space-y-4">
             <div className="flex flex-wrap gap-2">
-              {(owner ? (["pending", "approved", "rejected", "all"] as const) : (["pending"] as const)).map((s) => (
+              {(owner
+                ? (["pending", "approved", "rejected", "hidden", "all"] as const)
+                : (canHideMembers ? (["pending", "hidden"] as const) : (["pending"] as const))
+              ).map((s) => (
                 <button type="button"
                   key={s}
                   onClick={() => {setQStatus(s);setQPage(1);}}
@@ -2731,6 +2761,30 @@ export default function Dashboard() {
                           >
                             ✕ {L.reject}
                           </button>
+                        </>
+                      ) : q.status === "hidden" ? (
+                        <>
+                          <span className="max-w-[16rem] break-words text-xs font-bold text-amber-800">
+                            {q.hidden_by === "report_review"
+                              ? tr("ఫిర్యాదు రివ్యూ హోల్డ్", "Report-review hold")
+                              : tr("సైట్ టీమ్ హోల్డ్", "Site-team hold")}
+                            {q.hidden_reason ? ` · ${q.hidden_reason}` : ""}
+                          </span>
+                          {canClearHolds ? (
+                            <button
+                              type="button"
+                              onClick={() => releaseHold(q.tsap_id)}
+                              disabled={busyId === q.tsap_id}
+                              aria-label={`${tr("హోల్డ్ తీసేయండి", "Clear hold")} ${q.full_name}`}
+                              className="min-h-11 whitespace-nowrap rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs disabled:opacity-50"
+                            >
+                              {tr("హోల్డ్ తీసేయండి", "Clear hold")}
+                            </button>
+                          ) : (
+                            <span className="text-[11px] font-bold text-slate-500">
+                              {tr("తీసేయాలంటే మోడరేటర్ కావాలి", "A moderator can clear this")}
+                            </span>
+                          )}
                         </>
                       ) : (
                         <span
