@@ -16,7 +16,7 @@ Ee module pure logic — DB lists main.py nunchi istham (test lo in-memory).
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Dict, List, Optional, Tuple
 
 DB_REPORTS: List[Dict] = []
@@ -81,7 +81,9 @@ def mark_hidden(user: Optional[Dict], by: str, note: str = "") -> bool:
     user["status"] = "hidden"
     user["is_approved"] = False
     user["is_active"] = False
-    user["hidden_at"] = datetime.utcnow().isoformat()
+    # Zoned, like every other timestamp this tree writes: a naive utcnow() in a stored record
+    # cannot be told from a local time by anything that reads it later.
+    user["hidden_at"] = datetime.now(timezone.utc).isoformat()
     user["hidden_by"] = by
     if note:
         user["hidden_reason"] = note

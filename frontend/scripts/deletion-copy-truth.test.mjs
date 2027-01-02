@@ -58,7 +58,17 @@ test("the erasure sweep really removes the files the copy says it removes", () =
   assert.match(sweep, /ERASURE\.media_files_for/, "the sweep no longer finds this member's media");
   assert.match(erasureModule, /KEEP_FIELDS/, "the erasure module no longer decides which fields survive");
   assert.match(erasureModule, /def blank_profile/, "the profile-blanking step is gone");
+  for (const [name, source] of [["privacy", privacy], ["data-deletion", dataDeletion]]) {
+    assert.ok(
+      /photograph|photo file|ఫోటో/i.test(source),
+      `${name} no longer mentions photographs, so the member is not told what is erased`,
+    );
+  }
+});
 
+// This test was inserted inside the one above when the branch was rebased on 2026-12-23: its
+// closing brace was consumed and the file no longer parsed, which nothing caught because the
+// branch never reached a gate. It stands on its own here.
 test("a deleted profile can be shown again, so the copy may not say permanent", () => {
   assert.match(del, /user\["hidden_from_status"\] = user\.get\("status"\)/);
   const restore = endpoint("restore_profile_visibility");
@@ -68,12 +78,6 @@ test("a deleted profile can be shown again, so the copy may not say permanent", 
   assert.match(restore, /_clear_hidden_state\(user\)/);
   const clear = endpoint("_clear_hidden_state");
   assert.match(clear, /user\["status"\] = prior_status if prior_status in \{"active", "approved"\}/);
-  for (const [name, source] of [["privacy", privacy], ["data-deletion", dataDeletion]]) {
-    assert.ok(
-      /photograph|photo file|ఫోటో/i.test(source),
-      `${name} no longer mentions photographs, so the member is not told what is erased`,
-    );
-  }
 });
 
 test("a hidden profile can be shown again, an erased one cannot", () => {
