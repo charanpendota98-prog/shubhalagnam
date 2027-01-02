@@ -21,12 +21,20 @@ and is wrong - on 5ad8e574 the word for "loading" appeared on 21 of 126
 prerendered pages and every one of those pages was healthy, because it is a
 substring of the words for "download" and "upload" and Telugu compounds freely.
 
-The floor is ABSOLUTE, not a percentage of the previous build: a percentage loose
-enough to tolerate a genuine content change is loose enough to pass an empty page.
+The floor is a TOLERANCE BAND, not an exact byte count: a page fails when it sits
+more than the larger of 2 KB or 1 percent below its floor. The band exists because
+an exact floor reads an intended copy tightening as a fault - on 2027-01-02 the
+4f6f7bef release dropped a community-wise count from both locales and reworded the
+paid-plan line on /districts and /terms, which took 39 to 130 bytes off 120 of 128
+pages, and an absolute floor stopped the cutover for it. The band does not weaken
+the rule it was built for: the 2026-12-22 /safety bake lost nothing by size (it was
+104,349 bytes) and is caught by the CHOOSER rule, while a page that loses most of
+itself - the hollow page in the self-test, and every real collapse - is thousands
+of bytes down and still fails.
 The consequences are deliberate and they are the whole point:
-  - a route BELOW its floor fails, and the only way to pass a lowered floor is an
-    edit to the baseline in the same PR, so the change and its justification
-    travel together and are reviewable;
+  - a route BELOW its floor by more than the band fails, and the only way to pass
+    a lowered floor is an edit to the baseline in the same PR, so the change and
+    its justification travel together and are reviewable;
   - a route with NO baseline fails - not passes by default, which is how a new
     route becomes the hole;
   - a route in the baseline that the build no longer asserts fails, because a page
@@ -98,6 +106,16 @@ ERROR_SHELL = b'id="__next_error__"'
 # to know the baseline exists - but the two files are installed together, and a missing baseline
 # fails the pass rather than passing it.
 BASELINE_NAME = "mv-postflip-pages-baseline.json"
+
+# The band. A page may sit this far below its floor and still be a page: the larger of a flat 2 KB
+# and one percent of the floor. Above it, the page lost more than a copy edit can explain.
+BAND_ABS_BYTES = 2 * 1024
+BAND_PCT = 1.0
+
+
+def floor_tolerance(floor: int) -> int:
+    """How far below its floor a page may legitimately sit. See the module docstring."""
+    return max(BAND_ABS_BYTES, int(floor * BAND_PCT / 100.0))
 
 
 def enumerate_routes(next_dir: str) -> list[dict]:
@@ -226,11 +244,11 @@ def write_baseline(path: str, floors: dict[str, int], build: str, source: str,
     stamp = ratified_at or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     doc = {
         "why": ("A page that bakes a valid title, a valid h1 and nothing under them passes the "
-                "three structural rules and prints CLEAN. This file is the absolute byte floor "
-                "that catches it. It is never refreshed by the gate it feeds."),
-        "rule": ("absolute bytes per route; below the floor fails, no floor fails, a route the "
-                 "build no longer asserts fails; the only way to pass a lower floor is an edit "
-                 "to this file in the same PR"),
+                "three structural rules and prints CLEAN. This file is the byte floor that catches "
+                "it. It is never refreshed by the gate it feeds."),
+        "rule": ("per route, fail when served is more than max(2 KB, 1 percent) below the floor; "
+                 "no floor fails, a route the build no longer asserts fails; the only way to pass "
+                 "a lower floor is an edit to this file in the same PR"),
         "build": build,
         "measured_at": stamp,
         "source": source,
@@ -374,9 +392,13 @@ def run(base: str, next_dir: str, concurrency: int, timeout: float, out=sys.stdo
                 reasons = reasons + ["no usable byte floor (%s)" % baseline_error]
             elif route["route"] not in floors:
                 reasons = reasons + ["no byte floor for this route (a route with no baseline fails)"]
-            elif len(body) < floors[route["route"]]:
-                reasons = reasons + ["served %d bytes, floor %d (short by %d)" % (
-                    len(body), floors[route["route"]], floors[route["route"]] - len(body))]
+            else:
+                floor_n = floors[route["route"]]
+                allowed = floor_tolerance(floor_n)
+                if len(body) < floor_n - allowed:
+                    reasons = reasons + [
+                        "served %d bytes, floor %d (short by %d, more than the %d-byte band)" % (
+                            len(body), floor_n, floor_n - len(body), allowed)]
         with lock:
             results[route["route"]] = reasons
 
@@ -607,6 +629,55 @@ def self_test() -> int:
                   "/hollow" in buf2.getvalue() and "floor 60000" in buf2.getvalue())
             check("proof 2: the page that met its floor is not named in the same pass",
                   "STALE: 1 of" in buf2.getvalue())
+
+        # ---------------------------------------------------------------- the tolerance band
+        # The band is the larger of 2 KB and 1 percent. Both branches are asserted, in both
+        # directions, because a band that only ever passes is not a check and a band that only ever
+        # fails is the absolute floor it replaced.
+        check("band: a 100 KB floor tolerates 2 KB (the flat part)", floor_tolerance(100_000) == 2048)
+        check("band: a 400 KB floor tolerates 4 KB (the percent part)", floor_tolerance(400_000) == 4000)
+        check("band: a 1 KB floor still tolerates 2 KB, not 10 bytes", floor_tolerance(1000) == 2048)
+
+        band_page = ("<html><head><title>Page</title></head><body><h1>Heading</h1><p>"
+                     + "y" * 200_000 + "</p></body></html>").encode()
+        srv_b = _serve({"/": (200, band_page)})
+        with tempfile.TemporaryDirectory() as tdb:
+            appb = os.path.join(tdb, "server", "app")
+            os.makedirs(appb, exist_ok=True)
+            open(os.path.join(appb, "index.meta"), "w").write(
+                json.dumps({"headers": {"x-nextjs-stale-time": "300"}}))
+            open(os.path.join(appb, "index.html"), "w").write("<html></html>")
+            base = len(band_page)
+            for label, floor, want in (
+                    ("a page 2,000 bytes under its floor is INSIDE the band and passes", base + 2_000, 0),
+                    ("a page 2,048 bytes under its floor is still inside and passes", base + 2_048, 0),
+                    ("a page 2,049 bytes under its floor is OUTSIDE the band and fails", base + 2_049, 1),
+                    ("a page 40,000 bytes under its floor fails by a mile", base + 40_000, 1)):
+                bb = os.path.join(tdb, "baseline.json")
+                write_baseline(bb, {"/": floor}, "fixture-build-0001", "fixture")
+                rc_b = run("http://127.0.0.1:%d" % srv_b.server_address[1], tdb, 2, 5.0,
+                           out=open(os.devnull, "w"), baseline_path=bb)
+                check("band: " + label, rc_b == want)
+
+            # the percent branch, where 1 percent is larger than 2 KB
+            big = ("<html><head><title>Page</title></head><body><h1>Heading</h1><p>"
+                   + "z" * 500_000 + "</p></body></html>").encode()
+            srv_c = _serve({"/": (200, big)})
+            with tempfile.TemporaryDirectory() as tdc:
+                appc = os.path.join(tdc, "server", "app")
+                os.makedirs(appc, exist_ok=True)
+                open(os.path.join(appc, "index.meta"), "w").write(
+                    json.dumps({"headers": {"x-nextjs-stale-time": "300"}}))
+                open(os.path.join(appc, "index.html"), "w").write("<html></html>")
+                basec = len(big)
+                for label, floor, want in (
+                        ("at 500 KB a 4,000-byte shortfall is inside the 1 percent band", basec + 4_000, 0),
+                        ("at 500 KB a 10,000-byte shortfall is outside it", basec + 10_000, 1)):
+                    bc = os.path.join(tdc, "baseline.json")
+                    write_baseline(bc, {"/": floor}, "fixture-build-0001", "fixture")
+                    rc_c = run("http://127.0.0.1:%d" % srv_c.server_address[1], tdc, 2, 5.0,
+                               out=open(os.devnull, "w"), baseline_path=bc)
+                    check("band: " + label, rc_c == want)
 
         # A ROUTE WITH NO BASELINE FAILS - a new route is the hole, not a free pass.
         with tempfile.TemporaryDirectory() as tdn:

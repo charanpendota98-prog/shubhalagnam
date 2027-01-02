@@ -201,6 +201,103 @@ await_backup_window(){
   done
 }
 
+# ── THE PAGE GATE, ON THE RELEASE PATH ──────────────────────────────────────────────────────
+# The gate existed, was installed, was selftested, and nothing on the path that ships releases
+# called it: on 2027-01-02 a release went live and its only page cover was a person remembering to
+# run S12 by hand. A gate on a checklist is not on the path. So the flip runs it itself, and a red
+# gate drives the same inline rollback as any other failure.
+#
+# WHY AFTER THE SWAP AND NOT BEFORE: this variant stops the old colour before starting the new one,
+# because the box cannot hold two colours - that is why the variant exists. A pre-swap gate would
+# either gate the OLD build, which proves nothing about the new one, or need a second colour the box
+# cannot hold. And the gate's own founding defect - a page that bakes its empty state because the
+# backend was not ready when it rendered - can only be seen once the new front is answering.
+#
+# WHAT IT COSTS: about 45-60s added to "flip is done" while the release is live and unchecked, and
+# on a red gate a SECOND outage (the rollback) on top of the swap's. That is the price of the check.
+MV_PAGE_GATE="${MV_PAGE_GATE:-/home/ubuntu/bin/mv-postflip-pages.py}"
+MV_PAGE_BASELINE="${MV_PAGE_BASELINE:-/home/ubuntu/bin/mv-postflip-pages-baseline.json}"
+MV_PAGE_GATE_TIMEOUT_S="${MV_PAGE_GATE_TIMEOUT_S:-300}"
+
+# The decision, as a pure function of the gate's exit code and how many routes it enumerated.
+#   0 with routes   pass
+#   0 with none     FAIL: a pass over an empty set is not a pass (the gate exits 2 for this, but a
+#                   stub or a future edit could return 0 and mean nothing)
+#   1               a route failed
+#   2               no routes enumerated
+#   3               usage or IO
+#   124             the wall-clock bound was hit
+page_gate_decision(){ # <exit-code> <route-count>
+  local rc="${1:-}" routes="${2:-0}"
+  case "$rc" in
+    0) if [ "${routes:-0}" -gt 0 ] 2>/dev/null; then printf 'pass\n'; else printf 'fail the gate enumerated no routes\n'; fi ;;
+    1) printf 'fail a route failed the gate\n' ;;
+    2) printf 'fail the gate enumerated no routes\n' ;;
+    3) printf 'fail the gate refused on usage or IO\n' ;;
+    124) printf 'fail the gate exceeded its %ss bound\n' "$MV_PAGE_GATE_TIMEOUT_S" ;;
+    *) printf 'fail the gate exited %s\n' "${rc:-nothing}" ;;
+  esac
+}
+
+baseline_field(){ # <path> <field>
+  python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2],""))' "$1" "$2" 2>/dev/null
+}
+
+# Which release is the baseline's record ABOUT? A sha cannot be ordered without git on this box, so
+# this does not pretend to know which is "newer": it says what it can see, and the flip proceeds on
+# anything that is not this release's own record - a record one release behind is legitimate and
+# expected, because a baseline is recorded AFTER a flip and ratified after that. What it refuses on
+# is a baseline it cannot read at all: fail closed, because a gate with no record fails every route
+# and a silent pass is worse than a loud refusal.
+baseline_freshness(){ # <baseline-build> <expected> <previous>
+  local b="${1:-}" e="${2:-}" p="${3:-}"
+  if [ -z "$b" ]; then printf 'unreadable\n'; return 0; fi
+  if [ "$b" = "$e" ]; then printf 'same-release\n'; return 0; fi
+  if [ "$b" = "$p" ]; then printf 'previous-release\n'; return 0; fi
+  printf 'other-release\n'
+}
+
+PG_RESULT=""; PG_RC=""; PG_ROUTES=""; PG_OUT=""; PG_NEXT_DIR=""
+run_page_gate(){
+  PG_RESULT=""; PG_RC=""; PG_ROUTES=""; PG_OUT=""; PG_NEXT_DIR=""
+  # Derived from the eco, never a glob: a glob can pick the PREVIOUS release's tree and the gate
+  # would then enumerate routes that are not the ones being shipped.
+  PG_NEXT_DIR="$(app_cwd "$NF_ECO")/.next"
+  local bbuild bmeas fresh
+  bbuild="$(baseline_field "$MV_PAGE_BASELINE" build)"
+  bmeas="$(baseline_field "$MV_PAGE_BASELINE" measured_at)"
+  fresh="$(baseline_freshness "$bbuild" "$EXPECT" "$PREV")"
+  if [ ! -d "$PG_NEXT_DIR" ]; then
+    PG_RESULT="fail the new tree has no .next at $PG_NEXT_DIR"
+  elif [ ! -f "$MV_PAGE_BASELINE" ]; then
+    PG_RESULT="fail no baseline at $MV_PAGE_BASELINE"
+  elif [ "$fresh" = "unreadable" ]; then
+    PG_RESULT="fail the baseline at $MV_PAGE_BASELINE carries no build field, so no route has a usable record"
+  else
+    # NEVER RETRIED. The gate asserts the FIRST response of every route, and a second pass would
+    # request a stale ISR page, heal it, and turn a red into a green.
+    PG_OUT=$(timeout -s KILL "${MV_PAGE_GATE_TIMEOUT_S}s" python3 "$MV_PAGE_GATE" \
+               --base "http://127.0.0.1:$F_PORT" --next-dir "$PG_NEXT_DIR" --baseline "$MV_PAGE_BASELINE" 2>&1)
+    PG_RC=$?
+    PG_ROUTES=$(printf '%s\n' "$PG_OUT" | sed -n 's/^routes enumerated: \([0-9][0-9]*\).*/\1/p' | head -1)
+    PG_RESULT=$(page_gate_decision "$PG_RC" "${PG_ROUTES:-0}")
+  fi
+  # ONE LINE, EVERY RUN, GREEN OR RED: the exit code, the route count, which release the baseline's
+  # record is about, and the tree that was actually enumerated. Without the last two a red gate is
+  # unattributable and a green one proves less than it looks.
+  say "page gate: exit=${PG_RC:-none} routes=${PG_ROUTES:-none} baseline_build=${bbuild:-none} baseline_measured_at=${bmeas:-none} record=${fresh} next-dir=${PG_NEXT_DIR} -> ${PG_RESULT}"
+  return 0
+}
+
+page_gate_or_rollback(){
+  run_page_gate
+  case "$PG_RESULT" in
+    pass) say "page gate: PASS on ${PG_ROUTES} route(s) against the ${EXPECT:0:8} record"; return 0 ;;
+  esac
+  printf '%s\n' "$PG_OUT" | tail -25 | while IFS= read -r l; do say "  gate| $l"; done
+  rollback "the page gate failed: ${PG_RESULT#fail } (baseline build $(baseline_field "$MV_PAGE_BASELINE" build), measured_at $(baseline_field "$MV_PAGE_BASELINE" measured_at), next-dir ${PG_NEXT_DIR}, exit ${PG_RC:-none})"
+}
+
 # ── THE PURE PIECES, DEFINED BEFORE ANY ARGUMENT IS READ SO THE SELFTEST NEEDS NO FLIP ────────
 
 # MemAvailable once the old pair is stopped: current + the pair's own resident set. This is the
@@ -272,6 +369,9 @@ for part in sys.argv[2].split('.'):
 print(cur)
 PY
 }
+# Defined here, beside eco_field, because the SELFTEST runs before the run section and a page gate
+# that derives its tree from an eco must be testable without a flip.
+app_cwd(){ eco_field "$1" apps.0.cwd; }
 
 eco_port(){ # <eco-json> -> the port its env carries, or empty
   local f="${1:-}"
@@ -298,7 +398,7 @@ assert_order(){ # <dry-run-log>
   local log="${1:-}" pat last=0 n=0 fail=0 line
   [ -s "$log" ] || { echo "ORDER FAIL: no dry-run log"; return 1; }
   for pat in "backup window" "forecast before the stop" "start the public poller" "stop the old front" "post-stop store snapshot" \
-             "readiness reads before the front" "start the new front" "public identity" "stop the poller and compute downtime"; do
+             "readiness reads before the front" "start the new front" "page gate" "public identity" "stop the poller and compute downtime"; do
     line=$(grep -n "$pat" "$log" | head -1 | cut -d: -f1)
     n=$((n+1))
     if [ -z "$line" ]; then echo "ORDER FAIL: '$pat' is not in the dry run"; fail=1; continue; fi
@@ -393,9 +493,60 @@ STUBEOF
   grep -q "backup window: clear" "$R/bw-ok.log"; expect 0 $? "the passing direction says clear and why"
   run_guard inactive "n/a" 0 "$R/bw-never.log"; expect 0 $? "GREEN: a box whose backup has never run is not blocked"
 
+  # THE PAGE GATE'S DECISION, IN BOTH DIRECTIONS, including the exit code that must never read as
+  # green: 2 means the gate enumerated NO ROUTES, and a pass over an empty set is the quietest
+  # failure there is. A gate nobody has seen fail is a gate nobody tested.
+  expect "pass" "$(page_gate_decision 0 130)" "GREEN: exit 0 with routes is a pass"
+  expect "fail the gate enumerated no routes" "$(page_gate_decision 0 0)" "RED: exit 0 with NO routes is not a pass"
+  expect "fail a route failed the gate" "$(page_gate_decision 1 128)" "RED: exit 1 fails the flip"
+  expect "fail the gate enumerated no routes" "$(page_gate_decision 2 0)" "RED: exit 2 fails the flip"
+  expect "fail the gate refused on usage or IO" "$(page_gate_decision 3 0)" "RED: exit 3 fails the flip"
+  expect "fail the gate exceeded its 300s bound" "$(page_gate_decision 124 0)" "RED: a wall-clock timeout is a failure"
+  expect "fail the gate exited 9" "$(page_gate_decision 9 130)" "RED: an unknown exit is a failure, not a pass"
+
+  # THE BASELINE'S RECORD, classified rather than ordered: a sha cannot be ordered without git on
+  # this box, so the flip says which release the record is about and refuses only when it cannot
+  # read one at all.
+  expect "same-release" "$(baseline_freshness bb bb cc)" "a record for THIS release is recognised"
+  expect "previous-release" "$(baseline_freshness cc bb cc)" "a record one release behind is recognised, and the flip proceeds"
+  expect "other-release" "$(baseline_freshness aa bb cc)" "a record for another release is named as such"
+  expect "unreadable" "$(baseline_freshness "" bb cc)" "a baseline with no build field is unreadable, which fails closed"
+
+  # THE ACTOR, NOT ONLY THE ARITHMETIC: a stub gate driven through the REAL call site, green then
+  # red. rollback() is replaced inside the subshell so the assertion is about the call site and the
+  # reason it carries - pm2 is not touched, and nothing here can flip anything.
+  mkdir -p "$R/fixture-front/.next"
+  e2="$R/eco-gate.json"
+  printf '{"apps":[{"name":"app-front","cwd":"%s","env":{"PORT":"3048"}}]}\n' "$R/fixture-front" > "$e2"
+  printf '{"build":"bb","measured_at":"2027-01-02T00:00:00Z","routes":{"/":1}}\n' > "$R/baseline-fixture.json"
+  gate_stub="$R/stub-gate.py"
+  cat > "$gate_stub" <<'GATESTUB'
+import os, sys
+print("routes enumerated: 130 (128 prerendered HTML, 2 non-HTML artefacts)")
+sys.exit(int(os.environ.get("STUB_GATE_RC", "0")))
+GATESTUB
+  gate_run(){ # <stub-exit-code> ; prints what the call site said, exits with what the call site exited with
+    (
+      rollback(){ echo "ROLLBACK-CALLED $*"; exit 6; }
+      MV_PAGE_GATE="$gate_stub"; MV_PAGE_BASELINE="$R/baseline-fixture.json"
+      MV_SAMEPORT_LOG="$R/gate.log"; NF_ECO="$e2"; EXPECT=bb; PREV=cc; F_PORT=3048
+      STUB_GATE_RC="$1"; export MV_PAGE_GATE MV_PAGE_BASELINE MV_SAMEPORT_LOG STUB_GATE_RC
+      page_gate_or_rollback
+    ) 2>&1
+  }
+  out_green=$(gate_run 0); expect 0 $? "GREEN: a passing gate lets the flip continue"
+  printf '%s' "$out_green" | grep -q "page gate: PASS on 130 route" ; expect 0 $? "the passing direction names PASS and the route count"
+  printf '%s' "$out_green" | grep -q "baseline_build=bb" ; expect 0 $? "the passing direction prints the baseline's build on the record"
+  out_red=$(gate_run 1); expect 6 $? "RED: a gate returning 1 drives the inline rollback, exit 6"
+  printf '%s' "$out_red" | grep -q "ROLLBACK-CALLED the page gate failed: a route failed the gate" ; expect 0 $? "the red path carries the gate's own reason into the rollback"
+  printf '%s' "$out_red" | grep -q "baseline build bb" ; expect 0 $? "the red path names the baseline's build"
+  printf '%s' "$out_red" | grep -q "next-dir $R/fixture-front/.next" ; expect 0 $? "the red path names the tree it gated, derived from the eco"
+  out_none=$(gate_run 2); expect 6 $? "RED: exit 2, no routes enumerated, also drives the rollback"
+  out_timeout=$(gate_run 124); expect 6 $? "RED: a wall-clock timeout drives the rollback"
+
   # order assertions: the contract's order passes, a swap of two steps fails
   good="$R/order-good.log"
-  printf 'x\nbackup window\nforecast before the stop\ny\nstart the public poller\nz\nstop the old front\npost-stop store snapshot\nreadiness reads before the front\nstart the new front\npublic identity\nstop the poller and compute downtime\n' > "$good"
+  printf 'x\nbackup window\nforecast before the stop\ny\nstart the public poller\nz\nstop the old front\npost-stop store snapshot\nreadiness reads before the front\nstart the new front\npage gate\npublic identity\nstop the poller and compute downtime\n' > "$good"
   assert_order "$good" >/dev/null; expect 0 $? "a correct order passes the assertion"
   bad="$R/order-bad.log"
   printf 'x\nbackup window\nforecast before the stop\nstart the new front\nstart the public poller\nstop the old front\npost-stop store snapshot\nreadiness reads before the front\npublic identity\nstop the poller and compute downtime\n' > "$bad"
@@ -444,7 +595,6 @@ PM2="/home/ubuntu/bin/mv-pm2.sh"
 [ -x "$PM2" ] || PM2="pm2"
 pm2do(){ sudo -u manavivaha env PM2_HOME="$PM2_HOME" "$PM2" "$@"; }
 app_name(){ eco_field "$1" apps.0.name; }
-app_cwd(){ eco_field "$1" apps.0.cwd; }
 
 mem_available_mb(){ awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo; }
 swapfree_kb(){ awk '/SwapFree/{print $2}' /proc/meminfo; }
@@ -571,6 +721,7 @@ if [ "${MV_SAMEPORT_DRY_RUN:-0}" = "1" ]; then
   d "readiness reads before the front: $(readiness_reads | cut -d'|' -f1,2 | tr '\n' ' ')"
   d "swap gate: pswpout rise <= ${MV_MAX_SWAPOUT_PAGES} pages and MemAvailable >= ${MV_MIN_AVAILABLE_MB_AFTER}MB"
   d "start the new front ($(app_name "$NF_ECO")) on $F_PORT and wait for buildId $EXPECT (a wait, not a failure)"
+  d "page gate: python3 $MV_PAGE_GATE --base http://127.0.0.1:$F_PORT --next-dir <new tree>/.next --baseline $MV_PAGE_BASELINE, exit 0 with routes only, and a red gate rolls back inline"
   d "public identity: ${MV_PUBLIC_URL}/healthz and /api/health report $EXPECT within ${MV_PUBLIC_TIMEOUT_S}s"
   d "stop the poller and compute downtime from $DTLOG"
   d "store proof post, pm2 save, Caddyfile hash compared against the pre-run hash"
@@ -762,6 +913,10 @@ for i in $(seq 1 "$MV_READY_TIMEOUT_S"); do
   sleep 1
 done
 [ "$f_ok" = "1" ] || rollback "the front on $F_PORT did not serve $EXPECT within ${MV_READY_TIMEOUT_S}s (last: '${seen:-none}')"
+
+# ── THE PAGE GATE, ON THE RELEASE PATH. A red gate rolls back here, before the public identity
+#    check and before anything is called verified. ────────────────────────────────────────────
+page_gate_or_rollback
 
 # ── PUBLIC IDENTITY, AND THE DOWNTIME THE VISITOR SAW ───────────────────────────────────────
 write_marker "verifying"
