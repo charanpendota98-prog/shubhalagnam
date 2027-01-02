@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures/api-watch";
 
 // UI-only response fixtures. These numbers are not real earnings/payment evidence.
 async function setup(page: Page, firstStatus = 200) {

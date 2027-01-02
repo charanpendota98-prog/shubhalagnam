@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';import fs from 'node:fs';
+import {test,expect} from './fixtures/api-watch';import fs from 'node:fs';
 // The range selects carry a localized aria-label (matches/page-client.tsx:391), so the
 // locator has to follow the locale.
 const L=(lang:string,en:string,te:string)=>lang==='en'?en:te;

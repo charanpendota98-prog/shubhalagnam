@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 const TOKEN='FIXTURE_opaque_token_0123456789abcdef';
 for(const width of [390,1280])test(`contact QR dialog issues a token for the verified owner and shows no number ${width}`,async({page})=>{
  await page.setViewportSize({width,height:900});await page.addInitScript(()=>localStorage.setItem('tsap_lang','en'));

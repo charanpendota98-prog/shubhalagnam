@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect,type Page} from "@playwright/test";
+import {test,expect,type Page} from "./fixtures/api-watch";
 import fs from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";

@@ -1,5 +1,5 @@
 import { localeHref } from "./locale-href";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures/api-watch";
 
 /**
  * /matches: the page announces loading, and now also what loaded.

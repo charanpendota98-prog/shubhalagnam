@@ -1,4 +1,4 @@
-import {test,expect,type Page} from '@playwright/test';
+import {test,expect,type Page} from './fixtures/api-watch';
 import {LOCALE_ROUTES,localeHref} from '../src/lib/locale-path';
 import {getLocalizedPageMetadata} from '../src/lib/metadata-i18n';
 

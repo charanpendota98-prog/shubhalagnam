@@ -1,6 +1,6 @@
 import {localeHref} from "./locale-href";
 import {grantControlSession} from "./fixtures/control-session";
-import {test,expect,type Page} from '@playwright/test';import AxeBuilder from '@axe-core/playwright';import fs from 'node:fs';
+import {test,expect,type Page} from './fixtures/api-watch';import AxeBuilder from '@axe-core/playwright';import fs from 'node:fs';
 const out='artifacts/owner-command-center';fs.mkdirSync(out,{recursive:true});
 async function fixture(page:Page,lang='en',role='owner') {let opStatus=200,queueStatus=200;const seen:string[]=[];let writes=0;
  await page.addInitScript(l=>localStorage.setItem('tsap_lang',l),lang);await grantControlSession(page);await page.route('**/api/**',async r=>{const u=new URL(r.request().url());if(r.request().method()!=='GET')writes++;let json:any={success:true};

@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 import fs from 'node:fs';
 fs.mkdirSync('artifacts/request-labels',{recursive:true});
 for(const lang of ['en','te'])for(const width of [320,390,1280])test(`request contact/status labels ${lang} ${width}`,async({page})=>{

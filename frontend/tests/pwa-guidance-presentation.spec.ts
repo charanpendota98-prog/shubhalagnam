@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 for(const lang of ['en','te'])for(const width of [320,390,1280])for(const ios of [false,true])test(`portable install guidance ${lang} ${width} ${ios?'ios':'browser'}`,async({page})=>{
  await page.setViewportSize({width,height:800});await page.addInitScript(({lang,ios})=>{localStorage.setItem('tsap_lang',lang);if(ios)Object.defineProperty(navigator,'userAgent',{get:()=> 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile Safari/604.1'});},{lang,ios});
  await page.route('**/api/**',r=>r.fulfill({json:{}}));await page.goto(localeHref('/',lang));await expect(page.getByRole('button',{name:lang==='en'?'Show in English':'తెలుగులో చూపించండి',exact:true})).toHaveAttribute('aria-pressed','true');

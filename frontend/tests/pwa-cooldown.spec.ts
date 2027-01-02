@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures/api-watch";
 
 // Install bar "Later" is a cooldown (14 days), not a permanent dismissal.
 // Run against a production server (VISUAL_BASE_URL), like pwa-install.spec.ts.

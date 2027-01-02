@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures/api-watch";
 import fs from "node:fs";
 import path from "node:path";
 import { localeHref } from "./locale-href";

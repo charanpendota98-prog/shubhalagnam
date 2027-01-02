@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 import {apiDisplayMessage} from '../src/lib/api';
 import fixtures from './fixtures/profile-update-errors.json';
 const te='చర్యను పూర్తి చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి.';

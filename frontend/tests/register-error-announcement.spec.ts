@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 import {waitForRegisterReady} from './helpers/register-ready';
 
 /**

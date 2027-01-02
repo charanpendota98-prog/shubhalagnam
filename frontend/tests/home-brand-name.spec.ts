@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 
 /* The brand name has to be on screen, above the fold, in the page's own script, and
    exactly once - the phone eyebrow above the h1 below 768, the editorial eyebrow from

@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 import {INTERNAL_PROBE_TOKEN,TOKEN_BACKEND_URL} from './probe-endpoints.mjs';
 
 /**

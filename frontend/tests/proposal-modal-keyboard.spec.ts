@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 import AxeBuilder from '@axe-core/playwright';
 const candidate={tsap_id:'TEST-MODAL',full_name:'Fictional Modal Candidate',age:28,gender:'Bride',district:'Hyderabad',salary:'6 LPA',gothram:'Kashyapa'};
 for(const route of ['matches','profile'])for(const lang of ['en','te'])for(const width of [320,390,1280])test(`proposal modal keyboard ${route} ${lang} ${width}`,async({page})=>{

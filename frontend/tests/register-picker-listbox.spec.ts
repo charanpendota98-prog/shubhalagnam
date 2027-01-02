@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 
 /**
  * The caste and district pickers must be operable by someone who cannot see them.

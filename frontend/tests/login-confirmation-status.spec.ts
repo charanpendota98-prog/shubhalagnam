@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 for(const mode of ['login','forgot','reset'])for(const status of [202,204])test(`reject HTTP${status} ${mode} acknowledgement`,async({page})=>{
  await page.setViewportSize({width:390,height:850});await page.addInitScript(()=>localStorage.setItem('tsap_lang','en'));
  await page.route('**/api/**',r=>{const p=new URL(r.request().url()).pathname;if(p==='/api/auth/capabilities')return r.fulfill({json:{password_login:true,phone_otp:false,email_recovery_configured:true,passkeys_configured:false}});if(mode==='reset'&&p==='/api/auth/forgot-email')return r.fulfill({json:{success:true}});if(['/api/auth/login-password','/api/auth/forgot-email','/api/auth/reset-email'].includes(p))return status===204?r.fulfill({status}):r.fulfill({status,json:{success:true,tsap_id:'FICTIONAL-TEST',auth_token:''}});return r.fulfill({status:503,json:{detail:'Isolated fixture'}})});

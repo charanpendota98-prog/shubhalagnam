@@ -1,4 +1,4 @@
-import {test, expect} from '@playwright/test';
+import {test, expect} from './fixtures/api-watch';
 
 /**
  * The sign-in form must not be able to put a credential in a URL.

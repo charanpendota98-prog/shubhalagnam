@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 
 /**
  * An unknown profile id must answer a real 404, not a 200 that merely looks like

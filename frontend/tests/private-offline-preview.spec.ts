@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 import fs from 'node:fs';
 const out='artifacts/mv-private-offline-review';fs.mkdirSync(out,{recursive:true});
 for(const lang of ['te','en'])for(const width of [320,390,1280])test(`private fallback ${lang} ${width}`,async({page})=>{

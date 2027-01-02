@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 
 // The sub-community field only renders on step 2 of the full registration form,
 // and its label and hint come from strings that are looked up in the English

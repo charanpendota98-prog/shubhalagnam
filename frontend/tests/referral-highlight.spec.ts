@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures/api-watch";
 import fs from "node:fs";
 
 // Dashboard referral strip: read-only summary from the existing wallet endpoint.

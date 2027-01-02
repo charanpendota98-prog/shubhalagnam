@@ -1,5 +1,5 @@
 import { localeHref } from "./locale-href";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures/api-watch";
 
 /**
  * /safety: the block list and "your reports" announce loading, and now what loaded.

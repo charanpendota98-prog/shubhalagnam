@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 for(const lang of ['en','te'])for(const width of [320,390,1280])test(`proposal preview portable in all sender modes ${lang} ${width}`,async({page})=>{
  await page.setViewportSize({width,height:844});await page.addInitScript(l=>{localStorage.setItem('tsap_lang',l);Object.defineProperty(navigator,'clipboard',{value:{writeText:async(text:string)=>{(window as any).proposalCopied=text}}});Object.defineProperty(window,'open',{value:(url:string)=>{(window as any).proposalOpened=url;return {}}});},lang);
  const writes:string[]=[];await page.route('**/api/**',r=>{if(r.request().method()!=='GET')writes.push(r.request().url());return r.fulfill({json:r.request().url().includes('/api/search?')?{results:[{tsap_id:'TEST-PREVIEW',full_name:'Fictional Candidate',age:28,height:'5 feet 8 inches',education:'Graduate',job:'Engineer',company:'Fictional Company',salary:'12 lakh',district:'Hyderabad',state:'Telangana',caste:'Community',sub_caste:'Sub-community',gothram:'Fictional Gothram',star:'Fictional Star',rasi:'Fictional Moon',marital_status:'Divorced'}],total:1,count:1,offset:0,limit:24}:{success:true}})});

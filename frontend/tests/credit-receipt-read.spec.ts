@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';import fs from 'node:fs';
+import {test,expect} from './fixtures/api-watch';import fs from 'node:fs';
 const ledger={tsap_id:'TEST-LEDGER',available_credits:3,buckets:[{bucket_id:'b1',kind:'legacy_or_free',plan_code:'FREE',remaining:3,granted:3,status:'active',expires_at:''}]};// The credit-bucket row is <plan name> (<bucket kind>), so the plan name is
 // localized: the Telugu build prints the Telugu name, never the English one.
 const bucketName=(lang:string)=>lang==='te'?/^ఉచితం \(/:/^Free \(/;

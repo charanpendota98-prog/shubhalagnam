@@ -1,5 +1,5 @@
 import { localeHref } from "./locale-href";
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures/api-watch";
 
 /**
  * First-paint regression check for the biodata preview at phone width.

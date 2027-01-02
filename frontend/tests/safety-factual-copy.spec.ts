@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';import fs from 'node:fs';
+import {test,expect} from './fixtures/api-watch';import fs from 'node:fs';
 test('safety icon classes cannot confuse ban with banknote',()=>{const banClass=new RegExp('\\blucide-ban\\b');expect('lucide lucide-ban h-4').toMatch(banClass);expect('lucide lucide-banknote h-4').not.toMatch(banClass)});
 for(const lang of ['en','te'])for(const width of [320,390,1280])test(`safety factual copy ${lang} ${width}`,async({page})=>{
  await page.setViewportSize({width,height:920});await page.addInitScript(l=>localStorage.setItem('tsap_lang',l),lang);const writes:string[]=[];const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.route('**/api/**',r=>{if(r.request().method()!=='GET')writes.push(r.request().url());const path=new URL(r.request().url()).pathname;return r.fulfill({json:path==='/api/auth/verify'?{valid:false}:path==='/api/safety/tips'?{tips:['💰','📸','🏠','📱','📄','🚫','unknown'].map((icon,i)=>({icon,title:'Fixture tip '+i,title_en:'Fixture tip '+i,telugu:'సురక్షిత సూచన',en:'Fictional English safety tip ' + i})),report_categories:[],verify_levels:[]}:{items:[],badges:[],appeals:[]}})});

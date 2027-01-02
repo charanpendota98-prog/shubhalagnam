@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 
 test('biodata does not guess religion or carry a prior profile',async({page},info)=>{
   await page.addInitScript(()=>localStorage.setItem('tsap_lang','en'));

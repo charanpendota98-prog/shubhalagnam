@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 import fs from 'node:fs';
 const owner='TEST-BRIEFING';
 for(const lang of ['en','te'])for(const width of [320,390,1280])for(const populated of [false,true])test(`briefing portable copy ${lang} ${width} ${populated}`,async({page})=>{

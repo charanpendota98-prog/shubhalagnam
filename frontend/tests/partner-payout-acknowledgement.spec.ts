@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect,type Page} from '@playwright/test';
+import {test,expect,type Page} from './fixtures/api-watch';
 import {partnerPayoutResult} from '../src/lib/partner-registration-result';
 import fs from 'node:fs';fs.mkdirSync('artifacts/partner-payout-acknowledgement',{recursive:true});
 const ack={success:true,ok:true,wallet:100,request:{id:'PAY-2611220737-0001',partner_id:'PAY168',amount:50,method:'upi',upi_id:'fictional@invalid',status:'requested'}};

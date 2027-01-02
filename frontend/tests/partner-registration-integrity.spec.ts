@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 import {partnerRegistrationResult,partnerDashboardResult} from '../src/lib/partner-registration-result';
 import fs from 'node:fs';
 fs.mkdirSync('artifacts/partner-registration-integrity',{recursive:true});

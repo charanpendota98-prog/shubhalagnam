@@ -1,5 +1,5 @@
 import { localeHref } from "./locale-href";
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures/api-watch";
 
 /**
  * No page promises WhatsApp delivery while there is no WhatsApp to deliver with.

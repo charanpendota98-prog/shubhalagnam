@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 for(const lang of ['en','te'])for(const width of [320,390,1280])test(`referral entry portable clear presentation ${lang} ${width}`,async({page})=>{
  await page.setViewportSize({width,height:950});await page.addInitScript(l=>localStorage.setItem('tsap_lang',l),lang);
  await page.clock.install();

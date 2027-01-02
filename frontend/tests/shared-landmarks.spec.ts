@@ -1,5 +1,5 @@
 import {localeHref} from "./locale-href";
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/api-watch';
 import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';import path from 'node:path';
 const dir=path.resolve('artifacts/shared-landmarks');fs.mkdirSync(dir,{recursive:true});
