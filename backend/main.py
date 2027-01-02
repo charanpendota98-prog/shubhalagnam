@@ -12787,8 +12787,13 @@ def admin_photos_review(payload: dict, request: Request):
         user_before = copy.deepcopy(u)
         te_reason = str(d.get("reason_te", "") or d.get("reason", "")).strip()
         if kind == "photo":
-            previous = {key: u.get(key) for key in ("photo_status", "has_photo", "photo_urls", "photo_reason", "photo_reason_te")}
+            previous = {key: u.get(key) for key in ("photo_status", "has_photo", "photo_urls", "photo_reason", "photo_reason_te", "photo_reviewed_at")}
             u["photo_status"] = decision
+            # When the decision was made. Nothing member-facing read a decision time before
+            # this, so a rejection reached the member undated and an old decision looked
+            # like today's. Zoned, like rejected_at: the member's page renders it in their
+            # own locale, never in the server's.
+            u["photo_reviewed_at"] = datetime.now(timezone.utc).isoformat()
             if decision == "approved":
                 u["has_photo"] = True
                 u["photo_urls"] = [u.get("photo_url", "")] if u.get("photo_url") else []
