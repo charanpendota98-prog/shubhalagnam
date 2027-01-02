@@ -1222,14 +1222,17 @@ function RequiredProfilePhoto({
  * The element is hidden the moment the page is ready, so on a fast connection it is a
  * quiet line under the button for a few hundred milliseconds, not a permanent caveat.
  *
+ * It carries a class, not an id, because the page renders one of these beside the quick
+ * CTA and one beside the full-registration CTA: as an id both mounted with the same value
+ * and getElementById answered with whichever came first. The guard and the style below
+ * reach every instance by class, so neither can pick the wrong one.
  */
 function NotReadyHint({ ready, held, te }: { ready: boolean; held: boolean; te: boolean }) {
   return (
     <p
-      id="mv-register-not-ready"
       role="status"
       hidden={ready && !held}
-      className="text-center text-[11px] font-medium text-slate-500 leading-snug"
+      className="mv-register-hint text-center text-[11px] font-medium text-slate-500 leading-snug"
     >
       <span data-hint="waiting">{te ? "ఫారమ్ ఇంకా సిద్ధమవుతోంది… కొద్దిసేపు ఆగండి." : "Preparing the form… one moment."}</span>
       <span data-hint="tapped" hidden>{te ? "మీరు నొక్కినది నమోదు కాలేదు. ఫారమ్ ఇంకా సిద్ధం కాలేదు — కొద్దిసేపు ఆగి మళ్లీ నొక్కండి." : "That tap did not count — the form is not ready yet. Wait a moment, then tap again."}</span>

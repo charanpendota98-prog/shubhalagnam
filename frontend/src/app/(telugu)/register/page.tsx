@@ -71,13 +71,19 @@ window.__mvPreHydrationStop=function(){
   document.removeEventListener("change",record,true);
 };
 function hint(state){
-  var host=document.getElementById("mv-register-not-ready");
-  if(!host)return;
-  host.hidden=false;
-  var waiting=host.querySelector('[data-hint="waiting"]');
-  var tapped=host.querySelector('[data-hint="tapped"]');
-  if(waiting)waiting.hidden=state!=="waiting";
-  if(tapped)tapped.hidden=state!=="tapped";
+  // One hint sits beside the quick CTA and one beside the full-registration CTA, and only
+  // the rendered mode's hint is in the document. They were two elements sharing one id, so
+  // getElementById answered with whichever came first; the class reaches every instance,
+  // and revealing the one that is not rendered is invisible and harmless.
+  var hosts=document.querySelectorAll(".mv-register-hint");
+  for(var i=0;i<hosts.length;i++){
+    var host=hosts[i];
+    host.hidden=false;
+    var waiting=host.querySelector('[data-hint="waiting"]');
+    var tapped=host.querySelector('[data-hint="tapped"]');
+    if(waiting)waiting.hidden=state!=="waiting";
+    if(tapped)tapped.hidden=state!=="tapped";
+  }
 }
 document.addEventListener("submit",function(e){
   if(window.__mvRegisterFormReady)return;
@@ -110,9 +116,9 @@ document.addEventListener("submit",function(e){
  * animate, the member loses a reassurance and still gets the answer; if this one failed,
  * the tap would be silent again, which is the defect.
  */
-const NOT_READY_HINT_STYLE = `#mv-register-not-ready [data-hint="waiting"]{opacity:0;animation:mv-hint-in .3s ease-out .35s forwards}
+const NOT_READY_HINT_STYLE = `.mv-register-hint [data-hint="waiting"]{opacity:0;animation:mv-hint-in .3s ease-out .35s forwards}
 @keyframes mv-hint-in{to{opacity:1}}
-@media (prefers-reduced-motion: reduce){#mv-register-not-ready [data-hint="waiting"]{animation:none;opacity:1}}`;
+@media (prefers-reduced-motion: reduce){.mv-register-hint [data-hint="waiting"]{animation:none;opacity:1}}`;
 
 export default function RegisterPage() {
   return (

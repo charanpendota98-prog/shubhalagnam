@@ -47,3 +47,32 @@ test.describe('scripting off', () => {
     });
   }
 });
+
+test.describe('scripting on', () => {
+  for (const path of ['/register', '/en/register']) {
+    test(`${path} shows the form, not the no-JavaScript message, and carries no duplicate id`, async ({page}) => {
+      await page.goto(path, {waitUntil: 'load'});
+
+      // The noscript copy is not rendered when the script runs.
+      await expect(page.getByRole('heading', {name: NEEDS_JS})).toHaveCount(0);
+      await expect(page.locator('#register-form')).toBeVisible();
+
+      // One hint element, reached by class. It used to carry id="mv-register-not-ready"
+      // on both CTAs, so getElementById answered with whichever came first.
+      await expect(page.locator('.mv-register-hint')).toHaveCount(1);
+      await expect(page.locator('.mv-register-hint[id]')).toHaveCount(0);
+
+      // The whole document, not just the hint: no id is rendered twice on the page that
+      // owns the registration CTA.
+      const duplicates = await page.evaluate(() => {
+        const seen = new Map<string, number>();
+        for (const el of Array.from(document.querySelectorAll('[id]'))) {
+          const id = el.getAttribute('id') || '';
+          seen.set(id, (seen.get(id) || 0) + 1);
+        }
+        return Array.from(seen.entries()).filter(([, n]) => n > 1).map(([id, n]) => `${id} x${n}`);
+      });
+      expect(duplicates).toEqual([]);
+    });
+  }
+});
