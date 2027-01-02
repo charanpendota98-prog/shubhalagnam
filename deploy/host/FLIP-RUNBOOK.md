@@ -131,7 +131,18 @@ pm2 jlist                                                        # both apps onl
 curl -s -o /dev/null -w '%{http_code}\n' 'https://manavivaha.in/'        # 200
 curl -s -o /dev/null -w '%{http_code}\n' 'https://manavivaha.in/privacy' # 200
 curl -s -o /dev/null -w '%{http_code}\n' 'https://manavivaha.in/api/health' # 200
+curl -s 'https://manavivaha.in/healthz?cb=1' | jq .edge_forwarded_header # visitor_shaped... must be 0
+curl -s 'https://manavivaha.in/healthz?cb=1' | jq .trusted_proxy_allowlist # configured must be true
 ```
+
+**THE EDGE MUST KEEP ADDING `X-Forwarded-For`.** The application's server rate class treats a
+loopback request with no forwarding header as its own render and gives it a 600-a-minute tripwire
+allowance instead of a visitor's 20. A Caddy change that drops the header - a removed
+`reverse_proxy`, an added `trusted_proxies`, a `header_up -X-Forwarded-For` - makes every visitor
+the server class and silently lifts the anonymous limit. Nothing errors and nothing logs. The
+health payload's `edge_forwarded_header.visitor_shaped_requests_classified_server` is how you would
+see it: 0 is healthy, and anything that climbs after a config change means the edge changed.
+`deploy/ci/check-edge-forwarding.sh` refuses such a candidate before it can be installed.
 
 ## 10. Report the four facts separately
 **merged / artefact published / flipped / live-verified** — each with its sha, each naming the
@@ -144,6 +155,10 @@ Never merge two of them into one sentence: they fail independently.
   keeps serving, Caddy is untouched.
 - **The manual abort is not to be called.** `/home/ubuntu/bin/mv-flip-abort.sh` exists for an
   authorised exercise, not for a tired decision at 11pm.
+- **A Caddyfile edit is not a safe rollback move either.** Restoring an older Caddyfile restores its
+  ports too, and if that copy predates the current matchers it will not terminate `/api` or forward
+  the client address; check both with `bash deploy/ci/check-edge-forwarding.sh <candidate>` before
+  reloading anything.
 - **Once Caddy has moved, the rollback is a RE-FLIP to the old release**, not a reload — the
   previous colour is stopped, so there is no idle colour to point at. That costs the **34–76 s API
   gap** measured on 2026-12-27. Decide knowing the price, not after.
