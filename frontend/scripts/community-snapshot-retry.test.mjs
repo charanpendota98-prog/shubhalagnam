@@ -16,6 +16,7 @@ import path from "node:path";
 import test from "node:test";
 import ts from "typescript";
 import { fileURLToPath } from "node:url";
+import { backendPathFor } from "../src/lib/backend-origin.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const libPath = path.join(here, "..", "src", "lib", "community-snapshot.ts");
@@ -175,18 +176,23 @@ test("a failed fetch is not cached as if it were a real answer for long", async 
 });
 
 test("the snapshot path is one the public edge does not forward", () => {
-  const config = fs.readFileSync(path.join(here, "..", "next.config.mjs"), "utf8");
-  const rewrites = config.split("async rewrites()")[1].split("async redirects()")[0];
-  const sources = [...rewrites.matchAll(/source:\s*'([^']+)'/g)].map((m) => m[1]);
-  assert.ok(sources.length > 0, "rewrites() must declare its sources");
+  /* THE FORWARDED SET MOVED, THE QUESTION DID NOT.
+   *
+   * This used to read next.config.mjs and take the sources out of its async rewrites() block.
+   * That block is gone: the proxy resolves the backend at run time now, and the list of paths
+   * it forwards lives in lib/backend-origin.mjs. Reading a config file that no longer declares
+   * rewrites would leave this assertion passing on nothing, so it asks the function the proxy
+   * actually calls.
+   *
+   * Same claim as before: an internal probe path must never be handed to the backend. The two
+   * positive controls below are what stop this passing if backendPathFor ever returned nothing
+   * for everything. */
   for (const target of ["/internal/community-snapshot", "/internal/probe"]) {
-  for (const source of sources) {
-    const matched = source.endsWith("/:path*")
-      ? target.startsWith(source.slice(0, -":path*".length))
-      : target === source || target.startsWith(source.replace(/\/$/, "") + "/");
-    assert.equal(matched, false, `${target} would be forwarded to the backend by ${source}`);
+    assert.equal(backendPathFor(target), null, `${target} would be forwarded to the backend`);
+    assert.equal(backendPathFor(`${target}/Rajaka`), null, `${target}/… would be forwarded to the backend`);
   }
-  }
+  assert.equal(backendPathFor("/api/health"), "/api/health");
+  assert.equal(backendPathFor("/cards/1.png"), "/cards/1.png");
 });
 
 // The three sentences the hub can render, and which one each state must get:
