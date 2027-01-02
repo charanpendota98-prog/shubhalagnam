@@ -243,8 +243,8 @@ def review_story(story_id: str, action: str, note: str = "") -> Dict[str, Any]:
     return rec
 
 
-def approved_stories(limit: int = 20) -> List[Dict[str, Any]]:
-    rows = [s for s in STORIES if s.get("status") == "approved"]
+def approved_stories(limit: int = 20, *, visible=None) -> List[Dict[str, Any]]:
+    rows = [s for s in STORIES if s.get("status") == "approved" and (visible is None or visible(s))]
     rows.sort(key=lambda r: r.get("created_at", ""), reverse=True)
     return rows[: max(1, min(int(limit or 20), 50))]
 

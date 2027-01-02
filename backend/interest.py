@@ -734,7 +734,7 @@ def _profile_deactivated(u: Optional[Dict]) -> bool:
     # married_fixed is unreachable here today (a married member is never serialized
     # to another member by any other path), and it stays: the belt-and-braces clause
     # is what stops it becoming reachable later without anyone noticing.
-    if str(u.get("status") or "").strip().lower() in {"deleted", "married_fixed"}:
+    if str(u.get("status") or "").strip().lower() in {"deleted", "married_fixed", "hidden", "inactive"}:
         return True
     return u.get("is_active") is False
 
@@ -742,6 +742,31 @@ def _profile_deactivated(u: Optional[Dict]) -> bool:
 # Public alias: the shortlist serializer in main.py uses the same rule, so one
 # definition decides what "deactivated" means across every member-facing list.
 profile_deactivated = _profile_deactivated
+
+
+UNAVAILABLE_MEMBER = "Unavailable member"
+_HISTORY_FIELDS = (
+    "request_id", "from_id", "to_id", "from_name", "to_name", "status", "created_at",
+    "status_at", "expires_at", "credit_spent", "credit_refunded", "revoked_at",
+)
+_QUEUE_FIELDS = ("owner_queued", "sender_queued", "queued_at", "recorded_at", "created_at")
+
+
+def member_request_view(row: Dict, *, hide_sender: bool = False, hide_recipient: bool = False) -> Dict:
+    """Keep the request history but never send stored personal copies of a hidden member."""
+    if not (hide_sender or hide_recipient):
+        return dict(row)
+    item = {key: row[key] for key in _HISTORY_FIELDS if key in row}
+    if hide_sender:
+        item["from_name"] = UNAVAILABLE_MEMBER
+    if hide_recipient:
+        item["to_name"] = UNAVAILABLE_MEMBER
+    # Notes, translated text, observations and unknown legacy fields may quote either party.
+    item.update(counterpart_unavailable=True, note="", note_en="", contact_shared=False)
+    if isinstance(row.get("notification_queue"), dict):
+        item["notification_queue"] = {key: row["notification_queue"][key] for key in _QUEUE_FIELDS
+                                      if key in row["notification_queue"]}
+    return item
 
 
 def inbox_for(user: Dict, users: List[Dict], interests: List[Dict]) -> Dict:
@@ -752,20 +777,21 @@ def inbox_for(user: Dict, users: List[Dict], interests: List[Dict]) -> Dict:
     out = []
     for i in recv:
         req_user = next((u for u in users if u["tsap_id"] == i["from_id"]), None)
-        item = dict(i)
+        hidden = _profile_deactivated(req_user)
+        item = member_request_view(i, hide_sender=hidden)
         # Strip old numeric match/trust fields and generated reasons from persisted requests.
         for key in ("score", "match_score", "compatibility_score", "trust_score", "grade", "reasons"):
             item.pop(key, None)
-        item["requester"] = {} if _profile_deactivated(req_user) else safe_user(req_user)
+        item["requester"] = {} if hidden else safe_user(req_user)
         # Only a live pending row invites an accept; a closed row must not print a
         # string that asks for an action it no longer offers.
-        if i.get("contact_shared") and not _profile_deactivated(req_user):
+        if i.get("contact_shared") and not hidden:
             item["requester_phone"] = mask_phone((req_user or {}).get("phone", ""))
-        elif i.get("status") == "pending":
+        elif i.get("status") == "pending" and not hidden:
             item["requester_phone"] = "🔒 accept చెయ్యండి"
         else:
             item["requester_phone"] = "🔒"
-        item["actions"] = ["accept", "decline"] if i.get("status") == "pending" else []
+        item["actions"] = ["accept", "decline"] if i.get("status") == "pending" and not hidden else []
         out.append(item)
     return {
         "tsap_id": me,
@@ -784,14 +810,15 @@ def sent_for(user: Dict, users: List[Dict], interests: List[Dict]) -> Dict:
     out = []
     for i in sent:
         to_user = next((u for u in users if u["tsap_id"] == i["to_id"]), None)
-        item = dict(i)
+        hidden = _profile_deactivated(to_user)
+        item = member_request_view(i, hide_recipient=hidden)
         # Do not surface legacy score labels or unreviewed generated reasons.
         # Factual observations on newly-created requests are neutral and explicit.
         for key in ("score", "match_score", "compatibility_score", "trust_score", "grade", "reasons"):
             item.pop(key, None)
-        item["profile"] = {} if _profile_deactivated(to_user) else safe_user(to_user)
+        item["profile"] = {} if hidden else safe_user(to_user)
         item["contact"] = (mask_phone((to_user or {}).get("phone", ""))
-                           if i.get("status") == "accepted" and not _profile_deactivated(to_user)
+                           if i.get("status") == "accepted" and not hidden
                            else "🔒 accept అయ్యాక")
         out.append(item)
     return {
