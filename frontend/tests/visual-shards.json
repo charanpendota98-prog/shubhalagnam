@@ -25,6 +25,7 @@
   "help-page-controls.spec.ts",
   "legal-first-clause-clearance.spec.ts",
   "register-summary-census.spec.ts",
+  "register-picker-listbox.spec.ts",
   "entity-404-token.spec.ts"
  ],
  "file_seconds": {
@@ -260,11 +261,12 @@
   "text-wrap-everywhere.spec.ts": 10.0,
   "home-hero-text-scale.spec.ts": 8.0,
   "privacy-erasure-copy.spec.ts": 1.0,
-  "photo-upload-unchanged-note.spec.ts": 3.0
+  "photo-upload-unchanged-note.spec.ts": 3.0,
+  "register-picker-listbox.spec.ts": 20.0
  },
  "declared_seconds": {
   "1": 524.5,
-  "2": 587.4,
+  "2": 607.4,
   "3": 652.4,
   "4": 536.4,
   "5": 531.4,
@@ -322,6 +324,9 @@
    "register-accessible-names.spec.ts",
    "register-enter-to-submit.spec.ts",
    "register-first-tap.spec.ts",
+   "register-picker-listbox.spec.ts",
+   "register-prehydration-values.spec.ts",
+   "register-summary-links.spec.ts",
    "registration-referral-confirmation.spec.ts",
    "religion-scope.spec.ts",
    "requests-read-integrity.spec.ts",
@@ -331,9 +336,7 @@
    "scenes-status.spec.ts",
    "shared-landmarks.spec.ts",
    "shortlist-read-integrity.spec.ts",
-   "workspace-heading-ownership.spec.ts",
-   "register-prehydration-values.spec.ts",
-   "register-summary-links.spec.ts"
+   "workspace-heading-ownership.spec.ts"
   ],
   "3": [
    "account-email-panel.spec.ts",
@@ -523,5 +526,5 @@
    "whatsapp-claims.spec.ts"
   ]
  },
- "total_seconds": 4480.4
+ "total_seconds": 4500.4
 }
