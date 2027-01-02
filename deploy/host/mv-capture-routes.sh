@@ -90,19 +90,55 @@ print(hashlib.sha256(s.encode("utf-8")).hexdigest(), len(s), sep="\t")
 ' "$1" "${2:-}"
 }
 
-fetch(){ # fetch <route> [outfile] -> "<status>\t<bytes>\t<textlen>\t<texthash>"
-  local route="$1" out="${2:-}" body status bytes norm tlen thash
-  body=$(mktemp) || fail "mktemp failed"
+fetch_body(){ # fetch_body <route> <body-out> -> "<status>\t<bytes>"
+  local route="$1" body="$2" status bytes
   status=$(curl -s -m 20 -o "$body" -w '%{http_code}' "${BASE%/}${route}" 2>/dev/null) || status="000"
-  bytes=$(wc -c < "$body" | tr -d ' ')
-  if [ -n "$out" ]; then
-    norm=$(normalise "$body" "$out")
-  else
-    norm=$(normalise "$body" "")
-  fi
-  thash=$(printf '%s' "$norm" | cut -f1); tlen=$(printf '%s' "$norm" | cut -f2)
-  rm -f "$body"
-  printf '%s\t%s\t%s\t%s' "$status" "$bytes" "$tlen" "$thash"
+  bytes=$(wc -c < "$body" 2>/dev/null | tr -d ' ')
+  printf '%s\t%s' "$status" "${bytes:-0}"
+}
+
+status_only(){ # status_only <route> -> the status, no body kept: all a non-200 route can tell you
+  local route="$1" status
+  status=$(curl -s -m 20 -o /dev/null -w '%{http_code}' "${BASE%/}${route}" 2>/dev/null) || status="000"
+  printf '%s' "$status"
+}
+
+# ONE NORMALISER FOR THE WHOLE RUN. The normalise is ~0.5 ms a page; the process is the cost, and
+# at 113 routes twice a flip the spawns measured 58.6 s on the box (0.52 s a route for the pair).
+# The rules below are the SAME SIX rewrites, the same two masks and the same sha over the same
+# string as normalise() above - the only change is that the interpreter is paid for once.
+# stdin: "<route>\t<body path>\t<text out path, may be empty>"; stdout: "<route>\t<len>\t<sha>".
+batch_normalise(){
+  python3 -c '
+import sys, re, hashlib, html as H
+for line in sys.stdin:
+    line = line.rstrip("\n")
+    if not line:
+        continue
+    parts = line.split("\t")
+    route = parts[0]
+    body_path = parts[1] if len(parts) > 1 else ""
+    out_path = parts[2] if len(parts) > 2 else ""
+    try:
+        raw = open(body_path, encoding="utf-8", errors="replace").read()
+    except OSError:
+        print("%s\t0\t" % route); continue
+    s = re.sub(r"(?is)<script\b[^>]*>.*?</script>", " ", raw)
+    s = re.sub(r"(?is)<style\b[^>]*>.*?</style>", " ", s)
+    s = re.sub(r"(?is)<noscript\b[^>]*>.*?</noscript>", " ", s)
+    s = re.sub(r"(?s)<!--.*?-->", " ", s)
+    s = re.sub(r"(?s)<[^>]*>", " ", s)
+    s = H.unescape(s)
+    s = re.sub(r"\b[0-9a-fA-F]{40}\b", "BUILDID", s)
+    s = re.sub(r"\b[0-9a-fA-F]{12,}\b", "HASH", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    if out_path:
+        try:
+            open(out_path, "w", encoding="utf-8").write(s)
+        except OSError:
+            pass
+    print("%s\t%d\t%s" % (route, len(s), hashlib.sha256(s.encode("utf-8")).hexdigest()))
+'
 }
 
 # expectations: route -> reason, from EXPECT_FILE. Empty when unset or absent.
@@ -123,6 +159,31 @@ load_expectations(){
     EXPECTED["$e_route"]="$e_reason"
   done < "$EXPECT_FILE"
 }
+
+# STATUS DECLARATIONS: route -> the status it is allowed to answer, with a reason.
+# A route that answers anything but 200 has no page body to compare. That is a fact about the route,
+# not a pass: it is printed as NOT COMPARED on every run, and it FAILS unless it is declared here
+# with a reason and the declared status still matches. Absent file means nothing is declared, which
+# is the strict direction.
+declare -A DECLARED_STATUS=()
+load_status_declarations(){
+  local s_route s_status s_reason
+  [ -n "${STATUS_FILE:-}" ] || return 0
+  [ -f "$STATUS_FILE" ] || { echo "capture: STATUS_FILE=$STATUS_FILE does not exist; every non-200 route will fail as undeclared"; return 0; }
+  while IFS=$'\t' read -r s_route s_status s_reason || [ -n "${s_route:-}" ]; do
+    case "${s_route:-}" in ''|'#'*) continue ;; esac
+    s_route=$(printf '%s' "$s_route" | tr -d '\r')
+    s_status=$(printf '%s' "${s_status:-}" | tr -d '\r' | tr -d ' ')
+    s_reason=$(printf '%s' "${s_reason:-}" | tr -d '\r')
+    if [ -z "$s_status" ] || [ -z "$s_reason" ]; then
+      echo "capture: $s_route is listed in $STATUS_FILE without both a status and a reason -> treated as UNDECLARED"
+      continue
+    fi
+    DECLARED_STATUS["$s_route"]="$s_status"
+    DECLARED_REASON["$s_route"]="$s_reason"
+  done < "$STATUS_FILE"
+}
+declare -A DECLARED_REASON=()
 
 selftest(){
   local port_a port_b pid_a pid_b rc
@@ -152,6 +213,14 @@ HTML2
   cat > "$tmp/b/freecopy.html" <<'HTML3'
 <html><head><title>Plans</title></head><body><h1>Plans</h1><p>Free to join. Our plans are being updated and will appear here shortly.</p></body></html>
 HTML3
+  # A page with enough visible text to clear the thin floor, served identically by both colours:
+  # the case that must PASS when the floor is on, so the floor cannot be a rule that fails everything.
+  python3 - "$tmp/a/fat.html" "$tmp/b/fat.html" <<'FAT'
+import sys
+body = "<html><head><title>Safety</title></head><body><h1>Safety</h1><p>" + ("Keep your contact details private until you are ready. " * 8) + "</p></body></html>"
+for path in sys.argv[1:]:
+    open(path, "w").write(body)
+FAT
   ( cd "$tmp/a" && exec python3 -m http.server "$port_a" --bind 127.0.0.1 >/dev/null 2>&1 ) & pid_a=$!
   ( cd "$tmp/b" && exec python3 -m http.server "$port_b" --bind 127.0.0.1 >/dev/null 2>&1 ) & pid_b=$!
   trap 'kill '"$pid_a"' '"$pid_b"' 2>/dev/null; rm -rf "${SELFTEST_TMP:-}"' EXIT
@@ -173,6 +242,10 @@ HTML3
     say "SELFTEST OK: $name"
   }
   export CAPTURE_DIR="$tmp/caps"
+  # THE FIXTURE PAGES ARE DELIBERATELY SHORT, so the thin floor is off for the cases that test text
+  # comparison, and switched on for the two cases at the end that test the floor itself. A harness
+  # that leaves it on here would be testing the floor in every case and the comparison in none.
+  export MV_MIN_TEXT_ABS=0 MV_MIN_TEXT_RATIO=0
 
   OUT=$(BASE="http://127.0.0.1:$port_a" bash "$0" capture "http://127.0.0.1:$port_a" testbuild /page.html 2>&1); rc=$?
   run_case "capture writes a line for the route" 0 "$rc" "captured 1 routes"
@@ -202,8 +275,18 @@ HTML3
   OUT=$(bash "$0" prices "http://127.0.0.1:$port_b" /freecopy.html 2>&1); rc=$?
   run_case "prices mode FAILS a page that lost its prices but still says Free" 1 "$rc" "PRICES FAIL"
 
+  # THE FLOOR ITSELF. An unchanged page is exactly the case a two-colour comparison cannot see: if
+  # both colours serve a 200 with almost no text, the hashes match and the old code printed OK. With
+  # the floor on, that page fails, and a page with real text still passes.
+  OUT=$(MV_MIN_TEXT_ABS=200 MV_MIN_TEXT_RATIO=0 bash "$0" compare "http://127.0.0.1:$port_a" testbuild /page.html 2>&1); rc=$?
+  run_case "a thin 200 that is UNCHANGED still FAILS (an empty shell compares equal)" 1 "$rc" "THIN /page.html"
+
+  OUT=$(BASE="http://127.0.0.1:$port_a" bash "$0" capture "http://127.0.0.1:$port_a" fatbuild /fat.html 2>&1); rc=$?
+  OUT=$(MV_MIN_TEXT_ABS=200 MV_MIN_TEXT_RATIO=60 bash "$0" compare "http://127.0.0.1:$port_a" fatbuild /fat.html 2>&1); rc=$?
+  run_case "a page with real text passes with the floor on" 0 "$rc" "compare OK"
+
   if [ "$fails" -eq 0 ]; then
-    say "SELFTEST PASS: 8 of 8 cases"
+    say "SELFTEST PASS: 10 of 10 cases"
     return 0
   fi
   say "SELFTEST FAIL: $fails case(s) failed"
@@ -219,10 +302,11 @@ MODE="${1:-}"; shift || true
 BASE=""; BUILD=""
 case "$MODE" in
   capture|compare) BASE="${1:-}"; BUILD="${2:-}"; shift 2 2>/dev/null || shift $# ;;
+  statuses)        BUILD="${1:-}"; shift 2>/dev/null || true ;;
   prices)          BASE="${1:-}"; shift || true ;;
   *) fail "usage: mv-capture-routes.sh capture|compare <base-url> <build-id> [route...] | prices <base-url> [route...] | --selftest" ;;
 esac
-[ -n "$BASE" ] || fail "no base url"
+case "$MODE" in prices|statuses) ;; *) [ -n "$BASE" ] || fail "no base url" ;; esac
 if [ "$MODE" != "prices" ]; then
   [ -n "$BUILD" ] || fail "no build id"
 fi
@@ -232,10 +316,53 @@ mkdir -p "$CAPTURE_DIR" 2>/dev/null || fail "cannot create $CAPTURE_DIR"
 command -v python3 >/dev/null || fail "python3 is required for the normaliser"
 
 if [ "$MODE" = capture ]; then
-  : > "$FILE.tmp"
+  work=$(mktemp -d) || fail "mktemp -d failed"
+  trap 'rm -rf "$work"' EXIT
+  STATUS_FILE="${STATUS_FILE:-$CAPTURE_DIR/status-$BUILD.txt}"
+  load_status_declarations
+  cap_bad=0; n=0
+  : > "$work/order"
   for r in $ROUTES; do
-    printf '%s\t%s\n' "$(fetch "$r")" "$r" >> "$FILE.tmp"
+    n=$((n+1))
+    declared="${DECLARED_STATUS[$r]:-}"
+    if [ -n "$declared" ]; then
+      # A DECLARED NON-200 ROUTE HAS NO BODY TO KEEP. Its status is the whole measurement, and
+      # fetching the redirect body only to normalise it is the cost this pass exists to remove.
+      st=$(status_only "$r")
+      if [ "$st" = "000" ]; then
+        echo "capture: could not fetch $r from $BASE (curl failed or timed out); refusing to write a baseline that does not contain it" >&2
+        cap_bad=$((cap_bad+1)); continue
+      fi
+      printf '%s\t0\t-\t%s\n' "$st" "$r" >> "$work/order"
+      continue
+    fi
+    body="$work/b$n"
+    read -r st by < <(fetch_body "$r" "$body")
+    case "$st" in
+      000|'')
+        # A CAPTURE THAT DID NOT READ THE OLD COLOUR CANNOT BE COMPARED AGAINST, and a "000" line
+        # compares equal to a "000" line at compare time - the same unfetchable route on both
+        # colours would read as unchanged. Refuse here, before the flip touches anything.
+        echo "capture: could not fetch $r from $BASE (curl failed or timed out); refusing to write a baseline that does not contain it" >&2
+        cap_bad=$((cap_bad+1)); continue ;;
+    esac
+    printf '%s\t%s\t%s\t%s\n' "$st" "$by" "$body" "$r" >> "$work/order"
   done
+  if [ "$cap_bad" -gt 0 ]; then
+    fail "$cap_bad route(s) could not be captured; no baseline written"
+  fi
+  # one interpreter for every page in the run
+  awk -F'\t' '$3 != "-" {printf "%s\t%s\t\n", $4, $3}' "$work/order" | batch_normalise > "$work/text"
+  declare -A CAP_T=() CAP_H=()
+  while IFS=$'\t' read -r r tl th; do CAP_T["$r"]="$tl"; CAP_H["$r"]="$th"; done < "$work/text"
+  : > "$FILE.tmp"
+  while IFS=$'\t' read -r st by body r; do
+    if [ "$body" = "-" ]; then
+      printf '%s\t%s\t0\t-\t%s\n' "$st" "$by" "$r" >> "$FILE.tmp"
+    else
+      printf '%s\t%s\t%s\t%s\t%s\n' "$st" "$by" "${CAP_T[$r]}" "${CAP_H[$r]}" "$r" >> "$FILE.tmp"
+    fi
+  done < "$work/order"
   mv "$FILE.tmp" "$FILE"
   echo "captured $(wc -l < "$FILE") routes for $BUILD -> $FILE (status, bytes, visible-text length, visible-text sha256)"
   exit 0
@@ -291,23 +418,136 @@ if [ "$MODE" = prices ]; then
   exit 0
 fi
 
+# statuses: print the declarations a capture needs, one per route that is not a 200 page.
+# The declarations are a review artefact, not a formality: this prints every non-200 route with the
+# status it answered and an empty reason, and the flip refuses until each line carries a reason and
+# the status still matches. A route that is missing from the printed list is a route that will be
+# compared as a page.
+if [ "$MODE" = statuses ]; then
+  [ -f "$FILE" ] || fail "no capture for $BUILD at $FILE; capture first"
+  n=0
+  while IFS=$'\t' read -r s_status _b _t _h s_route; do
+    [ "$s_status" = "200" ] && continue
+    printf '%s\t%s\t\n' "$s_route" "$s_status"
+    n=$((n+1))
+  done < "$FILE"
+  echo "# $n route(s) answered something other than 200; fill the third column with why, save as $CAPTURE_DIR/status-$BUILD.txt, and the flip will compare the rest" >&2
+  exit 0
+fi
+
 # compare
 [ -f "$FILE" ] || fail "no capture for $BUILD at $FILE; capture before the flip, not after"
 load_expectations
+STATUS_FILE="${STATUS_FILE:-$CAPTURE_DIR/status-$BUILD.txt}"
+load_status_declarations
+work=$(mktemp -d) || fail "mktemp -d failed"
+trap 'rm -rf "$work"' EXIT
 diff_count=0
 total=0
+notcomp=0
+
+# A ROUTE THE CAPTURE DOES NOT HOLD IS NOT A ROUTE THAT PASSED. The decision loop below walks the
+# capture file, so a route missing from it used to be invisible rather than failed.
+captured_routes=$(cut -f5 "$FILE")
+for r in $ROUTES; do
+  if ! printf '%s\n' "$captured_routes" | grep -qxF -- "$r"; then
+    printf 'UNCOMPARED %s: no capture line for it, so nothing was compared\n' "$r"
+    diff_count=$((diff_count+1)); total=$((total+1))
+  fi
+done
+
+# PHASE 1, fetch the new colour once per route. Declared non-200 routes get a status-only request:
+# they have no body to compare, and their status is the whole measurement.
+declare -A NST=() NT=() NH=() NOUT=()
+: > "$work/manifest"
+n=0
+while IFS=$'\t' read -r c_status _c_bytes _c_tlen _c_thash c_route; do
+  declared="${DECLARED_STATUS[$c_route]:-}"
+  if [ -n "$declared" ] && [ "$declared" = "$c_status" ]; then
+    NST["$c_route"]=$(status_only "$c_route")
+    continue
+  fi
+  n=$((n+1))
+  body="$work/n$n"
+  read -r st _by < <(fetch_body "$c_route" "$body")
+  NST["$c_route"]="$st"; NOUT["$c_route"]="$work/t$n"
+  printf '%s\t%s\t%s\n' "$c_route" "$body" "$work/t$n" >> "$work/manifest"
+done < "$FILE"
+
+# PHASE 2, one interpreter for every page that was fetched.
+batch_normalise < "$work/manifest" > "$work/text"
+while IFS=$'\t' read -r r tl th; do NT["$r"]="$tl"; NH["$r"]="$th"; done < "$work/text"
+
+# PHASE 3, the decisions, in capture order.
 while IFS=$'\t' read -r c_status c_bytes c_tlen c_thash c_route; do
   total=$((total+1))
   safe=$(printf '%s' "$c_route" | tr '/' '_')
-  now=$(fetch "$c_route" "$CAPTURE_DIR/mismatch-$BUILD-$safe.now.txt")
-  n_status=$(printf '%s' "$now" | cut -f1); n_bytes=$(printf '%s' "$now" | cut -f2)
-  n_tlen=$(printf '%s' "$now" | cut -f3); n_thash=$(printf '%s' "$now" | cut -f4)
+  mismatch="$CAPTURE_DIR/mismatch-$BUILD-$safe.now.txt"
+  n_status="${NST[$c_route]:-000}"
+  declared="${DECLARED_STATUS[$c_route]:-}"
+
+  if [ -n "$declared" ] && [ "$declared" = "$c_status" ]; then
+    if [ "$n_status" != "$c_status" ]; then
+      if [ -n "${EXPECTED[$c_route]:-}" ]; then
+        printf 'EXPECTED %s: status %s -> %s, declared in %s - %s\n' \
+          "$c_route" "$c_status" "$n_status" "${EXPECT_FILE:-the expectations file}" "${EXPECTED[$c_route]}"
+      else
+        printf 'CHANGED %s: status %s -> %s on a route declared non-200 in %s\n' \
+          "$c_route" "$c_status" "$n_status" "$STATUS_FILE"
+        diff_count=$((diff_count+1))
+      fi
+      continue
+    fi
+    notcomp=$((notcomp+1))
+    printf 'NOT COMPARED %s: both colours answer %s, declared in %s - %s\n' \
+      "$c_route" "$c_status" "$STATUS_FILE" "${DECLARED_REASON[$c_route]}"
+    continue
+  fi
+
+  if [ "$n_status" = "000" ]; then
+    printf 'UNCOMPARED %s: could not fetch the new colour (curl failed or timed out)\n' "$c_route"
+    diff_count=$((diff_count+1)); continue
+  fi
+  n_tlen="${NT[$c_route]:-0}"; n_thash="${NH[$c_route]:-}"
+
+  if [ "$n_status" = "$c_status" ] && [ "$c_status" != "200" ]; then
+    notcomp=$((notcomp+1))
+    printf 'NOT COMPARED %s: both colours answer %s, so there is no page body to compare, and %s does not declare it\n' \
+      "$c_route" "$c_status" "$STATUS_FILE"
+    diff_count=$((diff_count+1))
+    continue
+  fi
+
+  # A 200 THAT SERVES NOTHING IS NOT A PAGE THAT PASSED. Comparing two colours catches CHANGE and
+  # never EMPTINESS: a route that bakes an empty shell on both colours compares equal and reads
+  # green. The floor is absolute plus a share of what the old colour served, and a release that
+  # really means to shrink a page declares it in the expectations file like any other change.
+  # WHAT IT DOES NOT CATCH: a page that keeps its navigation and footer and loses only its body
+  # while staying above both floors. On the prerendered set the page gate's per-route byte floor is
+  # the check for that class; on the visitor-copy routes outside it, nothing is.
+  if [ "$n_status" = "200" ]; then
+    thin_abs="${MV_MIN_TEXT_ABS:-200}"
+    thin_ratio="${MV_MIN_TEXT_RATIO:-60}"
+    thin_floor=$(( c_tlen * thin_ratio / 100 ))
+    [ "$thin_abs" -gt "$thin_floor" ] && thin_floor=$thin_abs
+    if [ "$n_tlen" -lt "$thin_floor" ]; then
+      if [ -n "${EXPECTED[$c_route]:-}" ]; then
+        printf 'THIN %s: %s characters of visible text, floor %s (old colour served %s), declared in %s - %s\n' \
+          "$c_route" "$n_tlen" "$thin_floor" "$c_tlen" "${EXPECT_FILE:-the expectations file}" "${EXPECTED[$c_route]}"
+      else
+        printf 'THIN %s: %s characters of visible text, floor %s (old colour served %s); a 200 that serves an empty or stripped body is not a page that passed\n' \
+          "$c_route" "$n_tlen" "$thin_floor" "$c_tlen"
+        diff_count=$((diff_count+1)); continue
+      fi
+    fi
+  fi
+
   if [ "$n_status" != "$c_status" ] || [ "$n_thash" != "$c_thash" ]; then
     if [ -n "${EXPECTED[$c_route]:-}" ]; then
       printf 'EXPECTED %s: changed and declared in %s - %s\n' \
         "$c_route" "${EXPECT_FILE:-the expectations file}" "${EXPECTED[$c_route]}"
-      printf '        status %s -> %s, visible text %s -> %s chars; text written to %s\n' \
-        "$c_status" "$n_status" "$c_tlen" "$n_tlen" "$CAPTURE_DIR/mismatch-$BUILD-$safe.now.txt"
+      printf '        status %s -> %s, visible text %s -> %s chars\n' "$c_status" "$n_status" "$c_tlen" "$n_tlen"
+      [ -n "${NOUT[$c_route]:-}" ] && cp -f "${NOUT[$c_route]}" "$mismatch" 2>/dev/null
       continue
     fi
     diff_count=$((diff_count+1))
@@ -318,13 +558,16 @@ while IFS=$'\t' read -r c_status c_bytes c_tlen c_thash c_route; do
       printf 'CHANGED %s: status %s, visible text %s -> %s chars, sha %s -> %s\n' \
         "$c_route" "$c_status" "$c_tlen" "$n_tlen" "${c_thash:0:12}" "${n_thash:0:12}"
     fi
-    printf '        text written to %s\n' "$CAPTURE_DIR/mismatch-$BUILD-$safe.now.txt"
+    if [ -n "${NOUT[$c_route]:-}" ]; then
+      cp -f "${NOUT[$c_route]}" "$mismatch" 2>/dev/null && printf '        text written to %s\n' "$mismatch"
+    fi
   else
-    rm -f "$CAPTURE_DIR/mismatch-$BUILD-$safe.now.txt"
+    rm -f "$mismatch"
   fi
 done < "$FILE"
+
 if [ "$diff_count" -gt 0 ]; then
-  echo "COMPARE FAILED: $diff_count of $total routes changed in what a reader sees"
+  echo "COMPARE FAILED: $diff_count of $total route(s) changed, served an empty or stripped body, could not be fetched, or answered a non-200 status nobody declared"
   exit 1
 fi
-echo "compare OK: all $total routes unchanged in status and visible text"
+echo "compare OK: $total routes compared ($notcomp of them declared non-200, no page body to compare)"

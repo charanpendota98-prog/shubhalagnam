@@ -120,6 +120,64 @@ refused, the old colour is serving, nothing was baked. Stop.
 **GO:** `postflip page gate: every prerendered route first response was clean`.
 **NO-GO:** `refuse_page_gate_red_prestop` — old colour still serving, Caddy untouched.
 
+**What "every prerendered route" is, and what it is not.** Measured 2027-01-02 against main
+21dc924f, with the gate's own 5adbc934 baseline:
+
+- The app has **113 static page routes** (57 Telugu, 56 English) and **24 dynamic route patterns**
+  (12 each). The build prerenders **122 route entries**: 84 of the 113 static routes, plus 38
+  generated instances of four patterns (blog/[slug] 12, castes/p/[n] 6, channels/p/[n] 10,
+  districts/p/[n] 10).
+- The gate requests those 122 and **cannot request the other 29 static routes**, because they are
+  `force-dynamic` or read cookies and so carry no `.meta` for it to enumerate: 11 internal
+  auth-gated dashboards, 6 member-account pages, 4 redirect-only routes, and 8 that carry copy a
+  visitor reads.
+- **Four of those eight are the pages the copy gate compares: /safety, /en/safety, /pricing and
+  /en/pricing.** So /safety, the page this gate was written for after the 2026-12-22 bake, is not a
+  page this gate has ever requested. The manual reads and the copy gate are the only cover it has
+  had.
+- **Dynamic route patterns are asserted by neither gate.** 20 of the 24 have no prerendered
+  instance at all; the four that do are covered only as the instances the build generated, never as
+  the pattern.
+
+**The copy gate compares the app's static routes: all 113 of them.** The set is generated from
+`frontend/src/app` by `frontend/scripts/copy-route-set.mjs`, committed as
+`deploy/host/mv-copy-routes.txt`, and checked against the app in CI, so a new page cannot be left out
+by nobody remembering a list. Ten routes was 8.8 percent of the app, and in the week before this
+was written 22 of the 30 routes that changed were outside it.
+
+**What it does with a route it cannot compare.** A route that answers anything but 200 has no page
+body, so it is printed as `NOT COMPARED` on every run and **fails the pass unless it is declared**
+in `status-<sha>.txt` with the status and a reason; the declarations for a release are printed by
+`mv-capture-routes.sh statuses <sha>`. At the 2027-01-02 baseline 15 of the 113 answer non-200 to an
+anonymous request: 14 session-gated dashboards and compatibility redirects at 307, and
+/admin/erasures at 404 while the release that adds it is not live. A route that could not be
+fetched fails on either colour, and a route the capture does not hold is not a route that passed.
+
+**A 200 that serves nothing is not a page that passed.** Comparing two colours catches change and
+never emptiness: a route that bakes an empty shell on both colours compares equal and reads green.
+So the copy gate also fails any 200 whose visible text is under 200 characters, or under 60 percent
+of what the old colour served (`THIN`); a release that means to shrink a page declares it in the
+expectations file like any other change. What this still does not catch: a page that keeps its
+navigation and footer and loses only its body while staying above both floors. On the 122
+prerendered entries the page gate's per-route byte floor is the check for that class. On the 8
+visitor-copy static routes outside it, and on the member pages, the THIN floor is the only check
+there is, and it catches an empty page rather than a stripped one.
+
+**Run it against the subject you think you are running it against.** The first attempt at measuring
+this on the box printed `captured 10 routes` and exited 0: the route file's path went through a
+quoted heredoc, never reached the box, and the wrapper fell back to the script's own ten-route
+default. What caught it was the count printed beside the name. Every run of this script prints how
+many routes it captured or compared, so read that number against the number you passed: a run whose
+count does not match its subject is a failure, not a success, and it is the one failure that reads
+exactly like a pass.
+
+**Neither gate asserts a dynamic route pattern.** /p/[slug], /vendors/[id], /castes/[slug] and the
+other 24 patterns have no finite URL set before a flip. A green page gate plus a green copy gate now
+means 122 prerendered entries plus 113 static routes, 15 of them declared not compared. It does not
+mean the site.
+
+Re-measure these numbers when either set changes.
+
 ## 8. Watch for the swap gate, after the Caddy move
 **GO:** `SWAP GATE PASS` — pswpout delta under the bound, MemAvailable above the floor, no OOM.
 **NO-GO:** it restores the old colour itself and the log reports the 34–76 s API gap.
