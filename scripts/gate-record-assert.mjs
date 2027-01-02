@@ -43,7 +43,14 @@ export function ghApi(pathname) {
  *   no-record     the gate succeeded but uploaded no record for this sha
  */
 export function inspect({ sha, repo, api = ghApi }) {
-  const runs = api(`repos/${repo}/actions/runs?head_sha=${sha}&event=pull_request&per_page=50`);
+  /* NO EVENT FILTER. It used to say event=pull_request, and a commit gated by a push on main
+     returns nothing under that filter - so every direct-to-main commit read as "this head has no
+     gate at all" while its gate was green and its record artifact existed (a7c2e0ef, gate
+     53194187846 green, gate-record-check 53196204197 failing on exactly that). The provenance
+     this check exists for is unaffected: it still matches the head sha, still requires a
+     concluded success, still requires the record artifact, and still compares the record's tree
+     to this commit's tree. What changes is only which runs are visible. */
+  const runs = api(`repos/${repo}/actions/runs?head_sha=${sha}&per_page=50`);
   const gates = (runs.workflow_runs ?? []).filter((run) => run.name === QUALITY_GATE_WORKFLOW);
   if (gates.length === 0) {
     return {
