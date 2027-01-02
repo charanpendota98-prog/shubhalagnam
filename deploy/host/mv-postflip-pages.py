@@ -424,7 +424,7 @@ def run(base: str, next_dir: str, concurrency: int, timeout: float, out=sys.stdo
         print("FLOOR: NO USABLE BASELINE (%s) - every asserted route fails, which is the closed "
               "direction" % baseline_error, file=out)
     else:
-        print("FLOOR: %d route(s) from %s, absolute bytes, never refreshed by this gate"
+        print("FLOOR: %d route(s) from %s, band max(2 KB, 1 percent), never refreshed by this gate"
               % (len(floors), baseline_path), file=out)
     if gone:
         print("GONE: %d route(s) in the baseline that this build does not assert: %s"
@@ -447,7 +447,12 @@ def run(base: str, next_dir: str, concurrency: int, timeout: float, out=sys.stdo
     tight = ""
     if not baseline_error and floors and served:
         route = min(served, key=lambda r: served[r] - floors.get(r, 0))
-        tight = " (tightest headroom: %s +%d bytes over its floor)" % (route, served[route] - floors.get(route, 0))
+        _delta = served[route] - floors.get(route, 0)
+        if _delta >= 0:
+            tight = " (tightest headroom: %s +%d bytes over its floor)" % (route, _delta)
+        else:
+            tight = " (tightest: %s %d bytes UNDER its floor and inside the %d-byte band)" % (
+                route, -_delta, floor_tolerance(floors.get(route, 0)))
     print("CLEAN: every route's first response passed and met its floor%s" % tight, file=out)
     return 0
 
