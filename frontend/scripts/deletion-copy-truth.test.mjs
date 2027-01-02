@@ -17,6 +17,7 @@ import test from "node:test";
 const api = fs.readFileSync(new URL("../../backend/main.py", import.meta.url), "utf8");
 const erasureModule = fs.readFileSync(new URL("../../backend/erasure.py", import.meta.url), "utf8");
 const supportKb = fs.readFileSync(new URL("../../backend/support_kb.py", import.meta.url), "utf8");
+const safetySource = fs.readFileSync(new URL("../../backend/safety.py", import.meta.url), "utf8");
 const read = (p) => fs.readFileSync(new URL(p, import.meta.url), "utf8");
 const refund = read("../src/app/(telugu)/refund/page-client.tsx");
 const privacy = read("../src/app/(telugu)/privacy/page-client.tsx");
@@ -77,7 +78,15 @@ test("a deleted profile can be shown again, so the copy may not say permanent", 
   // staff release of a hold must land in the same spot. The pin follows the call.
   assert.match(restore, /_clear_hidden_state\(user\)/);
   const clear = endpoint("_clear_hidden_state");
-  assert.match(clear, /user\["status"\] = prior_status if prior_status in \{"active", "approved"\}/);
+  // The landing rule moved into safety.py when the appeal reinstatement became its third
+  // caller: main's helper, the member's restore and a moderator's reinstatement all delegate,
+  // and the rule itself is pinned where it now lives.
+  assert.match(clear, /safety\.clear_hidden_state\(user\)/, "the helper must delegate, not carry a second copy");
+  assert.match(
+    safetySource,
+    /user\["status"\] = prior_status if prior_status in \{"active", "approved"\}/,
+    "the landing rule is gone from safety.clear_hidden_state",
+  );
 });
 
 test("a hidden profile can be shown again, an erased one cannot", () => {
@@ -204,7 +213,7 @@ test("the account page really offers the delete control the copy points at", () 
     "restore_profile_visibility no longer clears the hidden state, so the copy's \"show it again\" would not restore the prior listing.",
   );
   assert.ok(
-    /hidden_from_status/.test(endpoint("_clear_hidden_state")),
+    /hidden_from_status/.test(safetySource),
     "the shared release helper no longer reads the recorded prior status, so \"show it again\" would not restore the prior listing.",
   );
 });

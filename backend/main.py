@@ -633,50 +633,19 @@ def _console_bucket(user: Dict[str, Any]) -> str:
 def _hidden_prior_state(user: Dict[str, Any]) -> tuple[str, bool]:
     """The state a hidden record says it came from, and whether that state was listed.
 
-    Written by whichever path hid the member, so both the member's own restore and a
-    staff release land on the same answer instead of guessing.
+    Implemented in safety.py so the member's own restore, a staff release and an appeal
+    reinstatement all land on the same answer rather than three copies of it.
     """
-    prior_status = str(user.get("hidden_from_status") or "").strip().lower()
-    prior_approved = user.get("hidden_from_is_approved")
-    prior_approved_flag = user.get("hidden_from_approved")
-    lands_listed = (
-        prior_status in {"active", "approved"}
-        and prior_approved is not False
-        and prior_approved_flag is not False
-    )
-    return prior_status, lands_listed
+    return safety.hidden_prior_state(user)
 
 
 def _clear_hidden_state(user: Dict[str, Any]) -> bool:
     """Take a record out of the hidden state and put it where its hide recorded.
 
-    Used by the member's own restore and by the staff release, so a released hold and a
-    member's own undo cannot land in two different places. Returns whether the record is
-    listed again; a record with no recorded prior state lands in the review queue rather
-    than silently returning to public search.
+    Implemented in safety.clear_hidden_state for the same reason: one landing rule, three
+    callers. Returns whether the record is listed again.
     """
-    prior_status, lands_listed = _hidden_prior_state(user)
-    user["is_active"] = True
-    if lands_listed:
-        user["status"] = prior_status if prior_status in {"active", "approved"} else "active"
-        user["is_approved"] = True
-        user["approved"] = True
-        user.pop("deleted_at", None)
-    else:
-        user["status"] = "pending"
-        user["is_approved"] = False
-        user["approved"] = False
-    for key in ("hidden_from_status", "hidden_from_is_approved", "hidden_from_approved",
-                "hidden_by", "hidden_at", "hidden_reason"):
-        # The reason a member was held is popped with the rest of the hold. A note explaining
-        # why someone was hidden, left on a record that says they are not hidden, is a latent
-        # disclosure for the first code that reads hidden_reason without checking hidden_by -
-        # and keeping an internal reason after its purpose is gone is retention without one.
-        # It is not lost: the caller writes it to the audit trail before this runs, which is
-        # where an internal decision about a member belongs.
-        user.pop(key, None)
-    return lands_listed
-
+    return safety.clear_hidden_state(user)
 
 def _is_public_referral_profile(profile: Optional[Dict]) -> bool:
     """Referral assets are public marketing material only after approval and consent.

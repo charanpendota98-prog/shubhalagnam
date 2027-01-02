@@ -48,6 +48,55 @@ def is_hold(user: Optional[Dict]) -> bool:
     return str(user.get("hidden_by") or "").strip().lower() in HOLD_BY
 
 
+def hidden_prior_state(user: Optional[Dict]) -> Tuple[str, bool]:
+    """The state a hidden record says it came from, and whether that state was listed.
+
+    Written by whichever path hid the member, so every path that takes a record out of the
+    hidden state lands on the same answer instead of guessing.
+    """
+    if not isinstance(user, dict):
+        return "", False
+    prior_status = str(user.get("hidden_from_status") or "").strip().lower()
+    prior_approved = user.get("hidden_from_is_approved")
+    prior_approved_flag = user.get("hidden_from_approved")
+    lands_listed = (
+        prior_status in {"active", "approved"}
+        and prior_approved is not False
+        and prior_approved_flag is not False
+    )
+    return prior_status, lands_listed
+
+
+def clear_hidden_state(user: Optional[Dict]) -> bool:
+    """Take a record out of the hidden state and put it where its hide recorded.
+
+    One implementation, because the member's own restore, a staff release of a hold and a
+    moderator reinstating an appealed report-review hold must not land in three places.
+    Returns whether the record is listed again; a record with no recorded prior state lands
+    in the review queue rather than silently returning to public search.
+    """
+    if not isinstance(user, dict):
+        return False
+    prior_status, lands_listed = hidden_prior_state(user)
+    user["is_active"] = True
+    if lands_listed:
+        user["status"] = prior_status if prior_status in {"active", "approved"} else "active"
+        user["is_approved"] = True
+        user["approved"] = True
+        user.pop("deleted_at", None)
+    else:
+        user["status"] = "pending"
+        user["is_approved"] = False
+        user["approved"] = False
+    for key in ("hidden_from_status", "hidden_from_is_approved", "hidden_from_approved",
+                "hidden_by", "hidden_at", "hidden_reason"):
+        # The reason a member was held is popped with the rest of the hold: a note explaining
+        # why someone was hidden, left on a record that says they are not hidden, is a latent
+        # answer to a question the record no longer asks.
+        user.pop(key, None)
+    return lands_listed
+
+
 def mark_hidden(user: Optional[Dict], by: str, note: str = "") -> bool:
     """Write the shared hidden state, and say who hid the member.
 
