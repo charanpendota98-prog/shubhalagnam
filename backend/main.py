@@ -15869,7 +15869,9 @@ def api_verify_request(payload: dict, request: Request = None):
     ok, msg, _ = safety.set_verification(u, kind)
     if not ok:
         raise HTTPException(400, msg)
-    _persist_core_state()
+    # A badge that renders as recorded whether or not the write landed is the defect this replaces.
+    if not _persist_core_state():
+        raise HTTPException(500, "The verification could not be recorded. Try again.")
     badge = safety.verification_badge(u)
     return {"success": True, "kind": msg, "verification": badge,
             "message_telugu": "✅ %s — %s" % (badge["telugu"], badge["next_step_telugu"])}
@@ -18724,7 +18726,11 @@ def api_pay_verify(payload: dict, request: Request):
         _rc = res.get("receipt", {}) or {}
         MAUD.audit("pay_verified", str(_rc.get("tsap_id", "") or (po.get("tsap_id", "") if po else "")),
                    {"order_id": oid, "payment_id": _rc.get("payment_id", ""), "amount": _rc.get("amount")})
-        _persist_core_state()
+        # A verified payment whose record did not land is not a success: the member has paid and
+        # the order would keep reading unpaid. Do not invite a second payment - the provider
+        # re-delivers - and reconcile this one order by hand.
+        if not _persist_core_state():
+            raise HTTPException(500, "The payment was verified, but the record could not be saved. Do not pay again; reconcile this order by hand.")
     return res
 
 
@@ -18789,7 +18795,10 @@ async def api_pay_webhook(request: Request):
         MAUD.audit("webhook_fulfilled", "razorpay", {"order_id": _rc.get("pay_order_id", ""),
                                                      "payment_id": _rc.get("payment_id", ""),
                                                      "amount": _rc.get("amount")})
-        _persist_core_state()
+        # A 2xx stops the provider's retry, so a failed save here must not answer success: raise
+        # and let the delivery come again, which is idempotent through its own duplicate check.
+        if not _persist_core_state():
+            raise HTTPException(500, "Fulfilment ran but the record could not be saved; the provider must retry this delivery.")
     return {"success": bool(res.get("ok")), **res}
 
 
@@ -18859,7 +18868,10 @@ def api_admin_pay_confirm(order_id: str, payload: dict, request: Request):
         _rc = res.get("receipt", {}) or {}
         MAUD.audit("pay_confirmed", "admin", {"order_id": order_id, "utr": _rc.get("utr", ""),
                                               "amount": _rc.get("amount"), "tsap_id": _rc.get("tsap_id", "")})
-        _persist_core_state()
+        # The manual UTR is confirmed and fulfilment has run; a failed save means the operator was
+        # told a payment is recorded when it is not. Refuse and name it rather than answer success.
+        if not _persist_core_state():
+            raise HTTPException(500, "The manual payment was confirmed, but the record could not be saved. Reconcile this order by hand before confirming it again.")
     return res
 
 
