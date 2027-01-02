@@ -1,4 +1,4 @@
-"""Durable ledger of erased accounts, kept outside the backup and restore set.
+"""Durable ledger of erased accounts, carried by the backup and never written back by a restore.
 
 Why it exists: an erasure removes the person from every live store, but a backup
 snapshot taken before the erasure still holds them, and restoring that snapshot
@@ -7,12 +7,33 @@ than the gap, so the gap is closed from the other side: every erasure is recorde
 here, and after any restore the ledger is replayed so an erased account cannot
 come back as a member.
 
-The ledger's location is the point. ``backup39.state_files()`` archives only the
-top-level ``*.json``/``*.jsonl`` of the state root, and ``import_zip`` writes back
-only the archive's members without clearing the directory, so a file in a
-subdirectory of the state root is invisible to both the backup and the restore.
-That is why the default is ``<state root>/erasure/ledger.jsonl``: it must not be
-restorable, and a restore must not be able to delete it either.
+Where it lives, and the two requirements this paragraph used to run together. The
+file is at ``<state root>/erasure/ledger.jsonl``, outside the release tree, so a
+deploy cannot replace the directory that holds it. Beyond that there are two
+separate requirements, and only one of them is a prohibition:
+
+  CARRIED BY THE BACKUP, so a rebuild has it. Since 2026-12-26 the hourly archive
+  stages the whole erasure directory and lists ``ledger.jsonl`` as a member, and
+  ``deploy/oci/mv-backup.sh`` asserts that membership by name. Without this, a
+  rebuild onto a new box begins with no ledger at all, the replay below has
+  nothing to replay, and every erased member comes back - the failure this file
+  exists to prevent, arriving through the other door.
+
+  NEVER OVERWRITTEN OR DELETED BY A RESTORE, so a restore cannot roll it back. An
+  erasure ledger is additive: re-applying an erasure deletes data we may have been
+  allowed to keep, while un-applying one keeps data we were obligated to delete
+  and brings the member back with every check green. So a restore merges the
+  archive's ledger with the box's by stamp and deduplicates by line, rather than
+  replacing one with the other, and a member erased and later re-registered is
+  re-erased by the union - the safe side.
+
+This paragraph used to say the file was "invisible to both the backup and the
+restore", which was true of an older backup script and argued for the second
+requirement by denying the first. The backup script reversed that on 2026-12-26
+and this docstring was not updated, which is how a sentence in one file came to
+describe a decision another file had already made the other way. Keep both halves:
+the earlier version is half an argument, and the half it drops is the one that
+matters on a dead box.
 
 What a line holds: the opaque account id, the erasure timestamp, when the member
 asked, and whether the erase came from the sweep or a replay. No name, no phone,

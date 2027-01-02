@@ -265,6 +265,8 @@ if [ "${1:-}" = "--self-test" ]; then
   printf '{"pairs":{}}\n' > "$root/w/data/state/pw_fails.json"
   printf 'half' > "$root/w/data/state/scratch.tmp"
   mkdir -p "$root/w/data/state/erasure" && printf '{"ledger":1}\n' > "$root/w/data/state/erasure/ledger.jsonl"
+  printf '{"event":"account_erased","tsap_id":"TSAP-TEST","at":"2027-01-02T00:00:00"}\n' > "$root/w/data/state/erasure/audit.jsonl"
+  printf '{"tsap_id":"TSAP-TEST","at":"2027-01-02T00:00:00","outstanding":1}\n' > "$root/w/data/state/erasure/escalations.jsonl"
   # The three shapes a flat `find | xargs cp -t DIR` staging got wrong, planted here so the archive
   # listing below has to answer them: a file one level down, two files with the SAME basename in
   # different subdirectories (which used to collide and lose one), and a half-written .tmp.
@@ -309,6 +311,13 @@ PYDB
   check "two files with the same basename in different subdirectories BOTH survive" $r
   if grep -qx "data/state/erasure/ledger.jsonl.tmp" "$root/w/listing"; then r=0; else r=1; fi
   check "a *.tmp under erasure is dropped, which is the behaviour the comment names" $r
+  # The two records beside the ledger, decided 2027-01-02: carried by the archive, never written back
+  # by a restore. Asserted by name, because the staging tars the directory and a future --exclude
+  # could drop them without touching a line that mentions them.
+  if grep -qx "data/state/erasure/audit.jsonl" "$root/w/listing"; then r=1; else r=0; fi
+  check "the erasure AUDIT log is an ARCHIVE MEMBER at data/state/erasure/audit.jsonl" $r
+  if grep -qx "data/state/erasure/escalations.jsonl" "$root/w/listing"; then r=1; else r=0; fi
+  check "the erasure ESCALATIONS file is an ARCHIVE MEMBER at data/state/erasure/escalations.jsonl" $r
   # THE SQLITE EXCLUSION, MEASURED. It is excluded from the tar because it is snapshotted through the
   # sqlite backup API further down, and the snapshot lands under the SAME NAME - so a restore reader
   # gets a consistent database at the path they expect, not a differently named file they must know
@@ -534,6 +543,18 @@ for d in state stores app-state posters runtime-env media; do
     #   torn line would put a record into the archive that the chain verification must then reject.
     #   Named here because an unnamed drop is exactly how the erasure exclusion this comment replaced
     #   began.
+    # THE OTHER TWO RECORDS IN THAT DIRECTORY TRAVEL WITH IT, decided 2027-01-02, and for the same
+    # reason the ledger does: <state root>/erasure/audit.jsonl is the erasure audit line and
+    # escalations.jsonl records an erasure that was outstanding too long. Neither is written back by
+    # a restore - the escalation exists precisely so a restore cannot bury it - and neither may be
+    # lost with a dead box, which is what "not archived" would mean for them. The staging above
+    # carries them without a rule of their own because it tars the whole directory; this note is here
+    # so that a future exclusion cannot drop them quietly, and case W asserts both by name.
+    #   A READER OF A RESTORED ARCHIVE MUST DROP A FINAL LINE THAT DOES NOT PARSE. Both are appended
+    #   with one write and an fsync per line, so an archive taken mid-append can end on a torn line.
+    #   Dropping it loses nothing that was ever committed; keeping it puts half a record into the
+    #   record. (There is no hash chain over either file - only ledger.jsonl is replayed, and it is
+    #   read line by line - so nothing else rejects a torn line for you.)
     if [ -d "$DATA/state/erasure" ]; then
       erasure_links=$(find "$DATA/state/erasure" -type l 2>/dev/null | head -3 | tr '\n' ' ')
       [ -z "$erasure_links" ] || fail "refusing to back up: a symlink exists under $DATA/state/erasure ($erasure_links); tar would carry the link and not the ledger, and the archive would look complete. Make the ledger a regular file."

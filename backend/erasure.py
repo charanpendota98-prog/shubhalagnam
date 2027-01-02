@@ -91,11 +91,16 @@ def audit_log_path() -> str:
     The fallback used to be next to this module, which is inside the release tree: the
     first member who completed an erasure wrote their line into the directory the next
     flip replaces, so the record of the erasure was deleted by the deploy that followed
-    it. The ledger already had this right for the same reason (see erasure_ledger: a
-    subdirectory of the state root is invisible to backup and restore, so it is neither
-    restorable nor deletable by them). The audit line now lives beside the ledger, and
-    main.py names it in the production storage list so a boot that resolves it inside
-    the code directory is refused rather than silently writing there.
+    it. The audit line now lives beside the ledger, and main.py names it in the
+    production storage list so a boot that resolves it inside the code directory is
+    refused rather than silently writing there.
+
+    That directory is carried by the hourly archive, which stages every file under
+    ``<state root>/erasure`` except a ``*.tmp``, so this log travels with the backup
+    (see erasure_ledger on why it is carried and never written back). It is also
+    appended to with one write per line, so an archive taken mid-append can hold a
+    final line that does not parse; a reader must drop that line rather than treat
+    it as a record.
     """
     explicit = os.getenv("MANA_VIVAHA_ERASURE_LOG_FILE", "").strip()
     if explicit:
@@ -110,9 +115,14 @@ def audit_log_path() -> str:
 def escalations_path() -> str:
     """Where an erasure that has been outstanding too long is recorded.
 
-    Beside the audit log, which is beside the ledger, so it is neither archived by a backup
-    nor written back by a restore. The escalation is a fact about an erasure that did not
-    finish; a restore must not be able to erase the record of it.
+    Beside the audit log, which is beside the ledger, so it is carried by the backup with
+    them and never written back by a restore. The escalation is a fact about an erasure
+    that did not finish, and that is the state a rebuild most needs to know about: a
+    restore must not be able to erase the record of it, and a dead box must not take it
+    away. Both requirements, for the reason set out in erasure_ledger.
+
+    It holds no name, phone or email - an opaque ticket id, when the sweep ran, and how
+    many erasures were outstanding - so it travels as written and needs no stripping.
     """
     return os.path.join(os.path.dirname(audit_log_path()) or ".", "escalations.jsonl")
 
