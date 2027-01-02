@@ -484,6 +484,20 @@ migration_step(){ # <apply|gate> <release-root> -> 0 ok | 1 could not run | 2 re
   # refusal, not a silent skip: both of them mean the question was never asked.
   [ -n "$root" ] || { say "migration $which: the release tree could not be named, so the question was never asked"; return 2; }
   [ -f "$py" ] || { say "migration $which: no runner at $py, so the question was never asked"; return 2; }
+  # The runner is named by the environment, so its identity is proved before it runs: executable,
+  # and its sha256 printed, so the log names the bytes that decided the flip rather than a path
+  # somebody set. gate:parity checks these two conditions by name, and a path that is not
+  # executable would have failed anyway - later, and with a message about python3.
+  case "$which" in
+    apply)
+      [ -x "$MV_MIGRATE_APPLY_PY" ] || { say "migration apply: $MV_MIGRATE_APPLY_PY is not executable, so the question was never asked"; return 2; }
+      say "migration apply: runner $MV_MIGRATE_APPLY_PY sha256 $(sha256sum "$MV_MIGRATE_APPLY_PY" | cut -d' ' -f1)"
+      ;;
+    gate)
+      [ -x "$MV_MIGRATION_GATE_PY" ] || { say "migration gate: $MV_MIGRATION_GATE_PY is not executable, so the question was never asked"; return 2; }
+      say "migration gate: runner $MV_MIGRATION_GATE_PY sha256 $(sha256sum "$MV_MIGRATION_GATE_PY" | cut -d' ' -f1)"
+      ;;
+  esac
   if [ "$which" = "apply" ]; then
     python3 "$py" --release-root "$root" --manifest "$MV_MIG_MANIFEST" \
       --state-dir "$MV_MIG_STATE_DIR" --store "$MV_MIG_STORE" \
@@ -649,6 +663,7 @@ GATESTUB
   # the runner is invoked with python3, so the stub must be python rather than a shell script
   mig_stub="$R/mig-stub.py"
   printf 'import os, sys\nsys.exit(int(os.environ.get("STUB_MIG_RC", "0")))\n' > "$mig_stub"
+  chmod +x "$mig_stub"  # the step now proves its runner executable before running it
   mig_run(){ # <apply|gate> <root> <stub-rc> -> prints the step's own words, returns its code
     (
       MV_SAMEPORT_LOG="$R/mig.log"; SHA=abc123
