@@ -204,3 +204,55 @@ test("the step summary names the sha that was checked, not the branch the workfl
 test("no summary file means no crash and no change of verdict", () => {
   summarise("d".repeat(40), { status: "recorded", detail: "run 1" }, "recorded", "");
 });
+
+// A SUPERSEDED SIBLING IS NOT A VERDICT ABOUT THIS SHA. On 2027-01-01 b07c4acb carried a green
+// run (53147477602, created 13:49:49Z, success at 15:32:39Z) and a newer cancelled one
+// (53147929723); the check took the newest and called the head red at 15:24:25Z.
+
+const artifactsPath = (id) => `repos/o/r/actions/runs/${id}/artifacts?per_page=100`;
+const recordArtifact = (id) => ({ artifacts: [{ name: `gate-record-${SHA}`, id: id * 10 }] });
+
+test("a sha with a failed run and nothing else still reads red, whatever else it carries", () => {
+  const api = apiFrom([
+    [runsPath, { workflow_runs: [gateRun({ id: 501, status: "completed", conclusion: "failure" })] }],
+  ]);
+  const verdict = inspect({ sha: SHA, repo: "o/r", api });
+  assert.equal(verdict.status, "red", "a sha whose only run failed must not be rescued by anything");
+  assert.match(verdict.detail, /501/);
+});
+
+test("a cancelled sibling does not mask the green run for the same sha, and the verdict names the run it relies on", () => {
+  const green = gateRun({ id: 53147477602, status: "completed", conclusion: "success", created_at: "2027-01-01T13:49:49Z" });
+  const cancelled = gateRun({ id: 53147929723, status: "completed", conclusion: "cancelled", created_at: "2027-01-01T13:52:10Z" });
+  const api = apiFrom([
+    [runsPath, { workflow_runs: [green, cancelled] }],
+    [artifactsPath(53147477602), recordArtifact(53147477602)],
+  ]);
+  const verdict = inspect({ sha: SHA, repo: "o/r", api });
+  assert.equal(verdict.status, "recorded", `the green run for this sha is the evidence: ${verdict.detail}`);
+  assert.equal(verdict.run_id, 53147477602);
+  assert.match(verdict.detail, /53147477602/, "the verdict names the run it relies on");
+  assert.match(verdict.detail, /53147929723/, "and says which superseded run it did not use");
+  assert.match(verdict.detail, /cancelled/);
+});
+
+test("a failure and a success for the same sha reads recorded on the success", () => {
+  const failed = gateRun({ id: 700, status: "completed", conclusion: "failure", created_at: "2027-01-01T10:00:00Z" });
+  const green = gateRun({ id: 701, status: "completed", conclusion: "success", created_at: "2027-01-01T11:00:00Z" });
+  const api = apiFrom([
+    [runsPath, { workflow_runs: [failed, green] }],
+    [artifactsPath(701), recordArtifact(701)],
+  ]);
+  const verdict = inspect({ sha: SHA, repo: "o/r", api });
+  assert.equal(verdict.status, "recorded");
+  assert.equal(verdict.run_id, 701);
+});
+
+test("a sha whose only run is still going is pending, not rescued and not red", () => {
+  const api = apiFrom([
+    [runsPath, { workflow_runs: [gateRun({ id: 800, status: "in_progress", conclusion: null })] }],
+  ]);
+  const verdict = inspect({ sha: SHA, repo: "o/r", api });
+  assert.equal(verdict.status, "pending");
+  assert.equal(classify(verdict, false), "not-finished");
+});

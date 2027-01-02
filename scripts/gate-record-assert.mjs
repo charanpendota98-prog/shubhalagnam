@@ -59,7 +59,19 @@ export function inspect({ sha, repo, api = ghApi }) {
       detail: `no ${QUALITY_GATE_WORKFLOW} run exists for ${sha.slice(0, 8)}: this head has no gate at all`,
     };
   }
-  const latest = [...gates].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
+  /* A CONCLUDED SUCCESS WINS OVER A NEWER NON-SUCCESS FOR THE SAME SHA, and the sha is the
+     whole reason. A run for this exact sha that concluded success is evidence that this tree
+     passed; a superseded sibling's verdict describes a tree nobody is merging, or a tree that
+     is the same one. Measured 2027-01-01 on b07c4acb: the newest run was a cancelled one, the
+     green run 53147477602 for the same sha was created 13:49:49Z and concluded success at
+     15:32:39Z, and this check failed at 15:24:25Z saying the gate had concluded cancelled.
+     The workflow's own trigger already assumes a success - it only fires on a successful gate.
+     Nothing is loosened: a sha whose ONLY runs failed still has no success to prefer and reads
+     red, and a sha whose gate is still running has no success yet and reads pending. */
+  const byNewest = (list) => [...list].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
+  const successes = gates.filter((run) => run.status === "completed" && run.conclusion === "success");
+  const superseded = successes.length > 0 ? byNewest(gates.filter((run) => !successes.includes(run))) : undefined;
+  const latest = successes.length > 0 ? byNewest(successes) : byNewest(gates);
   if (latest.status !== "completed") {
     return { status: "pending", detail: `${QUALITY_GATE_WORKFLOW} run ${latest.id} is ${latest.status}` };
   }
@@ -69,6 +81,11 @@ export function inspect({ sha, repo, api = ghApi }) {
       detail: `${QUALITY_GATE_WORKFLOW} run ${latest.id} concluded ${latest.conclusion}; a record is only written for a passing gate`,
     };
   }
+  // Which run this verdict rests on, so a reader can see that a superseded sibling exists and
+  // that the check chose the one that is evidence about this sha.
+  const reliedOn = superseded
+    ? `${QUALITY_GATE_WORKFLOW} run ${latest.id} (success; run ${superseded.id} for the same sha concluded ${superseded.conclusion ?? superseded.status})`
+    : `${QUALITY_GATE_WORKFLOW} run ${latest.id}`;
   const artifacts = api(`repos/${repo}/actions/runs/${latest.id}/artifacts?per_page=100`);
   const wanted = `gate-record-${sha}`;
   const artifact = (artifacts.artifacts ?? []).find((item) => item.name === wanted);
@@ -78,7 +95,7 @@ export function inspect({ sha, repo, api = ghApi }) {
       detail: `${QUALITY_GATE_WORKFLOW} run ${latest.id} passed but uploaded no ${wanted}`,
     };
   }
-  return { status: "recorded", detail: `${QUALITY_GATE_WORKFLOW} run ${latest.id}`, run_id: latest.id, artifact };
+  return { status: "recorded", detail: reliedOn, run_id: latest.id, artifact };
 }
 
 /**
