@@ -89,6 +89,7 @@ import {
   isNeverMarriedStatus,
   maxDobForAge,
   RELIGIONS,
+  RETIRED_COMMUNITY_SPELLINGS,
   sortUniqueOptions,
 } from "@/lib/telugu-data";
 
@@ -473,6 +474,7 @@ function SearchSelect({
   hint,
   placeholder,
   teMap,
+  aliases,
   disabled,
   error,
 }: {
@@ -485,6 +487,8 @@ function SearchSelect({
   hint?: string;
   placeholder?: string;
   teMap?: Record<string, string>;
+  /** surviving label -> retired spellings that still find it in the search */
+  aliases?: Record<string, string[]>;
   disabled?: boolean;
   error?: string;
 }) {
@@ -510,7 +514,10 @@ function SearchSelect({
   // preserved"), and a filter over at most a few hundred caste names does not need one.
   const listNeedle = q.trim().toLowerCase();
   const list = listNeedle
-    ? options.filter((o) => o.toLowerCase().includes(listNeedle) || (teMap && teMap[o]?.toLowerCase().includes(listNeedle)))
+    ? options.filter((o) => o.toLowerCase().includes(listNeedle) || (teMap && teMap[o]?.toLowerCase().includes(listNeedle))
+        // A retired spelling of this label still finds it: the member may know their
+        // community by the name this list used to offer.
+        || (aliases && (aliases[o] || []).some((alias) => alias.toLowerCase().includes(listNeedle))))
     : options;
 
   useEffect(() => {
@@ -3208,6 +3215,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                   required
                   disabled={!f.religion}
                   teMap={CASTE_TELUGU}
+                  aliases={RETIRED_COMMUNITY_SPELLINGS}
                   placeholder={community.placeholder}
                   hint={casteLoading ? "సమాజాల జాబితా లోడ్ అవుతోంది…" : casteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; జాబితా పూర్తి కాకపోతే ‘ఇతర / మీరే రాసుకున్నది’ ఎంచుకోండి." : "మతాన్ని బట్టి జాబితా మారుతుంది. జాబితాలో లేకపోతే ‘ఇతర / మీరే రాసుకున్నది’ ఎంచుకోండి."}
                 />
@@ -3232,6 +3240,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     value={f.sub_caste}
                     onChange={setSubcaste}
                     teMap={String(f.religion || "") === "Christian" ? DENOMINATION_TELUGU : undefined}
+                    aliases={RETIRED_COMMUNITY_SPELLINGS}
                     placeholder={community.subPlaceholder}
                     hint={subcasteLoading ? "ఉపకులాల జాబితా లోడ్ అవుతోంది…" : subcasteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే ఇతర / మీరే రాసుకున్నది ఎంచుకోండి." : "జాబితాలో సరైన పేరు లేకపోతే ఇతర / మీరే రాసుకున్నది ఎంచుకోండి."}
                   />
@@ -3819,6 +3828,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       required
                       disabled={!f.religion}
                       teMap={CASTE_TELUGU}
+                      aliases={RETIRED_COMMUNITY_SPELLINGS}
                       placeholder={community.placeholder}
                       hint={casteLoading ? "సమాజాల జాబితా లోడ్ అవుతోంది…" : casteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; జాబితా పూర్తి కాకపోతే ‘ఇతర / మీరే రాసుకున్నది’ ఎంచుకోండి." : "మతాన్ని బట్టి జాబితా మారుతుంది. జాబితాలో లేకపోతే ‘ఇతర / మీరే రాసుకున్నది’ ఎంచుకోండి."}
                     />
@@ -3841,6 +3851,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                           value={f.sub_caste}
                           onChange={setSubcaste}
                           teMap={String(f.religion || "") === "Christian" ? DENOMINATION_TELUGU : undefined}
+                          aliases={RETIRED_COMMUNITY_SPELLINGS}
                           placeholder={community.subPlaceholder}
                           hint={subcasteLoading ? "ఉపకులాల జాబితా లోడ్ అవుతోంది…" : subcasteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే ఇతర / మీరే రాసుకున్నది ఎంచుకోండి." : "జాబితాలో సరైన పేరు లేకపోతే ఇతర / మీరే రాసుకున్నది ఎంచుకోండి."}
                         />

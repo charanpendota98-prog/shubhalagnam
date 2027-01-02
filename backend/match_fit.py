@@ -135,7 +135,17 @@ def _values(prefs: Dict[str, Any], key: str) -> List[str]:
 
 
 def _norm_community(value: Any) -> str:
-    return " ".join(str(value or "").casefold().replace("_", " ").split())
+    """Normalised label, compared on the surviving spelling of a merged community.
+
+    A profile may hold a retired spelling and a preference the label that survives (or
+    the other way round). Resolving both sides through canonical_community is what makes
+    a preference written Shaik match a profile written Sheikh; without it the two
+    spellings of one community never meet. Comparison only - nothing here changes what
+    is offered.
+    """
+    import community_catalog as _CC
+    text = _CC.canonical_retired(value)
+    return " ".join(str(text or "").casefold().replace("_", " ").split())
 
 
 def _community_tokens(value: str) -> List[str]:

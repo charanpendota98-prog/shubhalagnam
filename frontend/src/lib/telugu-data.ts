@@ -1160,6 +1160,17 @@ export const CASTE_SUBCASTES: Record<string, string[]> = (() => {
   return map;
 })();
 
+/** Retired community spellings, surviving label -> the spellings it replaced.
+ *  The picker's search reads this so a member who knows their community by the name
+ *  this list used to offer still finds it. Nothing here is offered as a choice. */
+export const RETIRED_COMMUNITY_SPELLINGS: Record<string, string[]> = {
+  Mughal: ["Moghal"],
+  Sheikh: ["Shaik"],
+  Syed: ["Sayyad"],
+  Labbai: ["Labbi"],
+  Dudekula: ["Noorbasha"],
+};
+
 export const RELIGIONS = ["Hindu", "Muslim", "Christian"] as const;
 
 /** Religion names as a Telugu page writes them; the directory prints these on every card. */
