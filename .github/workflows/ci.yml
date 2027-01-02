@@ -742,6 +742,13 @@ jobs:
           npm run test:visual -- --shard=${{ matrix.shard }}/8
       - name: Assert the shard ran every test it listed
         if: always()
+        # EXECUTED AND SKIPPED ARE TWO NUMBERS, NOT ONE (2027-01-02).
+        # This step used to add "skipped" to the same total as "expected" and call the sum
+        # "ran", so a shard that skipped a test counted it as coverage and a shard that
+        # skipped everything would still have printed a full number. Nothing else in the
+        # gate looked at skips either: the job named "Gate completeness (no silent skips)"
+        # only ever read needs.*.result. The skip count is printed, written to the job
+        # summary with each title, and a shard whose every test skipped fails here.
         run: |
           python3 - <<'PY'
           import json
@@ -753,14 +760,45 @@ jobs:
           if not report.exists():
               print("::error title=Responsive QA shard::Playwright did not produce a JSON report, so this shard's coverage is unknown")
               raise SystemExit(1)
-          stats = json.loads(report.read_text()).get("stats", {})
-          ran = sum(int(stats.get(key, 0) or 0) for key in ("expected", "unexpected", "flaky", "skipped"))
-          print(f"this shard listed {expected} tests and reported {ran}")
+
+          data = json.loads(report.read_text())
+          stats = data.get("stats", {})
+          executed = sum(int(stats.get(key, 0) or 0) for key in ("expected", "unexpected", "flaky"))
+          skipped = int(stats.get("skipped", 0) or 0)
+          listed = executed + skipped
+          print(f"this shard listed {expected} tests: {executed} executed, {skipped} skipped")
+
+          skipped_titles = []
+
+          def walk(suite, trail=()):
+              for spec in suite.get("specs", []) or []:
+                  tests = spec.get("tests", []) or []
+                  if tests and all(test.get("status") == "skipped" for test in tests):
+                      titles = spec.get("titlePath") or []
+                      skipped_titles.append(" > ".join([*trail, *titles, spec.get("title", "")]).strip(" > "))
+              for child in suite.get("suites", []) or []:
+                  walk(child, (*trail, *(child.get("titlePath") or [])))
+
+          for suite in data.get("suites", []) or []:
+              walk(suite, tuple(suite.get("titlePath") or []))
+
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as handle:
+                  handle.write("\n### Shard coverage\n\n")
+                  handle.write("| listed | executed | skipped |\n| --- | --- | --- |\n")
+                  handle.write(f"| {expected} | {executed} | {skipped} |\n")
+                  for title in skipped_titles:
+                      handle.write(f"\n- skipped: {title}\n")
+
           if expected < 1:
               print("::error title=Responsive QA shard::This shard listed no tests, which means the split is wrong")
               raise SystemExit(1)
-          if ran != expected:
-              print(f"::error title=Responsive QA shard::This shard listed {expected} tests but reported {ran}; tests were dropped or duplicated")
+          if listed != expected:
+              print(f"::error title=Responsive QA shard::This shard listed {expected} tests but reported {listed}; tests were dropped or duplicated")
+              raise SystemExit(1)
+          if executed < 1:
+              print("::error title=Responsive QA shard::Every test this shard listed was skipped. A shard that executes nothing is not coverage, whatever the skip reasons say.")
               raise SystemExit(1)
           PY
       - name: Surface responsive failure diagnostics
@@ -1429,6 +1467,65 @@ jobs:
             exit 1
           fi
           echo "every gate job ran and passed"
+      - name: Collect the shard reports
+        # THE NAME OF THIS JOB IS "no silent skips", AND UNTIL 2027-01-02 NOTHING HERE
+        # MEASURED A SKIP. The only step read needs.*.result, so a skipped test was
+        # invisible in the one place named for it - the same shape as everything else that
+        # week: a check whose name is broader than what it measures, with nothing saying so.
+        # A skip with a recorded reason stays allowed; a skip without one is a green that
+        # describes work nobody did, and it fails below.
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: browser-qa-*-shard-*-report
+          path: shard-reports
+          # NOT merge-multiple: every shard uploads a file called visual-results.json, so
+          # merging would leave one of the eight on disk and this check would vouch for a
+          # single shard while claiming to have read them all.
+      - name: Every skipped test says why
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          reports = sorted(Path("shard-reports").glob("*/*.json"))
+          if not reports:
+              print("::error title=Gate completeness::No shard report was downloaded, so this job cannot vouch for the skips it exists to find")
+              raise SystemExit(1)
+
+          skipped = []
+          unexplained = []
+
+          def walk(suite, trail):
+              for spec in suite.get("specs", []) or []:
+                  tests = spec.get("tests", []) or []
+                  if tests and all(test.get("status") == "skipped" for test in tests):
+                      title = " > ".join([*trail, *(spec.get("titlePath") or []), spec.get("title", "")]).strip(" > ")
+                      skipped.append(title)
+                      reasons = [
+                          str(annotation.get("description") or "").strip()
+                          for test in tests
+                          for annotation in (test.get("annotations") or [])
+                          if str(annotation.get("type")) in {"skip", "fixme"}
+                      ]
+                      if not any(reasons):
+                          unexplained.append(title)
+              for child in suite.get("suites", []) or []:
+                  walk(child, (*trail, *(child.get("titlePath") or [])))
+
+          for path in reports:
+              for suite in json.loads(path.read_text()).get("suites", []) or []:
+                  walk(suite, tuple(suite.get("titlePath") or []))
+
+          print(f"{len(reports)} shard reports, {len(skipped)} skipped tests")
+          for title in skipped:
+              print(f"  skipped: {title}")
+
+          if unexplained:
+              for title in unexplained:
+                  print(f"::error title=Gate completeness::skipped with no recorded reason: {title}")
+              raise SystemExit(1)
+          print("every skipped test carries its reason")
+          PY
   gate-record:
     name: Gate record (tree identity)
     # ADDITIVE, AND DELIBERATELY OUTSIDE THE VERDICT.
