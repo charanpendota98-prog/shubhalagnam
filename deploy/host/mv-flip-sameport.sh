@@ -397,7 +397,7 @@ PY
 assert_order(){ # <dry-run-log>
   local log="${1:-}" pat last=0 n=0 fail=0 line
   [ -s "$log" ] || { echo "ORDER FAIL: no dry-run log"; return 1; }
-  for pat in "backup window" "forecast before the stop" "start the public poller" "stop the old front" "post-stop store snapshot" \
+  for pat in "backup window" "migration apply" "migration gate" "forecast before the stop" "start the public poller" "stop the old front" "post-stop store snapshot" \
              "readiness reads before the front" "start the new front" "page gate" "public identity" "stop the poller and compute downtime"; do
     line=$(grep -n "$pat" "$log" | head -1 | cut -d: -f1)
     n=$((n+1))
@@ -435,6 +435,78 @@ prune_dump_path(){ # <dump-path> -> 0 when the dump now carries only online entr
     || { say "dump prune: could not replace $d"; return 1; }
   say "dump prune: $d now carries $(priv "jq 'length' '$d'" 2>/dev/null) online entry(ies), so a resurrect starts that many"
   return 0
+}
+
+# ── THE MIGRATION APPLY AND GATE, WHICH THIS VARIANT DID NOT HAVE ────────────────────────────
+# The two-colour flip runs these two (mv-flip.sh, the apply then the gate). This variant did not,
+# and this variant is the one that actually performs the cutover on this box - so a release
+# carrying a new migration would deploy without it, with every other check green and the database
+# quietly disagreeing with the code. That is the defect these two functions close.
+#
+# ORDER: APPLY, THEN GATE. The gate refuses when a migration the release carries is not RECORDED,
+# and applying is what records it. Check-then-apply deadlocks on the first release that carries a
+# real migration, so the gate runs as a post-condition that proves the recording landed on the
+# real store rather than a promise in a manifest.
+#
+# WHERE IT RUNS, and this is the part that had to be adapted rather than copied: the two-colour
+# flip applies while both colours are still up. This variant stops the old colour before the new
+# one starts, so the only place a refusal costs nothing is after the backup window clears and
+# before the poller starts and before anything is stopped. A gate that ran later could only
+# refuse into a 502.
+#
+# THE INTERPRETER IS NOT NEGOTIABLE. The apply uses the release's own venv python, read from the
+# release's run-api.sh by mv-migrate-apply.py itself. System python3 cannot import enterprise_sql
+# at all: it does "from PIL import Image" at module level.
+#
+# THREE LIMITS, stated where the next person will read them:
+#   1. SQL migrations only. A member-store JSON migration like 003 keeps its own explicit runner;
+#      the manifest exempts the ones that are safe to leave unapplied.
+#   2. Additive, not destructive. An unrecorded migration the manifest does not classify
+#      additive_safe is REFUSED by name, because applying DDL while the old colour serves is safe
+#      for additive and unsafe for destructive.
+#   3. On the first flip that carries a real migration this writes to the member store as part of
+#      the flip. That is why the failure path stops rather than continuing.
+MV_MIGRATE_APPLY_PY="${MV_MIGRATE_APPLY_PY:-/home/ubuntu/bin/mv-migrate-apply.py}"
+MV_MIGRATION_GATE_PY="${MV_MIGRATION_GATE_PY:-/home/ubuntu/bin/mv-migration-gate.py}"
+MV_MIG_MANIFEST="${MV_MIG_MANIFEST:-/home/ubuntu/bin/migrations.manifest.json}"
+MV_MIG_STATE_DIR="${MV_MIG_STATE_DIR:-/home/ubuntu/manavivaha-data/state}"
+MV_MIG_STORE="${MV_MIG_STORE:-/home/ubuntu/manavivaha-data/state/data_db.json}"
+MV_MIG_RECORDS="${MV_MIG_RECORDS:-/var/lib/manavivaha/reports}"
+
+migration_step(){ # <apply|gate> <release-root> -> 0 ok | 1 could not run | 2 refused or failed
+  local which="${1:-}" root="${2:-}" py
+  case "$which" in
+    apply) py="$MV_MIGRATE_APPLY_PY" ;;
+    gate)  py="$MV_MIGRATION_GATE_PY" ;;
+    *) say "migration step: '$which' is neither apply nor gate"; return 1 ;;
+  esac
+  # A CHECK THAT CANNOT SEE ITS SUBJECT MUST NOT PASS. An unnamed tree or a missing runner is a
+  # refusal, not a silent skip: both of them mean the question was never asked.
+  [ -n "$root" ] || { say "migration $which: the release tree could not be named, so the question was never asked"; return 2; }
+  [ -f "$py" ] || { say "migration $which: no runner at $py, so the question was never asked"; return 2; }
+  # The runner is named by the environment, so its identity is proved before it runs: executable,
+  # and its sha256 printed, so the log names the bytes that decided the flip rather than a path
+  # somebody set. gate:parity checks these two conditions by name, and a path that is not
+  # executable would have failed anyway - later, and with a message about python3.
+  case "$which" in
+    apply)
+      [ -x "$MV_MIGRATE_APPLY_PY" ] || { say "migration apply: $MV_MIGRATE_APPLY_PY is not executable, so the question was never asked"; return 2; }
+      say "migration apply: runner $MV_MIGRATE_APPLY_PY sha256 $(sha256sum "$MV_MIGRATE_APPLY_PY" | cut -d' ' -f1)"
+      ;;
+    gate)
+      [ -x "$MV_MIGRATION_GATE_PY" ] || { say "migration gate: $MV_MIGRATION_GATE_PY is not executable, so the question was never asked"; return 2; }
+      say "migration gate: runner $MV_MIGRATION_GATE_PY sha256 $(sha256sum "$MV_MIGRATION_GATE_PY" | cut -d' ' -f1)"
+      ;;
+  esac
+  if [ "$which" = "apply" ]; then
+    python3 "$py" --release-root "$root" --manifest "$MV_MIG_MANIFEST" \
+      --state-dir "$MV_MIG_STATE_DIR" --store "$MV_MIG_STORE" \
+      --record-dir "$MV_MIG_RECORDS" --release-sha "${SHA:-unknown}"
+  else
+    python3 "$py" --migrations-dir "$root/backend/migrations" --manifest "$MV_MIG_MANIFEST" \
+      --state-dir "$MV_MIG_STATE_DIR" --store "$MV_MIG_STORE" \
+      --record-dir "$MV_MIG_RECORDS" --release-sha "${SHA:-unknown}"
+  fi
 }
 
 # ── SELFTEST ──────────────────────────────────────────────────────────────────────────────────
@@ -574,13 +646,44 @@ GATESTUB
 
   # order assertions: the contract's order passes, a swap of two steps fails
   good="$R/order-good.log"
-  printf 'x\nbackup window\nforecast before the stop\ny\nstart the public poller\nz\nstop the old front\npost-stop store snapshot\nreadiness reads before the front\nstart the new front\npage gate\npublic identity\nstop the poller and compute downtime\n' > "$good"
+  printf 'x\nbackup window\nmigration apply\nmigration gate\nforecast before the stop\ny\nstart the public poller\nz\nstop the old front\npost-stop store snapshot\nreadiness reads before the front\nstart the new front\npage gate\npublic identity\nstop the poller and compute downtime\n' > "$good"
   assert_order "$good" >/dev/null; expect 0 $? "a correct order passes the assertion"
+  badorder="$R/order-mig.log"
+  printf 'x\nbackup window\nmigration gate\nmigration apply\nforecast before the stop\nstart the public poller\nstop the old front\npost-stop store snapshot\nreadiness reads before the front\nstart the new front\npage gate\npublic identity\nstop the poller and compute downtime\n' > "$badorder"
+  assert_order "$badorder" >/dev/null; expect 1 $? "RED: the gate before the apply is out of order"
   bad="$R/order-bad.log"
   printf 'x\nbackup window\nforecast before the stop\nstart the new front\nstart the public poller\nstop the old front\npost-stop store snapshot\nreadiness reads before the front\npublic identity\nstop the poller and compute downtime\n' > "$bad"
   assert_order "$bad" >/dev/null; expect 1 $? "a step out of order fails the assertion"
   : > "$R/order-empty.log"
   assert_order "$R/order-empty.log" >/dev/null; expect 1 $? "an empty dry-run log fails the assertion"
+
+  # the migration apply and gate: both directions. A stub runner that exits 0 lets the flip
+  # continue; one that exits 3 stops it; an unnamed tree or a missing runner is a REFUSAL, not a
+  # silent skip, because both mean the question was never asked.
+  # the runner is invoked with python3, so the stub must be python rather than a shell script
+  mig_stub="$R/mig-stub.py"
+  printf 'import os, sys\nsys.exit(int(os.environ.get("STUB_MIG_RC", "0")))\n' > "$mig_stub"
+  chmod +x "$mig_stub"  # the step now proves its runner executable before running it
+  mig_run(){ # <apply|gate> <root> <stub-rc> -> prints the step's own words, returns its code
+    (
+      MV_SAMEPORT_LOG="$R/mig.log"; SHA=abc123
+      MV_MIGRATE_APPLY_PY="$mig_stub"; MV_MIGRATION_GATE_PY="$mig_stub"
+      MV_MIG_MANIFEST="$R/none.json"; MV_MIG_RECORDS="$R/recs"; mkdir -p "$MV_MIG_RECORDS"
+      STUB_MIG_RC="$3"; export MV_SAMEPORT_LOG SHA MV_MIGRATE_APPLY_PY MV_MIGRATION_GATE_PY MV_MIG_MANIFEST MV_MIG_RECORDS STUB_MIG_RC
+      migration_step "$1" "$2"
+    ) 2>&1
+  }
+  mig_run apply "$R/fixture-back" 0 >/dev/null; expect 0 $? "GREEN: an apply that exits 0 lets the flip continue"
+  mig_run gate  "$R/fixture-back" 0 >/dev/null; expect 0 $? "GREEN: a gate that exits 0 lets the flip continue"
+  mig_run apply "$R/fixture-back" 3 >/dev/null; expect 3 $? "RED: an apply that exits 3 stops the flip with its own code"
+  mig_run gate  "$R/fixture-back" 3 >/dev/null; expect 3 $? "RED: a gate that exits 3 stops the flip with its own code"
+  mig_run gate  ""                0 >/dev/null; expect 2 $? "RED: an unnamed release tree refuses rather than skipping the gate"
+  (
+    MV_SAMEPORT_LOG="$R/mig.log"; SHA=abc123
+    MV_MIGRATE_APPLY_PY="$R/no-such-runner.py"; MV_MIGRATION_GATE_PY="$R/no-such-runner.py"
+    export MV_SAMEPORT_LOG SHA MV_MIGRATE_APPLY_PY MV_MIGRATION_GATE_PY
+    migration_step gate "$R/fixture-back"
+  ) >/dev/null 2>&1; expect 2 $? "RED: a missing runner refuses rather than passing the gate"
 
   # the dump: only online entries survive, a stopped colour is dropped, and an unreadable or
   # all-stopped dump is left alone rather than emptied - an empty dump resurrects nothing.
@@ -748,6 +851,8 @@ if [ "${MV_SAMEPORT_DRY_RUN:-0}" = "1" ]; then
   DRY="$R/dry.log"; : > "$DRY"
   d(){ printf '%s\n' "$*" >> "$DRY"; echo "  DRY OK  $*"; }
   d "backup window: wait until $MV_BACKUP_UNIT has been idle for ${MV_BACKUP_QUIET_MIN} min (up to ${MV_BACKUP_WAIT_S}s), or refuse naming the backup and its next timer - before the poller"
+  d "migration apply: python3 $MV_MIGRATE_APPLY_PY --release-root <new backend tree> --manifest $MV_MIG_MANIFEST, a refusal or a failed apply stops the flip here, before anything is stopped"
+  d "migration gate: python3 $MV_MIGRATION_GATE_PY --migrations-dir <new backend tree>/backend/migrations, a migration not recorded by its store and not exempt stops the flip here"
   d "forecast before the stop: MemAvailable + the old pair's RSS, printed before anything stops"
   d "start the public poller at ${MV_PUBLIC_URL}/healthz once a second into $DTLOG"
   d "stop the old front ($(app_name "$RB_F_ECO"))"
@@ -830,6 +935,21 @@ fi
 if ! await_backup_window; then
   result "did_not_start" "mv-backup.service was running or inside its ${MV_BACKUP_QUIET_MIN}-minute quiet window; that footprint is the backup's, not the release's; nothing stopped" "" 5
 fi
+
+# ── THE MIGRATION APPLY AND GATE: AFTER THE BACKUP WINDOW, BEFORE THE POLLER, BEFORE ANY STOP ──
+# A refusal here costs nothing at all: nothing stopped, nothing started, Caddy untouched, no
+# public gap, and no poller to tidy up.
+MIG_ROOT=$(app_cwd "$NB_ECO")
+if ! migration_step apply "$MIG_ROOT"; then
+  say "migration apply: refused or failed -> nothing stopped, old colour serving, Caddy untouched (record: $MV_MIG_RECORDS/migration-apply-latest.json)"
+  result "did_not_start" "migration apply refused or failed: an unrecorded migration the manifest does not classify additive_safe, or an apply that did not record what it ran; nothing stopped, old colour serving, Caddy untouched; record at $MV_MIG_RECORDS/migration-apply-latest.json" "" 2
+fi
+say "migration apply: every migration the release carries is recorded or exempt, and the apply is a no-op when nothing is outstanding"
+if ! migration_step gate "$MIG_ROOT"; then
+  say "migration gate: a migration in this release is not recorded by its store and is not exempt -> nothing stopped, old colour serving, Caddy untouched (record: $MV_MIG_RECORDS/migration-gate-latest.json)"
+  result "did_not_start" "migration gate refused: a migration in the release is not recorded by the store it applies to, and carries no exemption reason; nothing stopped, old colour serving, Caddy untouched; record at $MV_MIG_RECORDS/migration-gate-latest.json" "" 2
+fi
+say "migration gate: every migration in the release is recorded by its store or exempt with a reason"
 
 # ── (2) THE POLLER STARTS BEFORE ANYTHING IS STOPPED ────────────────────────────────────────
 # One request a second for the whole window. It has to be running before the stop, or the last 200
